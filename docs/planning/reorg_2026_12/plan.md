@@ -139,3 +139,17 @@ P4d only moves the file to `runner/run.py`, wired to the arm registry.
 ## Out of scope
 Porting to new benchmarks (the seams take `domain` as a parameter, but no new domain is added). Deep redesign of the
 gates. Changing `output/` names.
+
+## Speed-ups (applied after P1.1, on request)
+These override the step table above where they differ.
+1. P3.3+P3.4+P3.5 → one step **P3.3 Move base+v3+v4+tests**. P5.1+P5.2 → one step **P5 Names + τ-bench**.
+2. P2 runs in a worktree in parallel with the end of P1.2. The gates run once after both are merged.
+3. P6 (docs) runs in parallel with P5.
+4. P4a.1 ∥ P4a.2 in worktrees, then P4a.3 after both.
+5. P4b.1 ∥ P4b.2 in worktrees, then P4b.3 after both.
+6. Light gate: while working, run only the affected test modules. Run the whole suite once before the commit. G1
+   standin and saved run at the same time (`--workers 2` each).
+7. Agents read `progress.md` (a short "what changed so far") instead of the whole plan and findings.
+8. No double runs.
+Kept: a gate before every commit, Opus for the merges, and the full gate at the end of each phase. After every
+parallel pair is merged, the gates run again on the merged tree.
