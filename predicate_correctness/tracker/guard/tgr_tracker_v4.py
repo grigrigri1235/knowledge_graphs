@@ -85,8 +85,8 @@ from tracker.facts import fact_eval as F                        # noqa: E402
 from tracker.facts import fact_file as FF
 from tracker.questions import questions as Q                              # noqa: E402,F401  (v3 hook classes; HARD_STOPS are its exceptions)
 # the v4 helpers: importing registers their _v4 names in the shared registry
-from tracker.questions import questions_v4 as QV4                         # noqa: E402,F401  (A3)
-from tracker.view import listing_v4 as LV4                           # noqa: E402,F401  (A1)
+from tracker.questions import questions as QV4                         # noqa: E402,F401  (A3)
+from tracker.view import listing as LV4                           # noqa: E402,F401  (A1)
 from tracker.facts import helpers_go_ahead_v4 as GA4                  # noqa: E402,F401  (A2)
 from tracker.facts import helpers_v4 as H4                            # noqa: E402,F401  (A5)
 F.register_all()                                                   # the built-in fact helpers (explicit; idempotent)

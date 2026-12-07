@@ -433,7 +433,7 @@ class TestWhereAndConversationId(unittest.TestCase):
 
     def test_make_answers_hook_real_questions_v4(self):
         from tracker.questions import questions as Q3
-        from tracker.questions import questions_v4 as Q4
+        from tracker.questions import questions as Q4
         with tempfile.TemporaryDirectory() as d:
             store = os.path.join(d, "questions", "answers_shard0of1.jsonl")
             asks = os.path.join(d, "questions", "asks_shard0of1.jsonl")
@@ -483,7 +483,7 @@ class TestWhereAndConversationId(unittest.TestCase):
 
     def test_real_backend_needs_the_approval_flag(self):
         from tracker.questions import questions as Q3
-        from tracker.questions import questions_v4 as Q4
+        from tracker.questions import questions as Q4
         with tempfile.TemporaryDirectory() as d:
             store = os.path.join(d, "answers_shard0of1.jsonl")
             with self.assertRaises(Q3.RealModeRefused):                           # the real path without the flag
@@ -1685,7 +1685,7 @@ def install_standins(real_v3_tracker=False):
     from tracker import env as tenv
     tenv.setup_imports("tgr")
     from tracker.guard import tgr_tracker_v4 as T4
-    from tracker.questions import questions_v4 as Q4  # noqa: F401
+    from tracker.questions import questions as Q4  # noqa: F401
     T4.SEEN = {"builds": 0, "where": [], "v4_blocks": []}
     real_build = T4.build
     class Spy:

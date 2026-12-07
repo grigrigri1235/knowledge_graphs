@@ -216,9 +216,8 @@ def registered_names() -> Dict[str, Helper]:
 BUILTIN_HELPERS = (
     ("tracker.facts.helpers_db", "register"),
     ("tracker.view.message_view", None),                  # register_all() on import
-    ("tracker.questions.questions", None),                # register_helpers() on import
-    ("tracker.questions.questions_v4", None),             # register_helpers_v4() on import
-    ("tracker.view.listing_v4", None),                    # register_helpers_v4() on import
+    ("tracker.questions.questions", None),                # register_helpers(), register_helpers_v4() on import
+    ("tracker.view.listing", None),                       # register_helpers_v4() on import
     ("tracker.facts.helpers_go_ahead_v4", None),          # register_helpers_v4() on import
     ("tracker.facts.helpers_v4", None),                   # register_helpers_v4() on import
 )

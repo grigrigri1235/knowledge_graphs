@@ -174,7 +174,7 @@ V4_ARM = "tgr_tracker_v4"
 # arms old runs hold but this runner no longer builds (reorg Q12/Q22): read only (b1_check sees their folders)
 DROPPED_ARMS = ("tgr_tracker_v3", "direct_facts_v4")
 V4_MODULE = "tracker.guard.tgr_tracker_v4"                                # TrackerTGRv4 (other agents; imported lazily)
-QV4_MODULE = "tracker.questions.questions_v4"                     # QuestionsV4, RealBackendV4 (agent A3; lazily)
+QV4_MODULE = "tracker.questions.questions"                     # QuestionsV4, RealBackendV4 (agent A3; lazily)
 B1_SUMMARY_MODULE = "tracker.scoring.online.v4_b1_summary"                       # section 13's B1 pass mark (read only; lazily)
 QUESTIONS_FILES_V4 = soft_stop_v4.QUESTIONS_FILES                 # the dev / cases answers files: never a run store
 # the real path needs this flag (the same name and meaning as tracker/scoring/offline/v4_offline_eval.py MAIN_CHAT_FLAG): only the
@@ -1057,7 +1057,7 @@ def make_answers_hook(sandbox: bool, store_path: Optional[str], approval: str, m
                              "(v3's questions_answers.jsonl or the v4 dev / cases files)")
     if (doc["model"], doc["effort"]) != (QUESTION_MODEL, QUESTION_EFFORT):
         raise RunRefused(f"tiny questions: {doc['model']} / {doc['effort']} != {QUESTION_MODEL} / {QUESTION_EFFORT}")
-    fake = getattr(QV4, "FakeBackend", Q3.FakeBackend)
+    fake = QV4.FakeBackendV4
     if sandbox:
         if approval_flag:
             raise RunRefused("approval_flag is for a real run only, never a sandbox or a dry run")

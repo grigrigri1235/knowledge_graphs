@@ -536,7 +536,7 @@ def asks_since(hook: Any, start: int, where: Any) -> Tuple[List[list], Dict[str,
 
 # ----------------------------------------------------------------------------------------------- v4 modules (A3, A6)
 def _QV4():
-    from tracker.questions import questions_v4 as QV4
+    from tracker.questions import questions as QV4
     return QV4
 
 

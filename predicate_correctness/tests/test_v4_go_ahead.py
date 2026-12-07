@@ -449,7 +449,7 @@ class TestOverlays(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        import tracker.questions.questions_v4  # noqa: F401  (A3: registers ask_first_yes_v4, insurance_stated_v4)
+        import tracker.questions.questions  # noqa: F401  (A3: registers ask_first_yes_v4, insurance_stated_v4)
         cls.ask = FakeAsk(True)
         cls.ins = []
 
@@ -599,7 +599,7 @@ class TestWithRealA3(unittest.TestCase):
     """A3's real ask_first_yes_v4 on the K1 candidates, with A4's K1 text and a hook that answers by rule."""
 
     def setUp(self):
-        from tracker.questions import questions_v4 as Q4
+        from tracker.questions import questions as Q4
         with open(os.path.join(OV_DIR, "questions_A4.json"), encoding="utf-8") as f:
             ov = json.load(f)
         doc = {"systems": ov.get("system_v2") or {"2": {}}, "questions": ov["questions"],
