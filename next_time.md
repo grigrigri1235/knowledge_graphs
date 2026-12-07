@@ -28,7 +28,7 @@
 | Metrics | Guard $ per 1,000 conversations and its ratio to Rules + Judge; guard LLM calls and tokens; success; illegal writes (automatic, from gold actions); rule coverage. |
 | "Not worse" | [METHOD] minus Rules + Judge, task bootstrap 95% CI, margins -0.10 (success) and +0.05 (illegal writes), pre-registered. Main claim: one test per agent, pooled over the 5 tests. |
 | Only if a reviewer asks | Ablations A-C (design in `brainstorm.md` §9) and a gpt-6.2-sol check (`brainstorm.md` §15 row 14, ~$211 list). Not in the outline. |
-| Cost | Luna runs ~$0.76k standard / ~$0.39k Flex / ~$0.28k Flex + caching; codex ~$840 for 14 domains (~$300 cached). The email says $1,000-2,000 in total. |
+| Cost | Luna runs ~$0.76k standard / ~$0.39k Flex / ~$0.28k Flex + caching; codex ~$840 for 14 domains (~$300 cached). Flex is a direct-OpenAI tier: not checked against Azure prices. The email says $1,000-2,000 in total. |
 
 - **People:** Omer (company contact; approves models and money; already approved gpt-6-luna and gpt-5.4-nano), with
   Avi and Oren on the thread. The academic advisor agreed on the plan. The partner (Rules + Judge code) is a co-author.
@@ -66,7 +66,7 @@ References (layout comments in the tex say which float sits where on purpose).
 3. **After Omer replies:** update the "not approved yet" todo in the tex; codex pilot on one domain.
 
 ## Open items (red todos in the tex = `brainstorm.md` §14)
-- 14.2 method name and title. 14.4 illegal writes of the development runs (raw run folders are on the old machine).
+- 14.2 method name and title. 14.4 illegal writes of the development runs (raw run folders are on this VM, not in git).
 - 14.5 which external baselines also run on Thinkingbox-Bench / CXBench; the claim against code-only guards has no
   clean benchmark unless FORGE or ToolGuard is ported.
 - 14.6 builder model of the development runs; does agent W fail often enough. 14.7 pin τ² / τ³ versions.
@@ -75,11 +75,12 @@ References (layout comments in the tex say which float sits where on purpose).
 - Figures: F1 should show the code model writing the code facts; dev Figs. 5-7 still say "strong agent".
 
 ## Known problems
-- Not in this copy: the live run folders (`predicate_correctness/output/eval_v4/{B2v4,B3v4,Hv4}/`) and the τ-bench
-  venv of the original machine. Live and offline v4 runs need them.
+- The live run folders (`predicate_correctness/output/eval_v4/{B2v4,B3v4,Hv4}/`) and the τ-bench venv
+  (`~/venvs/tau-bench`) are on this VM, not in git. Live and offline v4 runs need them. Paid runs call the model
+  through Azure AI Foundry with managed identity; they only work on this VM.
 - The sha256 manifests in `predicate_correctness/output/` are stale after the code reorg; rebuild them before a run
   that checks them.
-- Not verified: a guard hook in Thinkingbox-Bench; Flex pricing for gpt-5.3-codex.
+- Not verified: a guard hook in Thinkingbox-Bench; Flex pricing for gpt-5.3-codex; all Flex numbers, not checked against Azure prices.
 
 ## Working rules (user)
 Plan (.md + .html) and approval before any edit or run. No paid call without explicit approval. Short, simple

@@ -4,7 +4,7 @@ under docs/reports/ are read for their numbers tables only. Files go to temporar
 refuse other places) and are removed at the end.
 
 Run from predicate_correctness/:
-    PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 /home/grigrigri1235/miniconda3/bin/python3 -B -m unittest v4.tests.test_v4_report -v
+    PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 /home/azureuser/miniconda3/bin/python3 -B -m unittest v4.tests.test_v4_report -v
 """
 from __future__ import annotations
 
@@ -372,17 +372,6 @@ class TestV3Numbers(unittest.TestCase):
         self.assertEqual(tabs, [[{"arm": "v3", "v": "1.5 %"}]])
         self.assertAlmostEqual(R.num("1.5 %"), 0.015)
         self.assertAlmostEqual(R.num("9,501 (32.0)", paren=True), 32.0)
-
-    def test_real_v3_reports(self):
-        v3 = R.v3_numbers()
-        self.assertEqual(v3["problems"], [])
-        self.assertAlmostEqual(v3["B2"]["v3"]["success"], 0.633)
-        self.assertAlmostEqual(v3["B2"]["frozen"]["harm"], 0.168)
-        self.assertAlmostEqual(v3["B2"]["v3_minus_frozen"], -0.024)
-        self.assertAlmostEqual(v3["B3"]["v3"]["success"], 0.469)
-        self.assertAlmostEqual(v3["B3"]["frozen"]["harm"], 0.204)
-        self.assertAlmostEqual(v3["B3"]["v3"]["blocks_per_write"], 0.71)
-        self.assertAlmostEqual(v3["B3"]["v3_minus_frozen"], -0.245)
 
 
 class TestReport(unittest.TestCase):

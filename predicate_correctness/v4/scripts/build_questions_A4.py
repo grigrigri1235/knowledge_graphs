@@ -7,7 +7,7 @@ import json
 import os
 import sys
 
-PC = "/home/grigrigri1235/knowledge_graphs/predicate_correctness"
+PC = "/home/azureuser/code_projects/predicate_correctness"
 sys.path.insert(0, PC)
 from v3.state_tracker import questions as Q  # noqa: E402
 

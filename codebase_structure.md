@@ -1,15 +1,18 @@
 # Codebase Structure
 
-Last updated: 2026-11-25. Older plans and the `docs/archive/` folder were deleted; tracked parts are in git history.
+Last updated: 2026-12-07 (moved to the Azure VM). Older plans and the `docs/archive/` folder were deleted; tracked parts are in git history.
 
 ```text
-knowledge_graphs/
+code_projects/
 ├── README.md, next_time.md (project state, start here), codebase_structure.md, environment.yml
 ├── advisor_asked.md                 Omer's questions (company contact); the reply is in docs/planning/paper/
 ├── files_given/                     airline_wiki.md, retail_wiki.md (the policy texts)
+├── third_party/                     tau2-bench clone (τ² / τ³ harness; not in git)
+├── .venv_tau3/                      Python venv for third_party/tau2-bench (not in git)
 ├── docs/
 │   ├── reports/
 │   │   ├── tracker_v4_report.md     report of the method and the development runs
+│   │   ├── figures/                 make_v4_figures.py and the v4 figures (PNG) of the report
 │   │   └── paper/                   outline_method.tex/.pdf (the paper outline), build/, method_figs/
 │   │                                (figure PDFs; src/ = figure scripts + check_tex.py, check_numbers.py; data/)
 │   ├── paper/                       ShieldAgent_paper.md
@@ -17,6 +20,7 @@ knowledge_graphs/
 │       ├── paper/                   brainstorm.md (decisions: §14 open items, §15 log), email_omer_reply.txt,
 │       │                            outline_number_check.md (written by check_numbers.py)
 │       ├── tracker_v4/              v4 plan, predicate table, pre-registration, reading guide, cases, reading_notes/
+│       ├── vm_migration/            plan for moving the repo to the Azure VM (paths, docs)
 │       └── rules_determinism/       brainstorm: a steadier rule build (idea for later)
 └── predicate_correctness/
     ├── README.md                    map of the code folders below and how to run a module
@@ -54,8 +58,9 @@ knowledge_graphs/
 - The frozen v4 plan docs (`predicate_table.md`, `cases_spec.md`, `preregistration_v4.md`, `reading_guide_v4.md`)
   and code docstrings still cite old paths (`docs/planning/tracker_v3/...`, `docs/archive/...`); those files are
   only in git history now.
-- Not in this copy: live run folders (`output/eval_v4/{B2v4,B3v4,Hv4}/`), `output/eval_v3/`, `output/eval_v2/`,
-  `output/_llmcache/`. Live and offline runs need them and the tau-bench venv of the original machine.
+- On this machine (the Azure VM, not in git): live run folders (`output/eval_v4/{B2v4,B3v4,Hv4}/`), `output/eval_v3/`,
+  `output/eval_v2/`, `output/_llmcache/`, and the tau-bench venv (`~/venvs/tau-bench`). Live and offline runs need them.
+  Paid runs call the model through Azure AI Foundry with managed identity; they only work on this VM.
 - 2026-11 reorg: the code moved from `guard/`, `state_tracker/` (+ `v3/`, `v4/`), `fork/`, `scoring/`, `scripts/`,
   `tests/` into `base/`, `v3/`, `v4/`. Module names changed too: `guard.run_online_v4` is now `v4.guard.run_online_v4`,
   `state_tracker.v3.questions` is `v3.state_tracker.questions`, `state_tracker.paths` is `base.state_tracker.paths`.
@@ -64,5 +69,6 @@ knowledge_graphs/
 - The paper outline compiles only from `docs/reports/paper/` (figure paths are relative); see `next_time.md`.
 
 ## Run the tests
-From `predicate_correctness/`: `python3 -B -m unittest v4.tests.test_v4_<name>`. Full set:
-`bash v4/scripts/v4_run_tests_parallel.sh 'v4/tests/test_v4_*.py'`. Send output to a log file.
+From `predicate_correctness/`, with the tau-bench venv: `~/venvs/tau-bench/bin/python -B -m unittest v4.tests.test_v4_<name>`.
+Full set: `bash v4/scripts/v4_run_tests_parallel.sh 'v4/tests/test_v4_*.py'` (uses `~/venvs/tau-bench`; set
+`V4_TEST_PY` for another Python). It writes logs to `output/logs/` and prints the summary path.

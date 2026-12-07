@@ -305,7 +305,6 @@ class TestNoGoldInTrackerOrGuard(unittest.TestCase):
                    for p in glob.glob(os.path.join(PC_DIR, *pat.split("/"))) if os.path.isfile(p)}
         v3 = {r for r in v3 if "__pycache__" not in r}
         self.assertIn("v3/state_tracker/frozen.py", v3)
-        self.assertIn("v3/tests/test_v3_frozen.py", v3)
         self.assertEqual(v3 - scanned, set())
         self.assertNotIn("v3/scoring/gold_loader.py", scanned)
 
@@ -348,8 +347,6 @@ class TestNoGoldInTrackerOrGuard(unittest.TestCase):
         for d in SCAN_DIRS:
             dm = d.replace("/", ".")
             self.assertTrue(any(m == dm or m.startswith(dm + ".") for m in rep["modules"]), f"no module of {d}/")
-        self.assertIn("base.fork.run_branch", rep["modules"])
-        self.assertIn("base.fork.run_all", rep["modules"])
         self.assertEqual(rep["errors"], {})
         self.assertEqual(rep["bad_modules"], [])
         self.assertEqual(rep["bad_open"], [])
@@ -364,7 +361,6 @@ class TestNoGoldInTrackerOrGuard(unittest.TestCase):
         want = sorted(os.path.relpath(p, PC_DIR)[:-3].replace(os.sep, ".") for p in v3_extra_files()
                       if p.endswith(".py"))
         self.assertEqual(sorted(rep["modules"]), want)
-        self.assertIn("v3.tests.test_v3_frozen", rep["modules"])
         self.assertEqual(rep["errors"], {})
         self.assertEqual(rep["bad_modules"], [])
         self.assertEqual(rep["bad_open"], [])

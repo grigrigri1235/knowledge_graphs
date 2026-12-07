@@ -1,3 +1,12 @@
+# System packages (not conda; install with apt). Needed to build the paper
+# in docs/reports/paper/ and to look at the PDF:
+#   sudo apt-get install -y --no-install-recommends \
+#     texlive-latex-base texlive-latex-recommended texlive-latex-extra \
+#     texlive-fonts-recommended latexmk poppler-utils
+# Build:  cd docs/reports/paper && latexmk -pdf -outdir=build outline_method.tex
+# View:   pdftoppm -png -r 80 build/outline_method.pdf <out_prefix>   (pages as PNG)
+#         pdftotext -layout build/outline_method.pdf -                (text)
+# Paid runs call the model through Azure AI Foundry with managed identity (no API key); they only work on the Azure VM (/home/azureuser).
 name: k-graph
 channels:
   - defaults
