@@ -11,7 +11,7 @@
 # Prints only the summary path. Exit 1 if anything fails. Never a real run: --dry-run is always given and the out
 # root is always under output/eval_v4/dryrun/.
 set -u
-PC=/home/azureuser/code_projects/predicate_correctness
+PC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # repo root from this script's place (works in any checkout)
 cd "$PC" || exit 1
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 PRE=output/logs/v4_dry_${STAMP}

@@ -1277,7 +1277,7 @@ def recompute_part(steps: Dict[str, dict]) -> List[str]:
 
 def spend_part(steps: Dict[str, dict], total: dict) -> List[str]:
     try:
-        from tracker.runner import soft_stop_v4 as SS
+        from tracker.runner import soft_stop as SS
         limits, cap = SS.STEP_LIMITS_USD, SS.V4_CAP_USD
         stop = SS.ARM_MEAN_STOP_USD_BY_STEP
     except Exception:  # noqa: BLE001
@@ -1473,7 +1473,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         ctx["extra"] = extra_numbers(ctx["run_dirs"], st, base_w)
     v3 = v3_numbers(a.v3_report, a.v3_full_report)
     try:
-        from tracker.runner import soft_stop_v4 as SS
+        from tracker.runner import soft_stop as SS
         t = SS.v4_spend()
         total = {"total_usd": t.get("total_usd")}
     except Exception as e:  # noqa: BLE001 - shown in the report

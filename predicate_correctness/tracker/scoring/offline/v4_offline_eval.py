@@ -214,7 +214,7 @@ def dev_room(ledger: str = DEV_LEDGER, questions: Optional[Sequence[str]] = None
              limit_calls: int = DEV_LIMIT_CALLS) -> Dict[str, Any]:
     """What is left of the dev limits: spent = max(the ledger, v4/guard/soft_stop_v4.questions_spend of the dev answers
     files), used = max(ledger calls, answer lines in those files)."""
-    from tracker.runner import soft_stop_v4 as SS              # read and call only (owned by another agent)
+    from tracker.runner import soft_stop as SS              # read and call only (owned by another agent)
     led = DevLedger(ledger).read()
     q = SS.questions_spend(tuple(questions) if questions is not None else SS.QUESTIONS_FILES)
     q_lines = sum(int(v.get("lines") or 0) for v in (q.get("by_file") or {}).values())

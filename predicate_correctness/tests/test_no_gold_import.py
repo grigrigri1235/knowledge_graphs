@@ -68,9 +68,12 @@ BANNED_IMPORT_ROOTS = ("agent", "scoring")
 # Narrow allowances (see the docstring), keyed by file relative to predicate_correctness/. Nothing else is allowed.
 # Text: exact substrings removed before GOLD_PATTERNS are matched (STRICT files; docstring / message mentions of the
 # v4 scoring scripts the runner runs lazily or mirrors).
-ALLOWED_TEXT = {
-    "tracker/runner/run_online_v4.py": ("tracker/scoring/online/v4_", "tracker/scoring/offline/v4_"),
-    "tracker/runner/soft_stop_v4.py": ("tracker/scoring/online/v4_", "tracker/scoring/offline/v4_"),
+_V4_BOTH = ("tracker/scoring/online/v4_", "tracker/scoring/offline/v4_")
+_V4_ONLINE = ("tracker/scoring/online/v4_",)
+ALLOWED_TEXT = {                                                    # the runner's modules (P4d split)
+    "tracker/runner/cli.py": _V4_BOTH, "tracker/runner/common.py": _V4_BOTH, "tracker/runner/run.py": _V4_BOTH,
+    "tracker/runner/gates.py": _V4_ONLINE, "tracker/runner/run_files.py": _V4_ONLINE,
+    "tracker/runner/safety.py": _V4_ONLINE, "tracker/runner/soft_stop.py": _V4_BOTH,
 }
 # "gold" as data: (file, the constant, its only neighbour in a 2-element list/tuple): airline membership levels.
 ALLOWED_GOLD_DATA = (("tracker/facts/helpers_v4.py", "gold", "silver"),)
@@ -324,7 +327,7 @@ class TestDetectors(unittest.TestCase):
 
     def test_allowed_text(self):
         """ALLOWED_TEXT removes only its exact substrings; a real gold path in the same file is still a hit."""
-        a = ALLOWED_TEXT["tracker/runner/run_online_v4.py"]
+        a = ALLOWED_TEXT["tracker/runner/cli.py"]
         self.assertEqual(text_hits("python3 -B tracker/scoring/online/v4_interim.py --check", allowed=a), [])
         self.assertTrue(text_hits("python3 -B tracker/scoring/online/v4_interim.py --check"))      # other files
         self.assertTrue(text_hits("see tracker/scoring/online/p7_results.py", allowed=a))

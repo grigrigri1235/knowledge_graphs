@@ -100,7 +100,7 @@ def df_failures(rec: dict) -> Dict[str, int]:
 
 def runner_check(run_dir: str) -> dict:
     try:
-        from tracker.runner import run_online_v4 as R           # the runner's own B1 check (reads files only)
+        from tracker.runner import gates as R                    # the runner's own B1 check (reads files only)
         return {"available": True, "result": R.b1_check(run_dir)}
     except Exception as e:  # noqa: BLE001 - shown in the summary
         return {"available": False, "error": f"{type(e).__name__}: {e}"[:300]}
@@ -155,7 +155,7 @@ def summarize(run_dir: str) -> dict:
                    f"check says {'PASS' if chk['pass'] else 'FAIL'} (the runner's cost limit is "
                    f"{usd(rc['result'].get('mean_cost_limit_usd'))}, section 13's is {usd(B1_MEAN_LIMIT_USD)})")
     try:
-        from tracker.runner import soft_stop_v4 as SS
+        from tracker.runner import soft_stop as SS
         stop = SS.ARM_MEAN_STOP_USD_BY_STEP.get(M.STEP_B1) or SS.ARM_MEAN_STOP_USD
     except Exception:  # noqa: BLE001
         SS, stop = None, {}

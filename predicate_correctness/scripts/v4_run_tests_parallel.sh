@@ -9,7 +9,7 @@
 # Each module: runner Python, -B, PYTHONDONTWRITEBYTECODE=1, PYTHONHASHSEED=0, timeout 3000 s (exit 124 = timeout).
 # Exit 1 if any module fails or no module matched. Prints only the summary path. No LLM call, no network.
 set -u
-PC=/home/azureuser/code_projects/predicate_correctness
+PC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # repo root from this script's place (works in any checkout)
 cd "$PC" || exit 1
 PY=${V4_TEST_PY:-${TRACKER_PY:-$HOME/venvs/tau-bench/bin/python}}
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
