@@ -2,11 +2,10 @@
 
 A copy of v3/guard/run_online_v3.py (v3.p13.3 + B3, sha256 0daab01d..., left byte-identical). The eval v2 runner
 (base/guard/run_online.py) and the v3 runner are not changed; this file only imports them. What changed, and nothing else:
-  - the arms (P10 arm plan, user decision): none, direct, tgr_frozen, tgr_tracker_v3, direct_facts_v4, tgr_tracker_v4;
-    each step runs only its live arms (soft_stop_v4.STEP_ARMS / group_arms): B1v4, B2v4 direct_facts_v4 +
-    tgr_tracker_v4; B3v4 those on all 64 tasks + none, direct, tgr_frozen, tgr_tracker_v3 on the 15 fill tasks; Hv4
-    all six. tgr_tracker_v3 (B3v4, Hv4 only) is built by v3's runner (make_answers_hook, build_arm; unchanged). The
-    arms not run come from the v3 baseline runs (BASELINES; recorded in run.json, checked by counts / keys only on the
+  - the arms (P10 arm plan, user decision; reorg Q12/Q22 dropped tgr_tracker_v3 and direct_facts_v4, which old runs
+    still hold): none, direct, tgr_frozen, tgr_tracker_v4; each step runs only its live arms (soft_stop_v4.STEP_ARMS /
+    group_arms): B1v4, B2v4 tgr_tracker_v4; B3v4 that on all 64 tasks + none, direct, tgr_frozen on the 15 fill
+    tasks; Hv4 all four. The arms not run come from the v3 baseline runs (BASELINES; recorded in run.json, checked by counts / keys only on the
     real path; `baseline-check` is the $0 check);
   - the steps: B1v4, B2v4, B3v4, Hv4 (below); DEV20v4 is dropped and refused (DROPPED_STEPS);
   - the conversation id is saved with every tiny answer record and every episode line (lesson L3.10);
@@ -21,11 +20,9 @@ What it runs
     Hv4: nano-agent-luna (from_shieldagent/runner/exp_core/model_profiles.json: the agent gpt-5-nano with P6's
     settings, chat API; the user simulator, the guards and the tiny questions stay gpt-6-luna). The models of every
     role are checked against ROLE_MODELS before any call.
-  - five arms, each a guard for the copied episode loop (repro_online/episode.py::run_episode, unchanged):
+  - four arms, each a guard for the copied episode loop (repro_online/episode.py::run_episode, unchanged):
       none             the copy's own: repro_online.guards.build("none", domain, tools_info)
       direct           the copy's DirectGuard with the policy loader of v3/guard/direct_facts_v3.py direct_guard (as v3)
-      direct_facts_v4  v4/guard/direct_facts_v4.py build(domain) (Direct + the code facts as final values with their
-                       sign; written by another agent, imported lazily)
       tgr_frozen       frozen TGR, fresh, built exactly as the v2 runner builds it (as v3)
       tgr_tracker_v4   v4/guard/tgr_tracker_v4.py build(domain, tools_info, answers=<hook>, **switches
                        ) (TrackerTGRv4, a subclass of TrackerTGRv3: the same step /
@@ -55,11 +52,11 @@ What it runs
     soft_stop_v4 count a killed shard's unit.
   - the steps (soft_stop_v4.STEP_LIMITS_USD):
       B1v4     smoke: the fixed pair retail:4, airline:4 (the first retail and airline task of online_tasks.json, both
-               val) x 1 try (trial 0) x 2 live arms = 4 conversations; 1 shard
-      B2v4     output/eval_v3/online_tasks.json (99 tasks: val 33 + train 66), 3 tries x 2 arms = 594
+               val) x 1 try (trial 0) x 1 live arm = 2 conversations; 1 shard
+      B2v4     output/eval_v3/online_tasks.json (99 tasks: val 33 + train 66), 3 tries x 1 arm = 297
       B3v4     output/eval_v3/b3_tasks.json (64 Stage A retail train-file tasks with 3+ expected actions), 1 try:
-               64 x 2 + 15 fill tasks x 4 = 188
-      Hv4      the 99 tasks of B2v4, 1 try (trial 0), the weak agent (nano-agent-luna), 6 arms = 594
+               64 x 1 + 15 fill tasks x 3 = 109
+      Hv4      the 99 tasks of B2v4, 1 try (trial 0), the weak agent (nano-agent-luna), 4 arms = 396
       DEV20v4  DROPPED (user decision): the retail-dev-20 side check is not unseen (the build saw those 20 tasks).
                `--step DEV20v4` (and the old --dev20-enabled flag) is refused; the 20 dev tasks stay unused.
     The task files are v3's, read only (sha256 checked, B3 equal to a fresh build). The partner's test group (66 tasks:
@@ -170,20 +167,17 @@ ROLE_MODELS = {"luna-dev": {"agent": "gpt-6-luna", "user": "gpt-6-luna", "guard"
                "nano-agent-luna": {"agent": "gpt-5-nano", "user": "gpt-6-luna", "guard": "gpt-6-luna"}}
 ALLOWED_MODELS = ("gpt-6-luna", "gpt-5-nano")                     # per role: ROLE_MODELS
 # P10 arm plan (user decision; soft_stop_v4.STEP_ARMS / group_arms): every arm the runner knows; each step runs only
-# its live arms (B1v4 / B2v4: direct_facts_v4 + tgr_tracker_v4; B3v4: those on all 64 tasks + none, direct,
-# tgr_frozen, tgr_tracker_v3 on the 15 fill tasks; Hv4: all six)
+# its live arms (B1v4 / B2v4: tgr_tracker_v4; B3v4: that on all 64 tasks + none, direct, tgr_frozen on the 15 fill
+# tasks; Hv4: all four)
 ARMS = soft_stop_v4.ALL_ARMS
 STEP_ARMS = soft_stop_v4.STEP_ARMS
 B3_FILL_ARMS = soft_stop_v4.B3_FILL_ARMS
 B3_FILL_TASKS = soft_stop_v4.B3_FILL_TASKS
-LLM_ARMS = ("direct", "direct_facts_v4", "tgr_frozen")           # structured calls (one judge cache each)
+LLM_ARMS = ("direct", "tgr_frozen")                               # structured calls (one judge cache each)
 V4_ARM = "tgr_tracker_v4"
-V3_ARM = "tgr_tracker_v3"                                         # v3's tracker, built by v3's runner (unchanged)
-V3_ARM_STEPS = ("B3v4", "Hv4")                                    # the only steps where tgr_tracker_v3 is runnable
-V3_RUNNER_MODULE = "v3.guard.run_online_v3"                          # its make_answers_hook / build_arm (import only)
-NOT_RUNNABLE_ARMS = ("direct_facts_v3",)                          # v3's Direct + facts: never an arm here
+# arms old runs hold but this runner no longer builds (reorg Q12/Q22): read only (b1_check sees their folders)
+DROPPED_ARMS = ("tgr_tracker_v3", "direct_facts_v4")
 V4_MODULE = "v4.guard.tgr_tracker_v4"                                # TrackerTGRv4 (other agents; imported lazily)
-DF4_MODULE = "v4.guard.direct_facts_v4"                              # Direct + facts v4 (another agent; lazily)
 QV4_MODULE = "v4.state_tracker.questions_v4"                     # QuestionsV4, RealBackendV4 (agent A3; lazily)
 B1_SUMMARY_MODULE = "v4.scoring.v4_b1_summary"                       # section 13's B1 pass mark (read only; lazily)
 QUESTIONS_FILES_V4 = soft_stop_v4.QUESTIONS_FILES                 # the dev / cases answers files: never a run store
@@ -214,7 +208,7 @@ TINY_CALL_FAILURES = ("RealCallFailed",)                          # questions.py
 # = 3 x $0.0106 (v3 B2's measured mean per conversation) = $0.032
 B1_POINT_USD_PER_CONVERSATION = 0.0106
 B1_MEAN_COST_LIMIT_USD = 0.032
-B1_CONVERSATIONS = 4                                              # P10: 2 tasks x 2 live arms
+B1_CONVERSATIONS = 2                                              # 2 tasks x 1 live arm (tgr_tracker_v4)
 CONTENT_FILTER_RE = re.compile(r"content[ _-]?filter|content[ _-]?policy|responsibleaipolicy", re.I)
 SHARDS_ANY = (1, 2, 3, 4, 5, 6)
 STEPS: Dict[str, dict] = {
@@ -227,7 +221,7 @@ STEPS: Dict[str, dict] = {
     "Hv4": {"tries": 1, "first_try": 0, "groups": ("val", "train"), "n_tasks": 99, "shards": SHARDS_ANY,
             "max_calls": 15000, "profile": H_PROFILE, "tasks": "online"},
 }
-WANT_UNITS = {"B1v4": 4, "B2v4": 594, "B3v4": 188, "Hv4": 594}   # P10: 2x2x1, 99x3x2, 64x2 + 15x4, 99x6
+WANT_UNITS = {"B1v4": 2, "B2v4": 297, "B3v4": 109, "Hv4": 396}   # 2x1x1, 99x3x1, 64x1 + 15x3, 99x4
 # P10: the v3 runs that stand in for the arms a step does not run (counts and keys only are read, never content)
 BASELINES: Dict[str, dict] = {
     "B2v4": {"run_id": "B2_20261023T155537Z_c842d895", "run_dir": "output/eval_v3/B2/B2_20261023T155537Z_c842d895",
@@ -729,7 +723,6 @@ def resolve_paths(out_root: str, step: str, run_id: str, shard: Tuple[int, int])
             "episodes": {a: os.path.join(run_dir, a, f"episodes{sfx}.jsonl") for a in ARMS},
             "dropped": os.path.join(run_dir, f"dropped_groups{sfx}.jsonl"),
             "questions_store": os.path.join(run_dir, "questions", f"answers{sfx}.jsonl"),
-            "questions_store_v3": os.path.join(run_dir, "questions", f"answers_v3{sfx}.jsonl"),
             "live": os.path.join(run_dir, "live", f"shard{shard[0]}of{shard[1]}.json"),
             "ledger": os.path.join(run_dir, soft_stop_v4.LEDGER_DIRNAME, f"units{sfx}.jsonl"),
             "step_lock": os.path.join(out_root, step, "locks", "group_start.flock"),
@@ -924,11 +917,6 @@ class JudgeMeter:
 def v4_module() -> Any:
     """v4/guard/tgr_tracker_v4.py (TrackerTGRv4). A test may put a stand-in into sys.modules first."""
     return importlib.import_module(V4_MODULE)
-
-
-def df4_module() -> Any:
-    """v4/guard/direct_facts_v4.py (Direct + facts v4). A test may put a stand-in into sys.modules first."""
-    return importlib.import_module(DF4_MODULE)
 
 
 def questions_v4_module() -> Any:
@@ -1135,41 +1123,9 @@ def build_v4_guard(domain: str, tools_info: list, answers: Any, meter: TinyMeter
     return OnlineTGRv4Guard()
 
 
-def v3_runner_module() -> Any:
-    """v3/guard/run_online_v3.py (v3's runner, unchanged, import only): its make_answers_hook and build_arm build the
-    tgr_tracker_v3 arm exactly as v3 did (P10 arm plan)."""
-    return importlib.import_module(V3_RUNNER_MODULE)
-
-
-def make_v3_answers_hook(sandbox: bool, dry: bool, store_path: Optional[str], approval: str, max_usd: float,
-                         max_calls: int, log: Callable[[str], None]):
-    """(v3 questions hook, v3 TinyMeter) for the tgr_tracker_v3 arm: v3's runner make_answers_hook (sandbox:
-    questions.FakeBackend; real: questions.RealBackend with the approval words and this budget; a fresh store in the
-    run folder, never questions_answers.jsonl). A dry run: the same fake backend over a memory store (nothing
-    written)."""
-    V3R = v3_runner_module()
-    if dry:
-        from v3.state_tracker import questions as Q
-        doc = Q.load_questions()
-        backend = Q.FakeBackend("yes")
-        meter = V3R.TinyMeter(backend)
-        return Q.Questions(backend, Q.MemoryStore(), doc=doc, keep_log=False), meter
-    return V3R.make_answers_hook(sandbox, store_path, approval, max_usd, max_calls, log)
-
-
-def build_arm(arm: str, domain: str, tools_info: list, answers: Any = None, meter: Optional[TinyMeter] = None,
-              step: Optional[str] = None, v3_answers: Any = None, v3_meter: Any = None):
-    """(guard object, info) of one arm and domain. Needs runner_path.setup() first. direct_facts_v3 is refused;
-    tgr_tracker_v3 only for a step of V3_ARM_STEPS (B3v4, Hv4), built by v3's runner's build_arm (unchanged)."""
-    if arm in NOT_RUNNABLE_ARMS or (arm == V3_ARM and step not in V3_ARM_STEPS):
-        raise ValueError(f"arm {arm!r} is v3's: not runnable from the v4 runner here (step {step}; tgr_tracker_v3 "
-                         f"only in {V3_ARM_STEPS}; arms: {ARMS})")
-    if arm == V3_ARM:
-        if v3_answers is None or v3_meter is None:
-            raise ValueError("the tgr_tracker_v3 arm needs v3's answers hook and its meter")
-        g, info = v3_runner_module().build_arm(V3_ARM, domain, tools_info, v3_answers, v3_meter)
-        return g, dict(info, built_by_v4="v3/guard/run_online_v3.py build_arm('tgr_tracker_v3', ...) (v3 runner, "
-                                         "unchanged)")
+def build_arm(arm: str, domain: str, tools_info: list, answers: Any = None, meter: Optional[TinyMeter] = None):
+    """(guard object, info) of one arm and domain. Needs runner_path.setup() first. The dropped arms
+    (DROPPED_ARMS: tgr_tracker_v3, direct_facts_v4) and any other name are refused."""
     if arm == "none":
         from repro_online import guards
         g = guards.build("none", domain, tools_info)
@@ -1181,9 +1137,6 @@ def build_arm(arm: str, domain: str, tools_info: list, answers: Any = None, mete
                                            "with the policy loader (check() unchanged)",
                    "class": f"{type(g).__module__}.{type(g).__qualname__}", "effort": g.effort,
                    "policy_sha256": sha256_text(g.policy)}
-    if arm == "direct_facts_v4":
-        g = df4_module().build(domain)
-        return g, dict(getattr(g, "info", None) or {}, arm=arm, module=DF4_MODULE)
     if arm == "tgr_frozen":
         from base.guard import run_online as V2                # the eval v2 runner's own builder (unchanged)
         g, info = V2.build_guard("tgr_frozen", domain, tools_info)
@@ -1773,14 +1726,15 @@ def _lines_of(path: str) -> List[dict]:
 
 
 def b1_check(run_dir: str) -> dict:
-    """B1v4 passes when: 2 tasks x 2 live arms (P10: direct_facts_v4, tgr_tracker_v4) = 4 conversations, each with a
+    """B1v4 passes when: 2 tasks x 1 live arm (tgr_tracker_v4) = 2 conversations, each with a
     line without error, no line of another arm; 0 error lines (1
     content-filter error allowed); the mean cost per conversation <= B1_MEAN_COST_LIMIT_USD ($0.032 = 3 x $0.0106, v3 B2's
     mean; preregistration_v4.md section 13); and (audit C #4)
-    0 Direct + facts v4 checks with a facts failure (rec["direct_facts"]["facts_failure"]) and 0 v4 state errors
-    (checks with a state error or a fact-code error). Reads the run folder only."""
+    0 Direct + facts v4 checks with a facts failure (rec["direct_facts"]["facts_failure"]; only an old run has that
+    arm) and 0 v4 state errors (checks with a state error or a fact-code error). Reads the run folder only; the folders
+    of the dropped arms are read too, so an old 2-arm B1v4 run fails "arms"."""
     lines: Dict[str, List[dict]] = {}
-    for a_ in ARMS:                                       # every arm folder (a B1v4 run has only its 2 live arms)
+    for a_ in ARMS + DROPPED_ARMS:                        # every arm folder (a B1v4 run has only its live arm)
         d = os.path.join(run_dir, a_)
         if os.path.isdir(d):
             for name in sorted(os.listdir(d)):
@@ -2174,8 +2128,6 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
 
     log_fn = (lambda s: print(f"{PFX} tiny: {s}", flush=True)) if not dry else (lambda s: None)
     tiny_usd, tiny_calls = tiny_budget(limit, cfg["max_calls"], shard[1])   # this shard's share (audit P7 #4)
-    if V3_ARM in live_arms:                                   # two tiny-question backends: each gets half
-        tiny_usd, tiny_calls = tiny_usd / 2.0, max(1, tiny_calls // 2)
     if dry:                                                   # plan only: fake answers in memory, nothing written
         answers, meter = make_answers_hook(True, None, a.approval, tiny_usd, tiny_calls, log_fn, memory=True)
     else:
@@ -2186,16 +2138,11 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
         answers, meter = make_answers_hook(sandbox, p["questions_store"], a.approval, tiny_usd, tiny_calls,
                                            log_fn, asks_path=p["asks_log"],
                                            approval_flag=real_approval_flag(sandbox, dry, main_chat_given(a)))
-    v3_answers = v3_meter = None
-    if V3_ARM in live_arms:                                   # P10: v3's tracker, v3's own hook (v3 runner, unchanged)
-        v3_answers, v3_meter = make_v3_answers_hook(sandbox, dry, p["questions_store_v3"], a.approval, tiny_usd,
-                                                    tiny_calls, log_fn)
     guards_by: Dict[str, Dict[str, Any]] = {a_: {} for a_ in live_arms}
     infos: Dict[str, Dict[str, Any]] = {a_: {} for a_ in live_arms}
     for d in DOMAINS:
         for arm in live_arms:
-            guards_by[arm][d], infos[arm][d] = build_arm(arm, d, tools[d], answers, meter, step=step,
-                                                         v3_answers=v3_answers, v3_meter=v3_meter)
+            guards_by[arm][d], infos[arm][d] = build_arm(arm, d, tools[d], answers, meter)
     router = JudgeRouter(dict(p["structured_cache"]))
     router.install(calls_module)
     judge = JudgeMeter()
@@ -2308,8 +2255,6 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
         d, t, k, arm = u
         models.reset_episode_usage()
         meter.start_episode()
-        if v3_meter is not None:
-            v3_meter.start_episode()
         judge.start_episode()
         where = unit_where(run_id, step, d, t, k, arm, attempt)
         set_conversation(where, answers)                       # `where` per unit (the guard adds the check index)
@@ -2327,9 +2272,6 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
         finally:
             set_conversation(None, answers)
         usage = json.loads(json.dumps(models.episode_usage()))
-        if rec["error"] is not None and arm == V3_ARM and v3_meter is not None:
-            ep3 = v3_meter.episode()              # v3's tiny questions of a failed conversation cost money too
-            usage["v3_tiny_questions"] = {"calls": ep3["calls"], "cost": round(ep3["usd"], 8)}
         if rec["error"] is not None and arm == V4_ARM:
             ep = meter.episode()                  # the tiny questions of a failed conversation still cost money
             usage["v4_tiny_questions"] = {"calls": ep["calls"], "cost": round(ep["usd"], 8)}

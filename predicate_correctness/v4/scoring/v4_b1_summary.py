@@ -3,9 +3,9 @@ Started from a copy of v3/scoring/v3_b1_summary.py. $0: no LLM call, no network;
 scorer, never a v3 run folder, never the partner's test 66.
 
 The pass mark (preregistration_v4.md section 13), checked HERE from the lines (standard library):
-  1. 4 conversations: 2 tasks (retail:4, airline:4) x the 2 live arms (P10 arm plan, user decision: B1v4 runs only
-     direct_facts_v4 and tgr_tracker_v4; the old arms are v3's saved runs), first try (trial 0), each unit with a
-     line;
+  1. 2 conversations: 2 tasks (retail:4, airline:4) x the 1 live arm (P10 arm plan, then reorg Q12/Q22: B1v4 runs
+     only tgr_tracker_v4; direct_facts_v4 is no longer built; the old arms are v3's saved runs), first try (trial 0),
+     each unit with a line;
   2. 0 error lines (1 content-filter error allowed);
   3. the mean cost per conversation <= 3 x $0.0106 = $0.032 (v3 B2's measured mean; unchanged by the arm plan);
   4. Direct + facts v4 facts failures = 0 (rec["direct_facts"]["facts_failure"] on a check) and v4 state / fact
@@ -53,12 +53,12 @@ DRYRUN_ROOT = os.path.join(V4_ROOT, "dryrun")
 TEST_OUT_ROOT = os.path.join(DRYRUN_ROOT, "report")
 LOGS_DIR = os.path.join(OUTPUT_DIR, "logs")
 TEST_MARK = "TEST (dry-run data, fake LLMs)"
-ARMS = M.STEP_ARMS[M.STEP_B1]                                  # the 2 live arms (P10 arm plan)
+ARMS = (M.V4,)                                                 # the live arm (reorg Q12/Q22; M.STEP_ARMS keeps the old plan)
 LABEL = M.ARM_LABEL
 V4, DF = M.V4, M.DF
 B1_TASKS = (("retail", 4), ("airline", 4))                    # preregistration_v4.md section 13
 B1_TRIAL = 0
-B1_CONVERSATIONS = len(B1_TASKS) * len(ARMS)                 # 4
+B1_CONVERSATIONS = len(B1_TASKS) * len(ARMS)                 # 2
 B1_POINT_PER_CONV_USD = 0.0106                                # v3 B2's measured mean (section 13)
 B1_MEAN_LIMIT_USD = 0.032                                     # 3 x the point, as written in section 13
 B1_LIMIT_USD = 2.0

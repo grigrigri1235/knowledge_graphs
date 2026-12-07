@@ -46,11 +46,12 @@ declare -A G2_RUN=([B1v4]=output/eval_v4/B1v4/B1v4_20261024T101513Z_733d6495 [B2
                    [B3v4]=output/eval_v4/B3v4/B3v4_20261024T084809Z_7a13130e [Hv4]=output/eval_v4/Hv4/Hv4_20261024T084820Z_e597371c)
 declare -A G2_BASE=([B2v4]=output/eval_v3/B2/B2_20261023T155537Z_c842d895 [B3v4]=output/eval_v3/B3/B3_20261023T190740Z_9bf882c0)
 G2_REPORT_STEPS=(B2v4 B3v4 Hv4)                       # steps fed to the report, in this order
-# G4: STEP:SHARDS specs and the planned unit totals. Update the totals when units are dropped on purpose
-# (later: B3v4 188 -> 173, Hv4 594 -> 495) and list those steps in G4_CHANGED_STEPS so their logs are not diffed.
+# G4: STEP:SHARDS specs and the planned unit totals. Update the totals when units are dropped on purpose and list
+# those steps in G4_CHANGED_STEPS so their logs are not diffed. P1.2 dropped the tgr_tracker_v3 and direct_facts_v4
+# arms: B1v4 4 -> 2, B2v4 594 -> 297, B3v4 188 -> 109, Hv4 594 -> 396 (baseline logs: the old totals).
 G4_SPECS=(B1v4:1 B2v4:4 B3v4:1 Hv4:1)
-declare -A G4_WANT=([B1v4]=4 [B2v4]=594 [B3v4]=188 [Hv4]=594)
-G4_CHANGED_STEPS=""                                   # e.g. "B3v4 Hv4" (space separated): unit total checked, log diff skipped
+declare -A G4_WANT=([B1v4]=2 [B2v4]=297 [B3v4]=109 [Hv4]=396)
+G4_CHANGED_STEPS="B1v4 B2v4 B3v4 Hv4"                # e.g. "B3v4 Hv4" (space separated): unit total checked, log diff skipped
 G4_EXTRA_SED=${G4_EXTRA_SED:-}                        # optional extra sed expression for known path remaps, e.g. 's#old/path#new/path#g'
 G4_STAMP_RE='[0-9]{8}T[0-9]{6}Z'                      # run-id timestamps replaced by STAMP
 # JSON keys (whole value, nested dict/list included) removed from BOTH the baseline log and the new log before comparing:

@@ -15,10 +15,10 @@ DEV20v4 dropped (user decision; TestDroppedDev20) and the halfway watcher v4/sco
 fake check command (TestHalfwayWatcher, $0, no venv needed).
 
 Slow tests (a fresh venv process each, network blocked, the REAL v4 modules v4/guard/tgr_tracker_v4.py,
-v4/guard/direct_facts_v4.py, v4/state_tracker/questions_v4.py (FakeBackendV4), with a spy around the tracker's build):
+v4/state_tracker/questions_v4.py (FakeBackendV4), with a spy around the tracker's build):
   - the dry run of every step (0 LLM calls, nothing written, get_env only with user_strategy="human"): the unit counts
     and the shard cover;
-  - a sandbox B1v4 run with a fake Azure client behind every LLM seam (as v3's equality check): 10 lines, 0 errors,
+  - a sandbox B1v4 run with a fake Azure client behind every LLM seam (as v3's equality check): 2 lines, 0 errors,
     conversation_id on every episode line and every tiny answer record, `where` with the check index at every v4
     check, Conversation.v4_blocks = [] at each conversation's first check, writes only under output/eval_v4/dryrun/;
   - a second process on a locked shard and a moved backup exit before any call.
@@ -53,7 +53,7 @@ _REAL_DEV_LEDGER_RELPATH = S.DEV_LEDGER_RELPATH
 S.DEV_LEDGER_RELPATH = "/nonexistent/v4_tests_never_read_the_dev_ledger.jsonl"
 VENV_PY = os.path.expanduser("~/venvs/tau-bench/bin/python")
 FIVE_ARMS = ("none", "direct", "direct_facts_v4", "tgr_frozen", "tgr_tracker_v4")   # made-up groups of the pool tests
-B1_ARMS = ("direct_facts_v4", "tgr_tracker_v4")                                    # P10: B1v4's live arms
+B1_ARMS = ("tgr_tracker_v4",)                                                      # B1v4's live arm (reorg Q12/Q22)
 CHECK_TASKS = "retail:4,airline:4"
 try:
     import tau_bench  # noqa: F401
@@ -76,29 +76,26 @@ def step_doc(d, step):
 class TestArmsAndSteps(unittest.TestCase):
 
     def test_arms(self):
-        self.assertEqual(R.ARMS, ("none", "direct", "tgr_frozen", "tgr_tracker_v3", "direct_facts_v4", "tgr_tracker_v4"))
-        self.assertEqual(R.LLM_ARMS, ("direct", "direct_facts_v4", "tgr_frozen"))
+        self.assertEqual(R.ARMS, ("none", "direct", "tgr_frozen", "tgr_tracker_v4"))
+        self.assertEqual(R.LLM_ARMS, ("direct", "tgr_frozen"))
         self.assertEqual(R.V4_ARM, "tgr_tracker_v4")
-        self.assertNotIn("direct_facts_v3", R.ARMS)
-        self.assertEqual(R.V3_ARM_STEPS, ("B3v4", "Hv4"))                # tgr_tracker_v3 only where the plan runs it
-        for arm in ("tgr_tracker_v3", "direct_facts_v3"):
+        self.assertEqual(R.DROPPED_ARMS, ("tgr_tracker_v3", "direct_facts_v4"))
+        for arm in ("tgr_tracker_v3", "direct_facts_v3", "direct_facts_v4"):   # dropped (reorg Q12/Q22): no builder
+            self.assertNotIn(arm, R.ARMS)
             with self.assertRaises(ValueError) as cm:                # refused before any import of the copy
                 R.build_arm(arm, "retail", [])
-            self.assertIn("not runnable", str(cm.exception))
+            self.assertIn("unknown arm", str(cm.exception))
         self.assertEqual(S.ALL_ARMS, R.ARMS)
-        for step in ("B1v4", "B2v4"):                                      # build_arm refuses v3's tracker there
-            with self.assertRaises(ValueError):
-                R.build_arm("tgr_tracker_v3", "retail", [], step=step)
-        # the P10 arm plan (user decision)
-        v4 = ("direct_facts_v4", "tgr_tracker_v4")
+        # the P10 arm plan (user decision), less the dropped arms
+        v4 = ("tgr_tracker_v4",)
         self.assertEqual(S.GROUP_ARMS, v4)
-        self.assertEqual(S.UNITS_PER_GROUP, 2)
+        self.assertEqual(S.UNITS_PER_GROUP, 1)
         self.assertEqual({s: S.step_live_arms(s) for s in R.STEPS},
                          {"B1v4": v4, "B2v4": v4, "B3v4": R.ARMS, "Hv4": R.ARMS})
-        self.assertEqual(S.group_arms("B3v4", "retail", 368), R.ARMS)       # a fill task: all 6
+        self.assertEqual(S.group_arms("B3v4", "retail", 368), R.ARMS)       # a fill task: all 4
         self.assertEqual(S.group_arms("B3v4", "retail", 0), v4)
         self.assertEqual(S.group_arms("Hv4", "airline", 4), R.ARMS)
-        self.assertEqual(S.B3_FILL_ARMS, ("none", "direct", "tgr_frozen", "tgr_tracker_v3"))
+        self.assertEqual(S.B3_FILL_ARMS, ("none", "direct", "tgr_frozen"))
         self.assertEqual(sorted(t for _, t in S.B3_FILL_TASKS), [368, 380, 393, 415, 416, 427, 431, 433, 434, 445,
                                                                  451, 462, 464, 474, 497])
 
@@ -119,7 +116,7 @@ class TestArmsAndSteps(unittest.TestCase):
         self.assertEqual(R.STEPS["B1v4"]["shards"], (1,))
         for s in ("B2v4", "B3v4", "Hv4"):
             self.assertEqual(R.STEPS[s]["shards"], (1, 2, 3, 4, 5, 6))
-        self.assertEqual(R.WANT_UNITS, {"B1v4": 4, "B2v4": 594, "B3v4": 188, "Hv4": 594})
+        self.assertEqual(R.WANT_UNITS, {"B1v4": 2, "B2v4": 297, "B3v4": 109, "Hv4": 396})
         self.assertEqual((R.QUESTION_MODEL, R.QUESTION_EFFORT), ("gpt-6-luna", "low"))
 
     def test_limits_and_cap(self):
@@ -130,8 +127,8 @@ class TestArmsAndSteps(unittest.TestCase):
         self.assertEqual(S.DROPPED_STEPS, ("DEV20v4",))
         self.assertEqual(S.cap_usd(), 30.0)
         self.assertEqual(S.HALFWAY_GROUPS, {"B2v4": 149, "B3v4": 32})
-        self.assertEqual(S.HALFWAY_CONVERSATIONS, {"B2v4": 298, "B3v4": 64})
-        self.assertEqual(R.B1_CONVERSATIONS, 4)
+        self.assertEqual(S.HALFWAY_CONVERSATIONS, {"B2v4": 149, "B3v4": 32})
+        self.assertEqual(R.B1_CONVERSATIONS, 2)
         self.assertEqual(R.B1_MEAN_COST_LIMIT_USD, 0.032)
         self.assertTrue(S.V4_ROOT.endswith(os.path.join("output", "eval_v4")))
         self.assertEqual(R.V4_ROOT, S.V4_ROOT)
@@ -189,9 +186,9 @@ class TestTasks(unittest.TestCase):
                 self.assertEqual(sorted(u[3] for u in units[i:i + len(arms)]), sorted(arms), (step, g))
                 self.assertEqual({u[:3] for u in units[i:i + len(arms)]}, {g})
                 i += len(arms)
-            if step == "B3v4":                                                # 64 x 2 + the 15 fill tasks x 4
+            if step == "B3v4":                                                # 64 x 1 + the 15 fill tasks x 3
                 fill = [u for u in units if u[3] in S.B3_FILL_ARMS]
-                self.assertEqual(len(fill), 60)
+                self.assertEqual(len(fill), 45)
                 self.assertEqual({u[:2] for u in fill}, set(S.B3_FILL_TASKS))
                 self.assertTrue(set(S.B3_FILL_TASKS) <= {(x["domain"], x["task_index"]) for x in tasks})
             for n in cfg["shards"]:
@@ -588,9 +585,9 @@ class TestSoftStop(unittest.TestCase):
         err = groups(1, lambda t: 1.0)
         err["/r/all/episodes.jsonl"][0]["error"] = "x"                          # an error line does not count
         self.assertEqual(S.complete_groups(err, five), {})
-        # P10 default: the v4 arms' groups; frozen TGR is not live, so the mark is reported, the decision is the
-        # interim script's (v4 vs v3's frozen baseline)
-        h = S.halfway_check(groups(20, lambda t: 0.0), 40)
+        # P10 default: the v4 arm's groups (1 conversation each); frozen TGR is not live, so the mark is reported, the
+        # decision is the interim script's (v4 vs v3's frozen baseline)
+        h = S.halfway_check(groups(20, lambda t: 0.0), 20)
         self.assertTrue(h["reached"])
         self.assertIsNone(h["diff"])
         self.assertFalse(h["stop"])
@@ -696,9 +693,9 @@ class TestRecords(unittest.TestCase):
         self.assertEqual(out["tiny_questions"], {"backend_calls": 0, "cost_usd": 0.0})
 
     def test_b1_check(self):
-        def lines(v4_state=False, df_failure=None, cost=0.01):
+        def lines(v4_state=False, df_failure=None, cost=0.01, old_df=False):
             out = {}
-            for a in B1_ARMS:
+            for a in B1_ARMS + (("direct_facts_v4",) if old_df else ()):   # old_df: an old 2-arm B1v4 run
                 out[a] = []
                 for d in ("retail", "airline"):
                     g = {}
@@ -711,7 +708,7 @@ class TestRecords(unittest.TestCase):
             return out
         with tempfile.TemporaryDirectory() as d:
             for i, (kw, want, failed) in enumerate([({}, True, None), ({"v4_state": True}, False, "v4_state_errors"),
-                                                    ({"df_failure": "x"}, False, "direct_facts_facts_failures"),
+                                                    ({"old_df": True}, False, "arms"),
                                                     ({"cost": 0.033}, False, "mean_cost"),
                                                     ({"cost": 0.032}, True, None)]):
                 run = os.path.join(d, f"r{i}")
@@ -720,7 +717,9 @@ class TestRecords(unittest.TestCase):
                 res = R.b1_check(run)
                 self.assertEqual(res["mean_cost_limit_usd"], 0.032)        # preregistration_v4.md section 13
                 self.assertEqual(res["pass"], want, (kw, res))
-                self.assertEqual(res["conversations"], 4)
+                self.assertEqual(res["conversations"], 4 if kw.get("old_df") else 2)
+                if failed:
+                    self.assertFalse(res["checks"][failed], (kw, res))
                 if failed:
                     self.assertFalse(res["checks"][failed])
 
@@ -883,15 +882,13 @@ class TestGroupPoolShardRace(unittest.TestCase):
 
 
 def fake_b1_run(out_root, sandbox=True, cost=0.01, rid=None, error=None):
-    """A made-up B1v4 run folder (10 lines, retail:4 + airline:4 x 5 arms, try 0) as the runner writes it."""
+    """A made-up B1v4 run folder (2 lines, retail:4 + airline:4 x the live arm, try 0) as the runner writes it."""
     rid = rid or R.new_run_id("B1v4")
     rd = os.path.join(out_root, "B1v4", rid)
     for a in B1_ARMS:
         recs = []
         for d in ("retail", "airline"):
             g = {}
-            if a == "direct_facts_v4":
-                g = {"direct_facts": {"facts_failure": None, "state_error": None}}
             if a == R.V4_ARM:
                 g = {"v3": {"state_errors": [], "fact_errors": []}}
             recs.append({"env": d, "task_index": 4, "trial": 0, "guard": a, "arm": a, "error": error, "reward": 1.0,
@@ -1166,7 +1163,7 @@ class TestP9Fixes(unittest.TestCase):
         real = R.interim_module()                                          # the API the backup uses
         for name in ("read_halfway", "harm_check", "raw_lines"):
             self.assertTrue(callable(getattr(real, name)), name)
-        mark = S.HALFWAY_CONVERSATIONS["B3v4"]                             # 64: 32 groups x 2 v4 arms
+        mark = S.HALFWAY_CONVERSATIONS["B3v4"]                             # 32: 32 groups x 1 v4 arm
         bad = os.path.join(self.d, "B3v4", "B3v4_20261024T000000Z_0000000a")
         os.makedirs(bad)
         I = self.fake_interim(fire=True)
@@ -1685,12 +1682,11 @@ import json, os, sys, types
 from v3.state_tracker import questions as Q3
 
 def install_standins(real_v3_tracker=False):
-    """The REAL v4 modules (v4/guard/tgr_tracker_v4.py, v4/guard/direct_facts_v4.py, v4/state_tracker/questions_v4.py),
+    """The REAL v4 modules (v4/guard/tgr_tracker_v4.py, v4/state_tracker/questions_v4.py),
     with a spy around the tracker's build: it records conv.v4_blocks and the hook's `where` at every check."""
     from base.guard import runner_path
     runner_path.setup()
     from v4.guard import tgr_tracker_v4 as T4
-    from v4.guard import direct_facts_v4 as DF4  # noqa: F401
     from v4.state_tracker import questions_v4 as Q4  # noqa: F401
     T4.SEEN = {"builds": 0, "where": [], "v4_blocks": []}
     real_build = T4.build
@@ -1893,7 +1889,7 @@ class TestDryRuns(unittest.TestCase):
 
     def test_every_step(self):
         res = _run_driver(_DRY_DRIVER, _unique("p1e_dry_test"))
-        want = {"B1v4": 4, "B2v4": 594, "B3v4": 188, "Hv4": 594}
+        want = {"B1v4": 2, "B2v4": 297, "B3v4": 109, "Hv4": 396}
         for step, n in want.items():
             r = res[step]
             self.assertEqual(r["units_in_run"], n, step)
@@ -1903,7 +1899,7 @@ class TestDryRuns(unittest.TestCase):
             self.assertFalse(r["run_dir_exists"], step)                          # nothing written
             self.assertEqual(r["switches"], {"facts": "v4", "meaning": "tiny", "messages": "rule"})
             self.assertIn(f"v4/scoring/v4_interim.sh {r['run_dir']} {r['run_dir']}/pids.txt > ", r["watcher_command"])
-        self.assertEqual(res["B1v4"]["units_per_shard"], {"0/1": 4})
+        self.assertEqual(res["B1v4"]["units_per_shard"], {"0/1": 2})
         self.assertEqual(res["Hv4"]["profile"], "nano-agent-luna")
         self.assertEqual(res["Hv4"]["models"], {"agent": "gpt-5-nano", "user": "gpt-6-luna", "guard": "gpt-6-luna"})
         for s in ("B1v4", "B2v4", "B3v4"):
@@ -1917,13 +1913,12 @@ class TestDryRuns(unittest.TestCase):
             self.assertFalse(res[s]["main_chat_flag"], s)                          # no main-chat flag needed
         self.assertEqual(res["B2v4"]["tiny_budget"]["n_shards"], 6)
         self.assertAlmostEqual(res["B2v4"]["tiny_budget"]["usd"], S.STEP_LIMITS_USD["B2v4"] / 6)
-        self.assertAlmostEqual(res["Hv4"]["tiny_budget"]["usd"], S.STEP_LIMITS_USD["Hv4"] / 6 / 2)   # v3 and v4 tiny
+        self.assertAlmostEqual(res["Hv4"]["tiny_budget"]["usd"], S.STEP_LIMITS_USD["Hv4"] / 6)   # one tiny backend
         # P10 arm plan: the live arms, the guards built, the baseline (recorded; checked on the real path only)
         for s in R.STEPS:
             self.assertEqual(res[s]["live_arms"], list(S.step_live_arms(s)), s)
             self.assertEqual(res[s]["guard_arms"], sorted(S.step_live_arms(s)), s)
         self.assertEqual(res["B3v4"]["units_per_arm"], {"none": 15, "direct": 15, "tgr_frozen": 15,
-                                                       "tgr_tracker_v3": 15, "direct_facts_v4": 64,
                                                        "tgr_tracker_v4": 64})
         self.assertEqual(res["B2v4"]["baseline"]["run_id"], "B2_20261023T155537Z_c842d895")
         self.assertEqual(res["B3v4"]["baseline"]["run_id"], "B3_20261023T190740Z_9bf882c0")
@@ -1942,11 +1937,11 @@ class TestSandboxB1(unittest.TestCase):
 
     def test_sandbox_b1(self):
         res = _run_driver(_SANDBOX_DRIVER, _unique("p1e_sandbox_test"))
-        self.assertEqual(res["lines"], 4, res["stdout_tail"])
+        self.assertEqual(res["lines"], 2, res["stdout_tail"])
         self.assertEqual(res["errors"], [])
-        self.assertEqual(res["arms"], sorted(list(B1_ARMS) * 2))         # P10: B1v4's 2 live arms
+        self.assertEqual(res["arms"], sorted(list(B1_ARMS) * 2))         # B1v4's live arm x 2 tasks
         self.assertEqual(res["profiles"], ["luna-dev"])
-        self.assertEqual(len(set(res["conv_ids"])), 4)
+        self.assertEqual(len(set(res["conv_ids"])), 2)
         self.assertTrue(all(c.startswith(res["run_id"] + ":") and c.endswith(":a1") for c in res["conv_ids"]))
         # the fake conversations may need no tiny question (the real v4 tracker decides by code first); the store and
         # ask-log path with the real QuestionsV4 is pinned by test_make_answers_hook_real_questions_v4
@@ -1962,12 +1957,12 @@ class TestSandboxB1(unittest.TestCase):
         self.assertEqual(res["v4_blocks_missing"], 0)
         self.assertEqual(res["answers_with_where_first"], res["answers"])
         self.assertEqual(res["calls"]["other"], 0)
-        self.assertGreater(res["calls"]["direct"], 0)
+        self.assertEqual(res["calls"]["direct"], 0)                   # no Direct-based arm in B1v4 any more
         self.assertLessEqual(set(res["network_events"]), {"socket.__new__"})
         self.assertEqual(res["writes_outside"], [])
         # the unit ledger (audit P7 #6): a start and an end per unit, no orphan after a clean run; the step's flock
-        self.assertEqual(res["ledger_events"], ["end"] * 4 + ["start"] * 4)
-        self.assertEqual(res["ledger_cids"], 4)
+        self.assertEqual(res["ledger_events"], ["end"] * 2 + ["start"] * 2)
+        self.assertEqual(res["ledger_cids"], 2)
         self.assertEqual(res["run_json_live_arms"], list(B1_ARMS))
         self.assertIsNone(res["run_json_baseline"])
         self.assertEqual(res["orphans_after"], 0)

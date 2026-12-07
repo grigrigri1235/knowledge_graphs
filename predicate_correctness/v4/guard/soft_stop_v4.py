@@ -66,9 +66,10 @@ Limits (preregistration_v4.md section 12)
     (DEV20v4, the retail-dev-20 side check, is dropped: the build saw those tasks, so they are not unseen; no limit,
     no step.)
   - v4 total cap: $30 (V4_CAP_USD; was $80 before the P10 arm plan). The cap is a parameter and is written to run.json.
-  - The P10 arm plan (STEP_ARMS, group_arms): B1v4 / B2v4 run only direct_facts_v4 and tgr_tracker_v4 (v3's B2 run is
-    the baseline of the other arms); B3v4 those two on all 64 tasks plus none, direct, tgr_frozen, tgr_tracker_v3 on the
-    15 B3_FILL_TASKS; Hv4 all six arms. A group = the live arms of one (domain, task, try).
+  - The arm plan (STEP_ARMS, group_arms; P10, then reorg Q12/Q22 dropped tgr_tracker_v3 and direct_facts_v4):
+    B1v4 / B2v4 run only tgr_tracker_v4 (v3's B2 run is the baseline of the other arms); B3v4 tgr_tracker_v4 on all
+    64 tasks plus none, direct, tgr_frozen on the 15 B3_FILL_TASKS; Hv4 those four arms. A group = the live arms of
+    one (domain, task, try). Old runs may still hold lines of the dropped arms (their cost thresholds stay below).
   - A step starts only if  total so far + (its hard limit - its own spend so far) + the unspent hard limits of the
     other live steps (a shard lock under <step>/locks/ held by a live runner pid; audit P7 #5) <= cap.  Equal is
     allowed.
@@ -90,7 +91,7 @@ Stop rules (preregistration_v4.md section 11; lenient on purpose, as v3)
     conversation over $0.25.
   - errors: 10 or more error lines and over 5 % of the lines, or 5 error lines in a row (in one file, line order).
   - halfway harm (P10: B2v4 at 149 complete groups of the v4 arms, B3v4 at 32 groups of the 64 v4 tasks;
-    HALFWAY_GROUPS, HALFWAY_CONVERSATIONS = 2 per group): at the first moment the mark is reached, tgr_tracker_v4
+    HALFWAY_GROUPS, HALFWAY_CONVERSATIONS = 1 per group): at the first moment the mark is reached, tgr_tracker_v4
     vs frozen TGR (v3's baseline run: frozen TGR is not live); <= -0.15 fires. Checked once. The pre-registered check is run by v4/scoring/v4_online_interim.py (main chat or its timer; it writes STOP);
     here it is computed and reported (report()["halfway"]) and applied only with SoftStopV4(halfway_stop=True). Hv4
     and B1v4 have no halfway check.
@@ -133,20 +134,21 @@ DROPPED_STEPS = ("DEV20v4",)
 STEP_LIMITS_USD: Dict[str, float] = {"dev": 2.0, "B1v4": 1.0, "B2v4": 7.0, "B3v4": 4.0, "Hv4": 15.0}
 V4_CAP_USD = 30.0                 # the v4 total cap (P10 arm plan; was $80)
 
-# ---- the P10 arm plan (user decision): live runs no longer run every arm. Every arm the runner knows:
-ALL_ARMS = ("none", "direct", "tgr_frozen", "tgr_tracker_v3", "direct_facts_v4", "tgr_tracker_v4")
-V4_LIVE_ARMS = ("direct_facts_v4", "tgr_tracker_v4")            # the new arms: live in every step
-B3_FILL_ARMS = ("none", "direct", "tgr_frozen", "tgr_tracker_v3")  # B3v4: live only on the B3_FILL_TASKS
+# ---- the P10 arm plan (user decision): live runs no longer run every arm. Every arm the runner knows
+# (reorg Q12/Q22: tgr_tracker_v3 and direct_facts_v4 are no longer built; old runs keep their lines):
+ALL_ARMS = ("none", "direct", "tgr_frozen", "tgr_tracker_v4")
+V4_LIVE_ARMS = ("tgr_tracker_v4",)                               # the new arm: live in every step
+B3_FILL_ARMS = ("none", "direct", "tgr_frozen")                  # B3v4: live only on the B3_FILL_TASKS
 # the 15 B3 tasks (retail, τ-bench train file) missing from v3's B3 run (output/eval_v3/B3/B3_20261023T190740Z_9bf882c0,
 # 49 tasks per arm): B3v4 runs the fill arms on these only, so every arm has all 64 tasks
 B3_FILL_TASKS = tuple(("retail", t) for t in (368, 380, 393, 415, 416, 427, 431, 433, 434, 445, 451, 462, 464, 474, 497))
 STEP_ARMS: Dict[str, Tuple[str, ...]] = {"B1v4": V4_LIVE_ARMS, "B2v4": V4_LIVE_ARMS, "B3v4": V4_LIVE_ARMS,
-                                         "Hv4": ALL_ARMS}       # Hv4: all 6 arms live on the nano agent
+                                         "Hv4": ALL_ARMS}       # Hv4: all 4 arms live on the nano agent
 
 
 def group_arms(step: str, domain: Any = None, task: Any = None) -> Tuple[str, ...]:
     """The live arms of one (domain, task, try) group of a step: its STEP_ARMS, and for a B3v4 fill task the fill
-    arms too (6 arms, in ALL_ARMS order)."""
+    arms too (4 arms, in ALL_ARMS order)."""
     arms = STEP_ARMS[step]
     if step == "B3v4" and (domain, task) in B3_FILL_TASKS:
         return tuple(a for a in ALL_ARMS if a in set(arms) | set(B3_FILL_ARMS))
@@ -181,7 +183,7 @@ ERROR_IN_A_ROW = 5
 # v4/scoring/v4_online_interim.py from the main chat (it writes STOP); this module only computes and reports it unless
 # SoftStopV4(halfway_stop=True) is asked for.
 # P10: the halfway mark in complete live groups of the v4 arms (HALFWAY_GROUP_ARMS): B2v4 the first 149 groups, B3v4
-# 32 groups of the 64 v4 tasks; in conversations of those arms (2 per group). The decision itself (v4 vs v3's
+# 32 groups of the 64 v4 tasks; in conversations of those arms (1 per group). The decision itself (v4 vs v3's
 # tgr_frozen baseline) is v4/scoring/v4_online_interim.py's saved halfway.json; here it is only reported.
 HALFWAY_GROUPS: Dict[str, int] = {"B2v4": 149, "B3v4": 32}
 HALFWAY_GROUP_ARMS = V4_LIVE_ARMS
@@ -192,7 +194,7 @@ GROUP_ARMS = V4_LIVE_ARMS        # a B1v4 / B2v4 group, and the v4 part of every
 
 P90_MIN_DONE = 20
 P90_PRIOR_USD = 0.061             # preregistration_v4.md section 11: $0.061 until 20 lines exist
-UNITS_PER_GROUP = len(GROUP_ARMS)  # 2: the live v4 arms of one (task, try); a 6-arm group (Hv4, B3v4 fill) gives its own
+UNITS_PER_GROUP = len(GROUP_ARMS)  # 1: the live v4 arm of one (task, try); a 4-arm group (Hv4, B3v4 fill) gives its own
 EPS = 1e-9
 
 # A unit of a killed shard (audit P7 #6): the runner writes a "start" line to <run_dir>/ledger/units_shard<i>of<n>.jsonl

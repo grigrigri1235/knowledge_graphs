@@ -6,7 +6,7 @@
 # Every shard i of N of every step gets one dry run, 4 processes at a time, each with 8 workers.
 # A shard passes when: exit 0; "DRY RUN DONE"; the line "LLM calls in this dry run: agent 0, user 0, judge 0, tiny 0;
 # network attempts blocked 0; refused writes 0"; "shards_cover_every_unit_once": true. A step passes when its shards
-# pass and their units add up to the planned size (P10 arm plan: B1v4 4, B2v4 594, B3v4 188, Hv4 594).
+# pass and their units add up to the planned size (arm plan after reorg Q12/Q22: B1v4 2, B2v4 297, B3v4 109, Hv4 396).
 # Output: output/logs/v4_dry_<UTC>_<step>_s<i>of<N>.txt per shard, output/logs/v4_dry_<UTC>_summary.txt.
 # Prints only the summary path. Exit 1 if anything fails. Never a real run: --dry-run is always given and the out
 # root is always under output/eval_v4/dryrun/.
@@ -19,7 +19,7 @@ OUTROOT=output/eval_v4/dryrun/dry_all_${STAMP}
 SUM=${PRE}_summary.txt
 mkdir -p output/logs "$OUTROOT"
 if [ "$#" -gt 0 ]; then SPECS=("$@"); else SPECS=(B1v4:1 B2v4:4 B3v4:1 Hv4:1); fi
-declare -A WANT=([B1v4]=4 [B2v4]=594 [B3v4]=188 [Hv4]=594)
+declare -A WANT=([B1v4]=2 [B2v4]=297 [B3v4]=109 [Hv4]=396)
 JOBS=()
 for spec in "${SPECS[@]}"; do
   step=${spec%%:*}; n=${spec#*:}

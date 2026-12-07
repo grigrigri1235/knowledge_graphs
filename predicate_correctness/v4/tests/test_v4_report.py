@@ -534,7 +534,7 @@ class TestB1Summary(unittest.TestCase):
     def recs(self, cost=0.01, v4_state=False):
         out = []
         for d in ("retail", "airline"):
-            for arm in M.ARMS:
+            for arm in B.ARMS:                                       # B1v4's live arm (reorg Q12/Q22)
                 r = good(d, 4, arm, step="B1v4")
                 r["cost"] = {"agent": cost, "user": 0.0, "guard": 0.0}
                 if arm == M.V4 and v4_state:
@@ -552,8 +552,8 @@ class TestB1Summary(unittest.TestCase):
         rc, md, js = self.run_one("P")
         self.assertEqual(rc, 0, md)
         self.assertTrue(js["check"]["pass"])
-        self.assertEqual(js["check"]["conversations"], 4)                    # P10: 2 tasks x 2 live arms
-        self.assertEqual(sorted(js["per_arm"]), sorted(M.LIVE_ARMS))
+        self.assertEqual(js["check"]["conversations"], 2)                    # 2 tasks x 1 live arm
+        self.assertEqual(sorted(js["per_arm"]), [M.V4])
         self.assertIn("**PASS**", md)
         self.assertIn("task success | harmful got through", md)
 
