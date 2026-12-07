@@ -359,8 +359,8 @@ it is safe.
 
 TGR's own escape stays as it was: after 3 blocks in a row, the 4th attempt runs anyway. We call that a cap override.
 
-Sources: `docs/planning/tracker_v4/predicate_table.md` §0-§3; `overview.md` §6; `state_tracker/v4/facts_v4_*.json`,
-`questions_v4.json`; `guard/tgr_tracker_v4.py`; `docs/archive/reports/state_tracking_final_report.md` (replay).
+Sources: `docs/planning/tracker_v4/predicate_table.md` §0-§3; `overview.md` §6; `v4/state_tracker/facts_v4_*.json`,
+`questions_v4.json`; `v4/guard/tgr_tracker_v4.py`; `docs/archive/reports/state_tracking_final_report.md` (replay).
 
 ## 4. How we know the values are right
 
@@ -713,7 +713,7 @@ The clean next step is a fresh build without v3's task notes, tested on the part
 partner's OK. It would only confirm fairness, and it is cheap: the whole v4 test cost about $25.
 
 Sources: `preregistration_v4.md` §0, §15, §18; `build_brief.md`; `session1_process_log.md`;
-`tests/test_v4_no_gold_import.py`, `test_v4_form_check.py`; `tracker_v3_full_report.md` §4.1; `lessons_learned.md`.
+`v4/tests/test_v4_no_gold_import.py`, `test_v4_form_check.py`; `tracker_v3_full_report.md` §4.1; `lessons_learned.md`.
 
 ## 9. Limits
 
@@ -871,12 +871,12 @@ column means the fact uses code plus that tiny question.
 | user_explicitly_confirmed_pending_action | the user said go ahead with the listed action | code shortcut for a plain yes or no, else K1 |
 | user_specific_information_disclosed | the reply shows user data before the user is identified | code: user data in the reply, before a successful lookup |
 
-Sources: `docs/planning/tracker_v4/predicate_table.md` §2; `state_tracker/v4/facts_v4_*.json`.
+Sources: `docs/planning/tracker_v4/predicate_table.md` §2; `v4/state_tracker/facts_v4_*.json`.
 
 ## Appendix B. The 12 tiny questions
 
 The exact wording, the second wordings, the examples and the system prompt are in
-`predicate_correctness/state_tracker/v4/questions_v4.json`.
+`predicate_correctness/v4/state_tracker/questions_v4.json`.
 
 | id | asks | reads | sets |
 |---|---|---|---|
@@ -955,7 +955,7 @@ New in v4: K17 (the insurance choice) and K18 (a cancel reason in other words).
 In numbers: v3 had 38 code facts and 28 question facts, with 16 questions. v4 has 40 code facts and 26 question facts,
 with 12 questions.
 
-Sources: `state_tracker/v3/facts_v3_*.json`, `questions_v3.json`; `state_tracker/v4/facts_v4_*.json`,
+Sources: `v3/state_tracker/facts_v3_*.json`, `questions_v3.json`; `v4/state_tracker/facts_v4_*.json`,
 `questions_v4.json`; `predicate_table.md` §4.
 
 ## Appendix D. The lessons from v3
@@ -1034,33 +1034,33 @@ Send all output to a file under `output/logs/`. Steps marked "paid" call the API
 approval, in their own words, each time.
 
 ### G.2 Free checks ($0)
-- All v4 tests: `bash scripts/v4_run_tests_parallel.sh 'tests/test_v4_*.py'`. It prints the path of a summary file.
-- The freeze: `$PY -m scoring.v4_freeze --check > output/logs/v4_freeze_check.txt 2>&1`. It fails if any frozen file
+- All v4 tests: `bash v4/scripts/v4_run_tests_parallel.sh 'v4/tests/test_v4_*.py'`. It prints the path of a summary file.
+- The freeze: `$PY -m v4.scoring.v4_freeze --check > output/logs/v4_freeze_check.txt 2>&1`. It fails if any frozen file
   changed.
-- The questions on made-up cases, with fake answers: `$PY -m scoring.v4_cases --backend fake --policy expect >
+- The questions on made-up cases, with fake answers: `$PY -m v4.scoring.v4_cases --backend fake --policy expect >
   output/logs/v4_cases_fake.log 2>&1`.
 - The 200 dev conversations, with the old judge's saved answers in place of the questions: `$PY -m
-  scoring.v4_offline_eval --backend standin --workers 8 > output/logs/v4_offline_standin.log 2>&1`.
-- A plan-only dry run of a live step: `$PY -m guard.run_online_v4 run --step B2v4 --run-id <id> --shard 0/6
-  --dry-run`. A new run id comes from `$PY -m guard.run_online_v4 new-id --step B2v4`.
+  v4.scoring.v4_offline_eval --backend standin --workers 8 > output/logs/v4_offline_standin.log 2>&1`.
+- A plan-only dry run of a live step: `$PY -m v4.guard.run_online_v4 run --step B2v4 --run-id <id> --shard 0/6
+  --dry-run`. A new run id comes from `$PY -m v4.guard.run_online_v4 new-id --step B2v4`.
 
 ### G.3 The dev check (paid, limit $2)
-1. Questions on made-up cases: `$PY -m scoring.v4_cases --backend real --qids K1,K3 --i-am-the-main-chat --approved
+1. Questions on made-up cases: `$PY -m v4.scoring.v4_cases --backend real --qids K1,K3 --i-am-the-main-chat --approved
    "<the user's words>" --max-usd 2.00 --max-calls 5100`.
-2. The 200 conversations: `$PY -m scoring.v4_offline_eval --backend real --workers 8 --i-am-the-main-chat --approved
+2. The 200 conversations: `$PY -m v4.scoring.v4_offline_eval --backend real --workers 8 --i-am-the-main-chat --approved
    "<the user's words>" --max-usd 2.00 --max-calls 5100`.
-3. The marks: `$PY -m scoring.v4_dev_check --rows output/eval_v4/dev/offline_real_rows.jsonl`. It writes
+3. The marks: `$PY -m v4.scoring.v4_dev_check --rows output/eval_v4/dev/offline_real_rows.jsonl`. It writes
    `output/eval_v4/dev_check.md`.
 
 ### G.4 A live step (paid)
 The order is fixed: B1 (the smoke test) first, then B2', B3' and H.
-1. Get a run id: `$PY -m guard.run_online_v4 new-id --step B2v4`.
-2. For B2' and B3' only, start the halfway watcher first, in the background: `bash scoring/v4_interim.sh
+1. Get a run id: `$PY -m v4.guard.run_online_v4 new-id --step B2v4`.
+2. For B2' and B3' only, start the halfway watcher first, in the background: `bash v4/scoring/v4_interim.sh
    output/eval_v4/B2v4/<id> output/eval_v4/B2v4/<id>/pids.txt > output/logs/v4_B2v4_<id>_watcher_stdout.txt 2>&1 &`.
-3. Start each shard i of n: `$PY -m guard.run_online_v4 run --step B2v4 --run-id <id> --shard i/n --workers 3
+3. Start each shard i of n: `$PY -m v4.guard.run_online_v4 run --step B2v4 --run-id <id> --shard i/n --workers 3
    --approved "<the user's words>" --i-am-the-main-chat > output/logs/v4_B2v4_<id>_s<i>.log 2>&1`. The output must
    go to exactly that log file.
-4. Start the scoring chain, which waits for the shards and then scores: `bash scoring/v4_after_run.sh --step B2v4
+4. Start the scoring chain, which waits for the shards and then scores: `bash v4/scoring/v4_after_run.sh --step B2v4
    --pids "<shard pids>" --run-dir output/eval_v4/B2v4/<id>`.
 
 The runner refuses to start without the main-chat flag, without a passing B1 on the same freeze, if any frozen file
@@ -1068,7 +1068,7 @@ changed, for B2' or B3' without a live watcher, with approval words already used
 partner's 66 test tasks.
 
 ### G.5 Scoring and figures ($0)
-- Score one run again: `/home/grigrigri1235/miniconda3/bin/python3 -B -m scoring.v4_online_metrics run --run-dir
+- Score one run again: `/home/grigrigri1235/miniconda3/bin/python3 -B -m v4.scoring.v4_online_metrics run --run-dir
   output/eval_v4/<step>/<id> --out output/logs/v4_<step>_metrics.json --out-md output/logs/v4_<step>_metrics.md`.
 - Redraw the figures: from `~/knowledge_graphs`, `python3 docs/reports/figures/make_v4_figures.py`. The numbers are
   written inside the script.
@@ -1076,12 +1076,12 @@ partner's 66 test tasks.
 ### G.6 Where everything is
 | what | where |
 |---|---|
-| the v4 guard | `predicate_correctness/guard/tgr_tracker_v4.py`, `predicate_correctness/state_tracker/v4/` |
-| the 66 facts, as v4 sets them | `predicate_correctness/state_tracker/v4/facts_v4_airline.json`, `facts_v4_retail.json` |
-| the 12 questions | `predicate_correctness/state_tracker/v4/questions_v4.json` |
+| the v4 guard | `predicate_correctness/v4/guard/tgr_tracker_v4.py`, `predicate_correctness/v4/state_tracker/` |
+| the 66 facts, as v4 sets them | `predicate_correctness/v4/state_tracker/facts_v4_airline.json`, `facts_v4_retail.json` |
+| the 12 questions | `predicate_correctness/v4/state_tracker/questions_v4.json` |
 | the made-up cases | `predicate_correctness/output/eval_v4/cases/` |
-| the runner and its limits | `predicate_correctness/guard/run_online_v4.py`, `guard/soft_stop_v4.py` |
-| the scoring | `predicate_correctness/scoring/v4_*.py` |
+| the runner and its limits | `predicate_correctness/v4/guard/run_online_v4.py`, `v4/guard/soft_stop_v4.py` |
+| the scoring | `predicate_correctness/v4/scoring/v4_*.py` |
 | the freeze | `predicate_correctness/output/eval_v4/v4_freeze.json` |
 | the live runs | `predicate_correctness/output/eval_v4/{B2v4,B3v4,Hv4}/<run id>/` (on disk only, not in git) |
 | the run ids | B2' `B2v4_20261024T084752Z_bc5a159d`, B3' `B3v4_20261024T084809Z_7a13130e`, H `Hv4_20261024T084820Z_e597371c` |

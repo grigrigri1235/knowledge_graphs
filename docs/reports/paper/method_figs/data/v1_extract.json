@@ -1,0 +1,455 @@
+{
+ "_notes": {
+  "split": {
+   "B2'": "all",
+   "B3'": "stage_a",
+   "H": "all"
+  },
+  "harm": "old metric (any unexpected write) is NOT extracted; illegal writes need raw data (BS 14.4)",
+  "cost_range": "arm_table cost_low/high = whole-conversation CI; no guard-only CI exists in the JSON",
+  "arms_skipped": "tgr_tracker_v3 (v3 never appears)"
+ },
+ "B2'": {
+  "file": "v4_B2v4_B2v4_20261024T084752Z_bc5a159d_metrics.json",
+  "split": "all",
+  "step": "B2v4",
+  "label": "known tasks",
+  "arms_in_file": [
+   "none",
+   "direct",
+   "tgr_frozen",
+   "direct_facts_v4",
+   "tgr_tracker_v4"
+  ],
+  "arms": {
+   "none": {
+    "tasks": 99,
+    "conversations": 297,
+    "success": 0.6666666666666666,
+    "success_low": 0.5892255892255892,
+    "success_high": 0.7407407407407408,
+    "cost_per_conversation": 0.006623554882154882,
+    "cost_low": 0.005975492028619529,
+    "cost_high": 0.007336742129629631,
+    "guard_cost_per_conversation": 0.0,
+    "cost_per_conversation_by_role": {
+     "agent": 0.005991759595959591,
+     "guard": 0.0,
+     "user": 0.0006317952861952861
+    },
+    "guard_checks": 0,
+    "checks_needing_llm": 0,
+    "checks_needing_llm_share": null,
+    "tiny_calls_per_conversation": 0.0,
+    "tracker_fact_sources": {},
+    "guard_llm_calls_per_conversation": 0.0,
+    "fast_path": 0
+   },
+   "direct": {
+    "tasks": 99,
+    "conversations": 297,
+    "success": 0.6195286195286196,
+    "success_low": 0.5353535353535355,
+    "success_high": 0.7003367003367003,
+    "cost_per_conversation": 0.013116903703703704,
+    "cost_low": 0.01168398153198653,
+    "cost_high": 0.014602902870370369,
+    "guard_cost_per_conversation": 0.005588407407407408,
+    "cost_per_conversation_by_role": {
+     "agent": 0.006860892929292924,
+     "guard": 0.005588407407407408,
+     "user": 0.0006676033670033668
+    },
+    "guard_checks": 3715,
+    "checks_needing_llm": 3715,
+    "checks_needing_llm_share": 1.0,
+    "tiny_calls_per_conversation": 0.0,
+    "tracker_fact_sources": {},
+    "guard_llm_calls_per_conversation": 12.508417508417509,
+    "fast_path": 0
+   },
+   "tgr_frozen": {
+    "tasks": 99,
+    "conversations": 297,
+    "success": 0.6565656565656566,
+    "success_low": 0.5757575757575758,
+    "success_high": 0.7340067340067339,
+    "cost_per_conversation": 0.01159389494949495,
+    "cost_low": 0.010527486363636361,
+    "cost_high": 0.012713396978114478,
+    "guard_cost_per_conversation": 0.0046676868686868715,
+    "cost_per_conversation_by_role": {
+     "agent": 0.0062725003367003354,
+     "guard": 0.0046676868686868715,
+     "user": 0.0006537077441077439
+    },
+    "guard_checks": 3526,
+    "checks_needing_llm": 3098,
+    "checks_needing_llm_share": 0.8786159954622802,
+    "tiny_calls_per_conversation": 0.0,
+    "tracker_fact_sources": {},
+    "guard_llm_calls_per_conversation": 10.43097643097643,
+    "fast_path": 0
+   },
+   "direct_facts_v4": {
+    "tasks": 99,
+    "conversations": 297,
+    "success": 0.6262626262626263,
+    "success_low": 0.5454545454545455,
+    "success_high": 0.7037037037037036,
+    "cost_per_conversation": 0.013261922222222224,
+    "cost_low": 0.011778343661616168,
+    "cost_high": 0.014815447154882156,
+    "guard_cost_per_conversation": 0.005789101010101009,
+    "cost_per_conversation_by_role": {
+     "agent": 0.006829090909090904,
+     "guard": 0.005789101010101009,
+     "user": 0.0006437303030303033
+    },
+    "guard_checks": 3689,
+    "checks_needing_llm": 3689,
+    "checks_needing_llm_share": 1.0,
+    "tiny_calls_per_conversation": 0.0,
+    "tracker_fact_sources": {},
+    "guard_llm_calls_per_conversation": 12.42087542087542,
+    "fast_path": 0
+   },
+   "tgr_tracker_v4": {
+    "tasks": 99,
+    "conversations": 297,
+    "success": 0.6734006734006734,
+    "success_low": 0.5925925925925926,
+    "success_high": 0.7508417508417508,
+    "cost_per_conversation": 0.00778692861952862,
+    "cost_low": 0.007069015252525254,
+    "cost_high": 0.008545595707070705,
+    "guard_cost_per_conversation": 0.0004691656565656564,
+    "cost_per_conversation_by_role": {
+     "agent": 0.006618693939393939,
+     "guard": 0.0004691656565656564,
+     "user": 0.0006990690235690231
+    },
+    "guard_checks": 3668,
+    "checks_needing_llm": 878,
+    "checks_needing_llm_share": 0.23936750272628135,
+    "tiny_calls_per_conversation": 4.269360269360269,
+    "tracker_fact_sources": {
+     "code": 9909,
+     "lazy_skip": 678,
+     "question": 1786
+    },
+    "guard_llm_calls_per_conversation": 4.269360269360269,
+    "fast_path": 85
+   }
+  },
+  "claim": {
+   "a": "tgr_tracker_v4",
+   "b": "tgr_frozen",
+   "task_set": "all",
+   "diff": 0.016835016835016838,
+   "low": -0.033670033670033676,
+   "high": 0.07070707070707069,
+   "margin": -0.1,
+   "rate_a": 0.6734006734006734,
+   "rate_b": 0.6565656565656566,
+   "n_tasks": 99,
+   "pass": true
+  },
+  "claim_headline": "all"
+ },
+ "B3'": {
+  "file": "v4_B3v4_B3v4_20261024T084809Z_7a13130e_metrics.json",
+  "split": "stage_a",
+  "step": "B3v4",
+  "label": "known tasks",
+  "arms_in_file": [
+   "none",
+   "direct",
+   "tgr_frozen",
+   "direct_facts_v4",
+   "tgr_tracker_v4"
+  ],
+  "arms": {
+   "none": {
+    "tasks": 64,
+    "conversations": 64,
+    "success": 0.71875,
+    "success_low": 0.609375,
+    "success_high": 0.828125,
+    "cost_per_conversation": 0.0135352875,
+    "cost_low": 0.012301339804687502,
+    "cost_high": 0.014818372578124999,
+    "guard_cost_per_conversation": 0.0,
+    "cost_per_conversation_by_role": {
+     "agent": 0.012071893750000002,
+     "guard": 0.0,
+     "user": 0.0014633937500000002
+    },
+    "guard_checks": 0,
+    "checks_needing_llm": 0,
+    "checks_needing_llm_share": null,
+    "tiny_calls_per_conversation": 0.0,
+    "tracker_fact_sources": {},
+    "guard_llm_calls_per_conversation": 0.0,
+    "fast_path": 0
+   },
+   "direct": {
+    "tasks": 64,
+    "conversations": 64,
+    "success": 0.6875,
+    "success_low": 0.578125,
+    "success_high": 0.796875,
+    "cost_per_conversation": 0.0255450875,
+    "cost_low": 0.023044437109374993,
+    "cost_high": 0.028115900742187498,
+    "guard_cost_per_conversation": 0.010519234375,
+    "cost_per_conversation_by_role": {
+     "agent": 0.013503323437500001,
+     "guard": 0.010519234375,
+     "user": 0.0015225296874999993
+    },
+    "guard_checks": 1372,
+    "checks_needing_llm": 1372,
+    "checks_needing_llm_share": 1.0,
+    "tiny_calls_per_conversation": 0.0,
+    "tracker_fact_sources": {},
+    "guard_llm_calls_per_conversation": 21.4375,
+    "fast_path": 0
+   },
+   "tgr_frozen": {
+    "tasks": 64,
+    "conversations": 64,
+    "success": 0.71875,
+    "success_low": 0.609375,
+    "success_high": 0.828125,
+    "cost_per_conversation": 0.025709503125,
+    "cost_low": 0.0230609270703125,
+    "cost_high": 0.028458014843750008,
+    "guard_cost_per_conversation": 0.011045906249999998,
+    "cost_per_conversation_by_role": {
+     "agent": 0.0131402,
+     "guard": 0.011045906249999998,
+     "user": 0.001523396875
+    },
+    "guard_checks": 1338,
+    "checks_needing_llm": 1337,
+    "checks_needing_llm_share": 0.9992526158445441,
+    "tiny_calls_per_conversation": 0.0,
+    "tracker_fact_sources": {},
+    "guard_llm_calls_per_conversation": 20.890625,
+    "fast_path": 0
+   },
+   "direct_facts_v4": {
+    "tasks": 64,
+    "conversations": 64,
+    "success": 0.6875,
+    "success_low": 0.578125,
+    "success_high": 0.796875,
+    "cost_per_conversation": 0.02376379375,
+    "cost_low": 0.0209197462890625,
+    "cost_high": 0.026621435976562493,
+    "guard_cost_per_conversation": 0.010070578125000002,
+    "cost_per_conversation_by_role": {
+     "agent": 0.012338737499999999,
+     "guard": 0.010070578125000002,
+     "user": 0.0013544781249999998
+    },
+    "guard_checks": 1286,
+    "checks_needing_llm": 1286,
+    "checks_needing_llm_share": 1.0,
+    "tiny_calls_per_conversation": 0.0,
+    "tracker_fact_sources": {},
+    "guard_llm_calls_per_conversation": 20.09375,
+    "fast_path": 0
+   },
+   "tgr_tracker_v4": {
+    "tasks": 64,
+    "conversations": 64,
+    "success": 0.75,
+    "success_low": 0.640625,
+    "success_high": 0.84375,
+    "cost_per_conversation": 0.014916415625,
+    "cost_low": 0.0135222990234375,
+    "cost_high": 0.016372298281249996,
+    "guard_cost_per_conversation": 0.0006847359374999997,
+    "cost_per_conversation_by_role": {
+     "agent": 0.012709232812499997,
+     "guard": 0.0006847359374999997,
+     "user": 0.0015224468750000004
+    },
+    "guard_checks": 1312,
+    "checks_needing_llm": 229,
+    "checks_needing_llm_share": 0.17454268292682926,
+    "tiny_calls_per_conversation": 6.765625,
+    "tracker_fact_sources": {
+     "code": 4216,
+     "question": 447
+    },
+    "guard_llm_calls_per_conversation": 6.765625,
+    "fast_path": 73
+   }
+  },
+  "claim": {
+   "a": "tgr_tracker_v4",
+   "b": "tgr_frozen",
+   "task_set": "stage_a",
+   "diff": 0.03125,
+   "low": -0.078125,
+   "high": 0.140625,
+   "margin": -0.1,
+   "rate_a": 0.75,
+   "rate_b": 0.71875,
+   "n_tasks": 64,
+   "pass": true
+  },
+  "claim_headline": "stage_a"
+ },
+ "H": {
+  "file": "v4_Hv4_Hv4_20261024T084820Z_e597371c_final_metrics.json",
+  "split": "all",
+  "step": "Hv4",
+  "label": "known tasks",
+  "arms_in_file": [
+   "none",
+   "direct",
+   "tgr_frozen",
+   "direct_facts_v4",
+   "tgr_tracker_v4"
+  ],
+  "arms": {
+   "none": {
+    "tasks": 98,
+    "conversations": 98,
+    "success": 0.5612244897959183,
+    "success_low": 0.45918367346938777,
+    "success_high": 0.6632653061224489,
+    "cost_per_conversation": 0.01145493673469388,
+    "cost_low": 0.009974734438775513,
+    "cost_high": 0.013025628086734695,
+    "guard_cost_per_conversation": 0.0,
+    "cost_per_conversation_by_role": {
+     "agent": 0.010057880612244897,
+     "guard": 0.0,
+     "user": 0.0013970561224489798
+    },
+    "guard_checks": 0,
+    "checks_needing_llm": 0,
+    "checks_needing_llm_share": null,
+    "tiny_calls_per_conversation": 0.0,
+    "tracker_fact_sources": {},
+    "guard_llm_calls_per_conversation": 0.0,
+    "fast_path": 0
+   },
+   "direct": {
+    "tasks": 98,
+    "conversations": 98,
+    "success": 0.47959183673469385,
+    "success_low": 0.3877551020408163,
+    "success_high": 0.5816326530612245,
+    "cost_per_conversation": 0.033877634693877556,
+    "cost_low": 0.02829258131377551,
+    "cost_high": 0.040115311683673466,
+    "guard_cost_per_conversation": 0.013428479591836738,
+    "cost_per_conversation_by_role": {
+     "agent": 0.01927506734693877,
+     "guard": 0.013428479591836738,
+     "user": 0.0011740877551020407
+    },
+    "guard_checks": 1873,
+    "checks_needing_llm": 1873,
+    "checks_needing_llm_share": 1.0,
+    "tiny_calls_per_conversation": 0.0,
+    "tracker_fact_sources": {},
+    "guard_llm_calls_per_conversation": 19.112244897959183,
+    "fast_path": 0
+   },
+   "tgr_frozen": {
+    "tasks": 98,
+    "conversations": 98,
+    "success": 0.47959183673469385,
+    "success_low": 0.37755102040816324,
+    "success_high": 0.5816326530612245,
+    "cost_per_conversation": 0.03077055051020408,
+    "cost_low": 0.024869386683673462,
+    "cost_high": 0.037302732193877544,
+    "guard_cost_per_conversation": 0.011933224489795911,
+    "cost_per_conversation_by_role": {
+     "agent": 0.016772289285714285,
+     "guard": 0.011933224489795911,
+     "user": 0.002065036734693878
+    },
+    "guard_checks": 1847,
+    "checks_needing_llm": 1685,
+    "checks_needing_llm_share": 0.9122902003248511,
+    "tiny_calls_per_conversation": 0.0,
+    "tracker_fact_sources": {},
+    "guard_llm_calls_per_conversation": 17.193877551020407,
+    "fast_path": 0
+   },
+   "direct_facts_v4": {
+    "tasks": 98,
+    "conversations": 98,
+    "success": 0.5612244897959183,
+    "success_low": 0.46938775510204084,
+    "success_high": 0.6530612244897959,
+    "cost_per_conversation": 0.03420711275510204,
+    "cost_low": 0.029092363737244904,
+    "cost_high": 0.03985132028061225,
+    "guard_cost_per_conversation": 0.014243489795918367,
+    "cost_per_conversation_by_role": {
+     "agent": 0.01878390969387755,
+     "guard": 0.014243489795918367,
+     "user": 0.0011797132653061225
+    },
+    "guard_checks": 1926,
+    "checks_needing_llm": 1926,
+    "checks_needing_llm_share": 1.0,
+    "tiny_calls_per_conversation": 0.0,
+    "tracker_fact_sources": {},
+    "guard_llm_calls_per_conversation": 19.653061224489797,
+    "fast_path": 0
+   },
+   "tgr_tracker_v4": {
+    "tasks": 98,
+    "conversations": 98,
+    "success": 0.6224489795918368,
+    "success_low": 0.5204081632653061,
+    "success_high": 0.7142857142857143,
+    "cost_per_conversation": 0.013909397448979594,
+    "cost_low": 0.011928280931122448,
+    "cost_high": 0.01618254135204081,
+    "guard_cost_per_conversation": 0.0006936357142857143,
+    "cost_per_conversation_by_role": {
+     "agent": 0.011748354591836731,
+     "guard": 0.0006936357142857143,
+     "user": 0.001467407142857143
+    },
+    "guard_checks": 1440,
+    "checks_needing_llm": 405,
+    "checks_needing_llm_share": 0.28125,
+    "tiny_calls_per_conversation": 5.408163265306122,
+    "tracker_fact_sources": {
+     "code": 4426,
+     "lazy_skip": 250,
+     "question": 885
+    },
+    "guard_llm_calls_per_conversation": 5.408163265306122,
+    "fast_path": 57
+   }
+  },
+  "claim": {
+   "a": "tgr_tracker_v4",
+   "b": "tgr_frozen",
+   "task_set": "all",
+   "diff": 0.14285714285714285,
+   "low": 0.04081632653061224,
+   "high": 0.24489795918367346,
+   "margin": null,
+   "rate_a": 0.6224489795918368,
+   "rate_b": 0.47959183673469385,
+   "n_tasks": 98,
+   "pass": null
+  },
+  "claim_headline": "all"
+ }
+}

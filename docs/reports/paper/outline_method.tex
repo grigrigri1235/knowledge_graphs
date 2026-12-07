@@ -1,0 +1,486 @@
+\documentclass[10pt,twocolumn]{article}
+
+% Format copied from outline.tex (2-column, 10pt, booktabs). Duplicate packages and the double \maketitle removed.
+\usepackage[margin=0.75in]{geometry}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{times}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{parskip}
+\usepackage{authblk}
+\usepackage{multirow}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{method_figs/}}
+\setlength{\affilsep}{0pt}
+\raggedbottom
+% layout: looser float limits so the Results floats print before References
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{dbltopnumber}{2}
+
+%%%%% outline macros %%%%%
+\definecolor{todored}{HTML}{C62828}
+\definecolor{citeblue}{HTML}{1F5FAD}
+% Method name is still open (brainstorm.md §14.2). Rename here and in method_figs/src/common.py (METHOD_NAME).
+\newcommand{\method}{\textsf{[METHOD]}}
+\newcommand{\todo}[1]{\textcolor{todored}{\textbf{[todo: #1]}}}
+\newcommand{\citeme}[1]{\textcolor{citeblue}{[\textit{#1}]}}
+\newcommand{\para}[1]{\textbf{#1.}~}
+\newcommand{\XX}{\textcolor{gray}{[XX]}}
+\newcommand{\vone}{$\tau$-bench}
+\newcommand{\tautwo}{$\tau^2$}
+\newcommand{\tauthree}{$\tau^3$}
+\newcommand{\figslot}[1]{\fbox{\parbox{0.94\linewidth}{\centering\itshape\small #1}}}
+
+\title{\textbf{Paper Outline -- \method{}}\\[2pt]\normalsize\todo{14.2: title and method name}}
+
+%%%%% authors %%%%%
+\author{\todo{authors; the partner (Rules + Judge code) is a co-author, see brainstorm.md §3}}
+
+%%%%% date %%%%%
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section*{Abstract}
+\para{Problem} Policy guards check every write an agent makes, and LLM-based guards pay for a long LLM call at every check.
+\para{Idea} Most facts a policy guard needs are already written down: in the tool call, the database or the tool log. Read them with code, and ask an LLM only tiny yes/no questions for the rest.
+\para{Method} \method{} builds rules and facts from the policy, then sets each fact from its cheapest source.
+\para{Results} On five test benchmarks (\tautwo{} telecom, \tauthree{} banking, \tauthree{} airline/retail, Thinkingbox-Bench, CXBench), the guard costs XX.X$\times$ less than Rules + Judge and makes XX.X$\times$ fewer LLM calls, with one small model (gpt-6-luna) as agent, user and guard \XX.
+\para{Not worse} Task success and illegal writes are not worse than under Rules + Judge, under pre-registered margins \XX.
+
+\medskip
+\noindent\fbox{\parbox{0.96\linewidth}{\small\textit{How to read this outline.} Each paragraph says what will go there (1--2 sentences, no prose yet).
+Numbers in the body are method counts (facts, questions, rules) and the one-time build cost. Real results of the development runs are in Appendix~\ref{sec:dev}. XX.X / \XX{} = planned run. -- = arm does not run there, or the cell does not apply.
+\todo{n} = open item $n$ in \texttt{docs/planning/paper/brainstorm.md} §14. \citeme{Name} = reference still to add.}}
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+\para{Agents now write} Agents now write to real systems (cancel an order, issue a refund), so a wrong write costs money. Guards check each write against the policy before it runs.
+
+\para{Rule guards are costly} Rule guards turn the policy into rules over predicates, and one big LLM judge sets all predicates at every check \citeme{ShieldAgent}. This is costly and grows with conversation length.
+
+\para{Insight} Most predicates are already written down; the rest need meaning, and those need just 1--2 messages.
+
+\para{Code-only guards miss meaning} Code-only guards are almost free, but they drop or keyword-guess the rules that need meaning, such as ``did the user agree?'' \cite{forge,toolguard}.
+
+\para{Our method} \method{} in one paragraph: build rules and facts from the policy once, then set each fact from its cheapest source, code first and a tiny yes/no question only when meaning is needed (Fig.~\ref{fig:pipeline}).
+
+\para{Results} Main results on the five test benchmarks with gpt-6-luna as agent, user and guard: guard cost far below LLM guards, success and illegal writes not worse than under Rules + Judge \XX.
+
+\para{Contributions}
+\begin{itemize}\itemsep0pt
+\item \textbf{The principle:} set each fact from the cheapest source that can settle it; code first, a tiny yes/no LLM question only when meaning is needed.
+\item \textbf{\method{}:} a full guard pipeline (policy $\rightarrow$ rules + facts, auto-built $\rightarrow$ each fact from its cheapest source $\rightarrow$ allow / block), plus design rules that stop over-blocking.
+\item \textbf{Evaluation} on \tautwo{}, \tauthree{}, Thinkingbox-Bench and CXBench with one small model as agent, user and guard: guard cost far below LLM guards, success and illegal writes not worse than under Rules + Judge \XX; a ``carries over'' table shows the idea holds beyond the dev set \XX.
+\end{itemize}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{F1_pipeline.pdf}
+\caption{Rules + Judge (top) sets every predicate with one big LLM judge at each write. \method{} (bottom) sets each fact from its cheapest source: code for most facts, a tiny yes/no question on 1--2 code-picked messages for the rest. \todo{redraw: show that a code model writes the code facts in the build step}}
+\label{fig:pipeline}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{The six sources a fact can get its value from. The first five are code (\$0); only the last calls an LLM. Counts are the 66 \vone{} facts (airline + retail). The 26 tiny-question facts also use code for every part it can set.}
+\label{tab:sources}
+\renewcommand{\arraystretch}{1.2}
+\small
+\begin{tabular}{lp{4.0cm}p{5.8cm}cc}
+\toprule
+\textbf{Source} & \textbf{What is read} & \textbf{Example fact} & \textbf{LLM?} & \textbf{Facts} \\
+\midrule
+Call arguments          & the tool call the agent wants to make         & at most five passengers in a booking & no & 9 \\
+Database                & the database as it is now (replayed)          & the order is pending & no & 14 \\
+Database + tool log     & the database, plus which tool calls worked so far & the reservation was looked up, and the airline cancelled one of its flights & no & 9 \\
+Tool log                & which tool calls worked so far                & the user was found by email or by name and zip & no & 1 \\
+Message structure       & who said what; which ids or words appear where & the user typed the email themselves & no & 7 \\
+Tiny question           & one or two messages, read by an LLM           & the user said go ahead & yes & 26 \\
+\midrule
+\textbf{Total}          & & & & \textbf{66} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+%=====================================================================
+\section{Related work}
+%=====================================================================
+\para{Policy benchmarks} \vone{} \citeme{tau-bench}, \tautwo{} \citeme{tau2-bench}, \tauthree{} \citeme{tau3-bench}, Thinkingbox-Bench \cite{thinkingbox} and CXBench \cite{cxbench}. Other policy benchmarks get one line \citeme{others}.
+
+\para{LLM policy guards} ShieldAgent \citeme{ShieldAgent}, GuardAgent \citeme{GuardAgent}, PolicyGuard \cite{policyguard}, LeanGuard \cite{leanguard} and the solver-aided checker \citeme{solver-aided checker}. For each: how much LLM work a check needs (e.g.\ LeanGuard: a formal check plus one LLM consent call per write). \todo{place PolicyGuide \citeme{PolicyGuide}: cite-only (brainstorm §5), not in the §11 map}
+
+\para{Code-only guards} FORGE \cite{forge}, NOMOS \cite{nomos}, ToolGuard \cite{toolguard}, Reason Less Verify More \cite{rlvm}, AgentSpec \cite{agentspec}, Progent \cite{progent}, CaMeL \cite{camel}, Agent-C \cite{agentc}. Short note on how each treats meaning rules: drop them, keyword lists, or trust the agent's own report.
+
+\para{Cost-efficient LLM use} FrugalGPT \citeme{FrugalGPT} and RouteLLM \citeme{RouteLLM} route whole queries between models. We are a fixed cascade per predicate.
+
+\para{Code instead of an LLM} PAL \citeme{PAL} lets code do the parts an LLM is bad at. Separation line: no prior guard asks one tiny question per meaning fact on code-picked messages, and none checks the agent's own reply text.
+
+%=====================================================================
+\section{Background: rule guards and where the cost is}
+%=====================================================================
+\para{Setup} An agent proposes a write $a$ given the history $h$ and the state $s$. The policy is a set of rules over predicates; each predicate $p$ has a value $v_p(a,h,s)\in\{\text{yes},\text{no},\text{unclear}\}$, and the guard returns allow or block.
+
+\para{Cost of the judge} Rules + Judge makes one LLM call at each write the agent tries, and that call's prompt holds the whole policy and the whole conversation so far. Each check costs more than the one before, so the total grows faster than the conversation: $C_{\text{judge}}=\sum_{k=1}^{K} c(|\text{policy}|+|h_k|)$, where $K$ = checks per conversation, $h_k$ = the conversation up to check $k$, and $c(n)$ = the price of one LLM call with an $n$-token prompt.
+
+\para{Cost per source} \method{} sets each fact from its own source. Code sources cost \$0; a meaning fact costs at most one tiny question on its 1--2 messages $m_p$ (a word screen or the cache can skip it): $C=\sum_{k=1}^{K}\sum_{p\in Q_k} c(|m_p|)$, where $Q_k$ = the facts of check $k$ that need a tiny question. That prompt does not grow with the conversation.
+
+% layout: float sources sit before their text on purpose: a two-column float prints one page after its source is reached (tested 2026-11-25, 9 pages)
+\begin{table*}[t]
+\centering
+\caption{The model for each role, in every run (every benchmark, every arm). Effort = reasoning effort.}
+\label{tab:models}
+\renewcommand{\arraystretch}{1.1}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lllp{7cm}}
+\toprule
+\textbf{Role} & \textbf{Model} & \textbf{Effort} & \textbf{Why} \\
+\midrule
+Agent S                       & gpt-6-luna & medium & the main agent \\
+Weak agent (W)                & gpt-6-luna & none   & same model with no reasoning; weak agents try more forbidden writes, so illegal writes show up \\
+User simulator                & gpt-6-luna & medium & the same in every arm, so only the guard changes \\
+LLM guard                     & gpt-6-luna & medium & same model as the judge, so the cost gap comes from the method \\
+Judge in Rules + Judge        & gpt-6-luna & medium & the same model as the agent \\
+Tiny questions in \method{}   & gpt-6-luna & low    & a yes/no on 1--2 messages needs little reasoning \\
+LLM inside published guards   & gpt-6-luna & medium & same as the LLM guard, where their code lets us choose \\
+Rule builder                  & gpt-6-luna & medium & runs once per policy \\
+Code-fact writer              & gpt-5.3-codex & \todo{effort} & writes the code facts once per ported domain \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+%=====================================================================
+\section{Method (\method{})}
+%=====================================================================
+\para{Pipeline overview} Fig.~\ref{fig:pipeline}: build rules and facts from the policy once (a code model writes the code for the code facts), then route each predicate to its cheapest source at every check.
+
+\para{The six sources} Table~\ref{tab:sources}: call arguments, database, database + tool log, tool log, message structure, tiny question. On \vone{}, 40 of 66 facts use code only and 26 use code plus a tiny question (12 distinct questions, 98 rules).
+
+\para{State by replay} Code knows the current state by keeping a copy of the start database and replaying the past tool calls on it.
+
+\para{Code predicates and the listing check} Code predicates read the call, the state and the tool log. The listing check finds required details in the messages by text matching.
+
+\para{Tiny questions} Code picks the 1--2 messages a question needs, and a cheap word screen first decides if the question is asked at all; the LLM answers yes/no with a quote, and answers are cached.
+
+\para{Composition} Two keys, OR rules and shortcuts. An unclear answer is not a ``no'': it is decided by what a wrong block costs. \todo{name the lazy skip here once it is defined}
+
+\para{Block messages} A block tells the agent how to fix the call, and there is a way out after 2 blocks.
+
+\para{Strictness gate} Before going live, a strictness gate on dev data (how often we block, against Rules + Judge) must pass.
+
+\para{Worked example} Cancel an order: walk one check from the call to the verdict, showing which facts code sets and which single tiny question is asked.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{F2_main.pdf}
+\caption{Main result (gpt-6-luna as agent, user and guard), planned (empty panels). Guard-only cost per 1,000 conversations (\$, log scale) against illegal writes (top) and task success (bottom), all arms, agents S and W. One column per benchmark: \vone{} (dev) and the five tests. Once run: 95\% CI on success and a dashed no-guard line.}
+\label{fig:main}
+\end{figure*}
+
+\begin{table*}[tp]
+\centering
+\caption{Main results (all planned), gpt-6-luna as agent, user and guard. S = agent S, the main agent (medium effort); W = agent W, the weak agent (no reasoning). Costs in \$ per 1,000 conversations (list price). Tries per task: S 4, W 2; Thinkingbox-Bench and \vone{} 1. Only arms that run on a benchmark are listed. Key: No guard, LLM guard, Rules + Judge and \method{} run everywhere; each published guard runs where its released code works as is or with a small port: PolicyGuard on \vone{}, \tautwo{} telecom and \tauthree{} airline/retail; LeanGuard on \tautwo{} telecom and \tauthree{} airline/retail; ToolGuard on airline only (\vone{}, \tauthree{}); FORGE on \tauthree{} airline/retail. $^\dagger$Same domains as \vone{}, new benchmark version. \todo{14.5: port cost of PolicyGuard to \tauthree{} airline/retail}}
+\label{tab:main}
+\renewcommand{\arraystretch}{1.05}
+\footnotesize
+\begin{tabular}{lccccccccc}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Guard \$/1k}} & \multicolumn{2}{c}{\textbf{Whole \$/1k}} & \multicolumn{2}{c}{\textbf{Success} $\uparrow$} & \multicolumn{2}{c}{\textbf{Illegal writes} $\downarrow$} & \textbf{Rule} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+\textbf{Arm} & S & W & S & W & S & W & S & W & \textbf{coverage} \\
+\midrule
+\multicolumn{10}{l}{\textit{\vone{} (dev: we built \method{} on it)}} \\
+No guard            & 0    & 0    & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & -- \\
+LLM guard           & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+PolicyGuard         & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+ToolGuard (airline) & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+Rules + Judge       & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+\method{}           & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+\midrule
+\multicolumn{10}{l}{\textit{\vone{} long retail tasks (dev), agent S only}} \\
+No guard            & 0    & -- & XX.X & -- & XX.X & -- & XX.X & -- & -- \\
+LLM guard           & XX.X & -- & XX.X & -- & XX.X & -- & XX.X & -- & XX.X \\
+PolicyGuard         & XX.X & -- & XX.X & -- & XX.X & -- & XX.X & -- & XX.X \\
+Rules + Judge       & XX.X & -- & XX.X & -- & XX.X & -- & XX.X & -- & XX.X \\
+\method{}           & XX.X & -- & XX.X & -- & XX.X & -- & XX.X & -- & XX.X \\
+\midrule
+\multicolumn{10}{l}{\textit{\tautwo{} telecom (test)}} \\
+No guard            & 0    & 0    & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & -- \\
+LLM guard           & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+PolicyGuard         & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+LeanGuard           & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+Rules + Judge       & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+\method{}           & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+\midrule
+\multicolumn{10}{l}{\textit{\tauthree{} banking (test)}} \\
+No guard            & 0    & 0    & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & -- \\
+LLM guard           & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+Rules + Judge       & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+\method{}           & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+\midrule
+\multicolumn{10}{l}{\textit{\tauthree{} airline/retail$^\dagger$ (test)}} \\
+No guard            & 0    & 0    & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & -- \\
+LLM guard           & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+PolicyGuard         & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+LeanGuard           & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+ToolGuard (airline) & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+FORGE               & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+Rules + Judge       & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+\method{}           & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+\midrule
+\multicolumn{10}{l}{\textit{Thinkingbox-Bench (test)}} \\
+No guard            & 0    & 0    & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & -- \\
+LLM guard           & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+External baselines  & \multicolumn{9}{c}{\todo{14.5: which ones, if the port is cheap}} \\
+Rules + Judge       & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+\method{}           & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+\midrule
+\multicolumn{10}{l}{\textit{CXBench (test)}} \\
+No guard            & 0    & 0    & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & -- \\
+LLM guard           & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+External baselines  & \multicolumn{9}{c}{\todo{14.5: which ones, if the port is cheap}} \\
+Rules + Judge       & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+\method{}           & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X & XX.X \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% layout: carries-over table sits with the Results floats so it prints next to F2 (its number does not change)
+\begin{table}[t]
+\centering
+\caption{Carries over: does ``most facts can be read by code'' hold beyond the dev set? Port hours are expected to be small because the pipeline is automated; we measure them to show it. $^\dagger$Same domains as \vone{}, new benchmark version. Build \$ = rule build (gpt-6-luna); code \$ = gpt-5.3-codex writing the code facts. On \vone{} the code facts were written during development (code \$ --), and the build \$ is the development build (builder model \todo{14.6}).}
+\label{tab:general}
+\renewcommand{\arraystretch}{1.2}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.2cm}ccccc}
+\toprule
+\textbf{Domain} & \textbf{Facts} & \textbf{Code-only} & \textbf{Build \$} & \textbf{Code \$} & \textbf{Port h} \\
+\midrule
+\vone{} airline + retail (dev) & 66 & 40 (61\%) & 0.017 / 0.011 & -- & -- \\
+\midrule
+\tautwo{} telecom        & XX.X & XX.X & XX.X & XX.X & XX.X \\
+\tauthree{} banking      & XX.X & XX.X & XX.X & XX.X & XX.X \\
+\tauthree{} airline/retail$^\dagger$ & XX.X & XX.X & XX.X & XX.X & XX.X \\
+Thinkingbox-Bench        & XX.X & XX.X & XX.X & XX.X & XX.X \\
+CXBench                  & XX.X & XX.X & XX.X & XX.X & XX.X \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Experimental setup}
+%=====================================================================
+\para{Benchmarks} \vone{} airline + retail is the dev set (we built \method{} on it): we rerun it with both agents (1 try), and its long retail tasks with agent S only (size in Appendix~\ref{sec:dev}), to see how cost grows with task length. Tests: \tautwo{} telecom, \tauthree{} banking, \tauthree{} airline/retail (the \vone{} domains in a new benchmark version), Thinkingbox-Bench (all 507 tasks) \cite{thinkingbox} and CXBench \cite{cxbench}, with 4 tries per task for agent S and 2 for agent W (Thinkingbox-Bench: 1 try). \todo{14.7: pin \tautwo{} / \tauthree{} versions} \todo{check that Thinkingbox-Bench lets a guard see each tool call before it runs}
+
+\para{Models} Every agent, user and guard role uses one small model, gpt-6-luna, and a code model, gpt-5.3-codex, writes the code facts once per ported domain (Table~\ref{tab:models}); agent S, the main agent, runs at medium effort and agent W, the weak agent, at no reasoning, so the two agents differ only in effort. \todo{14.6: check that the weak agent fails often enough; backup weak agent gpt-5.4-nano} \todo{gpt-5.3-codex: not approved yet; pilot on one domain first}
+
+\para{Arms} No guard, LLM guard, PolicyGuard \cite{policyguard}, LeanGuard \cite{leanguard}, ToolGuard \cite{toolguard}, FORGE \cite{forge}, Rules + Judge (our ablation, built on ShieldAgent's code \citeme{ShieldAgent}) and \method{}; the LLM guards are LLM guard, Rules + Judge, PolicyGuard and LeanGuard, and ToolGuard and FORGE are code-only. We run every published guard ourselves, with the same agents and with gpt-6-luna inside each guard where its code lets us choose (Table~\ref{tab:models}), instead of quoting their numbers; the key of Table~\ref{tab:main} says where each one runs. \todo{14.5: which external baselines also run on Thinkingbox-Bench / CXBench} \todo{14.10: courtesy email to the PolicyGuard authors (no license)}
+
+\para{Metrics and stats} Cost = guard-only \$ per 1,000 conversations and its ratio to Rules + Judge (also whole-conversation \$, guard LLM calls and guard tokens, which do not depend on the model's price; Appendix~\ref{sec:calls}); success = the benchmark's score; illegal writes = share of conversations with a clearly wrong write (automatic, from gold actions); rule coverage = share of policy rules a guard checks. Task-level bootstrap (10k) 95\% CI; ``not worse'' = the CI of \method{} minus Rules + Judge has its low end above $-0.10$ (success) and top end below $+0.05$ (illegal writes), margins pre-registered before each run, per benchmark and pooled over the five tests (one pooled test per agent: the primary claim; the \vone{} rows are context, not held to the margins). \todo{14.11: coverage denominator} \todo{14.9: latency}
+
+% layout: Figs. 3-4 sit before Results with [!t] so they print with F2 and Table 4, before References (tested 2026-11-25, 9 pages)
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{F3_settled.pdf}
+\caption{How checks get settled (gpt-6-luna as agent, user and guard), planned, on \vone{} (dev) and the five tests. (a) Share of checks (one check per write the agent tries) that need at least one LLM call: \method{} vs Rules + Judge. (b) \method{} only: share of fact values set by code (free) vs by a tiny yes/no question (one short LLM call). Fig.~\ref{fig:devsettled}: the same with development-run data.}
+\label{fig:settled}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{F4_notworse.pdf}
+\caption{Not worse (gpt-6-luna as agent, user and guard), planned: \method{} minus Rules + Judge, with 95\% task-bootstrap CI, on \vone{} (dev), the five tests and the five tests pooled (the primary test). S / W = agent S / agent W. Dashed lines: the margins ($-0.10$ success, $+0.05$ illegal writes).}
+\label{fig:notworse}
+\end{figure}
+
+%=====================================================================
+\section{Results}
+%=====================================================================
+\para{Main result} Table~\ref{tab:main} and Fig.~\ref{fig:main}: with gpt-6-luna as agent, user and guard, \method{} is cheaper than every LLM guard and not worse than Rules + Judge on success or illegal writes \XX. The development runs (Appendix~\ref{sec:dev}) showed the same direction on cost and success; their illegal writes are not known yet.
+
+\para{Where the saving comes from} Fig.~\ref{fig:settled}: the share of checks that need an LLM call under \method{} against Rules + Judge, and which source sets each fact \XX.
+
+\para{Not worse} Fig.~\ref{fig:notworse}: success and illegal-writes differences with 95\% CI against the margins, per benchmark and pooled over the five tests (the primary test) \XX. One sentence on the weak agent (W columns) \XX.
+
+\para{Against code-only guards} Against FORGE and ToolGuard: about the same cost, more policy rules checked and fewer illegal writes \XX. \todo{14.5: FORGE runs only on \tauthree{} airline/retail and ToolGuard only on airline, the domains we built \method{} on, so this claim has no clean benchmark unless one code-only guard is ported (e.g.\ to telecom or Thinkingbox-Bench)}
+
+\para{Carries over} Table~\ref{tab:general}: share of code facts, one-time build and code \$ and port hours per test benchmark \XX; on \vone{} 40 of 66 facts are code-only and the build cost \$0.017 (airline) / \$0.011 (retail) (development build; builder model \todo{14.6}).
+
+%=====================================================================
+\section{Limitations}
+%=====================================================================
+\begin{itemize}\itemsep0pt
+\item \vone{} is the dev set: we built \method{} after studying its tasks.
+\item Users are simulated, by a small model (gpt-6-luna).
+\item Every run uses one small model (gpt-6-luna) from one vendor; guard calls and tokens (Appendix~\ref{sec:calls}) carry over to other models, but we do not run a strong one.
+\item Illegal writes are an automatic proxy for harm, with no human check.
+\item State by replay assumes we know who acts on the database.
+\item Some facts still need an LLM (26 of 66 on \vone{}).
+\item \method{} inherits any errors of the rule builder and of the code writer.
+\end{itemize}
+
+%=====================================================================
+\section{Conclusion}
+%=====================================================================
+\para{Conclusion} 2--3 lines: read facts with code first and ask tiny yes/no questions only for meaning; the guard gets much cheaper and is not worse than Rules + Judge. One line of future work.
+
+%=====================================================================
+\begin{thebibliography}{99}\small
+\bibitem{thinkingbox} Thinkingbox-Bench. arXiv:2608.19741. \todo{full reference}
+\bibitem{cxbench} CXBench. arXiv:2610.25954. \todo{full reference}
+\bibitem{policyguard} PolicyGuard. arXiv:2606.29225. \todo{full reference}
+\bibitem{leanguard} LeanGuard. arXiv:2611.02332. \todo{full reference}
+\bibitem{toolguard} N.~Zwerdling, D.~Boaz, E.~Rabinovich, et al. Towards Enforcing Company Policy Adherence in Agentic Workflows (ToolGuard). In \emph{EMNLP (Industry Track)}, 2025. arXiv:2507.16459.
+\bibitem{forge} N.~Palumbo, S.~Choudhary, J.~Choi, et al. Formal Policy Enforcement for Agentic Systems (FORGE; first released as PCAS). arXiv:2602.16708, 2026.
+\bibitem{nomos} M.-Y.~Yu, T.~Kim, and J.~W.~Choi. NOMOS: Compiling Written Policies into Statically Verified Tool-Call Gates for LLM Agents. arXiv:2610.11030, 2026.
+\bibitem{rlvm} V.~Reddy, S.~R.~Challaram, and A.~Basu. Reason Less, Verify More: Deterministic Gates Recover a Silent Policy-Violation Failure Mode in Tool-Using LLM Agents. arXiv:2607.07405, 2026.
+\bibitem{agentspec} H.~Wang, C.~M.~Poskitt, and J.~Sun. AgentSpec: Customizable Runtime Enforcement for Safe and Reliable LLM Agents. In \emph{ICSE}, 2026. arXiv:2503.18666.
+\bibitem{progent} T.~Shi, J.~He, Z.~Wang, et al. Progent: Securing AI Agents with Privilege Control. arXiv:2504.11703, 2025.
+\bibitem{camel} E.~Debenedetti, I.~Shumailov, T.~Fan, et al. Defeating Prompt Injections by Design (CaMeL). arXiv:2503.18813, 2025.
+\bibitem{agentc} A.~Kamath, S.~Zhang, C.~Xu, et al. Enforcing Temporal Constraints for LLM Agents (Agent-C). arXiv:2512.23738, 2025.
+\bibitem{citeme} Still to add (shown as \citeme{Name} in the text): $\tau$-bench, \tautwo{}-bench, \tauthree{}-bench, other policy benchmarks, ShieldAgent, GuardAgent, solver-aided checker, PolicyGuide, FrugalGPT, RouteLLM, PAL.
+\end{thebibliography}
+
+%=====================================================================
+\appendix
+%=====================================================================
+\section{All facts and their sources}
+\figslot{Table of all 66 \vone{} facts (42 airline, 24 retail): what each means and which source sets it.}
+
+\section{The tiny questions, verbatim}
+\figslot{All 12 tiny questions word for word, with the messages code picks for each.}
+
+\section{Guard calls, tokens and cost ratio}
+\label{sec:calls}
+\figslot{Planned table: per arm and benchmark (agents S and W), guard LLM calls per conversation, guard tokens per conversation, and guard cost as a ratio to Rules + Judge. Calls and tokens do not depend on the model's price.}
+
+\section{Latency}
+\figslot{Planned: guard latency per check and per conversation, per arm. \todo{14.9: measure in new runs (free from logs)}}
+
+\section{Porting checklist}
+\figslot{Step-by-step checklist to port \method{} to a new policy: which steps gpt-5.3-codex did, and the human hours each step took on the test domains.}
+
+\section{Development runs}
+\label{sec:dev}
+\para{What they were} The development runs are the runs we built \method{} with, on \vone{} airline + retail. Their models (below) differ from the main runs in the weak agent, and their rules and code facts come from development; they were run while we built \method{}, so we report them only here.
+
+\para{Models} Every agent, user and guard role used gpt-6-luna at medium effort (tiny questions at low effort), except the weak agent, which was gpt-5-nano \todo{14.6: gpt-5-nano effort in these runs}. The rule builder's model is still open \todo{14.6: builder model in these runs}.
+
+\para{Tests} Three tests: main test (99 tasks $\times$ 3 tries, agent S), long-task test (64 long retail tasks $\times$ 1 try, agent S) and weak-agent test (98 tasks $\times$ 1 try, weak agent). Illegal writes are not known yet. \todo{14.4: illegal writes of the development runs need the raw run folders}
+
+\para{Tuning} Three tiny questions were changed after they failed their made-up cases.
+
+\para{Main numbers} Under \method{} the guard costs only 6--10\% of Rules + Judge: 0.10 / 0.06 / 0.06 of its guard cost (main / long-task / weak-agent test; Fig.~\ref{fig:devmain}). The whole-conversation cost is 0.67 / 0.58 / 0.45 of that under Rules + Judge (Table~\ref{tab:fullv1}).
+
+\para{LLM calls and success} On the main test, 24\% of checks need an LLM call under \method{} against 88\% under Rules + Judge (Fig.~\ref{fig:devsettled}). On the weak-agent test, success is even higher under \method{} than under Rules + Judge: $+0.143$ [$+0.041$, $+0.245$] (Fig.~\ref{fig:devnotworse}).
+
+\para{Per-arm tables} Table~\ref{tab:fullv1} lists every arm on each test, including ``LLM guard + our code facts'' (the LLM guard given our code-set facts). The last column is the old, pre-registered harm metric (any unexpected write), kept only as an upper bound on illegal writes.
+
+\begin{table*}[t]
+\centering
+\caption{Development runs: every arm on each test. Success with 95\% task-bootstrap CI; costs in \$ per conversation (list price). Upper-bound harm = share of conversations with any unexpected write (the pre-registered metric of these runs), not illegal writes. Compare arms within one test only.}
+\label{tab:fullv1}
+\renewcommand{\arraystretch}{1.1}
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Arm} & \textbf{Success (95\% CI)} & \textbf{Whole \$} & \textbf{Guard \$} & \textbf{Upper-bound harm (\%)} \\
+\midrule
+\multicolumn{5}{l}{\textit{Main test: 99 tasks $\times$ 3 tries, agent S}} \\
+No guard                     & 0.667 [0.589, 0.741] & 0.0066 & 0      & 17.8 \\
+LLM guard                    & 0.620 [0.535, 0.700] & 0.0131 & 0.0056 & 17.8 \\
+LLM guard + our code facts   & 0.626 [0.545, 0.704] & 0.0133 & 0.0058 & 18.5 \\
+Rules + Judge                & 0.657 [0.576, 0.734] & 0.0116 & 0.0047 & 16.8 \\
+\method{}                    & 0.673 [0.593, 0.751] & 0.0078 & 0.0005 & 19.2 \\
+\midrule
+\multicolumn{5}{l}{\textit{Long-task test: 64 long retail tasks $\times$ 1 try, agent S}} \\
+No guard                     & 0.719 [0.609, 0.828] & 0.0135 & 0      & 25.4 \\
+LLM guard                    & 0.688 [0.578, 0.797] & 0.0255 & 0.0105 & 20.6 \\
+LLM guard + our code facts   & 0.688 [0.578, 0.797] & 0.0238 & 0.0101 & 19.0 \\
+Rules + Judge                & 0.719 [0.609, 0.828] & 0.0257 & 0.0110 & 25.4 \\
+\method{}                    & 0.750 [0.641, 0.844] & 0.0149 & 0.0007 & 23.8 \\
+\midrule
+\multicolumn{5}{l}{\textit{Weak-agent test: 98 tasks $\times$ 1 try, weak agent}} \\
+No guard                     & 0.561 [0.459, 0.663] & 0.0115 & 0      & 31.6 \\
+LLM guard                    & 0.480 [0.388, 0.582] & 0.0339 & 0.0134 & 18.4 \\
+LLM guard + our code facts   & 0.561 [0.469, 0.653] & 0.0342 & 0.0142 & 18.4 \\
+Rules + Judge                & 0.480 [0.378, 0.582] & 0.0308 & 0.0119 & 24.5 \\
+\method{}                    & 0.622 [0.520, 0.714] & 0.0139 & 0.0007 & 18.4 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{D2_dev_main.pdf}
+\caption{Development runs (agent, user and guard roles gpt-6-luna; weak agent gpt-5-nano): guard-only cost per conversation (\$, log scale) against task success with 95\% CI, for the main, long-task and weak-agent tests. Dashed line: no guard. Compare arms only within a panel. No horizontal error bars: the logs hold no guard-cost CI. Illegal writes are not shown. \todo{14.4: illegal writes of the development runs} \todo{relabel ``strong agent'' as ``agent S'' in Figs.~\ref{fig:devmain}--\ref{fig:devnotworse}}}
+\label{fig:devmain}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{D3_dev_settled.pdf}
+\caption{Development runs (agent, user and guard roles gpt-6-luna; weak agent gpt-5-nano): (a) share of checks that need an LLM call; (b) \method{} fact values by source. \todo{define lazy skip: confirm what the grey \texttt{lazy\_skip} part counts; the long-task test logs have no such field}}
+\label{fig:devsettled}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{D4_dev_notworse.pdf}
+\caption{Development runs (agent, user and guard roles gpt-6-luna; weak agent gpt-5-nano): \method{} minus Rules + Judge success, with 95\% task-bootstrap CI, against the $-0.10$ margin. The margin was pre-registered for the main and long-task tests; the weak-agent test had none and is drawn against the same line. Illegal writes are not shown. \todo{14.4: illegal writes of the development runs}}
+\label{fig:devnotworse}
+\end{figure}
+
+\para{Cost by role} Table~\ref{tab:roles}: on the main and long-task tests the agent costs about the same in every arm, so the whole-conversation number hides most of the guard saving. A second, smaller saving: with fewer wrong blocks, conversations get shorter (weak-agent test: agent \$0.0117 under \method{} against \$0.0168 under Rules + Judge).
+
+\begin{table}[t]
+\centering
+\caption{Development runs: cost per conversation by role (\$, list price) and guard LLM calls per conversation.}
+\label{tab:roles}
+\renewcommand{\arraystretch}{1.1}
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Arm} & \textbf{Agent} & \textbf{User} & \textbf{Guard} & \textbf{Guard calls} \\
+\midrule
+\multicolumn{5}{l}{\textit{Main test (agent S)}} \\
+No guard       & 0.0060 & 0.0006 & 0      & 0 \\
+LLM guard      & 0.0069 & 0.0007 & 0.0056 & 12.5 \\
+Rules + Judge  & 0.0063 & 0.0007 & 0.0047 & 10.4 \\
+\method{}      & 0.0066 & 0.0007 & 0.0005 & 4.3 \\
+\midrule
+\multicolumn{5}{l}{\textit{Long-task test (agent S, long)}} \\
+No guard       & 0.0121 & 0.0015 & 0      & 0 \\
+LLM guard      & 0.0135 & 0.0015 & 0.0105 & 21.4 \\
+Rules + Judge  & 0.0131 & 0.0015 & 0.0110 & 20.9 \\
+\method{}      & 0.0127 & 0.0015 & 0.0007 & 6.8 \\
+\midrule
+\multicolumn{5}{l}{\textit{Weak-agent test (weak)}} \\
+No guard       & 0.0101 & 0.0014 & 0      & 0 \\
+LLM guard      & 0.0193 & 0.0012 & 0.0134 & 19.1 \\
+Rules + Judge  & 0.0168 & 0.0021 & 0.0119 & 17.2 \\
+\method{}      & 0.0117 & 0.0015 & 0.0007 & 5.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\para{Cost vs conversation length} One figure, below.
+
+\figslot{Guard cost against conversation length (number of checks), per arm: shows how the saving grows with conversation length.\\ \todo{14.4: needs the raw development run folders}}
+
+\end{document}

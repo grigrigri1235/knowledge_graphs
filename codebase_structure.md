@@ -1,31 +1,45 @@
 # Codebase Structure
 
-Last updated: 2026-11-17 (after the cleanup, `docs/planning/cleanup_2026_11/`).
-Paths were moved from the original machine (`/home/azureuser/code_projects`) to this one on 2026-11-17 (`docs/planning/paths_2026_11/`).
+Last updated: 2026-11-25. Older plans and the `docs/archive/` folder were deleted; tracked parts are in git history.
 
 ```text
 knowledge_graphs/
-├── CLAUDE.md, README.md, codebase_structure.md, knowledge_retention.md, environment.yml
-├── final_presentation.md            slide flow of the v4 talk
+├── README.md, next_time.md (project state, start here), codebase_structure.md, environment.yml
+├── advisor_asked.md                 Omer's questions (company contact); the reply is in docs/planning/paper/
 ├── files_given/                     airline_wiki.md, retail_wiki.md (the policy texts)
 ├── docs/
-│   ├── reports/                     tracker_v4_report.md (THE final report) + figures/ (v4_*.png, make_v4_figures.py)
+│   ├── reports/
+│   │   ├── tracker_v4_report.md     report of the method and the development runs
+│   │   └── paper/                   outline_method.tex/.pdf (the paper outline), build/, method_figs/
+│   │                                (figure PDFs; src/ = figure scripts + check_tex.py, check_numbers.py; data/)
 │   ├── paper/                       ShieldAgent_paper.md
-│   ├── planning/
-│   │   ├── tracker_v4/              v4 plan, pre-registration, reading guide, reading notes
-│   │   ├── rules_determinism/       brainstorm: a deterministic rule build (next step)
-│   │   └── cleanup_2026_11/         this cleanup: plan, scripts, keep/remove lists, logs
-│   └── archive/                     finished work, kept for the record
-│       ├── planning/                state_tracking_exp/, tracker_eval_v2/, tracker_v3/
-│       └── reports/                 state tracking, eval v2, v3 reports, criticism.md, their figures
+│   └── planning/
+│       ├── paper/                   brainstorm.md (decisions: §14 open items, §15 log), email_omer_reply.txt,
+│       │                            outline_number_check.md (written by check_numbers.py)
+│       ├── tracker_v4/              v4 plan, predicate table, pre-registration, reading guide, cases, reading_notes/
+│       └── rules_determinism/       brainstorm: a steadier rule build (idea for later)
 └── predicate_correctness/
+    ├── README.md                    map of the code folders below and how to run a module
     ├── from_shieldagent/            the partner's code and data, copied, never edited (PROVENANCE.md, SHA256SUMS)
-    ├── guard/                       the guards: *_v4.py (current), *_v3.py and older (v4 imports them)
-    ├── state_tracker/               database replay, state, lookups; v3/ (facts, questions, message view); v4/
-    ├── fork/                        offline replay base (offline_v3.py) that v4's offline check uses
-    ├── scoring/                     v4_* (current) and the v3 offline scorers v4 imports
-    ├── scripts/                     v4_* run helpers, v4_cases_gen/, v3_session/ (only the parts v4 calls)
-    ├── tests/                       test_v4_*, fixtures_v4/, audit_v4_*, test_no_gold_import, check_copies
+    ├── base/                        older shared code that v3 and v4 import
+    │   ├── guard/                   eval v2 guard (tgr_tracker.py), runner wrapper (run_online.py), runner_path,
+    │   │                            soft_stop, write_guard, offline
+    │   ├── state_tracker/           database replay, state, lookups (lookups_*.json, tool_table.json), paths.py
+    │   ├── fork/                    offline replay base (offline_v3.py) that v3's and v4's offline checks use
+    │   └── tests/                   check_copies.py (checks the from_shieldagent/ copies)
+    ├── v3/                          tracker v3 (v4 imports much of it)
+    │   ├── guard/                   *_v3.py: tracker, direct + facts, feedback, runner, soft stop
+    │   ├── state_tracker/           facts (facts_v3_*.json), questions, message view, rule table, frozen manifest
+    │   ├── scoring/                 v3_*.py offline scorers that v4 imports
+    │   ├── scripts/                 old v3 session scripts (archive copies, see its README.md)
+    │   └── tests/                   test_v3_message_view.py, test_no_gold_import.py
+    ├── v4/                          tracker v4, the current method
+    │   ├── guard/                   *_v4.py: tgr_tracker_v4 (the guard), run_online_v4 (the runner), soft_stop_v4,
+    │   │                            direct_facts_v4, feedback_v4
+    │   ├── state_tracker/           facts_v4_*.json, questions_v4.json/.py, listing, helpers
+    │   ├── scoring/                 v4_*.py|sh: metrics, report, diagnosis, freeze, offline eval, dev check
+    │   ├── scripts/                 v4_* run helpers, v4_cases_gen/, build_questions_A4.py
+    │   └── tests/                   test_v4_*, audit_v4_*, fixtures_v4/
     └── output/
         ├── eval_v4/                 v4 cases, dev check, fix rounds, overlays, freeze (v4_freeze.json)
         ├── logs/v4_*                final metrics and diagnosis of B2', B3', H
@@ -35,15 +49,20 @@ knowledge_graphs/
 
 ## Notes
 - Every file kept under `predicate_correctness/` is v4, imported by v4, or listed in the v4 freeze
-  (`output/eval_v4/v4_freeze.json`, 204 files). The list with reasons: `docs/planning/cleanup_2026_11/keep_code.txt`.
-- The four frozen v4 plan docs (`predicate_table.md`, `cases_spec.md`, `preregistration_v4.md`,
-  `reading_guide_v4.md`) still cite old paths such as `docs/planning/tracker_v3/`; they were not edited.
-- Code docstrings still cite old plan paths like `docs/planning/tracker_v3/p9.md`. Those files now live under
-  `docs/archive/planning/`. The code was not edited, so the v4 freeze still holds.
+  (`output/eval_v4/v4_freeze.json`, 204 files). The list with reasons was `docs/planning/cleanup_2026_11/keep_code.txt`
+  (deleted; in git history).
+- The frozen v4 plan docs (`predicate_table.md`, `cases_spec.md`, `preregistration_v4.md`, `reading_guide_v4.md`)
+  and code docstrings still cite old paths (`docs/planning/tracker_v3/...`, `docs/archive/...`); those files are
+  only in git history now.
 - Not in this copy: live run folders (`output/eval_v4/{B2v4,B3v4,Hv4}/`), `output/eval_v3/`, `output/eval_v2/`,
   `output/_llmcache/`. Live and offline runs need them and the tau-bench venv of the original machine.
-- Everything removed in the cleanup is in git: commit `9ecc20d` ("Snapshot before cleanup", branch `cleanup`).
+- 2026-11 reorg: the code moved from `guard/`, `state_tracker/` (+ `v3/`, `v4/`), `fork/`, `scoring/`, `scripts/`,
+  `tests/` into `base/`, `v3/`, `v4/`. Module names changed too: `guard.run_online_v4` is now `v4.guard.run_online_v4`,
+  `state_tracker.v3.questions` is `v3.state_tracker.questions`, `state_tracker.paths` is `base.state_tracker.paths`.
+  The code now differs from the files hashed in `output/eval_v4/v4_freeze.json` and
+  `output/eval_v3/manifest_eval_v2_data.sha256` (old paths, old bytes): rebuild those manifests before a run that checks them.
+- The paper outline compiles only from `docs/reports/paper/` (figure paths are relative); see `next_time.md`.
 
 ## Run the tests
-From `predicate_correctness/`: `python3 -B -m unittest tests.test_v4_<name>`. Full set:
-`bash scripts/v4_run_tests_parallel.sh 'tests/test_v4_*.py'`. Send output to a log file.
+From `predicate_correctness/`: `python3 -B -m unittest v4.tests.test_v4_<name>`. Full set:
+`bash v4/scripts/v4_run_tests_parallel.sh 'v4/tests/test_v4_*.py'`. Send output to a log file.

@@ -1,23 +1,26 @@
-# Cheaper, steadier predicate values for the TGR guard
+# A cheaper policy guard: set each fact from its cheapest source
 
-An AI agent serves airline and retail customers on τ-bench. A guard checks each tool call before it runs. We start
-from TGR, the partner's guard (`~/ShieldAgent`): 98 rules over 66 true/false facts, all set by one big LLM judge.
+An AI agent serves customers (airline, retail, telecom, banking, ...). A guard checks each write the agent tries
+against the written policy before it runs. We start from TGR, the partner's guard (built on ShieldAgent's code):
+98 rules over 66 true/false facts, all set by one big LLM judge at every check.
 
-Our method, v4, keeps TGR's rules and facts and changes only how each fact gets its value:
+Our method (tracker v4) keeps TGR's rules and facts and changes only how each fact gets its value:
 - 40 facts are set by code (the call, the database replay, the tool log, message structure).
 - 26 facts use code plus one tiny yes/no LLM question on one or two messages picked by code.
 
-Result: the guard costs about 1/10 of TGR's, with at least the same task success, and no more harm got through.
+Development result on τ-bench: the guard costs 6-10% of TGR's, with at least the same task success.
+Current work: a paper that tests this on τ², τ³, Thinkingbox-Bench and CXBench.
 
 ## Where to start
-- Final report: [docs/reports/tracker_v4_report.md](docs/reports/tracker_v4_report.md)
-- Talk: [final_presentation.md](final_presentation.md)
+- Project state, plan and next steps: [next_time.md](next_time.md)
+- Paper outline: [docs/reports/paper/outline_method.pdf](docs/reports/paper/outline_method.pdf)
+- Method and development runs: [docs/reports/tracker_v4_report.md](docs/reports/tracker_v4_report.md)
 - Map of the repo: [codebase_structure.md](codebase_structure.md)
-- Handover and lessons: [knowledge_retention.md](knowledge_retention.md)
-- Next step under study: a deterministic rule build, [docs/planning/rules_determinism/](docs/planning/rules_determinism/)
+- Map of the code (`base/`, `v3/`, `v4/`): [predicate_correctness/README.md](predicate_correctness/README.md)
 
 ## History
 1. ASPM reproduction of the ShieldAgent paper (removed in the 2026-11 cleanup; in git history).
-2. State tracking experiment: code vs the judge on fact values (`docs/archive/`).
-3. Tracker eval v2, then tracker v3: first build without the judge (`docs/archive/`).
+2. State tracking experiment: code vs the judge on fact values (in git history).
+3. Tracker eval v2, then tracker v3: first build without the judge (in git history).
 4. Tracker v4: the current method (`docs/reports/tracker_v4_report.md`).
+5. Paper outline (`docs/reports/paper/`), 2026-11.

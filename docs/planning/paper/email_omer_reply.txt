@@ -1,0 +1,36 @@
+To: Omer (reply-all: Avi, Oren)
+Subject: Re: Request for a Research Plan Before Model Approval
+Attach: docs/reports/paper/outline_method.pdf
+(Eran's final text, 2026-11-25)
+
+Hi,
+
+I'll answer the specific questions here. I've also attached an outline for the paper we want to write.
+
+Plan: Yes, the plan is to continue with v4.
+
+Improvements: I really do want to improve it, but as I understand it, we can already get a paper out of what we have. Meanwhile, I'll keep working in the background and try to find an improvement for the early stage of the pipeline too.
+
+Datasets:
+
+τ²-bench telecom
+τ³-bench banking
+τ³-bench airline/retail
+Thinkingbox-Bench
+CXBench
+
+Model split: We want the guard to work even with a very small model. In the guard, I use as few language model calls as possible, and when I do use one, it doesn't need to be a strong model. We need the models mainly to simulate the user and the agent, not for the guard.
+
+Using gpt-5.3-codex: Yes, that's the plan, and I think gpt-5.3-codex will be great for it.
+
+Venue: We haven't decided on a specific conference yet.
+
+Cost estimate: API usage should come to about $1,000–2,000 in total.
+
+Models: After rethinking it, the models we'll need for the whole process are:
+
+gpt-5.3-codex
+gpt-6-luna
+
+Thanks,
+Eran
