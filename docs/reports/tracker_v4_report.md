@@ -1088,4 +1088,3 @@ partner's 66 test tasks.
 | the final metrics | `predicate_correctness/output/logs/v4_<step>_<run id>_metrics.md` (H: the `_final_` files) |
 | the plan, pre-registration and reading guide | `docs/planning/tracker_v4/` |
 | the figures | `docs/reports/figures/` |
-| the presentation | `final_presentation.md` |

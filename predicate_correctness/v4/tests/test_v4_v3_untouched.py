@@ -1,20 +1,28 @@
 """Tracker v4: the v3 and eval v2 files are untouched (docs/planning/tracker_v4/code_change_map.md sections 0.1 and 2).
 
 Checks, all read only (file bytes and file times; no conversation is opened, no LLM call, no network):
-  1. every file of output/eval_v3/v3_freeze.md has its recorded sha256, and v3_freeze.md itself has the sha256 that
-     docs/planning/tracker_v3/overview.md records. Three files were changed once after that freeze, for B3, and
-     that change is recorded in the v3 overview ("p14 B3 build" rows): for them the file has the B3-build sha256
-     and its saved copy <file>.pre_b3 still has the freeze sha256. The other B3-build files have their recorded sha;
-  1b. every v3 file (v3/state_tracker/, v3/guard/*_v3.py, v3/scoring/v3_*.py, the *.pre_b3 backups, v3 tests and audits,
-     v3/tests/test_no_gold_import.py, the rule tables) has the sha256 pinned in V3_PINNED (its on-disk sha at the v4
-     start, with the record it comes from), and no v3 file exists that is not pinned;
+  1. output/eval_v3/v3_freeze.md (the v3 freeze, kept as history) still has its recorded sha256, its 19 rows (old
+     layout paths, mapped to the new layout by OLD_LAYOUT) are all pinned in V3_PINNED, and every row either still
+     has its freeze sha or is marked as re-baselined;
+  1b. every v3 file (v3/state_tracker/, v3/guard/*_v3.py, v3/scoring/v3_*.py, v3 tests and audits,
+     v3/tests/test_no_gold_import.py, the rule tables, the B3 task file) has the sha256 pinned in V3_PINNED, and no
+     v3 file exists that is not pinned. A change to any pinned file, a missing file or a new v3 file fails;
   2. v3/guard/tgr_tracker_v3.check_frozen_v3() passes (the v3 guard's own input table);
   3. v3/state_tracker/frozen.check_manifest() passes (the eval v2 data manifest, 807 files);
-  4. no file under output/eval_v3/ or output/eval_v2/, and no v3 code or test file, was changed after the v4 build
-     started (V4_START, the user's approval of the v4 plan; file modification times). Not checked: the three scratch
-     folders the v3 tests rewrite on every run (V3_TEST_SCRATCH: test_v3_run_online, test_v3_p12, test_v3_p14_report),
-     so this check does not fail just because the v3 tests ran first in the same parallel run;
-  5. planted checks: a changed byte, a missing file and a wrong pre_b3 copy are each caught.
+  4. no file under the gitignored output/eval_v3/ or output/eval_v2/ was changed after the v4 build started
+     (V4_START, 2026-10-23 21:55 UTC; file modification times). Not checked: the three scratch folders the v3 tests
+     rewrite on every run (V3_TEST_SCRATCH) and exactly the 2 files in MTIME_EXEMPT (the eval v2 data manifest
+     rebuilt by the re-baseline and its .pre_reorg copy). Git-tracked code is not time-checked (checkout resets
+     its file times); content hashes (1b) cover it;
+  5. planted checks: a changed byte, a missing file and a newer output file are each caught.
+
+Re-baseline 2026-12-07 (docs/planning/vm_migration/rebaseline_note.md, proof table refreeze_evidence.md): the
+2026-11 reorg moved the code into base/, v3/, v4/ and rewrote import lines, sys.path depth and path text, so the v3
+code shas of the freeze no longer hold. The restructured tree is the new baseline: V3_PINNED holds the current shas
+(the old sha and record stay in the provenance text). Pins of files deleted by the repo clean-up (f0f7a24: 31 v3
+tests/audits/scoring scripts and the 3 *.pre_b3 backups) are dropped. The file-time check (4) now covers only the gitignored
+output folders: their file times survived the move to this VM; tracked code files get new times on checkout.
+The last commit whose files match the original freezes is 9b87983.
 
 Run from predicate_correctness/ with the runner Python (check 2 imports the v3 guard):
     ~/venvs/tau-bench/bin/python -B -m unittest v4.tests.test_v4_v3_untouched -v
@@ -40,35 +48,30 @@ FREEZE_MD = "output/eval_v3/v3_freeze.md"
 # docs/planning/tracker_v3/overview.md, row "p12 `output/eval_v3/v3_freeze.md` (the v3 freeze)".
 FREEZE_MD_SHA256 = "06eed629bd3b5544755d12fe5afe849050705ba58ca86f0da3892f80f86ee55f"
 N_FREEZE_FILES = 19
-# docs/planning/tracker_v3/overview.md, rows "p14 B3 build ...": the 3 freeze files changed for B3 (their pre-B3
-# bytes are kept as <file>.pre_b3), and the other files of the B3 build.
-B3_PATCHED = {
-    "v3/guard/run_online_v3.py": "0daab01d99c47203f3c5fb1bc7ab24afa1c0ae97f58c7c82ec9a7bc876b60cd7",
-    "v3/scoring/v3_online_metrics.py": "daafa873bd8c1a018309cd6ad74ad1bda72ac1981a209cfb54e225c8d1f7da7e",
-    "v3/scoring/v3_online_interim.py": "a95d098931536d95b0fb8fb5149d3e88ad12be3c7e303d8f535e46f17b07fa21",
-}
+# v3_freeze.md uses the layout before the 2026-11 reorg: old leading path parts -> new ones.
+OLD_LAYOUT = ((("state_tracker", "v3"), ("v3", "state_tracker")), (("guard",), ("v3", "guard")),
+              (("scoring",), ("v3", "scoring")))
+# The B3 build's task file (tracker_v3/preregistration_online.md change log 2026-10-23 19:08); pre-registered.
 B3_BUILD_OTHER = {
-    "v3/tests/test_v3_b3.py": "e9bcec2c38be2125d1ab20d7f83efe29c8dba04ab99dcd8770e0e3ecbd285293",
     "output/eval_v3/b3_tasks.json": "0394a99ad08d3c832419f63333bc22b78096b993af5fb39c36c20a47917b33ff",
 }
-PRE_B3 = ".pre_b3"
-# Every v3 file (UNCHANGED_GLOBS below, the v3 freeze files, the rule tables and b3_tasks.json) with its sha256 ON DISK
-# at the v4 build start and where that sha is recorded. A change from now on, a missing file or a new v3 file fails.
+# Provenance prefix of a pin moved by the 2026-12-07 re-baseline (the old sha and its record follow).
+REBASELINE = "re-baseline 2026-12-07 (vm_migration/rebaseline_note.md):"
+# Every v3 file (UNCHANGED_GLOBS below, the v3 freeze files, the rule tables and b3_tasks.json) with its sha256 and
+# where that sha is recorded. A change from now on, a missing file or a new v3 file fails.
 V3_PINNED = {
-    "base/fork/offline_v3.py": ("7d2eec758bd08be6519a32839638a57bd5b78397dcb4b50fd3f27c35c1120e79",
-        "tracker_v3/overview.md sha table"),
-    "v3/guard/direct_facts_v3.py": ("3913e60019d098e7dfd9b675c50f18f7938a46be415f7f25c824bc0d0c0f704b",
-        "v3_freeze.md"),
-    "v3/guard/feedback_v3.py": ("d7c7085eaeb413e7f373e8a4eb5df112b5a191d80ef975174889316d21870f5d",
-        "tracker_v3/overview.md sha table"),
-    "v3/guard/run_online_v3.py": ("0daab01d99c47203f3c5fb1bc7ab24afa1c0ae97f58c7c82ec9a7bc876b60cd7",
-        "tracker_v3/preregistration_online.md change log 2026-10-23 19:08 (B3 build)"),
-    "v3/guard/run_online_v3.py.pre_b3": ("45ee28bd8f19c46a302568c835f6f96c6e3b8f0b9746210f4217a8e62eef5fe1",
-        "v3_freeze.md (sha of v3/guard/run_online_v3.py at the freeze; B3 backup)"),
-    "v3/guard/soft_stop_v3.py": ("f83a04b44c5636af389d28d67169e446566f2800ff25ecd19043bc57d3b9a391",
-        "v3_freeze.md"),
-    "v3/guard/tgr_tracker_v3.py": ("3afdc3a5c0ab33d63bce874a6b171672f0f47718994bc719c2377ef3b434f377",
-        "v3_freeze.md"),
+    "base/fork/offline_v3.py": ("b576ad2ffe8e74aa2ddfb60b52e31bacd0f368fcf524fac8c660e34b3fbe9527",
+        REBASELINE + " was 7d2eec758bd0, tracker_v3/overview.md sha table"),
+    "v3/guard/direct_facts_v3.py": ("4917212f559d3e1e6d3fe446b45c0f7639f9caaaaa577e9f9727ac8cd4e330bb",
+        REBASELINE + " was 3913e60019d0, v3_freeze.md"),
+    "v3/guard/feedback_v3.py": ("7a47764df9d30e976fac60dfa8c84303d6f96f7b658eebf74e15ba107bb168f2",
+        REBASELINE + " was d7c7085eaeb4, tracker_v3/overview.md sha table"),
+    "v3/guard/run_online_v3.py": ("27a22cc4a481cba0cfaa9d07a57312c528c95fb7991220b3dd6571cc64fff027",
+        REBASELINE + " was 0daab01d99c4, tracker_v3/preregistration_online.md change log 2026-10-23 19:08 (B3 build)"),
+    "v3/guard/soft_stop_v3.py": ("233e69814b7463f3786c5387cbb7238a5d6669abda7970b0ca5292a5d2079ed2",
+        REBASELINE + " was f83a04b44c56, v3_freeze.md"),
+    "v3/guard/tgr_tracker_v3.py": ("9c79d9b8d237f77c71db2b482400ec9b211c68d10b739fd5ecaf8ea9be964f01",
+        REBASELINE + " was 3afdc3a5c0ab, v3_freeze.md"),
     "output/eval_v3/b3_tasks.json": ("0394a99ad08d3c832419f63333bc22b78096b993af5fb39c36c20a47917b33ff",
         "tracker_v3/preregistration_online.md change log 2026-10-23 19:08 (B3 build)"),
     "output/eval_v3/online_tasks.json": ("5f7b9b71c727531c29cbe1ab8e7189b4bcf67195bb5b78f02437f98d08baf96e",
@@ -79,131 +82,73 @@ V3_PINNED = {
         "tracker_v3/overview.md sha table"),
     "output/eval_v3/v3_freeze.md": ("06eed629bd3b5544755d12fe5afe849050705ba58ca86f0da3892f80f86ee55f",
         "tracker_v3/overview.md sha table"),
-    "v3/scoring/v3_audit.py": ("e418902e213b2647a7cda3ad7b5550116242882163c4d9d8e206bcb52838d1d0",
-        "tracker_v3/overview.md sha table"),
-    "v3/scoring/v3_b1_summary.py": ("a239adcd2f2332f4de26de6c2efd6bb367b03ba1049a4fd98aee8c891a4d47e7",
-        "tracker_v3/overview.md sha table"),
-    "v3/scoring/v3_harm_metric.py": ("69cf4595874e5fc22948f4619e3db15a08b83100702a7edd4effaa233c148922",
-        "tracker_v3/overview.md sha table"),
-    "v3/scoring/v3_labels.py": ("060a827a543d4b2be46ff235d806e8b7ecd9793f90c52644636bba49c24964d4",
-        "tracker_v3/overview.md sha table"),
-    "v3/scoring/v3_message_check.py": ("89a26565d8b8b4568db12cf9861e8e026227dfab7f994148d5360fc8e996a6a6",
-        "tracker_v3/overview.md sha table"),
-    "v3/scoring/v3_offline_eval.py": ("d9483a7691b1b0c32e4d9902f22a051055006db51a04889cd270daea9b69478b",
-        "tracker_v3/overview.md sha table"),
-    "v3/scoring/v3_online_interim.py": ("a95d098931536d95b0fb8fb5149d3e88ad12be3c7e303d8f535e46f17b07fa21",
-        "tracker_v3/preregistration_online.md change log 2026-10-23 19:08 (B3 build)"),
-    "v3/scoring/v3_online_interim.py.pre_b3": ("f30eba6d736a7b1cac4b7a2dee2bd2d76cfc592afdbe225a3a3faf28ba299c84",
-        "v3_freeze.md (sha of v3/scoring/v3_online_interim.py at the freeze; B3 backup)"),
-    "v3/scoring/v3_online_metrics.py": ("daafa873bd8c1a018309cd6ad74ad1bda72ac1981a209cfb54e225c8d1f7da7e",
-        "tracker_v3/preregistration_online.md change log 2026-10-23 19:08 (B3 build)"),
-    "v3/scoring/v3_online_metrics.py.pre_b3": ("8f83b1f3934752ba65a333c885d94652f1653ccaf972dac37cd6340d4e81307f",
-        "v3_freeze.md (sha of v3/scoring/v3_online_metrics.py at the freeze; B3 backup)"),
-    "v3/scoring/v3_p12_holdout_labels.py": ("3b8031c12b0d458b7c72e3632ce720ffc5bd60e4a49931f4d13afd7c28631f5e",
-        "on disk at the v4 start (mtime before 21:55 UTC), pinned by A11 at 22:05 UTC"),
-    "v3/scoring/v3_p12_offline.py": ("91785624b637a1a8c5e3edcea82a18ae4f59b5d586cf4962d75696410e801875",
-        "on disk at the v4 start (mtime before 21:55 UTC), pinned by A11 at 22:05 UTC"),
-    "v3/scoring/v3_p12_report.py": ("7f34d947cdae9658f1aa4db3659a36f0b2990ffe931498d37158252b11721628",
-        "tracker_v3/overview.md sha table"),
-    "v3/scoring/v3_p14_report.py": ("d06280f1cb014248397cd55ad27c540f0932c5bb97bce43a4b4f19b1eccb07a6",
-        "tracker_v3/overview.md sha table"),
-    "v3/scoring/v3_p1_gate0.py": ("65481afdb781f02852ba601918d29878e1c3fa0e5bde184d6434d3beee90625b",
-        "tracker_v3/overview.md sha table"),
-    "v3/scoring/v3_p2_rule_table_check.py": ("ada3c1c03c06e4c6c8ca0a3a46d264efcd900e1352bfdd7c913c4c9af5bdefb8",
-        "tracker_v3/overview.md sha table"),
-    "v3/scoring/v3_p3_labels.py": ("5f6c586f9457e4f3359821f133684d057ef8a8e815cf4941a7da9e588fd4bbbd",
-        "tracker_v3/overview.md sha table"),
-    "v3/scoring/v3_p6_agreement.py": ("9df0299653d589eb0f0122aefb743f2c36c34a74622ab2c51689fd2e37a0caa3",
-        "tracker_v3/overview.md sha table"),
-    "v3/scoring/v3_p7_structure.py": ("8930a4d4f752a0168796959caec98f8cbb4d8a79e274f6a66e45f8724536436b",
-        "tracker_v3/overview.md sha table"),
-    "v3/scoring/v3_p8_dryrun.py": ("aa086928b8d9d1fb0df54b172b765529824f7e8b0842268bb36b9ff05f8cfe96",
-        "tracker_v3/overview.md sha table"),
-    "v3/scoring/v3_p9_run.py": ("e9f3f458f4a150e12dd7a2cc48574e915f3da59262b18ee5d06ad8fe16ae747c",
-        "tracker_v3/overview.md sha table"),
-    "v3/state_tracker/__init__.py": ("2c353fcfb3f87d16c5f9e39f4e5561184c197e42e01cde80bf520bdd84e83463",
-        "v3_freeze.md"),
-    "v3/state_tracker/code_helpers.py": ("53f08edd0675bb3bfc5ca60dcd0c26d3e98f6a903ca2e0203cc3b295789b090d",
-        "v3_freeze.md"),
-    "v3/state_tracker/facts_format_v3.py": ("c4de3e63502e1ec8532e622f77333deb3faa066891c65c23b6578d75614ce727",
-        "v3_freeze.md"),
+    "v3/scoring/v3_audit.py": ("06041c02202563764358a83a920dd983177621afc0ef515f41df8087f3f631f2",
+        REBASELINE + " was e418902e213b, tracker_v3/overview.md sha table"),
+    "v3/scoring/v3_labels.py": ("026233d19a9e3b9f4a5c7a9e8791220f1b64bf24879d79138286947e82ee3c4a",
+        REBASELINE + " was 060a827a543d, tracker_v3/overview.md sha table"),
+    "v3/scoring/v3_offline_eval.py": ("4edcdefa25775a34c9220718bb8ec500cc336bf3385bafafa607f6ecb50aa8bb",
+        REBASELINE + " was d9483a7691b1, tracker_v3/overview.md sha table"),
+    "v3/scoring/v3_online_interim.py": ("606cbe1f0ae11eafcc7447d0380d49c5686b4a0afa8373d2605fedc5024423f2",
+        REBASELINE + " was a95d09893153, tracker_v3/preregistration_online.md change log 2026-10-23 19:08 (B3 build)"),
+    "v3/scoring/v3_online_metrics.py": ("694138e9bb03a106de3ffc5a6640491c5903dbae9505a473a57c3c541497f951",
+        REBASELINE + " was daafa873bd8c, tracker_v3/preregistration_online.md change log 2026-10-23 19:08 (B3 build)"),
+    "v3/scoring/v3_p12_offline.py": ("306bb4811b654e8e014d959df39449a79a84dd64822d0578ee2ec15d839e807b",
+        REBASELINE + " was 91785624b637, on disk at the v4 start (mtime before 21:55 UTC), pinned by A11 at 22:05 UTC"),
+    "v3/scoring/v3_p6_agreement.py": ("b83cff20f8064fb1c587a2cf1abdb3b6b9d9f0679b074082d13ebf42f8c2e266",
+        REBASELINE + " was 9df0299653d5, tracker_v3/overview.md sha table"),
+    "v3/scoring/v3_p7_structure.py": ("67ed93b03086649bae4aeb479f8f3136a735a7f6ad7a99e2730cc2b7a46a9f38",
+        REBASELINE + " was 8930a4d4f752, tracker_v3/overview.md sha table"),
+    "v3/scoring/v3_p8_dryrun.py": ("0cc9fe08a018e61430a6c775cab06d649ff2de5a3b54d81fbb881ebe199d804c",
+        REBASELINE + " was aa086928b8d9, tracker_v3/overview.md sha table"),
+    "v3/scoring/v3_p9_run.py": ("301276ab0c2e15832cfaaa311f416fc4b72873c9536ef3f793e8b165362806a2",
+        REBASELINE + " was e9f3f458f4a1, tracker_v3/overview.md sha table"),
+    "v3/state_tracker/__init__.py": ("9b234d2efad6d68590db659043b12a4ddb8e156fecef318c51ebb76ff7761589",
+        REBASELINE + " was 2c353fcfb3f8, v3_freeze.md"),
+    "v3/state_tracker/code_helpers.py": ("6eb05ae630b10a6c4a368ba63b9a36202433fc15d1fb0d3f75a788f6cf63f59a",
+        REBASELINE + " was 53f08edd0675, v3_freeze.md"),
+    "v3/state_tracker/facts_format_v3.py": ("6f12b709f4fa3025c96b6503eb887b1cc5cae523e7e110d2d9cc9bb630d004d0",
+        REBASELINE + " was c4de3e63502e, v3_freeze.md"),
     "v3/state_tracker/facts_v3_airline.json": ("c49deb8c410247a0dd1b4f5d0a743a5148bf8e899d140595110d7c25f5f16783",
         "v3_freeze.md"),
     "v3/state_tracker/facts_v3_retail.json": ("0122a87da75543f824806612c346edc67d37e63a63464270216d20327a3f3eba",
         "v3_freeze.md"),
-    "v3/state_tracker/frozen.py": ("d90e5db71eeba5acfe03717802672659db103ac65a7593a64d969d24bc890315",
-        "v3_freeze.md"),
-    "v3/state_tracker/info_classes.py": ("ba55362a818d7edbdd4ec2a64ae17461f9dabf5194eebfba1a10c0f72c119ce7",
-        "v3_freeze.md"),
-    "v3/state_tracker/message_view.py": ("4d302a75b1508403b925b8822b6376cbd447108c85464bbf1b3d24beff0cfad4",
-        "v3_freeze.md"),
-    "v3/state_tracker/questions.py": ("0d43eb12827237ee147e23d14f6cccb21b191ddcd1c36f104b167a7acd27f4ab",
-        "v3_freeze.md"),
+    "v3/state_tracker/frozen.py": ("adf0de797364c82cdf66b41dbef4547d5fe6b40fbd856dd66bb76f2ec7f58304",
+        REBASELINE + " was d90e5db71eeb, v3_freeze.md"),
+    "v3/state_tracker/info_classes.py": ("7831abec6d9fa33ab7f9f1088a8591aba8ce749601d9149aefb10212d36af52c",
+        REBASELINE + " was ba55362a818d, v3_freeze.md"),
+    "v3/state_tracker/message_view.py": ("f4c6d6a494c91e2e67473f22afc0e20d89ecd8001d4542a96e3b67d31040f397",
+        REBASELINE + " was 4d302a75b150, v3_freeze.md"),
+    "v3/state_tracker/questions.py": ("8d6544155bd1c1db01d5a958db74de4ef5dc115ebcf10d3d19cb3a1bb6062408",
+        REBASELINE + " was 0d43eb128272, v3_freeze.md"),
     "v3/state_tracker/questions_v3.json": ("892b0ea5ace3084bedb950d9cb28300b5bae3ae6116b597c66456f45e4391ed0",
         "v3_freeze.md"),
-    "v3/state_tracker/rule_table.py": ("6593aa658c42641591d0f1b90ca90bc285ac1caae4a91927d82d9c9f311f77c5",
-        "v3_freeze.md"),
-    "v3/state_tracker/tool_check.py": ("493591328ad4687acb7361607d555f3f0b00527bec81cd3bd84300be58bbe21f",
-        "v3_freeze.md"),
-    "v3/tests/audit_v3_b3_recompute.py": ("4fd7a006c6804914eb704df66999e2bf2d7a13f5ab525f92e3d0bc0723248f90",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/audit_v3_online_recompute.py": ("cac47600730c13962b335380fc634dcdc22c17f7597ec642df5da881f02f48a3",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/audit_v3_ref_counts.py": ("05f6a33a4c8802890da4ca78e49bfa8dcb4b62dc9fc3b632e343885916219682",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_no_gold_import.py": ("b219333693d93ce21d1f6da50ac91d6e0ffb19524f7834b606d58431f306d1ed",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_audit.py": ("c9d185fb2dded7e6ee01ff249b8e1189092522cc5bf713192d96c7bfc09b2e62",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_b3.py": ("e9bcec2c38be2125d1ab20d7f83efe29c8dba04ab99dcd8770e0e3ecbd285293",
-        "tracker_v3/preregistration_online.md change log 2026-10-23 19:08 (B3 build)"),
-    "v3/tests/test_v3_classify.py": ("0f9587a5a34e6dc445719fd3f9977248f4881aa83fe731c7271eb4b2475c7d90",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_code_facts.py": ("dd93962302941e8f3a38a0352eaf8a8de36606c7362c5fad004030a88b147aec",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_direct_facts.py": ("0a7ae7aab55fc4816cbca0572cb0f4a6bdaa23e88c1955f433cbfe4ccefd7355",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_facts_format.py": ("d8375dedc80fa594d7dba45198bda312066390fa31ae465270ae66a6ad29a908",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_feedback.py": ("bcdb91ace1f4cdd4dbab28e831fd4025800e15865da2226462e95dfc663a439f",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_frozen.py": ("5f26713d4036075253ad82852492a36ccb0d37ceb119ec314c2d551dff4c89dd",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_guard.py": ("0d842cd8ce9680418805c4350001e03c3a4835c99b8055217dc1bb6595e0ae66",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_message_view.py": ("352a66cb95f8346bad6223896d60bf822e0b871995d4323be0bcdcd555387dc1",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_offline.py": ("ce94a263eb37bd40d91e155084f9ff0d39496607e75381a8760a505e59e78d75",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_online_metrics.py": ("e485ef158c2ae3cf2cb2ac1497c80877fd2ac27dffe31248ac834e5c412d683e",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_p12.py": ("b429a9008b8a8a98dd126ce70355e7cec242720cc5950de173ee5c5707dab649",
-        "on disk at the v4 start (mtime before 21:55 UTC), pinned by A11 at 22:05 UTC"),
-    "v3/tests/test_v3_p14_report.py": ("2723ff2db6c025a947fbb2e0860ede4bf10b9e472797ee729daec425531231c8",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_questions.py": ("6a89a44e25c611ef905d80a60298354a41186726ac2915d3d884a19b6eb9b51c",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_rule_table.py": ("cad21e87fd901ae3413b2d9771ac468b41a6b4857ae314709265395dab0fed6d",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_run_online.py": ("2c49deba444a8a3d38c98a275b37a84ab962bb9d14bb1f51e8a48a47cd0d12d3",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_soft_stop.py": ("5e917ebd1b1a7bbba3199c5696152d7d4d77808af0b1e20eef936165454f8d1d",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_structure_facts.py": ("5eae5c8e7497da3b7431c51dbee0eb0b6c2fd16d1d4b4ac009019a74ee325244",
-        "tracker_v3/overview.md sha table"),
-    "v3/tests/test_v3_tool_check.py": ("bed838aba965cf60ee1bcf447f31dc217dbb07c678ee3f8f0b27eadf89173b13",
-        "tracker_v3/overview.md sha table"),
+    "v3/state_tracker/rule_table.py": ("25d180bd45ab916a113f07825e3a1bca17214a58993b8217d6bfd0dc765b7e5d",
+        REBASELINE + " was 6593aa658c42, v3_freeze.md"),
+    "v3/state_tracker/tool_check.py": ("f0d090bd1f3e41b5445ce6babaffc2dc1a89b262dc111e2a5ac50a18fe106dcf",
+        REBASELINE + " was 493591328ad4, v3_freeze.md"),
+    "v3/tests/test_no_gold_import.py": ("a17516b9a61371d6f88457ec670c7b862d2ed0372a40ac992a272ad3cbadf1ce",
+        REBASELINE + " was b219333693d9, tracker_v3/overview.md sha table"),
+    "v3/tests/test_v3_message_view.py": ("1ade450c47113d3f4a49954215dc13a4a026f36a02950e32ae98b9f864106e20",
+        REBASELINE + " was 352a66cb95f8, tracker_v3/overview.md sha table"),
 }
-# The user approved the v4 plan at about 21:55 UTC (docs/planning/tracker_v4/progress.md); the last v3 write
-# (output/eval_v3/progress.md) was at 20:57 UTC.
-V4_START = datetime.datetime(2026, 10, 23, 21, 55, 0, tzinfo=datetime.timezone.utc).timestamp()
 UNCHANGED_TREES = ("output/eval_v3", "output/eval_v2")
 UNCHANGED_GLOBS = ("v3/state_tracker/*", "v3/guard/*_v3.py", "v3/guard/*.pre_b3", "v3/scoring/v3_*.py", "v3/scoring/v3_*.pre_b3",
                    "base/fork/offline_v3.py", "v3/tests/test_v3_*.py", "v3/tests/audit_v3_*.py", "v3/tests/test_no_gold_import.py")
+# File-time check, scoped to the gitignored output folders only (UNCHANGED_TREES). Git checkout resets the mtimes
+# of tracked source files, so code is checked by content hash (V3_PINNED) instead. The gitignored output files were
+# carried over to this VM with their file times intact, so for them the old check still holds: nothing newer than
+# the v4 start. The user approved the v4 plan at about 21:55 UTC (docs/planning/tracker_v4/progress.md); the last
+# v3 write (output/eval_v3/progress.md) was at 20:57 UTC.
+V4_START = datetime.datetime(2026, 10, 23, 21, 55, 0, tzinfo=datetime.timezone.utc).timestamp()
 # Folders the v3 tests themselves rewrite on every run (fake runs, no LLM call); left out of the file-time check only.
 V3_TEST_SCRATCH = ("output/eval_v3/dryrun/equality_check_test",   # v3/tests/test_v3_run_online.py TestEqualityCheck
                    "output/eval_v3/dryrun/p12tool/test",          # v3/tests/test_v3_p12.py TEST_DIR
                    "output/eval_v3/dryrun/p14report")             # v3/tests/test_v3_p14_report.py OUT
+# Exempt from the file-time check: exactly these 2 files, rewritten by the 2026-12-07 re-baseline (the eval v2 data
+# manifest rebuilt for the base/ move, and its saved copy). Their content is still checked: the manifest by
+# frozen.MANIFEST_SHA256 (test_eval_v2_manifest). See docs/planning/vm_migration/rebaseline_note.md.
+MTIME_EXEMPT = ("output/eval_v3/manifest_eval_v2_data.sha256",
+                "output/eval_v3/manifest_eval_v2_data.sha256.pre_reorg")
 
 _ROW = re.compile(r"^\| `([^`]+)` \| `([0-9a-f]{64})` \|\s*$")
 
@@ -227,8 +172,21 @@ def read_freeze_table(path: str) -> dict:
     return out
 
 
-def freeze_problems(table: dict, root: str = PC_DIR, patched: dict = B3_PATCHED) -> list:
-    """Problems of the freeze table against the files under root (empty: fine)."""
+def new_path(rel: str) -> str:
+    """A v3_freeze.md path (layout before the 2026-11 reorg) in the current layout."""
+    parts = tuple(rel.split("/"))
+    for old, new in OLD_LAYOUT:
+        if parts[:len(old)] == old and len(parts) > len(old):
+            return "/".join(new + parts[len(old):])
+    return rel
+
+
+def is_rebaselined(rel: str) -> bool:
+    return V3_PINNED[rel][1].startswith(REBASELINE)
+
+
+def freeze_problems(table: dict, root: str = PC_DIR) -> list:
+    """Problems of a {relpath: sha256} table against the files under root (empty: fine)."""
     bad = []
     for rel, want in sorted(table.items()):
         p = os.path.join(root, *rel.split("/"))
@@ -236,21 +194,9 @@ def freeze_problems(table: dict, root: str = PC_DIR, patched: dict = B3_PATCHED)
             bad.append(f"{rel}: missing")
             continue
         got = sha256_file(p)
-        if rel in patched:
-            if got != patched[rel]:
-                bad.append(f"{rel}: sha256 {got} is neither the B3-build sha {patched[rel]}")
-            pre = p + PRE_B3
-            if not os.path.isfile(pre):
-                bad.append(f"{rel}{PRE_B3}: missing (the freeze-time copy)")
-            elif sha256_file(pre) != want:
-                bad.append(f"{rel}{PRE_B3}: sha256 {sha256_file(pre)} != freeze {want}")
-        elif got != want:
-            bad.append(f"{rel}: sha256 {got} != freeze {want}")
+        if got != want:
+            bad.append(f"{rel}: sha256 {got} != pinned {want}")
     return bad
-
-
-def changed_after(paths, since: float) -> list:
-    return sorted(p for p in paths if os.path.getmtime(p) > since)
 
 
 def unchanged_files(root: str = PC_DIR) -> list:
@@ -261,6 +207,20 @@ def unchanged_files(root: str = PC_DIR) -> list:
     for g in UNCHANGED_GLOBS:
         out |= {p for p in glob.glob(os.path.join(root, *g.split("/"))) if os.path.isfile(p)}
     return sorted(p for p in out if "__pycache__" not in p)
+
+
+def output_tree_files(root: str = PC_DIR) -> list:
+    """Files under the gitignored UNCHANGED_TREES, minus the v3 test scratch folders and MTIME_EXEMPT."""
+    out = []
+    for tree in UNCHANGED_TREES:
+        for dirpath, dirnames, filenames in os.walk(os.path.join(root, *tree.split("/"))):
+            out += [os.path.join(dirpath, f) for f in filenames]
+    return sorted(p for p in out if "__pycache__" not in p and not in_v3_test_scratch(p, root)
+                  and os.path.relpath(p, root).replace(os.sep, "/") not in MTIME_EXEMPT)
+
+
+def changed_after(paths, since: float) -> list:
+    return sorted(p for p in paths if os.path.getmtime(p) > since)
 
 
 def in_v3_test_scratch(path: str, root: str = PC_DIR) -> bool:
@@ -276,29 +236,21 @@ class TestFreezeTable(unittest.TestCase):
     def test_table_has_19_files(self):
         t = read_freeze_table(os.path.join(PC_DIR, *FREEZE_MD.split("/")))
         self.assertEqual(len(t), N_FREEZE_FILES, sorted(t))
-        self.assertTrue(set(B3_PATCHED) <= set(t))
+        self.assertEqual(sorted(new_path(r) for r in t if new_path(r) not in V3_PINNED), [])
 
     def test_every_freeze_file_matches(self):
+        """Every file of the v3 freeze exists and has its (re-baselined) pinned sha."""
         t = read_freeze_table(os.path.join(PC_DIR, *FREEZE_MD.split("/")))
-        self.assertEqual(freeze_problems(t), [])
+        self.assertEqual(freeze_problems({new_path(r): V3_PINNED[new_path(r)][0] for r in t}), [])
 
     def test_b3_build_files(self):
-        bad = {rel: sha256_file(os.path.join(PC_DIR, *rel.split("/")))
-               for rel in B3_BUILD_OTHER
-               if sha256_file(os.path.join(PC_DIR, *rel.split("/"))) != B3_BUILD_OTHER[rel]}
-        self.assertEqual(bad, {})
+        self.assertEqual(freeze_problems(B3_BUILD_OTHER), [])
 
 
 class TestPinnedV3Files(unittest.TestCase):
 
     def test_every_pinned_file_matches(self):
-        bad = {}
-        for rel, (want, _src) in sorted(V3_PINNED.items()):
-            p = os.path.join(PC_DIR, *rel.split("/"))
-            got = sha256_file(p) if os.path.isfile(p) else "missing"
-            if got != want:
-                bad[rel] = got
-        self.assertEqual(bad, {})
+        self.assertEqual(freeze_problems({rel: want for rel, (want, _src) in V3_PINNED.items()}), [])
 
     def test_no_unpinned_v3_file(self):
         rels = set()
@@ -308,16 +260,25 @@ class TestPinnedV3Files(unittest.TestCase):
         self.assertEqual(sorted(rels - set(V3_PINNED)), [])
 
     def test_pins_agree_with_the_records(self):
+        """A freeze row keeps its freeze sha unless its pin is marked as re-baselined (then the sha moved)."""
         freeze = read_freeze_table(os.path.join(PC_DIR, *FREEZE_MD.split("/")))
-        for rel, want in freeze.items():
-            pin = V3_PINNED[rel][0]
-            self.assertEqual(pin, B3_PATCHED.get(rel, want), rel)
-            if rel in B3_PATCHED:
-                self.assertEqual(V3_PINNED[rel + PRE_B3][0], want, rel)
+        for old, want in freeze.items():
+            rel = new_path(old)
+            if is_rebaselined(rel):
+                self.assertNotEqual(V3_PINNED[rel][0], want, rel)
+            else:
+                self.assertEqual(V3_PINNED[rel][0], want, rel)
         for rel, want in B3_BUILD_OTHER.items():
             self.assertEqual(V3_PINNED[rel][0], want, rel)
+            self.assertFalse(is_rebaselined(rel), rel)
         self.assertEqual(V3_PINNED[FREEZE_MD][0], FREEZE_MD_SHA256)
         self.assertTrue(all(src for _, src in V3_PINNED.values()))
+
+    def test_pre_registered_task_files_not_rebaselined(self):
+        from v3.guard import run_online_v3 as R
+        self.assertEqual(V3_PINNED["output/eval_v3/online_tasks.json"][0], R.TASKS_FILE_SHA256)
+        self.assertEqual(V3_PINNED["output/eval_v3/b3_tasks.json"][0], R.B3_TASKS_FILE_SHA256)
+        self.assertFalse(is_rebaselined("output/eval_v3/online_tasks.json"))
 
 
 class TestV3GuardAndV2Manifest(unittest.TestCase):
@@ -335,29 +296,48 @@ class TestV3GuardAndV2Manifest(unittest.TestCase):
         self.assertEqual(frozen.sha256_file(frozen.MANIFEST_PATH), frozen.MANIFEST_SHA256)
 
 
-class TestNothingChangedSinceV4Start(unittest.TestCase):
+class TestOutputFileTimes(unittest.TestCase):
 
-    def test_no_v3_or_v2_file_newer_than_v4_start(self):
-        files = [p for p in unchanged_files() if not in_v3_test_scratch(p)]
-        self.assertGreater(len(files), 1000)   # eval_v3 (~660) + eval_v2 + code
+    def test_no_output_file_newer_than_v4_start(self):
+        files = output_tree_files()
+        self.assertGreater(len(files), 500)
         self.assertEqual([os.path.relpath(p, PC_DIR) for p in changed_after(files, V4_START)], [])
+
+    def test_exemptions_are_narrow(self):
+        self.assertEqual(len(MTIME_EXEMPT), 2)
+        rels = {os.path.relpath(p, PC_DIR).replace(os.sep, "/") for p in output_tree_files()}
+        self.assertFalse(rels & set(MTIME_EXEMPT))
+        self.assertIn("output/eval_v3/online_tasks.json", rels)
+        self.assertIn("output/eval_v3/v3_freeze.md", rels)
+        self.assertTrue(any(r.startswith("output/eval_v3/") and r.rsplit("/", 1)[-1].startswith("episodes")
+                            and r.endswith(".jsonl") for r in rels))
 
     def test_scratch_skip_is_narrow(self):
         j = lambda rel: os.path.join(PC_DIR, *rel.split("/"))
-        for rel in ("output/eval_v3/dryrun/p14report/a.md", "output/eval_v3/dryrun/p12tool/test/s/x.jsonl",
-                    "output/eval_v3/dryrun/equality_check_test/summary.json"):
+        for rel in ("output/eval_v3/dryrun/equality_check_test/x.jsonl", "output/eval_v3/dryrun/p12tool/test/a.json",
+                    "output/eval_v3/dryrun/p14report/r.md"):
             self.assertTrue(in_v3_test_scratch(j(rel)), rel)
-        for rel in ("output/eval_v3/dryrun/equality_check/summary.json", "output/eval_v3/dryrun/p14report_x/a.md",
-                    "output/eval_v3/dryrun/p12tool/questions_answers_copy.jsonl", "output/eval_v3/v3_freeze.md",
-                    "v3/guard/tgr_tracker_v3.py"):
+        for rel in ("output/eval_v3/dryrun/p12tool/real.json", "output/eval_v3/online_tasks.json",
+                    "output/eval_v3/dryrun/equality_check_testX/x"):
             self.assertFalse(in_v3_test_scratch(j(rel)), rel)
+
+
+class TestCoverage(unittest.TestCase):
 
     def test_globs_cover_the_v3_code(self):
         rels = {os.path.relpath(p, PC_DIR).replace(os.sep, "/") for p in unchanged_files()}
-        for rel in ("v3/state_tracker/questions.py", "v3/guard/tgr_tracker_v3.py", "v3/guard/run_online_v3.py.pre_b3",
-                    "v3/scoring/v3_online_metrics.py", "v3/tests/test_v3_questions.py", "v3/tests/test_no_gold_import.py",
-                    "base/fork/offline_v3.py", "output/eval_v3/v3_freeze.md"):
+        for rel in ("v3/state_tracker/questions.py", "v3/guard/tgr_tracker_v3.py", "v3/guard/run_online_v3.py",
+                    "v3/scoring/v3_online_metrics.py", "v3/tests/test_v3_message_view.py",
+                    "v3/tests/test_no_gold_import.py", "base/fork/offline_v3.py", "output/eval_v3/v3_freeze.md"):
             self.assertIn(rel, rels)
+
+    def test_old_layout_mapping(self):
+        self.assertEqual(new_path("state_tracker/v3/frozen.py"), "v3/state_tracker/frozen.py")
+        self.assertEqual(new_path("guard/tgr_tracker_v3.py"), "v3/guard/tgr_tracker_v3.py")
+        t = read_freeze_table(os.path.join(PC_DIR, *FREEZE_MD.split("/")))
+        self.assertIn("v3/scoring/v3_online_metrics.py", {new_path(r) for r in t})
+        self.assertEqual(sorted(new_path(r) for r in t if not new_path(r).startswith(("v3/", "output/eval_v3/"))), [])
+        self.assertEqual(new_path("output/eval_v3/online_tasks.json"), "output/eval_v3/online_tasks.json")
 
 
 class TestDetectorsCatchPlantedChanges(unittest.TestCase):
@@ -372,36 +352,26 @@ class TestDetectorsCatchPlantedChanges(unittest.TestCase):
             with open(p, "w", encoding="utf-8") as f:
                 f.write(f"frozen {rel}\n")
             self.table[rel] = sha256_file(p)
-        p = os.path.join(self.root, "v3", "guard", "run_online_v3.py")
-        shutil.copy(p, p + PRE_B3)
-        with open(p, "a", encoding="utf-8") as f:
-            f.write("# b3 build\n")
-        self.patched = {"v3/guard/run_online_v3.py": sha256_file(p)}
 
     def tearDown(self):
         shutil.rmtree(self.root, ignore_errors=True)
 
     def test_clean_tree_passes(self):
-        self.assertEqual(freeze_problems(self.table, self.root, self.patched), [])
+        self.assertEqual(freeze_problems(self.table, self.root), [])
 
     def test_changed_byte(self):
         with open(os.path.join(self.root, "a", "x.py"), "a", encoding="utf-8") as f:
             f.write(" ")
-        self.assertEqual(len(freeze_problems(self.table, self.root, self.patched)), 1)
+        self.assertEqual(len(freeze_problems(self.table, self.root)), 1)
+
+    def test_changed_v3_file(self):
+        with open(os.path.join(self.root, "v3", "guard", "run_online_v3.py"), "a", encoding="utf-8") as f:
+            f.write("x")
+        self.assertEqual(len(freeze_problems(self.table, self.root)), 1)
 
     def test_missing_file(self):
         os.remove(os.path.join(self.root, "a", "x.py"))
-        self.assertEqual(freeze_problems(self.table, self.root, self.patched), ["a/x.py: missing"])
-
-    def test_wrong_pre_b3_copy(self):
-        with open(os.path.join(self.root, "v3", "guard", "run_online_v3.py" + PRE_B3), "a", encoding="utf-8") as f:
-            f.write("x")
-        self.assertEqual(len(freeze_problems(self.table, self.root, self.patched)), 1)
-
-    def test_patched_file_changed_again(self):
-        with open(os.path.join(self.root, "v3", "guard", "run_online_v3.py"), "a", encoding="utf-8") as f:
-            f.write("x")
-        self.assertEqual(len(freeze_problems(self.table, self.root, self.patched)), 1)
+        self.assertEqual(freeze_problems(self.table, self.root), ["a/x.py: missing"])
 
     def test_newer_file_is_caught(self):
         p = os.path.join(self.root, "a", "x.py")
@@ -409,6 +379,16 @@ class TestDetectorsCatchPlantedChanges(unittest.TestCase):
         self.assertEqual(changed_after([p], V4_START), [p])
         os.utime(p, (V4_START - 60, V4_START - 60))
         self.assertEqual(changed_after([p], V4_START), [])
+
+    def test_newer_output_file_is_caught_exempt_one_is_not(self):
+        d = os.path.join(self.root, "output", "eval_v3")
+        os.makedirs(d)
+        for name in ("episodes_b2.jsonl", "manifest_eval_v2_data.sha256"):
+            with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+                f.write("x\n")
+            os.utime(os.path.join(d, name), (V4_START + 60, V4_START + 60))
+        self.assertEqual([os.path.relpath(p, self.root) for p in changed_after(output_tree_files(self.root), V4_START)],
+                         [os.path.join("output", "eval_v3", "episodes_b2.jsonl")])
 
     def test_table_parser(self):
         p = os.path.join(self.root, "f.md")

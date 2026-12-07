@@ -47,7 +47,8 @@ from v3.state_tracker import questions as Q                              # noqa:
 
 FIX_DIR = os.path.join(PC_DIR, "v4", "tests", "fixtures_v4", "guard")
 FIX = {d: os.path.join(FIX_DIR, f"facts_v4_{d}.json") for d in ("retail", "airline")}
-V3_GUARD_SHA256 = "3afdc3a5c0ab33d63bce874a6b171672f0f47718994bc719c2377ef3b434f377"   # output/eval_v3/v3_freeze.md
+# Re-baselined 2026-12-07 (docs/planning/vm_migration/rebaseline_note.md); was 3afdc3a5... (output/eval_v3/v3_freeze.md).
+V3_GUARD_SHA256 = "9c79d9b8d237f77c71db2b482400ec9b211c68d10b739fd5ecaf8ea9be964f01"
 EMAIL = "olivia.ito5204@example.com"
 ORDER = "#W5442520"                       # Olivia's pending order
 ORDER2 = "#W3657213"                      # a second order id (another write key)

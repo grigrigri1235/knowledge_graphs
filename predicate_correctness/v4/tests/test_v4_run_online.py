@@ -1236,8 +1236,9 @@ class TestKilledShardSpend(unittest.TestCase):
 class TestV3Untouched(unittest.TestCase):
 
     def test_v3_files_unchanged(self):
-        want = {"v3/guard/run_online_v3.py": "0daab01d99c47203f3c5fb1bc7ab24afa1c0ae97f58c7c82ec9a7bc876b60cd7",
-                "v3/guard/soft_stop_v3.py": "f83a04b44c5636af389d28d67169e446566f2800ff25ecd19043bc57d3b9a391",
+        # Re-baselined 2026-12-07 (docs/planning/vm_migration/rebaseline_note.md); was 0daab01d... and f83a04b4....
+        want = {"v3/guard/run_online_v3.py": "27a22cc4a481cba0cfaa9d07a57312c528c95fb7991220b3dd6571cc64fff027",
+                "v3/guard/soft_stop_v3.py": "233e69814b7463f3786c5387cbb7238a5d6669abda7970b0ca5292a5d2079ed2",
                 "output/eval_v3/online_tasks.json": R.TASKS_FILE_SHA256,
                 "output/eval_v3/b3_tasks.json": R.B3_TASKS_FILE_SHA256}
         for rel, sha in want.items():

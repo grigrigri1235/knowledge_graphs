@@ -257,7 +257,7 @@ def build_tasks_doc() -> dict:
         raise RunRefused(f"task counts {counts} != {WANT_COUNTS}")
     if any(splits[x["domain"]][str(x["task_index"])] not in GROUPS for x in tasks):
         raise RunRefused("a task of the partner's test group got into the task list")
-    return {"written_by": f"v3/guard/run_online_v3.py tasks-file ({VERSION})",
+    return {"written_by": f"guard/run_online_v3.py tasks-file ({VERSION})",  # old-layout path kept on purpose: this file's sha is pre-registered
             "what": "the 99 hard tasks we may use (p14.md, Q12): τ-bench test-split tasks of the partner's val and "
                     "train groups; the partner's test group is never used",
             "task_split": TASK_SPLIT, "groups": list(GROUPS), "counts": counts, "n_tasks": len(tasks),
@@ -339,7 +339,7 @@ def build_b3_tasks_doc() -> dict:
     if len(tasks) != STEPS["B3"]["n_tasks"]:
         raise RunRefused(f"B3: {len(tasks)} train tasks with {B3_MIN_ACTIONS}+ expected actions, expected "
                          f"{STEPS['B3']['n_tasks']}")
-    return {"written_by": f"v3/guard/run_online_v3.py b3-tasks-file ({B3_BUILD})",
+    return {"written_by": f"guard/run_online_v3.py b3-tasks-file ({B3_BUILD})",  # old-layout path kept on purpose: this file's sha is pre-registered
             "what": "B3 (p14, optional): the Stage A retail tasks with 3 or more expected actions, from τ-bench's "
                     "retail train task file (the 500 easy tasks of eval v2 Stage A); the train file is not in the "
                     "partner's split (its test group is never used)",

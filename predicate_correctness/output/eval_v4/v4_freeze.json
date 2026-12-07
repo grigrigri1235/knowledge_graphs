@@ -1,41 +1,41 @@
 {
  "counts": {
-  "bytes": 7430716,
-  "method": 202,
+  "bytes": 7436622,
+  "method": 204,
   "preregistration": 1,
   "reading_guide": 1,
-  "total": 204
+  "total": 206
  },
  "files": [
   {
-   "bytes": 39044,
-   "path": "predicate_correctness/guard/direct_facts_v4.py",
+   "bytes": 39086,
+   "path": "predicate_correctness/v4/guard/direct_facts_v4.py",
    "role": "method",
-   "sha256": "98442646ce770c700d833855f3328b128e9c3921b1c5efb6e3c99e76243e7293"
+   "sha256": "4bbd3c3095a489e76f415eb137cd2c081c5305d98700efd8118668163640c818"
   },
   {
-   "bytes": 80306,
-   "path": "predicate_correctness/guard/feedback_v4.py",
+   "bytes": 80365,
+   "path": "predicate_correctness/v4/guard/feedback_v4.py",
    "role": "method",
-   "sha256": "9c6fd733a37c7cdd0e2dee67a558980ce45e47acad6bc20fc12f026768375715"
+   "sha256": "31bc52882c7af04f9eace71b47f605ba72988cedda15f50c51d6b7276ed57ca8"
   },
   {
-   "bytes": 154588,
-   "path": "predicate_correctness/guard/run_online_v4.py",
+   "bytes": 155256,
+   "path": "predicate_correctness/v4/guard/run_online_v4.py",
    "role": "method",
-   "sha256": "b82712b1990ec4dbe9421ffe81eb4963a9d7d3709bbbe1f3f9c2f78c79b4151b"
+   "sha256": "be79cd841efc6a4b8df1534092e85bd54e6d2ccf2e31f7ea42221247d15f6261"
   },
   {
-   "bytes": 59720,
-   "path": "predicate_correctness/guard/soft_stop_v4.py",
+   "bytes": 59822,
+   "path": "predicate_correctness/v4/guard/soft_stop_v4.py",
    "role": "method",
-   "sha256": "78922e178f2c4b535ddb771fae3d08ed3be7532468e80547351472069b9adf16"
+   "sha256": "084f7b85d63c7f0812d217c8b75ff8aa4399f699c0f8227e9b58f0f82d94f574"
   },
   {
-   "bytes": 35776,
-   "path": "predicate_correctness/guard/tgr_tracker_v4.py",
+   "bytes": 35852,
+   "path": "predicate_correctness/v4/guard/tgr_tracker_v4.py",
    "role": "method",
-   "sha256": "9db9c861f6a1666904deaaf858077a34cbc692387fd498fa7647ac60c576b5d2"
+   "sha256": "8df84dae89707fbb28dae01145a3c48e2d7907c5a437907c89fbaff447c961fe"
   },
   {
    "bytes": 23114,
@@ -170,364 +170,364 @@
    "sha256": "f40ce90d301641736c97c308c31d6acea8e5b50fea05fda6f33c45a86d3c2261"
   },
   {
-   "bytes": 9251,
-   "path": "predicate_correctness/scoring/v4_after_run.sh",
+   "bytes": 9293,
+   "path": "predicate_correctness/v4/scoring/v4_after_run.sh",
    "role": "method",
-   "sha256": "d5b341e40ccb0ea4855997725d3f950c9e7451b376860f8e23a0c6adfc153195"
+   "sha256": "79d8bd4c892fa4c288e64df0cb0e69ec6301da52aa36d5e859644f413c60f1d3"
   },
   {
-   "bytes": 19724,
-   "path": "predicate_correctness/scoring/v4_b1_summary.py",
+   "bytes": 19762,
+   "path": "predicate_correctness/v4/scoring/v4_b1_summary.py",
    "role": "method",
-   "sha256": "18ebb03baafb51b609221914f285289e05208bf2e51ea6260c6fb6af135de8e2"
+   "sha256": "6ebe82bb724a8b6e45f38f879f79f9d7e77ebc2f2e37c28b632cd30aa072f332"
   },
   {
-   "bytes": 21585,
-   "path": "predicate_correctness/scoring/v4_cases.py",
+   "bytes": 21614,
+   "path": "predicate_correctness/v4/scoring/v4_cases.py",
    "role": "method",
-   "sha256": "ef4d59e603f1b0294214cd74cbb80c1c747595a696df470e02e103df7ef33cb4"
+   "sha256": "e7e44c42c5075b1362cab569825d0b4785981280e7c82642a4deec060b2ea8bc"
   },
   {
-   "bytes": 10765,
-   "path": "predicate_correctness/scoring/v4_dev_answers.py",
+   "bytes": 10803,
+   "path": "predicate_correctness/v4/scoring/v4_dev_answers.py",
    "role": "method",
-   "sha256": "d7afd0d69bdeb42cf9456d0da92f963dc2e954bb5a648cd0049450881a55243d"
+   "sha256": "1c17213c96d23a8f9d00e1f2067fe64360a481bef81f1f2c4691c39acbc32811"
   },
   {
-   "bytes": 17667,
-   "path": "predicate_correctness/scoring/v4_dev_check.py",
+   "bytes": 17711,
+   "path": "predicate_correctness/v4/scoring/v4_dev_check.py",
    "role": "method",
-   "sha256": "40e7ef99ff117c7f6b8b6ef8326eba7e79a7bab6498363b35c5f78d292e68018"
+   "sha256": "b518c702c54eb38ead5f0144a6eba7d67b9d8f757111f1c4c2c627c2815c154e"
   },
   {
-   "bytes": 36304,
-   "path": "predicate_correctness/scoring/v4_diagnosis.py",
+   "bytes": 36342,
+   "path": "predicate_correctness/v4/scoring/v4_diagnosis.py",
    "role": "method",
-   "sha256": "4bc58ba0d872f18d201f8a170e0fb62d2d984b05246f15530ad8ad004836b2ec"
+   "sha256": "d26a3311543248be9f93efe0d9c65c75b48af0a0fd26e1f56b7a84cf7c6303dd"
   },
   {
-   "bytes": 45645,
-   "path": "predicate_correctness/scoring/v4_form_check.py",
+   "bytes": 45680,
+   "path": "predicate_correctness/v4/scoring/v4_form_check.py",
    "role": "method",
-   "sha256": "5add9a725d8e1b18072ec79ba3c8bef9a206255f59b94b99b219f4274d0213b0"
+   "sha256": "952854b9650bb595881e937ed9ec8483fc78c0f8064a3a046707e8d1044db16f"
   },
   {
-   "bytes": 12815,
-   "path": "predicate_correctness/scoring/v4_freeze.py",
+   "bytes": 12862,
+   "path": "predicate_correctness/v4/scoring/v4_freeze.py",
    "role": "method",
-   "sha256": "497d224e47c05c8e4a9d647aeaea6b13ab720dccb5f37d05142061a398d1b7ab"
+   "sha256": "d57033cd129d13616a2306c11e216768bea558779d54db540af294df4e94dd7c"
   },
   {
-   "bytes": 8170,
-   "path": "predicate_correctness/scoring/v4_interim.sh",
+   "bytes": 8177,
+   "path": "predicate_correctness/v4/scoring/v4_interim.sh",
    "role": "method",
-   "sha256": "4a710353eaf1c5d9b2e7e7bff72e4b091d748201d0c5d1482b5c82f0a273d584"
+   "sha256": "04c0dd5db1f58054dad0e445c5c89b3f7dd6827f11695d4cdab869012d64bb0c"
   },
   {
-   "bytes": 82937,
-   "path": "predicate_correctness/scoring/v4_message_check.py",
+   "bytes": 83018,
+   "path": "predicate_correctness/v4/scoring/v4_message_check.py",
    "role": "method",
-   "sha256": "6bf4c054822be6cd14582248e5b7334b3651ff236b4975338440460e62813d98"
+   "sha256": "4f469cc243433a94f71d1c4e0228b61f6085508c8afe8c69d200260c4e0a79c5"
   },
   {
-   "bytes": 64231,
-   "path": "predicate_correctness/scoring/v4_offline_eval.py",
+   "bytes": 64388,
+   "path": "predicate_correctness/v4/scoring/v4_offline_eval.py",
    "role": "method",
-   "sha256": "315ed1c722bc799b086ddc1a8d46ec92b848e34d47a611b1adb21dd2a241f7c2"
+   "sha256": "e8e0b88a130ce74859bb08ef7c1932cf1aced1367ed0e84777048f8948418f7e"
   },
   {
-   "bytes": 21481,
-   "path": "predicate_correctness/scoring/v4_online_interim.py",
+   "bytes": 21519,
+   "path": "predicate_correctness/v4/scoring/v4_online_interim.py",
    "role": "method",
-   "sha256": "232ffa44e98b41fb434c9be584c92b5c4b7823a13da7f49ec5a619040c5e6e84"
+   "sha256": "110cdba67b08cffa4f6e90efb5475f306ee884fe6e20f4ecf238f691bac9eb56"
   },
   {
-   "bytes": 118457,
-   "path": "predicate_correctness/scoring/v4_online_metrics.py",
+   "bytes": 118537,
+   "path": "predicate_correctness/v4/scoring/v4_online_metrics.py",
    "role": "method",
-   "sha256": "ba045d699e76f72baf3f076f58ca4cc65f801b474dcc43a5afc0474869e9bce8"
+   "sha256": "c8104956bed435529c742a98c7dd677bf1752aa3a50c22d45238d69fe4d009c5"
   },
   {
-   "bytes": 79870,
-   "path": "predicate_correctness/scoring/v4_report.py",
+   "bytes": 79962,
+   "path": "predicate_correctness/v4/scoring/v4_report.py",
    "role": "method",
-   "sha256": "78440799dedc77cdaf202688db0dbcf39fcba9b07d629d6f462b1f60bf50ffa5"
+   "sha256": "f52d9b83dded85b9dfaa3a2f91805031296b8e90c8539ed28d715187d85156e2"
   },
   {
-   "bytes": 4856,
-   "path": "predicate_correctness/scripts/v4_cases_gen/check_fewshot_overlap.py",
+   "bytes": 4879,
+   "path": "predicate_correctness/v4/scripts/v4_cases_gen/check_fewshot_overlap.py",
    "role": "method",
-   "sha256": "6f05204e6acbd9a9b8df9f6a9fb934dde2646fa9e5bd77680e51433e1bde25e8"
+   "sha256": "7f61f85bc7e443b6f9d7fb8a3240138ea3eef25817cf9e783ffb3afec9ab49dc"
   },
   {
-   "bytes": 46398,
-   "path": "predicate_correctness/scripts/v4_cases_gen/gen_a17.py",
+   "bytes": 46401,
+   "path": "predicate_correctness/v4/scripts/v4_cases_gen/gen_a17.py",
    "role": "method",
-   "sha256": "baa504b8d3b2fe9d10670586528bc46aa69d461047bcf5f588250c2f9133075a"
+   "sha256": "ee8144fcfe2f9962e3ad33627b694fe0aedcf55b29235b873c725674bd51eeaa"
   },
   {
    "bytes": 20016,
-   "path": "predicate_correctness/scripts/v4_cases_gen/gen_k1.py",
+   "path": "predicate_correctness/v4/scripts/v4_cases_gen/gen_k1.py",
    "role": "method",
    "sha256": "a1336816f1cf2a5253e469675ca92c9b909c1784439691d8f05ed4f5a04cf59f"
   },
   {
    "bytes": 14306,
-   "path": "predicate_correctness/scripts/v4_cases_gen/gen_k3.py",
+   "path": "predicate_correctness/v4/scripts/v4_cases_gen/gen_k3.py",
    "role": "method",
    "sha256": "358c0f96a05480244f8f0b89e802f9d740a5313bed920a6c9ba64472710c87bb"
   },
   {
    "bytes": 16111,
-   "path": "predicate_correctness/scripts/v4_cases_gen/gen_k4k6.py",
+   "path": "predicate_correctness/v4/scripts/v4_cases_gen/gen_k4k6.py",
    "role": "method",
    "sha256": "4d3527b83f7c350a85238afc8de8614a2ee82208da7c6cfef71f87deb36dbe87"
   },
   {
    "bytes": 27388,
-   "path": "predicate_correctness/scripts/v4_cases_gen/make_v4_A15.py",
+   "path": "predicate_correctness/v4/scripts/v4_cases_gen/make_v4_A15.py",
    "role": "method",
    "sha256": "d21af5c32b71c7e55024c8696cec044695853f2bd3a604e8901d6164477687dd"
   },
   {
-   "bytes": 3339,
-   "path": "predicate_correctness/scripts/v4_dry_all.sh",
+   "bytes": 3348,
+   "path": "predicate_correctness/v4/scripts/v4_dry_all.sh",
    "role": "method",
-   "sha256": "4bc32952c39d87c1d7c51e9393fd90ade909601eca720b6ae1131e3e47403f56"
+   "sha256": "d1269634509706c0a9ec62ed088f39b97360695bfa894246e080701642ecde9d"
   },
   {
-   "bytes": 3214,
-   "path": "predicate_correctness/scripts/v4_identity_check.sh",
+   "bytes": 3222,
+   "path": "predicate_correctness/v4/scripts/v4_identity_check.sh",
    "role": "method",
-   "sha256": "5df0d858820dff411f6cc250a7497c24e8e605de94671514eedab71bc25d5784"
+   "sha256": "2fab3032a43cd7d2953d5e626067fb80ed0d885ed464ff9531014296a4c96339"
   },
   {
-   "bytes": 17389,
-   "path": "predicate_correctness/scripts/v4_identity_driver.py",
+   "bytes": 17402,
+   "path": "predicate_correctness/v4/scripts/v4_identity_driver.py",
    "role": "method",
-   "sha256": "399740adabfc06d1c38fdcd9411f051e4c49e4fe3e12b857ad37633766e260b6"
+   "sha256": "34f8e1f1b34b1aa757977e271c549d1f9d55f5594b29d0c3e3bb9d4b44bf40e1"
   },
   {
-   "bytes": 20277,
-   "path": "predicate_correctness/scripts/v4_merge_overlays.py",
+   "bytes": 20304,
+   "path": "predicate_correctness/v4/scripts/v4_merge_overlays.py",
    "role": "method",
-   "sha256": "7cfed398462efdf4240bdd007dfad0957baaf7f6dc4156a5c562e248d40de75b"
+   "sha256": "762afe3f6eaff20ea9c636553a4cdc1fc2af8e947bb4481a3ce14a7e4899fdef"
   },
   {
-   "bytes": 2244,
-   "path": "predicate_correctness/scripts/v4_run_tests_parallel.sh",
+   "bytes": 2254,
+   "path": "predicate_correctness/v4/scripts/v4_run_tests_parallel.sh",
    "role": "method",
-   "sha256": "4a46993c705e43e0191fd948de62754d7f39eab038e7506be4cea5ce303f3a0a"
+   "sha256": "79c29755a3ae848ef73194939a9d41f05e7aaf3d30c1cae0d3197e23a95a9d4b"
   },
   {
    "bytes": 0,
-   "path": "predicate_correctness/state_tracker/v4/__init__.py",
+   "path": "predicate_correctness/v4/state_tracker/__init__.py",
    "role": "method",
    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
    "bytes": 155993,
-   "path": "predicate_correctness/state_tracker/v4/facts_v4_airline.json",
+   "path": "predicate_correctness/v4/state_tracker/facts_v4_airline.json",
    "role": "method",
    "sha256": "acc994ddf778c73a3101da91b0f4e6538ef113b79b32cd5d9ea03b30db325449"
   },
   {
    "bytes": 75195,
-   "path": "predicate_correctness/state_tracker/v4/facts_v4_retail.json",
+   "path": "predicate_correctness/v4/state_tracker/facts_v4_retail.json",
    "role": "method",
    "sha256": "58c06504a4cf076e72701338a676f9e6aa36628039eff392da7a4bbc97af2ffa"
   },
   {
    "bytes": 28601,
-   "path": "predicate_correctness/state_tracker/v4/helpers_go_ahead_v4.py",
+   "path": "predicate_correctness/v4/state_tracker/helpers_go_ahead_v4.py",
    "role": "method",
-   "sha256": "e0d603ba6af996edf5aaeceb4e3ee82de4ce63510b57678e1af5c926cd39d5a5"
+   "sha256": "5712a514c7ad44a6b4b877559892abc47d1d2616ea573e736c410d546fcd39e3"
   },
   {
    "bytes": 20261,
-   "path": "predicate_correctness/state_tracker/v4/helpers_v4.py",
+   "path": "predicate_correctness/v4/state_tracker/helpers_v4.py",
    "role": "method",
-   "sha256": "7b142a04ed47e04262dd9f12062801fc0178a09cf544731e65df692e94f10488"
+   "sha256": "7a97d0e2eb7d6e4068e87aa1459097e65d1f0b42d8253dce1c1a2333dd9e12a1"
   },
   {
    "bytes": 50154,
-   "path": "predicate_correctness/state_tracker/v4/listing_v4.py",
+   "path": "predicate_correctness/v4/state_tracker/listing_v4.py",
    "role": "method",
-   "sha256": "5a0f6b702307a2b01b24d94f2bfdddc2bdccb89b3c3c300f9abe69ccb89a7eff"
+   "sha256": "18095afabed562923927d0e6d50b90134e41055443c5ab2c0c15894a5646b926"
   },
   {
    "bytes": 44397,
-   "path": "predicate_correctness/state_tracker/v4/questions_v4.json",
+   "path": "predicate_correctness/v4/state_tracker/questions_v4.json",
    "role": "method",
    "sha256": "cbc2b2eaa5f3b67aebce1afefeb3688b15359b7b13b8bc0ff0fe6d4a0631f732"
   },
   {
    "bytes": 73169,
-   "path": "predicate_correctness/state_tracker/v4/questions_v4.py",
+   "path": "predicate_correctness/v4/state_tracker/questions_v4.py",
    "role": "method",
-   "sha256": "f3206ee1df708b32e1837d970dc7de1615b39b7a10a364999890f8d85f47a5ae"
+   "sha256": "d146b6a8f0666e62fa4b5937fc85e4f5eac398bd1bc54c1fa864c63dc50a3d58"
   },
   {
-   "bytes": 66604,
-   "path": "predicate_correctness/tests/audit_v4_online_recompute.py",
+   "bytes": 66653,
+   "path": "predicate_correctness/v4/tests/audit_v4_online_recompute.py",
    "role": "method",
-   "sha256": "ac2f2049bb4b5988f8138ac57904b22e164418e598e5dac0c0be882f9697e1d0"
+   "sha256": "3a8fb3c96c5a3553547689e0f14d0ac80e013bce28f38580b68873fa5f80993f"
   },
   {
-   "bytes": 9851,
-   "path": "predicate_correctness/tests/fixtures_v4/build_questions_fixture_v4.py",
+   "bytes": 9877,
+   "path": "predicate_correctness/v4/tests/fixtures_v4/build_questions_fixture_v4.py",
    "role": "method",
-   "sha256": "f1ac6add91d59f98bd93c92384f1071fad10c7109afbcde19db786e879898a6a"
+   "sha256": "86a6ce208aa9d3a8d418ecdd4fd1de4adbc4337cc43704500dce6c2c900711cb"
   },
   {
    "bytes": 4321,
-   "path": "predicate_correctness/tests/fixtures_v4/feedback/facts_patch_v4.json",
+   "path": "predicate_correctness/v4/tests/fixtures_v4/feedback/facts_patch_v4.json",
    "role": "method",
    "sha256": "32e5d06bf3b5902cbd4e60a02784574ad164ce05b23baff9c547435f206149ee"
   },
   {
    "bytes": 151561,
-   "path": "predicate_correctness/tests/fixtures_v4/guard/facts_v4_airline.json",
+   "path": "predicate_correctness/v4/tests/fixtures_v4/guard/facts_v4_airline.json",
    "role": "method",
    "sha256": "c49deb8c410247a0dd1b4f5d0a743a5148bf8e899d140595110d7c25f5f16783"
   },
   {
    "bytes": 73245,
-   "path": "predicate_correctness/tests/fixtures_v4/guard/facts_v4_retail.json",
+   "path": "predicate_correctness/v4/tests/fixtures_v4/guard/facts_v4_retail.json",
    "role": "method",
    "sha256": "0122a87da75543f824806612c346edc67d37e63a63464270216d20327a3f3eba"
   },
   {
    "bytes": 14692,
-   "path": "predicate_correctness/tests/fixtures_v4/questions_v4_fixture.json",
+   "path": "predicate_correctness/v4/tests/fixtures_v4/questions_v4_fixture.json",
    "role": "method",
    "sha256": "d447e429e0809e6b78e27b823d1b14d54668fc38c70449ddde5cb9ac14dfb055"
   },
   {
-   "bytes": 3427,
-   "path": "predicate_correctness/tests/test_v4_cases_window.py",
+   "bytes": 3450,
+   "path": "predicate_correctness/v4/tests/test_v4_cases_window.py",
    "role": "method",
-   "sha256": "553f36d1b7356d1b3c960f644ad02bcba9191eafccef1e4615de5dbba0060449"
+   "sha256": "caeb4e9121f757fcaf582a39821874109d7c9a7b21e0197e18adfda670f14141"
   },
   {
-   "bytes": 36866,
-   "path": "predicate_correctness/tests/test_v4_code_facts.py",
+   "bytes": 36872,
+   "path": "predicate_correctness/v4/tests/test_v4_code_facts.py",
    "role": "method",
-   "sha256": "bfb14d2bd1991a10d555019e99b0060bdde0527ef3397a0360dc9932cadb5b5e"
+   "sha256": "8904726ab542f6abf06cf5fbd10ed1cc596510d4b820443bb69a5b96c209d889"
   },
   {
-   "bytes": 36506,
-   "path": "predicate_correctness/tests/test_v4_devcheck.py",
+   "bytes": 36532,
+   "path": "predicate_correctness/v4/tests/test_v4_devcheck.py",
    "role": "method",
-   "sha256": "608fef3dde2e3fee6397b12678b24b546df40e5fb676e404829ccabc7b671e69"
+   "sha256": "8d7ae34ea5452df2f2fca8e14cc5d1c303bb9b16327fdf2d5c25853dfad088d3"
   },
   {
-   "bytes": 29602,
-   "path": "predicate_correctness/tests/test_v4_direct_facts.py",
+   "bytes": 29625,
+   "path": "predicate_correctness/v4/tests/test_v4_direct_facts.py",
    "role": "method",
-   "sha256": "940b46ee5f9e04831324ff7df850081533fcc0179b673a3cac8751f6bdf7ddaa"
+   "sha256": "5fdade34871406a11fa514fed32e4e7fad1a49ebfa12c62bd309abd5b8f24ba5"
   },
   {
-   "bytes": 46577,
-   "path": "predicate_correctness/tests/test_v4_feedback.py",
+   "bytes": 46598,
+   "path": "predicate_correctness/v4/tests/test_v4_feedback.py",
    "role": "method",
-   "sha256": "bd928d8aaf431cf2d783e475a911c660a0fa36cfa240f0503fcd980ba946ef3c"
+   "sha256": "1ae983abbd242cd14474abd644d0976f28c1676ae2cd6952dfdfc736f087ffd0"
   },
   {
-   "bytes": 10997,
-   "path": "predicate_correctness/tests/test_v4_fix2.py",
+   "bytes": 11020,
+   "path": "predicate_correctness/v4/tests/test_v4_fix2.py",
    "role": "method",
-   "sha256": "a15b4352c404994e8deca816e13a1034fee7d7cd2bd73842c4cbaf3cc1716b79"
+   "sha256": "81e40b18d1e435b22831b82d65f9a85e6bcde3ca7b2455e7a1e1a485acfab1f2"
   },
   {
-   "bytes": 4838,
-   "path": "predicate_correctness/tests/test_v4_form_check.py",
+   "bytes": 4870,
+   "path": "predicate_correctness/v4/tests/test_v4_form_check.py",
    "role": "method",
-   "sha256": "153640138d37f4dd1535888440bc935e8d89267ff6756ec46e42627fea83b1c3"
+   "sha256": "282a02c5001d599c61ce657f4f900c64a7bee0f7cfb572a5a16fec06b3dbb320"
   },
   {
-   "bytes": 12425,
-   "path": "predicate_correctness/tests/test_v4_freeze.py",
+   "bytes": 12505,
+   "path": "predicate_correctness/v4/tests/test_v4_freeze.py",
    "role": "method",
-   "sha256": "3b8f91a5393db68a401ea481418771c56ad752a4f32d26bffee576b8981ffff0"
+   "sha256": "af8bd539d6f2f10628c57970c33a38030e003758cc3fbb1fb031c3764900349e"
   },
   {
-   "bytes": 35647,
-   "path": "predicate_correctness/tests/test_v4_go_ahead.py",
+   "bytes": 35662,
+   "path": "predicate_correctness/v4/tests/test_v4_go_ahead.py",
    "role": "method",
-   "sha256": "b2dfb13d4b8b1975fb8f032ecc5af4246b24ac7d314fcbe94c4e75ae6091ad78"
+   "sha256": "6be0f737fab77aeefc07795b885f318647a9ff8ec57dcb9b161c585356ffcb1a"
   },
   {
-   "bytes": 37786,
-   "path": "predicate_correctness/tests/test_v4_guard.py",
+   "bytes": 37940,
+   "path": "predicate_correctness/v4/tests/test_v4_guard.py",
    "role": "method",
-   "sha256": "d6d553f56a68424a4fb2a8f004548769c71649547c27cbe5224a412d8474e054"
+   "sha256": "672d6d6b9866bba83d12f6080a6fc4ee5cd30fb0824e14b8c5332a17f54ad1d5"
   },
   {
-   "bytes": 18186,
-   "path": "predicate_correctness/tests/test_v4_interim.py",
+   "bytes": 18209,
+   "path": "predicate_correctness/v4/tests/test_v4_interim.py",
    "role": "method",
-   "sha256": "f67f372d37de288fff8369f6cc760c59f90bd1388a28da5f4b775af1486a7540"
+   "sha256": "a7c78b36833dd915c8147049b107eccd626b322c1bac3957719c7f130040cccb"
   },
   {
-   "bytes": 35306,
-   "path": "predicate_correctness/tests/test_v4_listing.py",
+   "bytes": 35312,
+   "path": "predicate_correctness/v4/tests/test_v4_listing.py",
    "role": "method",
-   "sha256": "5cf938c9c0832fa66eb5af8fe2565cd2f96665f2574c20a732cf1b6eae1f9776"
+   "sha256": "c46cf92e13e706dd2a7d29109876af18daca3ceaa314c1f2bbd7dd453093863b"
   },
   {
-   "bytes": 54783,
-   "path": "predicate_correctness/tests/test_v4_metrics.py",
+   "bytes": 54818,
+   "path": "predicate_correctness/v4/tests/test_v4_metrics.py",
    "role": "method",
-   "sha256": "555254fc5e59c86a9a50595ac6195cc6df012864a0e974ab517a83d0f2f0263d"
+   "sha256": "965d759e70bddeb0fb2c29604157b51f3101b4cf607a34ddac045258bc122391"
   },
   {
-   "bytes": 22318,
-   "path": "predicate_correctness/tests/test_v4_no_gold_import.py",
+   "bytes": 24777,
+   "path": "predicate_correctness/v4/tests/test_v4_no_gold_import.py",
    "role": "method",
-   "sha256": "23fad82043ccfed1b04a74b500db9033563ea8bfaced1202916299f1174e2be2"
+   "sha256": "9943f6e008f68719a700f093b9725643a560ff147b8d8021862cd089866a9a97"
   },
   {
-   "bytes": 22429,
-   "path": "predicate_correctness/tests/test_v4_question_texts.py",
+   "bytes": 22449,
+   "path": "predicate_correctness/v4/tests/test_v4_question_texts.py",
    "role": "method",
-   "sha256": "fe206af46fc3989d252bb3f1c06389d84cd16cf04aad84672392b2112234d40e"
+   "sha256": "9d4d548193a41bea5f4f2fa509900bb5137a35647495258f6b9520323c1ded5a"
   },
   {
-   "bytes": 20648,
-   "path": "predicate_correctness/tests/test_v4_questions.py",
+   "bytes": 20668,
+   "path": "predicate_correctness/v4/tests/test_v4_questions.py",
    "role": "method",
-   "sha256": "ed4a8deab09fcc418405ae3cdf9d05fb6b05f365b070e0384ba42c390396033f"
+   "sha256": "1b54414b3dae874a4ff4c5d313473daf064a3fa43e4f2d943db14029c0feb824"
   },
   {
-   "bytes": 49239,
-   "path": "predicate_correctness/tests/test_v4_recompute.py",
+   "bytes": 49265,
+   "path": "predicate_correctness/v4/tests/test_v4_recompute.py",
    "role": "method",
-   "sha256": "8f7fce5a1e69b74b21e993f8eaf128d8338341e27c38f397c5989e1083511d03"
+   "sha256": "e2f1994fd5353f8c8e273f3409dd78b6e3098e2ab15d0ac426d505f84b2e3602"
   },
   {
-   "bytes": 30228,
-   "path": "predicate_correctness/tests/test_v4_report.py",
+   "bytes": 29676,
+   "path": "predicate_correctness/v4/tests/test_v4_report.py",
    "role": "method",
-   "sha256": "56edd0f896ac301373366c747fbf4453e7754dc8d91f5dd09bfc103b42a8c175"
+   "sha256": "007de5e5715b33b5753fe9bba9406c58e961de19bef6c58e6a4aae5030e6196b"
   },
   {
-   "bytes": 126366,
-   "path": "predicate_correctness/tests/test_v4_run_online.py",
+   "bytes": 126729,
+   "path": "predicate_correctness/v4/tests/test_v4_run_online.py",
    "role": "method",
-   "sha256": "0d1b8c26423869c57a9facd1440168817f1dd5b2117ab985914c8ceb453f6cf2"
+   "sha256": "783e9900be0a082f7e5467146636f3d238f252d3426ea36136263d603162d321"
   },
   {
-   "bytes": 14092,
-   "path": "predicate_correctness/tests/test_v4_unclear.py",
+   "bytes": 14095,
+   "path": "predicate_correctness/v4/tests/test_v4_unclear.py",
    "role": "method",
-   "sha256": "b80a9a73baa1e152a41801537c4d366808ac7793514b5bb32bc330c574f4a5b4"
+   "sha256": "af22444f64717a94ea943f33b94fa7c2a3c42af1cc15bdd08af323f0c219b363"
   },
   {
-   "bytes": 24102,
-   "path": "predicate_correctness/tests/test_v4_v3_untouched.py",
+   "bytes": 22995,
+   "path": "predicate_correctness/v4/tests/test_v4_v3_untouched.py",
    "role": "method",
-   "sha256": "215c1bfc1892596a6a1d9de3ba7365ef12c89198f0e595cab19a9515ec2ba137"
+   "sha256": "a4169525fca0df3e36a731e3b5d2ebf6324f3e1f6d9e5d6f53851a82184fcf00"
   },
   {
    "bytes": 89016,
@@ -540,6 +540,150 @@
    "path": "docs/planning/tracker_v4/cases_spec.md",
    "role": "method",
    "sha256": "274f478157c9eb9a6854ee88bca3d47a95bbab65ef73b63efc0c2e36dc63fe51"
+  },
+  {
+   "bytes": 239,
+   "path": "predicate_correctness/base/guard/__init__.py",
+   "role": "method",
+   "sha256": "a2e96047578728b662088b03dbda46d60a9379898b9d30aa4281a59231a21924"
+  },
+  {
+   "bytes": 13667,
+   "path": "predicate_correctness/base/guard/offline.py",
+   "role": "method",
+   "sha256": "7c741fb558effc69e0f79767543343baa6fb7ce901327fca7c61c1759db925e2"
+  },
+  {
+   "bytes": 53730,
+   "path": "predicate_correctness/base/guard/run_online.py",
+   "role": "method",
+   "sha256": "c0fd05df7f3096f23ae0a5934631e7dbf918f68b53a470860e79f5a38f01b022"
+  },
+  {
+   "bytes": 2604,
+   "path": "predicate_correctness/base/guard/runner_path.py",
+   "role": "method",
+   "sha256": "10a87a154ee54bb4ddc668597dc8b0337371246780dd02deb8e5ec37a33b618a"
+  },
+  {
+   "bytes": 12638,
+   "path": "predicate_correctness/base/guard/soft_stop.py",
+   "role": "method",
+   "sha256": "976676795f19a1ced26b9316b75ee0dd20cec2d2d3f90a1689b333062e8df9c2"
+  },
+  {
+   "bytes": 12674,
+   "path": "predicate_correctness/base/guard/tgr_tracker.py",
+   "role": "method",
+   "sha256": "aef83cd7b78a832b50530ab21493f7d259763276bee5b09163b95f0e4e7dc3f3"
+  },
+  {
+   "bytes": 7326,
+   "path": "predicate_correctness/base/guard/write_guard.py",
+   "role": "method",
+   "sha256": "54cde53e4f7a5d3b22f29d5eb5e9a0f921f50415b28a6a0904ed025da9535717"
+  },
+  {
+   "bytes": 228,
+   "path": "predicate_correctness/base/state_tracker/__init__.py",
+   "role": "method",
+   "sha256": "689e8afa9de35b41be7e2b896746b057647c88ba42ddeaa4d594646dc89ec7aa"
+  },
+  {
+   "bytes": 30838,
+   "path": "predicate_correctness/base/state_tracker/decide_again.py",
+   "role": "method",
+   "sha256": "c01f45f5d867103ad583f39d9cb8cc49d3e3374da5a8efb8654ceda38abe1e2a"
+  },
+  {
+   "bytes": 29899,
+   "path": "predicate_correctness/base/state_tracker/load_steps.py",
+   "role": "method",
+   "sha256": "51580cce5035a0cadf1c349c6c3d2bc12b722cc00a68ed7b5449638ee5e98020"
+  },
+  {
+   "bytes": 19039,
+   "path": "predicate_correctness/base/state_tracker/lookup_format.py",
+   "role": "method",
+   "sha256": "22d55d10794041f17efeb2ca99754f21910d3cc51e3d4ebee49a9ac7cf52cedf"
+  },
+  {
+   "bytes": 20028,
+   "path": "predicate_correctness/base/state_tracker/lookups_airline.json",
+   "role": "method",
+   "sha256": "882ca35ed6a1bbda1ea97d1eed87dd36246b2111cc1d4d47c5645ce12b701dc7"
+  },
+  {
+   "bytes": 9748,
+   "path": "predicate_correctness/base/state_tracker/lookups_retail.json",
+   "role": "method",
+   "sha256": "77918b7727831f8c18353f5b5dce89d7e05017aa4db11f31722ee23cc41044a4"
+  },
+  {
+   "bytes": 33053,
+   "path": "predicate_correctness/base/state_tracker/p7_sample.py",
+   "role": "method",
+   "sha256": "6b8ae3477047c8ad03dd0acb87851c2e05207abc84b204afcc0e63f575d56661"
+  },
+  {
+   "bytes": 2030,
+   "path": "predicate_correctness/base/state_tracker/paths.py",
+   "role": "method",
+   "sha256": "5c93263573301bdd13bc45a1478626573bd50dfc5f3a9c77b0247b4f614c93d9"
+  },
+  {
+   "bytes": 13850,
+   "path": "predicate_correctness/base/state_tracker/predicate_types.py",
+   "role": "method",
+   "sha256": "c4c6044e5ab81d9cb7ad8e09d7e210b50e3774697189f86370786c8114d74b6f"
+  },
+  {
+   "bytes": 31437,
+   "path": "predicate_correctness/base/state_tracker/replay.py",
+   "role": "method",
+   "sha256": "1de14f65675d1b5286b6dd479284d34a9344b12f2c66ea07d16eccaef32220aa"
+  },
+  {
+   "bytes": 21652,
+   "path": "predicate_correctness/base/state_tracker/replay_check.py",
+   "role": "method",
+   "sha256": "0e3df087aba0dfdc015a4a83fd460aac7d75a1b57794463b8004fc4cb050ec5f"
+  },
+  {
+   "bytes": 10973,
+   "path": "predicate_correctness/base/state_tracker/run_lookups.py",
+   "role": "method",
+   "sha256": "ac537301641cad177badc33ca889c8595f5e0a589699d87b113c683e1c70c7aa"
+  },
+  {
+   "bytes": 25349,
+   "path": "predicate_correctness/base/state_tracker/state.py",
+   "role": "method",
+   "sha256": "bceb44f0d4c8b8884c723f13f83b6467f301e4d0ecbbb7ecea6ec7746c190617"
+  },
+  {
+   "bytes": 7463,
+   "path": "predicate_correctness/base/state_tracker/tau_copy.py",
+   "role": "method",
+   "sha256": "3f24c47350de7e8c81eb305959cf3398bed58aae896df1f70c7fa3b682a901c0"
+  },
+  {
+   "bytes": 2508,
+   "path": "predicate_correctness/base/state_tracker/tgr_to_aspm.py",
+   "role": "method",
+   "sha256": "47baead1369be2ae71cb861088db631f01f9ed5344b5b7679b84eb3edfdd2081"
+  },
+  {
+   "bytes": 10825,
+   "path": "predicate_correctness/base/state_tracker/tool_table.json",
+   "role": "method",
+   "sha256": "e2631238ff5fa4e709456e5d1dfa0b1280744300dfeef93fe27cc1e091b5dcf7"
+  },
+  {
+   "bytes": 16055,
+   "path": "predicate_correctness/base/state_tracker/type_counts.py",
+   "role": "method",
+   "sha256": "c03216b525d10dfd74dce0600b44f5a77c9e12855dc37f66efb59f692296d150"
   },
   {
    "bytes": 19032,
@@ -944,78 +1088,6 @@
    "sha256": "a3ab3471c67dad9ae3c4d8e252b13282317ad65d648e5a008e1d934568f4abb5"
   },
   {
-   "bytes": 239,
-   "path": "predicate_correctness/guard/__init__.py",
-   "role": "method",
-   "sha256": "a2e96047578728b662088b03dbda46d60a9379898b9d30aa4281a59231a21924"
-  },
-  {
-   "bytes": 30534,
-   "path": "predicate_correctness/guard/direct_facts_v3.py",
-   "role": "method",
-   "sha256": "3913e60019d098e7dfd9b675c50f18f7938a46be415f7f25c824bc0d0c0f704b"
-  },
-  {
-   "bytes": 45884,
-   "path": "predicate_correctness/guard/feedback_v3.py",
-   "role": "method",
-   "sha256": "d7c7085eaeb413e7f373e8a4eb5df112b5a191d80ef975174889316d21870f5d"
-  },
-  {
-   "bytes": 13620,
-   "path": "predicate_correctness/guard/offline.py",
-   "role": "method",
-   "sha256": "0690612c965a05ed383761763c3daacb7900f3c1c76ddc6b2e26449bac50e5c6"
-  },
-  {
-   "bytes": 53643,
-   "path": "predicate_correctness/guard/run_online.py",
-   "role": "method",
-   "sha256": "0d91d68442b9e5149e4967d47dc445c52e90414df936ddcd7c8ff4ef93087b75"
-  },
-  {
-   "bytes": 91306,
-   "path": "predicate_correctness/guard/run_online_v3.py",
-   "role": "method",
-   "sha256": "0daab01d99c47203f3c5fb1bc7ab24afa1c0ae97f58c7c82ec9a7bc876b60cd7"
-  },
-  {
-   "bytes": 2582,
-   "path": "predicate_correctness/guard/runner_path.py",
-   "role": "method",
-   "sha256": "e21177aa0902be6a65d0110f9647f528616a7e8eae1222c9f121b66d0e42f6d2"
-  },
-  {
-   "bytes": 12623,
-   "path": "predicate_correctness/guard/soft_stop.py",
-   "role": "method",
-   "sha256": "9230dc30ea3f6b6f8628d4914f8afe348cd2716cbd975b8ec08e25baf31c9c4c"
-  },
-  {
-   "bytes": 31555,
-   "path": "predicate_correctness/guard/soft_stop_v3.py",
-   "role": "method",
-   "sha256": "f83a04b44c5636af389d28d67169e446566f2800ff25ecd19043bc57d3b9a391"
-  },
-  {
-   "bytes": 12622,
-   "path": "predicate_correctness/guard/tgr_tracker.py",
-   "role": "method",
-   "sha256": "a8d65e8f2fb9857b6c88cc6da09776cefccd48026c48a5eb625dd2bd7aadc229"
-  },
-  {
-   "bytes": 45372,
-   "path": "predicate_correctness/guard/tgr_tracker_v3.py",
-   "role": "method",
-   "sha256": "3afdc3a5c0ab33d63bce874a6b171672f0f47718994bc719c2377ef3b434f377"
-  },
-  {
-   "bytes": 7304,
-   "path": "predicate_correctness/guard/write_guard.py",
-   "role": "method",
-   "sha256": "b7e88f9f2212bef5195f654632a45757c10364c4e9444350c8cd30e094a34296"
-  },
-  {
    "bytes": 16140,
    "path": "predicate_correctness/output/eval_v3/b3_tasks.json",
    "role": "method",
@@ -1046,178 +1118,118 @@
    "sha256": "20dade34ca42965be3a3ae139749651b385b268de7d6bd4eb07ca12a21ee1889"
   },
   {
-   "bytes": 228,
-   "path": "predicate_correctness/state_tracker/__init__.py",
+   "bytes": 239,
+   "path": "predicate_correctness/v3/guard/__init__.py",
    "role": "method",
-   "sha256": "689e8afa9de35b41be7e2b896746b057647c88ba42ddeaa4d594646dc89ec7aa"
+   "sha256": "a2e96047578728b662088b03dbda46d60a9379898b9d30aa4281a59231a21924"
   },
   {
-   "bytes": 30781,
-   "path": "predicate_correctness/state_tracker/decide_again.py",
+   "bytes": 30573,
+   "path": "predicate_correctness/v3/guard/direct_facts_v3.py",
    "role": "method",
-   "sha256": "1966dece578ed6e985a81603212c6c5ef896bf8cf8b60bf4394aeb8b8d7ddabd"
+   "sha256": "4917212f559d3e1e6d3fe446b45c0f7639f9caaaaa577e9f9727ac8cd4e330bb"
   },
   {
-   "bytes": 29832,
-   "path": "predicate_correctness/state_tracker/load_steps.py",
+   "bytes": 45917,
+   "path": "predicate_correctness/v3/guard/feedback_v3.py",
    "role": "method",
-   "sha256": "2813f004d295acb328e1af0218f79ec15ddd442083a0d8e72abc94ed3e0c4255"
+   "sha256": "7a47764df9d30e976fac60dfa8c84303d6f96f7b658eebf74e15ba107bb168f2"
   },
   {
-   "bytes": 18997,
-   "path": "predicate_correctness/state_tracker/lookup_format.py",
+   "bytes": 91813,
+   "path": "predicate_correctness/v3/guard/run_online_v3.py",
    "role": "method",
-   "sha256": "934a074f660d4317bc8034f607d4ab9f8a240c5e9a698b8b22ce55b31937ed70"
+   "sha256": "27a22cc4a481cba0cfaa9d07a57312c528c95fb7991220b3dd6571cc64fff027"
   },
   {
-   "bytes": 20028,
-   "path": "predicate_correctness/state_tracker/lookups_airline.json",
+   "bytes": 31627,
+   "path": "predicate_correctness/v3/guard/soft_stop_v3.py",
    "role": "method",
-   "sha256": "882ca35ed6a1bbda1ea97d1eed87dd36246b2111cc1d4d47c5645ce12b701dc7"
+   "sha256": "233e69814b7463f3786c5387cbb7238a5d6669abda7970b0ca5292a5d2079ed2"
   },
   {
-   "bytes": 9748,
-   "path": "predicate_correctness/state_tracker/lookups_retail.json",
+   "bytes": 45512,
+   "path": "predicate_correctness/v3/guard/tgr_tracker_v3.py",
    "role": "method",
-   "sha256": "77918b7727831f8c18353f5b5dce89d7e05017aa4db11f31722ee23cc41044a4"
-  },
-  {
-   "bytes": 32991,
-   "path": "predicate_correctness/state_tracker/p7_sample.py",
-   "role": "method",
-   "sha256": "af72e4237dacb9553cc6b84fb03b58d828b1776037c058fd1065f6d894512f46"
-  },
-  {
-   "bytes": 1885,
-   "path": "predicate_correctness/state_tracker/paths.py",
-   "role": "method",
-   "sha256": "17f3478c7b78e94afa464381bfd1de7ce913836e341d9b18d7ef82071b193a17"
-  },
-  {
-   "bytes": 13808,
-   "path": "predicate_correctness/state_tracker/predicate_types.py",
-   "role": "method",
-   "sha256": "07b27ee0174904255a4661ea215c79f407a59764d5a3fd512a8021250a4b8a7f"
-  },
-  {
-   "bytes": 31380,
-   "path": "predicate_correctness/state_tracker/replay.py",
-   "role": "method",
-   "sha256": "6259af674649e29633999e5d5b5496397a5ad142e7a6c1cd368366796c86035c"
-  },
-  {
-   "bytes": 21585,
-   "path": "predicate_correctness/state_tracker/replay_check.py",
-   "role": "method",
-   "sha256": "086e3288492b86fd2988e8d5aa5424fd931d04f427d63a8e4c3df8eaa488e78d"
-  },
-  {
-   "bytes": 10916,
-   "path": "predicate_correctness/state_tracker/run_lookups.py",
-   "role": "method",
-   "sha256": "77bbe676cc2c87da9e66f914d1dd468026948202a1a1da3d628e2f2e680dad71"
-  },
-  {
-   "bytes": 25307,
-   "path": "predicate_correctness/state_tracker/state.py",
-   "role": "method",
-   "sha256": "a61b7f6214c33e27748c1bbefcee1700865b4654a19e58570ef8f75701542ea0"
-  },
-  {
-   "bytes": 7436,
-   "path": "predicate_correctness/state_tracker/tau_copy.py",
-   "role": "method",
-   "sha256": "339bfc40d8aff4f31ce8eb32cf355ffeb8dd45a12f20707ff456a9baadc4a2cc"
-  },
-  {
-   "bytes": 2508,
-   "path": "predicate_correctness/state_tracker/tgr_to_aspm.py",
-   "role": "method",
-   "sha256": "47baead1369be2ae71cb861088db631f01f9ed5344b5b7679b84eb3edfdd2081"
-  },
-  {
-   "bytes": 10825,
-   "path": "predicate_correctness/state_tracker/tool_table.json",
-   "role": "method",
-   "sha256": "e2631238ff5fa4e709456e5d1dfa0b1280744300dfeef93fe27cc1e091b5dcf7"
-  },
-  {
-   "bytes": 16008,
-   "path": "predicate_correctness/state_tracker/type_counts.py",
-   "role": "method",
-   "sha256": "df4e37e3f6af2021cfa12b7e64484da6c869588a9d2217f730e7bc4d6ea682ec"
+   "sha256": "9c79d9b8d237f77c71db2b482400ec9b211c68d10b739fd5ecaf8ea9be964f01"
   },
   {
    "bytes": 245,
-   "path": "predicate_correctness/state_tracker/v3/__init__.py",
+   "path": "predicate_correctness/v3/state_tracker/__init__.py",
    "role": "method",
-   "sha256": "2c353fcfb3f87d16c5f9e39f4e5561184c197e42e01cde80bf520bdd84e83463"
+   "sha256": "9b234d2efad6d68590db659043b12a4ddb8e156fecef318c51ebb76ff7761589"
   },
   {
-   "bytes": 16036,
-   "path": "predicate_correctness/state_tracker/v3/code_helpers.py",
+   "bytes": 16041,
+   "path": "predicate_correctness/v3/state_tracker/code_helpers.py",
    "role": "method",
-   "sha256": "53f08edd0675bb3bfc5ca60dcd0c26d3e98f6a903ca2e0203cc3b295789b090d"
+   "sha256": "6eb05ae630b10a6c4a368ba63b9a36202433fc15d1fb0d3f75a788f6cf63f59a"
   },
   {
-   "bytes": 56141,
-   "path": "predicate_correctness/state_tracker/v3/facts_format_v3.py",
+   "bytes": 56156,
+   "path": "predicate_correctness/v3/state_tracker/facts_format_v3.py",
    "role": "method",
-   "sha256": "c4de3e63502e1ec8532e622f77333deb3faa066891c65c23b6578d75614ce727"
+   "sha256": "6f12b709f4fa3025c96b6503eb887b1cc5cae523e7e110d2d9cc9bb630d004d0"
   },
   {
    "bytes": 151561,
-   "path": "predicate_correctness/state_tracker/v3/facts_v3_airline.json",
+   "path": "predicate_correctness/v3/state_tracker/facts_v3_airline.json",
    "role": "method",
    "sha256": "c49deb8c410247a0dd1b4f5d0a743a5148bf8e899d140595110d7c25f5f16783"
   },
   {
    "bytes": 73245,
-   "path": "predicate_correctness/state_tracker/v3/facts_v3_retail.json",
+   "path": "predicate_correctness/v3/state_tracker/facts_v3_retail.json",
    "role": "method",
    "sha256": "0122a87da75543f824806612c346edc67d37e63a63464270216d20327a3f3eba"
   },
   {
-   "bytes": 15087,
-   "path": "predicate_correctness/state_tracker/v3/frozen.py",
+   "bytes": 15137,
+   "path": "predicate_correctness/v3/state_tracker/frozen.py",
    "role": "method",
-   "sha256": "d90e5db71eeba5acfe03717802672659db103ac65a7593a64d969d24bc890315"
+   "sha256": "adf0de797364c82cdf66b41dbef4547d5fe6b40fbd856dd66bb76f2ec7f58304"
   },
   {
-   "bytes": 20896,
-   "path": "predicate_correctness/state_tracker/v3/info_classes.py",
+   "bytes": 20901,
+   "path": "predicate_correctness/v3/state_tracker/info_classes.py",
    "role": "method",
-   "sha256": "ba55362a818d7edbdd4ec2a64ae17461f9dabf5194eebfba1a10c0f72c119ce7"
+   "sha256": "7831abec6d9fa33ab7f9f1088a8591aba8ce749601d9149aefb10212d36af52c"
   },
   {
-   "bytes": 84892,
-   "path": "predicate_correctness/state_tracker/v3/message_view.py",
+   "bytes": 84902,
+   "path": "predicate_correctness/v3/state_tracker/message_view.py",
    "role": "method",
-   "sha256": "4d302a75b1508403b925b8822b6376cbd447108c85464bbf1b3d24beff0cfad4"
+   "sha256": "f4c6d6a494c91e2e67473f22afc0e20d89ecd8001d4542a96e3b67d31040f397"
   },
   {
    "bytes": 86879,
-   "path": "predicate_correctness/state_tracker/v3/questions.py",
+   "path": "predicate_correctness/v3/state_tracker/questions.py",
    "role": "method",
-   "sha256": "0d43eb12827237ee147e23d14f6cccb21b191ddcd1c36f104b167a7acd27f4ab"
+   "sha256": "8d6544155bd1c1db01d5a958db74de4ef5dc115ebcf10d3d19cb3a1bb6062408"
   },
   {
    "bytes": 17931,
-   "path": "predicate_correctness/state_tracker/v3/questions_v3.json",
+   "path": "predicate_correctness/v3/state_tracker/questions_v3.json",
    "role": "method",
    "sha256": "892b0ea5ace3084bedb950d9cb28300b5bae3ae6116b597c66456f45e4391ed0"
   },
   {
-   "bytes": 13791,
-   "path": "predicate_correctness/state_tracker/v3/rule_table.py",
+   "bytes": 13796,
+   "path": "predicate_correctness/v3/state_tracker/rule_table.py",
    "role": "method",
-   "sha256": "6593aa658c42641591d0f1b90ca90bc285ac1caae4a91927d82d9c9f311f77c5"
+   "sha256": "25d180bd45ab916a113f07825e3a1bca17214a58993b8217d6bfd0dc765b7e5d"
   },
   {
-   "bytes": 20623,
-   "path": "predicate_correctness/state_tracker/v3/tool_check.py",
+   "bytes": 20633,
+   "path": "predicate_correctness/v3/state_tracker/tool_check.py",
    "role": "method",
-   "sha256": "493591328ad4687acb7361607d555f3f0b00527bec81cd3bd84300be58bbe21f"
+   "sha256": "f0d090bd1f3e41b5445ce6babaffc2dc1a89b262dc111e2a5ac50a18fe106dcf"
+  },
+  {
+   "bytes": 239,
+   "path": "predicate_correctness/v4/guard/__init__.py",
+   "role": "method",
+   "sha256": "a2e96047578728b662088b03dbda46d60a9379898b9d30aa4281a59231a21924"
   },
   {
    "bytes": 39974,
@@ -1234,6 +1246,6 @@
  ],
  "root": "/home/azureuser/code_projects",
  "version": "v4_freeze 2",
- "written_by": "predicate_correctness/scoring/v4_freeze.py",
- "written_utc": "2026-10-24T10:15:13Z"
+ "written_by": "predicate_correctness/v4/scoring/v4_freeze.py",
+ "written_utc": "2026-12-07T14:19:42Z"
 }

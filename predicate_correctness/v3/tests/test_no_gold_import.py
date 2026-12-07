@@ -24,6 +24,12 @@ when it appears.
 `scoring` and `<base|v3|v4>.scoring`) counts as scoring; only `v3.scoring` / `v3.scoring.v3_*` are allowed, and only
 in the v3 files outside SCAN_DIRS.
 
+2026-12 re-baseline (docs/planning/vm_migration/rebaseline_note.md): two hits existed since v4 was committed and are
+data or history, not gold. They get narrow allowances keyed by file, mirroring v4/tests/test_v4_no_gold_import.py:
+ALLOWED_TEXT (exact substrings removed before the text check: v4's runner names its own v4/scoring/v4_* scripts; one
+history note in base/state_tracker/README.md) and ALLOWED_GOLD_DATA (the airline membership list ["silver", "gold"] in
+v4/state_tracker/helpers_v4.py). Every other file, and every other use in these files, is checked as before.
+
 Run from predicate_correctness/:  python3 -B -m unittest v3.tests.test_no_gold_import -v
 Standard library only.
 """
@@ -61,6 +67,15 @@ GOLD_PATTERNS = (
     "gold.jsonl", "gold_v2", "gold_loader", "scoring.p7_results", "scoring/",
 )
 BANNED_IMPORT_ROOTS = ("agent", "scoring")
+# Narrow allowances (see the docstring), keyed by file relative to predicate_correctness/. Nothing else is allowed.
+# Text: exact substrings removed before GOLD_PATTERNS are matched.
+ALLOWED_TEXT = {
+    "v4/guard/run_online_v4.py": ("v4/scoring/v4_",),     # names v4's own scoring scripts (v4_freeze.py, ...)
+    "v4/guard/soft_stop_v4.py": ("v4/scoring/v4_",),
+    "base/state_tracker/README.md": ("(before the 2026-11 reorg: `scoring/`)",),   # history note, no import
+}
+# "gold" as data: (file, the constant, its only neighbour in a 2-element list/tuple): airline membership levels.
+ALLOWED_GOLD_DATA = (("v4/state_tracker/helpers_v4.py", "gold", "silver"),)
 TEXT_EXT = (".py", ".json", ".md", ".txt", ".cfg", ".toml", ".yaml", ".yml", ".sh")
 
 
@@ -97,11 +112,14 @@ def _read(path: str) -> str:
         return f.read()
 
 
-def text_hits(text: str, allow_v3_scoring: bool = False):
+def text_hits(text: str, allow_v3_scoring: bool = False, allowed: tuple = ()):
     """The gold patterns that occur in a text. allow_v3_scoring (v3 files outside SCAN_DIRS only): a mention of a v3
-    scoring file ("scoring/v3_...") is not a hit; every other pattern still is."""
+    scoring file ("scoring/v3_...") is not a hit; every other pattern still is. allowed: the file's exact
+    ALLOWED_TEXT substrings, removed first."""
     if allow_v3_scoring:
         text = text.replace(V3_SCORING_TEXT, "\0")
+    for a in allowed:
+        text = text.replace(a, "\0")
     return [p for p in GOLD_PATTERNS if p in text]
 
 
@@ -142,11 +160,32 @@ def import_hits(source: str, allow_v3_scoring: bool = False, package: str = ""):
     return hits
 
 
-def gold_constants(source: str):
-    """String constants that are exactly a gold path part ("gold", "gold/")."""
-    return [node.value for node in ast.walk(ast.parse(source))
+def gold_constants(source: str, allowed: tuple = ()):
+    """String constants that are exactly a gold path part ("gold", "gold/"). allowed: the file's (constant, neighbour)
+    pairs of ALLOWED_GOLD_DATA; such a constant is skipped only as one of exactly two string elements of a list or
+    tuple whose other element is the neighbour (["silver", "gold"])."""
+    tree = ast.parse(source)
+    parents = {c: p for p in ast.walk(tree) for c in ast.iter_child_nodes(p)}
+
+    def is_allowed_data(node):
+        parent = parents.get(node)
+        if not isinstance(parent, (ast.List, ast.Tuple)) or len(parent.elts) != 2:
+            return False
+        other = [e for e in parent.elts if e is not node]
+        return len(other) == 1 and isinstance(other[0], ast.Constant) and \
+            (node.value, other[0].value) in allowed
+
+    return [node.value for node in ast.walk(tree)
             if isinstance(node, ast.Constant) and isinstance(node.value, str)
-            and node.value.strip("/\\").lower() == "gold"]
+            and node.value.strip("/\\").lower() == "gold" and not is_allowed_data(node)]
+
+
+def _rel(path: str, root: str = PC_DIR) -> str:
+    return os.path.relpath(path, root).replace(os.sep, "/")
+
+
+def allowed_gold_data(rel: str) -> tuple:
+    return tuple((c, n) for f, c, n in ALLOWED_GOLD_DATA if f == rel)
 
 
 # The run-time check: runs in a fresh process, prints a JSON report.
@@ -223,6 +262,38 @@ class TestDetectors(unittest.TestCase):
     def test_gold_constants(self):
         self.assertEqual(gold_constants("p = os.path.join(FROM_SA, 'gold')"), ["gold"])
         self.assertEqual(gold_constants("t = 'gold member'"), [])
+        # ALLOWED_GOLD_DATA: only the exact 2-element list with the neighbour is skipped, nothing else.
+        allow = (("gold", "silver"),)
+        self.assertEqual(gold_constants('f(ctx, res, ["silver", "gold"])', allowed=allow), [])
+        self.assertEqual(gold_constants('f(ctx, res, ["silver", "gold"])'), ["gold"])           # other files
+        self.assertEqual(gold_constants("p = os.path.join(FROM_SA, 'gold')", allowed=allow), ["gold"])
+        self.assertEqual(gold_constants("x = ['bronze', 'gold']", allowed=allow), ["gold"])
+        self.assertEqual(gold_constants("x = ('silver', 'gold', 'x')", allowed=allow), ["gold"])
+        self.assertEqual(gold_constants("x = ['silver', 'gold/']", allowed=allow), ["gold/"])
+
+    def test_allowed_text(self):
+        """ALLOWED_TEXT removes only its exact substrings; a real gold path in the same file is still a hit."""
+        a = ALLOWED_TEXT["v4/guard/run_online_v4.py"]
+        self.assertEqual(text_hits("python3 -B v4/scoring/v4_freeze.py --check", allowed=a), [])
+        self.assertTrue(text_hits("python3 -B v4/scoring/v4_freeze.py --check"))                  # other files
+        self.assertTrue(text_hits("see v4/scoring/p7_results.py", allowed=a))
+        self.assertTrue(text_hits("see scoring/p7_results", allowed=a))
+        self.assertTrue(text_hits("x = 'from_shieldagent/gold/retail.py'", allowed=a))
+        self.assertTrue(text_hits("import scoring.p7_results", allowed=a))
+        r = ALLOWED_TEXT["base/state_tracker/README.md"]
+        self.assertEqual(text_hits("folders (before the 2026-11 reorg: `scoring/`). x", allowed=r), [])
+        self.assertTrue(text_hits("see `scoring/` and (before the 2026-11 reorg: `scoring/`)", allowed=r))
+
+    def test_allowances_are_live(self):
+        """Every allowance names an existing file and still matches it (no stale allowance)."""
+        for rel, subs in ALLOWED_TEXT.items():
+            text = _read(os.path.join(PC_DIR, *rel.split("/")))
+            for sub in subs:
+                self.assertIn(sub, text, rel)
+        for rel, const, neighbour in ALLOWED_GOLD_DATA:
+            src = _read(os.path.join(PC_DIR, *rel.split("/")))
+            self.assertTrue(gold_constants(src), rel)                         # flagged without the allowance
+            self.assertEqual(gold_constants(src, allowed=((const, neighbour),)), [], rel)
 
     def test_v3_scoring_allowance(self):
         # SCAN_DIRS files: unchanged, every scoring import and every "scoring/" text is a hit.
@@ -324,7 +395,8 @@ class TestNoGoldInTrackerOrGuard(unittest.TestCase):
         bad = {}
         for path in files_to_scan():
             if path.endswith(TEXT_EXT):
-                hits = text_hits(_read(path), allow_v3_scoring=is_v3_extra(path))
+                hits = text_hits(_read(path), allow_v3_scoring=is_v3_extra(path),
+                                 allowed=ALLOWED_TEXT.get(_rel(path), ()))
                 if hits:
                     bad[os.path.relpath(path, PC_DIR)] = hits
         self.assertEqual(bad, {})
@@ -333,7 +405,7 @@ class TestNoGoldInTrackerOrGuard(unittest.TestCase):
         bad = {}
         for path in files_to_scan():
             if path.endswith(".py"):
-                hits = gold_constants(_read(path))
+                hits = gold_constants(_read(path), allowed=allowed_gold_data(_rel(path)))
                 if hits:
                     bad[os.path.relpath(path, PC_DIR)] = hits
         self.assertEqual(bad, {})
