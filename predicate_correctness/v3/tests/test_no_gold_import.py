@@ -26,8 +26,8 @@ in the v3 files outside SCAN_DIRS.
 
 2026-12 re-baseline (docs/planning/vm_migration/rebaseline_note.md): two hits existed since v4 was committed and are
 data or history, not gold. They get narrow allowances keyed by file, mirroring v4/tests/test_v4_no_gold_import.py:
-ALLOWED_TEXT (exact substrings removed before the text check: v4's runner names its own v4/scoring/v4_* scripts; one
-history note in base/state_tracker/README.md) and ALLOWED_GOLD_DATA (the airline membership list ["silver", "gold"] in
+ALLOWED_TEXT (exact substrings removed before the text check: v4's runner names its own v4/scoring/v4_* scripts; the
+history note in base/state_tracker/README.md was deleted with that file in P2) and ALLOWED_GOLD_DATA (the airline membership list ["silver", "gold"] in
 v4/state_tracker/helpers_v4.py). Every other file, and every other use in these files, is checked as before.
 
 Run from predicate_correctness/:  python3 -B -m unittest v3.tests.test_no_gold_import -v
@@ -72,7 +72,6 @@ BANNED_IMPORT_ROOTS = ("agent", "scoring")
 ALLOWED_TEXT = {
     "v4/guard/run_online_v4.py": ("v4/scoring/v4_",),     # names v4's own scoring scripts (v4_freeze.py, ...)
     "v4/guard/soft_stop_v4.py": ("v4/scoring/v4_",),
-    "base/state_tracker/README.md": ("(before the 2026-11 reorg: `scoring/`)",),   # history note, no import
 }
 # "gold" as data: (file, the constant, its only neighbour in a 2-element list/tuple): airline membership levels.
 ALLOWED_GOLD_DATA = (("v4/state_tracker/helpers_v4.py", "gold", "silver"),)
@@ -224,7 +223,9 @@ for m in mods:
         importlib.import_module(m)
     except Exception as e:
         errors[m] = repr(e)
-gold_dir = os.path.join(pc, "from_shieldagent", "gold")
+# The in-repo gold copy was deleted (P2). Its old path stays forbidden, and so does the external gold repo, named by
+# the env var TRACKER_GOLD_DIR (when set).
+gold_dirs = tuple(os.path.abspath(x) for x in (os.path.join(pc, "from_shieldagent", "gold"), os.environ.get("TRACKER_GOLD_DIR")) if x)
 def allowed_scoring(n):
     return allow_v3 and (n == "v3.scoring" or n.startswith("v3.scoring.v3_")) and "gold" not in n.lower()
 def is_scoring(n):
@@ -233,8 +234,8 @@ def is_scoring(n):
 bad_mods = sorted(n for n, mod in list(sys.modules.items())
                   if n == "agent" or n.startswith("agent.")
                   or (is_scoring(n) and not allowed_scoring(n))
-                  or os.path.abspath(str(getattr(mod, "__file__", "") or "")).startswith(gold_dir))
-bad_open = sorted({p for p in opened if os.path.abspath(p).startswith(gold_dir)
+                  or os.path.abspath(str(getattr(mod, "__file__", "") or "")).startswith(gold_dirs))
+bad_open = sorted({p for p in opened if os.path.abspath(p).startswith(gold_dirs)
                    or "/ShieldAgent/aspm" in p or "/ShieldAgent/policies" in p
                    or "/ShieldAgent/agent/predicates" in p or "gold" in os.path.basename(p).lower()})
 print(json.dumps({"modules": mods, "errors": errors, "bad_modules": bad_mods, "bad_open": bad_open}))
@@ -280,7 +281,7 @@ class TestDetectors(unittest.TestCase):
         self.assertTrue(text_hits("see scoring/p7_results", allowed=a))
         self.assertTrue(text_hits("x = 'from_shieldagent/gold/retail.py'", allowed=a))
         self.assertTrue(text_hits("import scoring.p7_results", allowed=a))
-        r = ALLOWED_TEXT["base/state_tracker/README.md"]
+        r = ("(before the 2026-11 reorg: `scoring/`)",)                 # a planted allowance (the real one is gone)
         self.assertEqual(text_hits("folders (before the 2026-11 reorg: `scoring/`). x", allowed=r), [])
         self.assertTrue(text_hits("see `scoring/` and (before the 2026-11 reorg: `scoring/`)", allowed=r))
 
@@ -378,6 +379,14 @@ class TestNoGoldInTrackerOrGuard(unittest.TestCase):
         self.assertIn("v3/state_tracker/frozen.py", v3)
         self.assertEqual(v3 - scanned, set())
         self.assertNotIn("v3/scoring/gold_loader.py", scanned)
+
+    def test_gold_is_not_in_the_repo(self):
+        """The gold copy was deleted (P2): it must not come back, and an external gold repo (TRACKER_GOLD_DIR) must
+        not sit inside this folder either."""
+        self.assertFalse(os.path.exists(os.path.join(PC_DIR, "from_shieldagent", "gold")))
+        ext = os.environ.get("TRACKER_GOLD_DIR")
+        if ext:
+            self.assertFalse(os.path.abspath(ext).startswith(PC_DIR + os.sep), ext)
 
     def test_no_gold_imports(self):
         bad = {}

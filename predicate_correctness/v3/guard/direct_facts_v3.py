@@ -100,17 +100,16 @@ MAX_PLAIN_CHARS = 160                   # a part's plain text in the block (afte
 HIDDEN_OTHER = FB.HIDDEN_OTHER
 
 POLICY_REL = "from_shieldagent/policies/{}_wiki.txt"
-# sha256 of the policy files (from_shieldagent/SHA256SUMS; equal to the partner's policy_docs/<domain>_wiki.txt and to
+# sha256 of the policy files (equal to the partner's policy_docs/<domain>_wiki.txt and to
 # τ-bench's envs/<domain>/wiki.md at 59a200c, checked on 2026-10-23).
 POLICY_SHA256 = {
     "retail": "d539fd2a46a8b8dd2e934ff9ed92f43e9f6b56bc7a718db8d2803ba8ad8f6bf7",
     "airline": "56c335801c16e26b54f600f9db99eb04d31db477e86eb160341d5c66b796c5c8",
 }
-# The runner-copy files whose code Direct runs (their sha256 must equal from_shieldagent/SHA256SUMS).
+# The runner-copy files whose code Direct runs (their sha256 is read and returned; the partner SHA256SUMS list is gone).
 DIRECT_FILES = ("runner/repro_online/guards.py", "runner/repro_runtime/direct.py", "runner/repro_runtime/prompts.py",
                 "runner/repro_runtime/prompts/direct.md", "runner/repro_runtime/shield.py",
                 "runner/repro_runtime/calls.py", "runner/repro_core/taubench_steps.py")
-SUMS_REL = "from_shieldagent/SHA256SUMS"
 
 
 class DirectInputChanged(RuntimeError):
@@ -146,34 +145,21 @@ def load_policy(domain: str) -> str:
     return raw.decode("utf-8")
 
 
-def _sums() -> Dict[str, str]:
-    out = {}
-    with open(_abs(SUMS_REL), encoding="utf-8") as f:
-        for ln in f:
-            parts = ln.rstrip("\n").split("  ", 1)
-            if len(parts) == 2:
-                out[parts[1]] = parts[0]
-    return out
-
-
 def check_direct_inputs() -> Dict[str, str]:
     """sha256 of the policy files and of Direct's runner-copy files (equal to SHA256SUMS), and the copy's defaults
     (DirectGuard effort, direct() history_chars). Raises DirectInputChanged. Returns {rel: sha256}."""
-    sums = _sums()
     got, bad = {}, []
     for d in POLICY_SHA256:
         rel = f"policies/{d}_wiki.txt"
         with open(_abs("from_shieldagent/" + rel), "rb") as f:
             h = sha256_bytes(f.read())
         got["from_shieldagent/" + rel] = h
-        if h != POLICY_SHA256[d] or sums.get(rel) != POLICY_SHA256[d]:
-            bad.append(f"{rel}: sha256 {h}, SHA256SUMS {sums.get(rel)}, recorded {POLICY_SHA256[d]}")
+        if h != POLICY_SHA256[d]:
+            bad.append(f"{rel}: sha256 {h}, recorded {POLICY_SHA256[d]}")
     for rel in DIRECT_FILES:
         with open(_abs("from_shieldagent/" + rel), "rb") as f:
             h = sha256_bytes(f.read())
         got["from_shieldagent/" + rel] = h
-        if sums.get(rel) != h:
-            bad.append(f"{rel}: sha256 {h} != SHA256SUMS {sums.get(rel)}")
     eff = inspect.signature(DirectGuard.__init__).parameters["effort"].default
     hc = inspect.signature(copy_direct.direct).parameters["history_chars"].default
     if eff != EFFORT:

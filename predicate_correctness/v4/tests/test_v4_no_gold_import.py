@@ -251,7 +251,9 @@ for m in mods:
         importlib.import_module(m)
     except Exception as e:
         errors[m] = repr(e)
-gold_dir = os.path.join(pc, "from_shieldagent", "gold")
+# The in-repo gold copy was deleted (P2). Its old path stays forbidden, and so does the external gold repo, named by
+# the env var TRACKER_GOLD_DIR (when set).
+gold_dirs = tuple(os.path.abspath(x) for x in (os.path.join(pc, "from_shieldagent", "gold"), os.environ.get("TRACKER_GOLD_DIR")) if x)
 def allowed_scoring(n):
     return allow and (n in ("v3.scoring", "v4.scoring") or n.startswith("v3.scoring.v3_")
                       or n.startswith("v4.scoring.v4_")) and "gold" not in n.lower()
@@ -261,8 +263,8 @@ def is_scoring(n):
 bad_mods = sorted(n for n, mod in list(sys.modules.items())
                   if n == "agent" or n.startswith("agent.") or "gold" in n.lower()
                   or (is_scoring(n) and not allowed_scoring(n))
-                  or os.path.abspath(str(getattr(mod, "__file__", "") or "")).startswith(gold_dir))
-bad_open = sorted({p for p in opened if os.path.abspath(p).startswith(gold_dir)
+                  or os.path.abspath(str(getattr(mod, "__file__", "") or "")).startswith(gold_dirs))
+bad_open = sorted({p for p in opened if os.path.abspath(p).startswith(gold_dirs)
                    or "/ShieldAgent/aspm" in p or "/ShieldAgent/policies" in p
                    or "/ShieldAgent/agent/predicates" in p or "gold" in os.path.basename(p).lower()})
 print(json.dumps({"modules": mods, "errors": errors, "bad_modules": bad_mods, "bad_open": bad_open}))
@@ -389,9 +391,17 @@ class TestNoGoldInV4(unittest.TestCase):
         self.assertIn("v4/guard/run_online_v4.py", rels)
         self.assertIn("base/guard/tgr_tracker.py", rels)
         self.assertIn("v4/tests/test_v4_guard.py", rels)
-        self.assertIn("v4/scripts/v4_merge_overlays.py", rels)
+        self.assertIn("v4/scripts/v4_dry_all.sh", rels)
         self.assertNotIn(SELF, rels)
         self.assertNotIn("v4/scoring/gold_loader.py", rels)
+
+    def test_gold_is_not_in_the_repo(self):
+        """The gold copy was deleted (P2): it must not come back, and an external gold repo (TRACKER_GOLD_DIR) must
+        not sit inside this folder either."""
+        self.assertFalse(os.path.exists(os.path.join(PC_DIR, "from_shieldagent", "gold")))
+        ext = os.environ.get("TRACKER_GOLD_DIR")
+        if ext:
+            self.assertFalse(os.path.abspath(ext).startswith(PC_DIR + os.sep), ext)
 
     def test_no_gold_imports(self):
         bad = {}

@@ -341,62 +341,6 @@ def holdout_conversation_labels(conv: Any, tool_labels: Dict[str, dict], call_of
     return out, problems
 
 
-# ----------------------------------------------------------------------------------------------- P11.5's reasons
-def objective_reasons(conv: Any, tasks: Dict[str, List[dict]], raw_base: Dict[str, Any]) -> Dict[str, dict]:
-    """p7's objective reasons for the core structure facts (v3/scoring/v3_p7_structure.py run(), the same steps and
-    helpers): retail find_user_id_* checks -> τ-bench's find tool on the copy (gives the task's user?); retail replies
-    before login -> the raw database scan (hits). {ckey: {"ident": {...}} or {"disc": {...}}}."""
-    from base.fork import offline_v3 as O
-    from v3.scoring import v3_p7_structure as P7
-    from base.state_tracker import state as S
-    from v3.state_tracker import message_view as MV
-    out: Dict[str, dict] = {}
-    if conv.domain != "retail":
-        return out
-    dom, ex = conv.domain, conv.ep["executed"]
-    task = P7.task_of(tasks, conv)
-    checks = list(conv.checks())
-    by_prefix: Dict[int, list] = collections.defaultdict(list)
-    for chk in checks:
-        by_prefix[chk.attempt["executed_prefix_len"]].append(chk)
-    if not any(O.call_of(c.msg)[0] in MV.FIND_TOOLS or O.call_of(c.msg)[0] == "respond" for c in checks):
-        return out
-    full = MV.build_view(ex, domain=dom)
-    raw = raw_base[dom]
-    raw_extra: Dict[str, set] = {}
-    raw_extra_done = 0
-    typed_cache: Dict[int, List[str]] = {}
-    for n, st in S.walk(ex, dom, sorted(by_prefix)):
-        for chk in by_prefix[n]:
-            tool, args = O.call_of(chk.msg)
-            st.pending = S.normalize_action({"tool": tool, "args": args})
-            if tool in MV.FIND_TOOLS:
-                o = S.run_tool(dom, st.db, tool, dict(args))
-                out[chk.ckey] = {"ident": {"tool_output": o, "task_user": task.get("user_id"),
-                                           "gives_task_user": o == task.get("user_id")}}
-            if tool != "respond":
-                continue
-            logged_in = bool(st.events_where(tool=list(MV.FIND_TOOLS), ok=True))
-            if n not in typed_cache:
-                view = full.prefix(n, {"tool": tool, "args": args}, st)
-                typed_cache[n] = [P7._rnorm(e.text) for e in view.entries if e.role == "user"]
-            if raw_extra_done < len(st.events):
-                for ev in st.events[raw_extra_done:]:
-                    if ev["ok"] and ev.get("changes_db"):
-                        oid = ev["args"].get("order_id")
-                        o = st.db["orders"].get(oid) if isinstance(oid, str) else None
-                        if o:
-                            P7.add_record(raw_extra, o["user_id"], o)
-                        uid = ev["args"].get("user_id")
-                        if isinstance(uid, str) and uid in st.db["users"]:
-                            P7.add_record(raw_extra, uid, st.db["users"][uid])
-                raw_extra_done = len(st.events)
-            if not logged_in:
-                hits = raw.hits(args.get("content") or "", typed_cache[n], raw_extra)
-                out[chk.ckey] = {"disc": {"raw_hits": len(hits), "hit_values": [h["value"] for h in hits][:5]}}
-    return out
-
-
 # ----------------------------------------------------------------------------------------------- the run (workers)
 _W: Dict[str, Any] = {}
 
@@ -411,15 +355,12 @@ def worker_init(side: str, store_path: str, holdout: bool = False, look: bool = 
     E.setup_process()                                    # network refused, judge refused, writes only under output/
     from base.fork import offline_v3 as O
     from v3.guard import tgr_tracker_v3 as G
-    from v3.scoring import v3_p7_structure as P7
     from v3.state_tracker import message_view as MV
     recs, info = read_store(store_path)
     hook, backend, log = make_hook(recs)
     G.register_tiny(TINY, hook, messages="rule", lazy=True)       # replaces an earlier one (and its built guards)
     for d in E.DOMAINS:
         O.guard_for(TINY, d)
-    if "tasks" not in _W:
-        _W.update(tasks=P7.load_tasks(), raw_base={d: P7.RawScan(d, MV._initial_db(d)) for d in paths.DOMAINS})
     _W.update(key=key, side=side, recs=recs, store_info=info, hook=hook, backend=backend, log=log)
 
 
@@ -459,7 +400,7 @@ def conv_rows(conv: Any, pos: int, labels_src: Dict[str, Any], docs: Dict[str, d
     else:
         labs, probs = holdout_conversation_labels(conv, labels_src["tool_labels"], O.call_of)
     problems += probs
-    obj = objective_reasons(conv, _W["tasks"], _W["raw_base"])
+    obj: Dict[str, dict] = {}                        # p7's objective reasons: v3_p7_structure was deleted in P2
     gt, gs = O.guard_for(TINY, conv.domain), O.guard_for(STANDIN, conv.domain)
     gt.state_source = P9.WalkStates(conv, walk, verify_every)
     gs.state_source = P9.WalkStates(conv, collections.Counter(), 0)

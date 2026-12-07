@@ -1,5 +1,9 @@
 # Provenance of the copies
 
+> **P2 (Dec 2026):** `code/`, `gold/`, `scoring/` and `SHA256SUMS` were deleted from this folder (the reorg's dead-code step;
+> git history has them). The rows below that name them are history. The gold labels live only in the external gold
+> repo; the no-gold tests refuse any gold path, also the one in the env var `TRACKER_GOLD_DIR`. `runs/` is untouched.
+
 Copied on 2026-10-21, in Part 1 of `docs/planning/state_tracking_exp/` (`p1.md`). The gold code in `gold/` was copied on
 2026-10-22, in Part 7, subtask 4 (`p7.md`). The runner code in `runner/` was copied on 2026-10-22, in Part 10, subtask 2
 (`p10.md`). The baseline runs (no guard, Direct, frozen TGR) and the metric and gold scorer scripts in `scoring/` were
