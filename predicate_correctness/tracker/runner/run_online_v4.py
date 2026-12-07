@@ -1,7 +1,7 @@
 """Tracker v4: the online runner for the paid runs (docs/planning/tracker_v4/overview.md sections 4, 5, 9, 10).
 
 A copy of v3/guard/run_online_v3.py (v3.p13.3 + B3, sha256 0daab01d..., left byte-identical). The eval v2 runner
-(tracker/runner/run_online.py) and the v3 runner are not changed; this file only imports them. What changed, and nothing else:
+(now only tracker/runner/judge_router.py and tracker/guard/frozen_tgr.py) and the v3 runner are not changed; this file only imports them. What changed, and nothing else:
   - the arms (P10 arm plan, user decision; reorg Q12/Q22 dropped tgr_tracker_v3 and direct_facts_v4, which old runs
     still hold): none, direct, tgr_frozen, tgr_tracker_v4; each step runs only its live arms (soft_stop_v4.STEP_ARMS /
     group_arms): B1v4, B2v4 tgr_tracker_v4; B3v4 that on all 64 tasks + none, direct, tgr_frozen on the 15 fill
@@ -22,8 +22,8 @@ What it runs
     role are checked against ROLE_MODELS before any call.
   - four arms, each a guard for the copied episode loop (repro_online/episode.py::run_episode, unchanged):
       none             the copy's own: repro_online.guards.build("none", domain, tools_info)
-      direct           the copy's DirectGuard with the policy loader of tracker/guard/direct_facts_v3.py direct_guard (as v3)
-      tgr_frozen       frozen TGR, fresh, built exactly as the v2 runner builds it (as v3)
+      direct           the copy's DirectGuard with the policy loader of tracker/guard/direct.py direct_guard (as v3)
+      tgr_frozen       frozen TGR, fresh, built by tracker/guard/frozen_tgr.py build_online (as the v2 runner, as v3)
       tgr_tracker_v4   tracker/guard/tgr_tracker_v4.py build(domain, tools_info, answers=<hook>, **switches
                        ) (TrackerTGRv4, a subclass of TrackerTGRv3: the same step /
                        commit interface; written by others, imported lazily). The switches are the module's
@@ -1128,15 +1128,15 @@ def build_arm(arm: str, domain: str, tools_info: list, answers: Any = None, mete
         g = guards.build("none", domain, tools_info)
         return g, {"arm": arm, "built_by": "repro_online.guards.build('none', domain, tools_info) (copy)"}
     if arm == "direct":
-        from tracker.guard import direct_facts_v3 as DF
+        from tracker.guard import direct as DF
         g = DF.direct_guard(domain)
         return g, {"arm": arm, "built_by": "tracker/guard/direct_facts_v3.py direct_guard(domain): the copy's DirectGuard "
                                            "with the policy loader (check() unchanged)",
                    "class": f"{type(g).__module__}.{type(g).__qualname__}", "effort": g.effort,
                    "policy_sha256": sha256_text(g.policy)}
     if arm == "tgr_frozen":
-        from tracker.runner import run_online as V2                # the eval v2 runner's own builder (unchanged)
-        g, info = V2.build_guard("tgr_frozen", domain, tools_info)
+        from tracker.guard import frozen_tgr as FT                 # the copy's own builder (unchanged)
+        g, info = FT.build_online(domain, tools_info)
         return g, dict(info, arm=arm, built_by_v4="tracker/runner/run_online.py build_guard('tgr_frozen', ...) (v2 runner)")
     if arm == V4_ARM:
         if answers is None or meter is None:
@@ -2091,7 +2091,7 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
     import repro_runtime.plan  # noqa: F401
     from repro_runtime import calls as calls_module
     from exp_core import models
-    from tracker.runner.run_online import CallCounter, JudgeRouter, tools_sha256
+    from tracker.runner.judge_router import CallCounter, JudgeRouter
     if (sandbox or dry) and models._base_client is None:
         models._base_client = _NoClient()                     # never a real client in a sandbox or dry run
     models.CACHE_ROOT = p["cache_root"]
@@ -2105,18 +2105,19 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
     user_mod.completion = episode.timed_user_completion(counter.wrap("user", models.make_completion("user")))
     agent_completion = counter.wrap("agent", models.make_completion("agent"))
     user_model = act["roles"]["user"]["model"]
+    from tracker.guard import frozen_tgr as FT                     # tools_sha256 (after activate)
     tools, wikis, tools_sha = {}, {}, {}
     for d in DOMAINS:
         with contextlib.redirect_stdout(io.StringIO()):
             probe = get_env(d, user_strategy="human", user_model=user_model, user_provider="azure",
                             task_split=TASK_SPLIT, task_index=0)
         tools[d], wikis[d] = probe.tools_info, probe.wiki
-        tools_sha[d] = tools_sha256(probe.tools_info)
+        tools_sha[d] = FT.tools_sha256(probe.tools_info)
         with open(os.path.join(tenv.data("rules"), d, "manifest.json"), encoding="utf-8") as f:
             want = json.load(f)["input"]["tools_sha256"]
         if tools_sha[d] != want:
             raise RunRefused(f"{d}: tool schemas {tools_sha[d]} differ from the rule set's tools_sha256 {want}")
-    from tracker.guard import direct_facts_v3 as DF
+    from tracker.guard import direct as DF
     for d in DOMAINS:
         if DF.load_policy(d) != wikis[d]:
             raise RunRefused(f"{d}: the policy file differs from τ-bench's wiki (Direct would see another policy)")

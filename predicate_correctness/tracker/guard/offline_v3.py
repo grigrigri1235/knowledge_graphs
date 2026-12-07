@@ -8,10 +8,9 @@ result is
      record)}
 
 Guards (registry GUARDS; register_guard() adds one; p9 adds "v3"):
-    frozen   frozen TGR: tracker/guard/points_tgr.py GivenJudgeTGR (the copied runtime, only its judge call replaced by the
+    frozen   frozen TGR: tracker/guard/frozen_tgr.py GivenJudgeTGR (the copied runtime, only its judge call replaced by the
              given values)
-    v2       TGR + tracker, version b: tracker/guard/points_tgr.py OfflineTrackerTGR (tracker/guard/tgr_tracker.py TrackerTGR above
-             the same given-values judge)
+    (the eval v2 "v2" guard, TGR + tracker version b, is no longer registered: reorg P4b.2)
 A guard factory takes a domain and returns a TGR-like object with set_given(judged) and _step(conv, step).
 
 Saved checks (iter_conversations / iter_checks). Data sets, in this order (DATASETS):
@@ -55,7 +54,7 @@ History length of a check: len(render_history(history)), as the judge's view mea
 (vendor/tgr/method_tgr/runtime.py lines 43 and 127; repro_core.taubench_steps.render_history of the
 runner copy, no max_chars). Bins: "<12k" (< 12,000), "12-24k" (12,000 to 24,000, not cut), ">24k" (> 24,000, cut).
 
-Standard library only (the runner copy and the τ-bench copy are imported through tracker/guard/points_tgr.py). Never sets an
+Standard library only (the runner copy and the τ-bench copy are imported through tracker/guard/frozen_tgr.py). Never sets an
 LLM client and never imports the scorer.
 """
 from __future__ import annotations
@@ -69,7 +68,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Tuple
 
-from tracker.guard import points_tgr as PT                                    # sets up the runner path
+from tracker.guard import frozen_tgr as PT                                    # sets up the runner path
 from tracker.guard.schema import AGENTS, BRANCH_GUARD, EVAL_V2_DIR, STAGE_A_DIR, STAGE_B_DIR
 from method_tgr.runtime import Conversation                               # noqa: E402  (runner copy)
 from repro_core.taubench_steps import _args, render_history              # noqa: E402  (runner copy)
@@ -586,14 +585,6 @@ def iter_checks(datasets: Optional[Iterable[str]] = None, judged_only: bool = Fa
 GuardFactory = Callable[[str], Any]
 GUARDS: Dict[str, GuardFactory] = {}
 _GUARD_OBJECTS: Dict[Tuple[str, str], Any] = {}
-_OFFLINE: Dict[str, PT.OfflineGuards] = {}
-
-
-def offline_guards(domain: str) -> PT.OfflineGuards:
-    """tracker/guard/points_tgr.py's two guards of one domain (built once per process)."""
-    if domain not in _OFFLINE:
-        _OFFLINE[domain] = PT.OfflineGuards(domain)
-    return _OFFLINE[domain]
 
 
 def register_guard(name: str, factory: GuardFactory, replace: bool = False) -> None:
@@ -605,8 +596,7 @@ def register_guard(name: str, factory: GuardFactory, replace: bool = False) -> N
         del _GUARD_OBJECTS[k]
 
 
-register_guard("frozen", lambda domain: offline_guards(domain).frozen)
-register_guard("v2", lambda domain: offline_guards(domain).tracker)
+register_guard("frozen", PT.build_offline)              # tracker/guard/frozen_tgr.py GivenJudgeTGR
 
 
 def guard_for(name: str, domain: str) -> Any:
@@ -620,7 +610,7 @@ def guard_for(name: str, domain: str) -> Any:
 
 def run_guard(tgr: Any, history: List[dict], msg: dict, n_exec: int, past: List[Any], judged: Dict[str, dict]
               ) -> dict:
-    """The guard record of one check, as tracker/guard/points_tgr.py OfflineGuards.check makes it (the online guard's
+    """The guard record of one check, as the eval v2 offline guard check made it (the online guard's
     check: make_step, then TGR's _step on the trace)."""
     tgr.set_given(judged)
     step = make_step(list(history), msg, n_exec)
