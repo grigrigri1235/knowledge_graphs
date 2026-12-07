@@ -12,7 +12,7 @@ import unittest
 from tracker import env
 from tracker.facts import facts_format_v3 as F
 from tracker.questions import questions as Q
-from tracker.questions import questions_v4 as Q4
+from tracker.questions import questions as Q4
 
 HERE = os.path.join(env.ROOT, "tests")
 FIXTURE = os.path.join(HERE, "fixtures", "questions_v4_fixture.json")

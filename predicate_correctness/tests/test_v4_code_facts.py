@@ -265,7 +265,7 @@ class TestRealModules(unittest.TestCase):
 
     def setUp(self):
         try:
-            importlib.import_module("tracker.questions.questions_v4")
+            importlib.import_module("tracker.questions.questions")
         except Exception as e:  # noqa: BLE001
             self.skipTest(f"a v4 module of another agent does not import yet: {type(e).__name__}: {e}")
 

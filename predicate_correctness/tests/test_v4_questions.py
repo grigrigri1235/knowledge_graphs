@@ -16,7 +16,7 @@ import unittest
 from tracker import env
 from tracker.facts import facts_format_v3 as F
 from tracker.questions import questions as Q
-from tracker.questions import questions_v4 as Q4
+from tracker.questions import questions as Q4
 
 HERE = os.path.join(env.ROOT, "tests")
 FIXTURE = os.path.join(HERE, "fixtures", "questions_v4_fixture.json")
@@ -55,15 +55,14 @@ class TestReuse(unittest.TestCase):
                      "QuestionsFileError"):
             self.assertIs(getattr(Q4, name), getattr(Q, name), name)
         self.assertFalse([n for n in dir(Q4) if isinstance(getattr(Q4, n), type)
-                          and issubclass(getattr(Q4, n), BaseException) and getattr(Q4, n).__module__ != Q.__name__])
+                          and issubclass(getattr(Q4, n), BaseException) and getattr(Q4, n).__module__ != "tracker.questions.answer_backends"])   # P4a.2: one home
 
     def test_reused_objects(self):
         for name in ("MemoryStore", "JsonlStore", "SavedBackend", "Budget", "Stats", "StandInAnswers",
                      "check_real_mode", "block_network", "network_events", "normalize_text", "message_text",
                      "cache_key"):
             self.assertIs(getattr(Q4, name), getattr(Q, name), name)
-        self.assertIs(Q4.FakeBackend, Q4.FakeBackendV4)
-        self.assertIs(Q4.FakeBackendV3, Q.FakeBackend)
+        self.assertTrue(issubclass(Q4.FakeBackendV4, Q.FakeBackend))   # P4a.2: one module; v3 FakeBackend kept
 
     def test_helpers_registered_v4_names_only(self):
         reg = F.registered_names()

@@ -28,10 +28,10 @@ from tracker.facts import facts_format_v3 as F                 # noqa: E402
 from tracker.view import message_view as MV                   # noqa: E402,F401  (registers v3 helpers)
 from tracker.facts import code_helpers as CH                   # noqa: E402,F401
 from tracker.facts import info_classes as IC                   # noqa: E402,F401
-from tracker.questions import questions_v4 as Q4                   # noqa: E402
+from tracker.questions import questions as Q4                   # noqa: E402
 from tracker.facts import helpers_v4 as H4                     # noqa: E402
 from tracker.facts import helpers_go_ahead_v4 as GA            # noqa: E402,F401
-from tracker.view import listing_v4 as LV                     # noqa: E402,F401
+from tracker.view import listing as LV                     # noqa: E402,F401
 from tests.test_v3_message_view import Ctx, build                 # noqa: E402
 
 V4_DIR = os.path.join(env.ROOT, "data", "facts")

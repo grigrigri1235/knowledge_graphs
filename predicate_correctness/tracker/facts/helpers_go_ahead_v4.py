@@ -40,7 +40,7 @@ from tracker.facts import facts_format_v3 as F
 from tracker.view import message_view as MV
 
 try:                                                # agent A1: the D3 anchors (one L for listing and go-ahead)
-    from tracker.view import listing_v4 as _LV
+    from tracker.view import listing as _LV
 except ImportError:                                 # pragma: no cover - only before A1's file exists
     _LV = None
 
@@ -560,7 +560,7 @@ def _ask_first_yes_impl() -> Callable:
     h = F.registered_names().get("ask_first_yes_v4")
     if h is None:
         try:
-            import tracker.questions.questions_v4  # noqa: F401  (agent A3; registers ask_first_yes_v4)
+            import tracker.questions.questions  # noqa: F401  (agent A3; registers ask_first_yes_v4)
         except ImportError:
             pass
         h = F.registered_names().get("ask_first_yes_v4")

@@ -540,7 +540,7 @@ class TestDevLedger(unittest.TestCase):
         self.qfiles = [os.path.join(self.tmp.name, "questions_answers_v4.jsonl"),
                        os.path.join(self.tmp.name, "answers.jsonl")]
         from unittest import mock
-        self.net = mock.patch.object(Q, "network_blocked", lambda: False)    # check_real_mode's own check only
+        self.net = mock.patch("tracker.questions.answer_backends.network_blocked", lambda: False)    # check_real_mode's own check only
         self.net.start()
 
     def tearDown(self):

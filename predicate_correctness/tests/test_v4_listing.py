@@ -20,7 +20,7 @@ sys.dont_write_bytecode = True
 from tracker.facts import lookup_format as L            # noqa: E402
 from tracker import env                          # noqa: E402
 from tracker.facts import facts_format_v3 as F            # noqa: E402
-from tracker.view import listing_v4 as LV                # noqa: E402
+from tracker.view import listing as LV                # noqa: E402
 from tests.test_v3_message_view import Ctx, build            # noqa: E402
 
 # retail (v1 data)
@@ -564,7 +564,7 @@ class TestOverlays(unittest.TestCase):
 
     def test_k18_part_validates_when_questions_v4_is_there(self):
         try:
-            from tracker.questions import questions_v4  # noqa: F401  (registers ask_first_yes_v4)
+            from tracker.questions import questions  # noqa: F401  (registers ask_first_yes_v4)
         except Exception as e:                           # pragma: no cover - another agent's file
             self.skipTest(f"questions_v4 not importable: {e}")
         ov = overlay("retail")["facts"]["consequential_action_details_listed"]

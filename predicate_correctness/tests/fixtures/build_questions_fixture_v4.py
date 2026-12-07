@@ -141,7 +141,7 @@ def build() -> dict:
 
 def main() -> int:
     doc = build()
-    from tracker.questions import questions_v4 as Q4
+    from tracker.questions import questions as Q4
     problems = Q4.check_doc_v4(doc) + Q4.v3_identity_problems_v4(doc, Q.load_questions())
     if problems:
         print("\n".join(problems))

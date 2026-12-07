@@ -249,7 +249,7 @@ def anchor_names_flights_v4(ctx: Any, anchors: Any) -> bool:
     """One of the anchors L names every flight of the call: each flight number ("HAT170", "HAT 170", "flight 170")
     with its date (any format, the year may be left out) in that one message (listing_v4's flight line check). A call
     with no flights: false."""
-    from tracker.view import listing_v4 as LV          # agent A1's line check (imported when first needed)
+    from tracker.view import listing as LV          # agent A1's line check (imported when first needed)
     v = MV._view(ctx)
     flights = ctx.arg("flights")
     if not isinstance(flights, list) or not flights:
