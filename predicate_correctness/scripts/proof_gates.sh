@@ -60,7 +60,7 @@ G4_STAMP_RE='[0-9]{8}T[0-9]{6}Z'                      # run-id timestamps replac
 G4_DROP_KEYS=(direct_sha256 frozen_sha256 unrecorded template_sha256 frozen_sha256_v2 frozen_sha256_v3 unrecorded_v3
               v4_freeze require_freeze module_sha256 v2_soft_stop_sha256)
 # Baseline numbers for G3 (informational except skips, which must not exceed the baseline)
-G3_BASE_TESTS=679; G3_BASE_MODULES=21; G3_BASE_SKIPS=0
+G3_BASE_TESTS=694; G3_BASE_MODULES=21; G3_BASE_SKIPS=0
 # ---- what the normalizers drop (single place) ----
 # Rows (G1): json paths set to null / removed before hashing. Syntax: key.key[] (all list items) [N] (index).
 #   asks[][4] = asks[].cached (shard race); v{3,3sj}.v4.frozen / .manifest_sha256 = freeze machinery (deleted in P1.1)
