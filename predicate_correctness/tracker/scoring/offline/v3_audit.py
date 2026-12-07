@@ -876,7 +876,7 @@ def choose_items(blame_all: Dict[str, Any], n: int = TOP_N) -> Tuple[List[str], 
 
 def load_lookups() -> Dict[str, Dict[str, dict]]:
     """The frozen v2 lookups per domain (base/state_tracker/lookups_<domain>.json)."""
-    from tracker.facts import lookup_format as L
+    from tracker.facts import expr as L
     return {d: L.load_lookups(d) for d in DOMAINS}
 
 
@@ -895,7 +895,7 @@ def v2_lookup_values(facts: Sequence[str], data: Dict[str, Any], lookups: Dict[s
     fact is asked and the lookup gives a value (the v2 sources already use the lookup, except where it was unknown;
     an unknown lookup value keeps the saved value). The state before a check: tracker/state/state.py walk over
     executed[:executed_prefix_len], the history the guard saw."""
-    from tracker.facts import lookup_format as L
+    from tracker.facts import expr as L
     from tracker.state import state as S
     t0 = time.time()
     out: Dict[str, Dict[str, List[Any]]] = {f: {} for f in facts}

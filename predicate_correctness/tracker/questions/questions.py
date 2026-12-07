@@ -87,7 +87,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tupl
 
 from tracker import env                     # noqa: E402
 from tracker import env                                   # noqa: E402
-from tracker.facts import facts_format_v3 as F        # noqa: E402
+from tracker.facts import fact_eval as F        # noqa: E402
 
 QUESTIONS_PATH = env.data("questions", "questions_v3.json")
 ANSWERS_REL = "output/eval_v3/questions_answers.jsonl"

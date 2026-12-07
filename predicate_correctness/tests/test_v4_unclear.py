@@ -10,7 +10,7 @@ import os
 import unittest
 
 from tracker import env
-from tracker.facts import facts_format_v3 as F
+from tracker.facts import fact_eval as F
 from tracker.questions import questions as Q
 from tracker.questions import questions_v4 as Q4
 

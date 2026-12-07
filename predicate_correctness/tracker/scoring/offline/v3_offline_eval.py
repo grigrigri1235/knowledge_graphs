@@ -274,10 +274,11 @@ def load_overlay(name: str) -> dict:
 
 def variant_fact_doc(name: str) -> dict:
     """The overlaid fact file of a variant, validated (0 problems)."""
-    from tracker.facts import facts_format_v3 as F
+    from tracker.facts import fact_eval as F
+    from tracker.facts import fact_file as FF
     ov = load_overlay(name)
-    doc = apply_overlay(F.load_facts(ov["domain"]), ov)
-    problems = F.validate(doc, ov["domain"])
+    doc = apply_overlay(FF.load_facts(ov["domain"]), ov)
+    problems = FF.validate(doc, ov["domain"])
     if problems:
         raise ValueError(f"variant {name}: {len(problems)} fact file problems: {problems[:3]}")
     return doc
@@ -384,10 +385,11 @@ def main_rows(k: int, n: int, datasets: Sequence[str], verify_every: int, limit:
     """One shard of phase "run": a row per development check."""
     from tracker.guard import offline_v3 as O
     from tracker.scoring.offline import v3_p9_run as P9
-    from tracker.facts import facts_format_v3 as F
+    from tracker.facts import fact_eval as F
+    from tracker.facts import fact_file as FF
     t0 = time.time()
     index, tool_labels = L.load_index(), L.load_tool_labels()
-    docs = {d: F.load_facts(d) for d in DOMAINS}
+    docs = {d: FF.load_facts(d) for d in DOMAINS}
     rows: List[dict] = []
     counts: collections.Counter = collections.Counter()
     walk: collections.Counter = collections.Counter()

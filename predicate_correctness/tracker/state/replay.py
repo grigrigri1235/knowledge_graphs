@@ -40,7 +40,7 @@ sys.dont_write_bytecode = True
 
 
 from tracker import env                                              # noqa: E402
-from tracker.facts import lookup_format as L                                   # noqa: E402
+from tracker.facts import expr as L                                   # noqa: E402
 from tracker.state.load_steps import JUDGE_HISTORY_CHARS, read_steps                # noqa: E402
 from tracker.facts.predicate_types import is_code_type, load_rule_set, load_types   # noqa: E402
 from tracker.state.state import walk                                                # noqa: E402

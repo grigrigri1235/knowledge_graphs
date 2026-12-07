@@ -58,7 +58,8 @@ from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequ
 
 
 from tracker import env                              # noqa: E402
-from tracker.facts import facts_format_v3 as F                 # noqa: E402
+from tracker.facts import fact_eval as F                 # noqa: E402
+from tracker.facts import fact_file as FF
 from tracker.questions import questions as Q                       # noqa: E402
 
 STRONG_DATASETS = ("stage_a.luna.tgr_frozen", "stage_a.luna.tgr_tracker", "ours.p10_luna_train",
@@ -92,7 +93,7 @@ class NotReady(RuntimeError):
 # ----------------------------------------------------------------------------------------------- rules and facts
 
 def load_rule_table(domain: str) -> dict:
-    with open(F.rule_table_path(domain), encoding="utf-8") as f:
+    with open(FF.rule_table_path(domain), encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -225,13 +226,14 @@ def warm_up(docs: Dict[str, dict]) -> None:
 
 
 def import_helper_modules() -> List[str]:
-    """Import every module that registers fact helpers: p6 (code_helpers), p7 (message_view, info_classes), p8."""
+    """Import every module that registers fact helpers: p6 (helpers_db), p7 (message_view, info_classes), p8."""
     import importlib
     done = []
-    for m in ("tracker.facts.code_helpers", "tracker.view.message_view", "tracker.facts.info_classes",
+    for m in ("tracker.facts.helpers_db", "tracker.view.message_view", "tracker.facts.info_classes",
               "tracker.questions.questions"):
         importlib.import_module(m)
         done.append(m)
+    F.register_all()
     return done
 
 
@@ -908,7 +910,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         backend = Q.RealBackend(a.approved, a.max_usd, a.max_calls, log=print)   # refuses without the guards
     t0 = time.time()
     modules = import_helper_modules()
-    docs = {d: F.load_facts(d, os.path.join(a.facts_dir, f"facts_v3_{d}.json") if a.facts_dir else None)
+    docs = {d: FF.load_facts(d, os.path.join(a.facts_dir, f"facts_v3_{d}.json") if a.facts_dir else None)
             for d in env.DOMAINS}
     tables = {d: Rules(load_rule_table(d)) for d in env.DOMAINS}
     problems = readiness(docs, tables)

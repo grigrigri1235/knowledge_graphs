@@ -56,7 +56,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from tracker.facts import facts_format_v3 as F
+from tracker.facts import fact_eval as F
 from tracker.view import message_view as MV
 from tracker.questions import questions as Q
 

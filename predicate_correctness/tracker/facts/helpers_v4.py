@@ -32,7 +32,7 @@ import json
 import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from tracker.facts import facts_format_v3 as F
+from tracker.facts import fact_eval as F
 from tracker.facts import info_classes as IC
 from tracker.view import message_view as MV
 

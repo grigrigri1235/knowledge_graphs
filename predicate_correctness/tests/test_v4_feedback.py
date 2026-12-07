@@ -32,13 +32,14 @@ from tracker.guard import feedback_v4 as FB                                  # n
 from method_tgr import feedback as TGR_FB                               # noqa: E402  (runner copy, via FB)
 from tracker import env                                     # noqa: E402
 from tracker.state import state as S                                # noqa: E402
-from tracker.facts import facts_format_v3 as F                       # noqa: E402
+from tracker.facts import fact_eval as F                       # noqa: E402
+from tracker.facts import fact_file as FF
 from tracker.questions import questions as Q                             # noqa: E402
 from tests.test_v3_message_view import MIA, OLIVIA, OLIVIA_EMAIL, ORDER, build   # noqa: E402
 
 HERE = os.path.join(env.ROOT, "tests")
 PATCH_PATH = os.path.join(HERE, "fixtures", "feedback", "facts_patch_v4.json")
-TABLE = {d: json.load(open(F.rule_table_path(d), encoding="utf-8")) for d in env.DOMAINS}
+TABLE = {d: json.load(open(FF.rule_table_path(d), encoding="utf-8")) for d in env.DOMAINS}
 RULE_SET = {d: json.load(open(env.rule_set_path(d), encoding="utf-8")) for d in env.DOMAINS}
 DB = {d: S.load_db(d) for d in env.DOMAINS}
 LOGIN = [("user", "Hi, my email is " + OLIVIA_EMAIL), ("call", "find_user_id_by_email", {"email": OLIVIA_EMAIL})]
@@ -46,7 +47,7 @@ LOGIN = [("user", "Hi, my email is " + OLIVIA_EMAIL), ("call", "find_user_id_by_
 
 def fixture_doc(domain):
     """The made-up v4 fact file of a domain: v3's file plus the patch (overlay form, code_change_map.md 0.3)."""
-    doc = copy.deepcopy(F.load_facts(domain))
+    doc = copy.deepcopy(FF.load_facts(domain))
     patch = json.load(open(PATCH_PATH, encoding="utf-8"))[domain]
     for name, ch in patch.items():
         e = doc["facts"][name]

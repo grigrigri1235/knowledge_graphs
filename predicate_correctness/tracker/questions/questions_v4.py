@@ -109,7 +109,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from tracker import env                                                  # noqa: E402
 from tracker import env                     # noqa: E402
-from tracker.facts import facts_format_v3 as F        # noqa: E402
+from tracker.facts import fact_eval as F        # noqa: E402
 from tracker.questions import questions as Q              # noqa: E402
 
 # ----------------------------------------------------------------------------------------------- reused from v3
