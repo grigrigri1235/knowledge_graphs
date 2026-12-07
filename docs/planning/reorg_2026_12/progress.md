@@ -54,3 +54,14 @@ Branch `refactor/v4-deepening`. Gate script: `predicate_correctness/scripts/proo
   No-gold tests scan explicit folders. Strict: tracker minus scoring, data/facts, data/questions. Extra: tracker/scoring, tests, scripts. Floors: >33 / >39 files.
   Gate: TEST_GLOBS=`tests/test_*.py`. New `PATH_REMAP` rewrites old source-file paths in the BASELINE before the G1b md and G2 compares; the only output diffs were report `written_by` path labels.
   Process mark `run_online_v4` unchanged.
+- **P4a.1+P4a.2** (merged eb39412, light gate green). facts: `fact_eval` (F: registry, `register_all()`, compile,
+  `Context`, evaluate; `BUILTIN_HELPERS` names helper modules as strings), `fact_file` (FF: load/validate/paths),
+  `expr` (was lookup_format; lookups half still used by tgr_tracker/replay), `helpers_db` (was code_helpers,
+  `register()`), predicate_types, info_classes, tool_check, rule_table. questions: `questions` (v3+v4 in one,
+  re-exports), `answer_backends`, `answer_stores`, `call_text`; K6/K7 = `h_ask_first_yes_once` (JSON name
+  `ask_first_yes`, alias kept). view: `message_view`, `text_forms` (public forms), `listing` (was listing_v4).
+  **Left for P4a.3:** 6 modules still register on import; module-level `register_all()` calls in
+  tgr_tracker_v3/_v4, feedback_v3/_v4; private names helpers still use from message_view (`_view _tool _db
+  _initial_db _state _domain _must ...` ~25) and aliases `_form_re _ORDER_ID _D_* _to_text _scalar`;
+  ChainStore v3 fallback is dead (0 of 783 saved keys) but removal touches offline_eval + runner.
+  **Known:** scripts/v4_interim.sh hard-codes the main repo PC= path (fix in P5).
