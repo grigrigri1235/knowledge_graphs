@@ -184,7 +184,7 @@ def halfway_snapshot(run_dirs: Sequence[str], timed: Tuple[List[Tuple[tuple, dic
     spec = M.baseline_spec(run_dirs, step)
     gone = dropped_groups(list(run_dirs) + ([spec["run_dir"]] if spec else []))
     fill = [tuple(x) for x in (spec or {}).get("fill_tasks") or ()]
-    arms = GROUP_ARMS
+    arms = M.group_arms(run_dirs, step)          # the run's own live-on-every-key arms (run.json; GROUP_ARMS without)
     latest: Dict[tuple, dict] = {}
     done: Dict[tuple, int] = {}
     groups: List[tuple] = []
@@ -207,7 +207,7 @@ def halfway_snapshot(run_dirs: Sequence[str], timed: Tuple[List[Tuple[tuple, dic
                 last_key = key
                 break
     n = len(groups) * len(arms)
-    out = {"step": step, "half": half, "half_unit": "complete live groups (direct_facts_v4 + tgr_tracker_v4)",
+    out = {"step": step, "half": half, "half_unit": f"complete live groups ({' + '.join(arms)})",
            "threshold": HARM, "conversations_in_complete_groups": n, "complete_groups": len(groups), "order": order}
     if len(groups) < half:
         out.update({"reached": False, "fire": False})

@@ -552,6 +552,55 @@ def live_for(step: str, arm: str, domain: str, task: int, fill: Sequence[Tuple[s
     return arm in plan["arms"] and (domain, int(task)) in set(fill or plan["fill_tasks"])
 
 
+def _arm_order(arms: Sequence[str]) -> Tuple[str, ...]:
+    """The arms in ARMS order (an arm ARMS does not know goes last, in its given order)."""
+    known = [a for a in ARMS if a in set(arms)]
+    return tuple(known + [a for a in arms if a not in ARMS])
+
+
+def _run_arm_plan(run_dirs: Sequence[str]) -> Optional[Tuple[Tuple[str, ...], Tuple[str, ...], Tuple[str, ...]]]:
+    """(ident.arms, live_arms, baseline arms) as the runs' own run.json files name them; None when a run.json lacks
+    ident.arms or live_arms (made-up test runs: the caller uses the old constant plan). Raises StepMixed when the run
+    folders name different plans."""
+    plans = set()
+    for d in run_dirs:
+        rj = read_run_json(d)
+        ident = rj.get("ident") or {}
+        if not isinstance(ident.get("arms"), list) or not isinstance(rj.get("live_arms"), list):
+            return None
+        b = rj.get("baseline") if "baseline" in rj else ident.get("baseline")
+        plans.add((tuple(ident["arms"]), tuple(rj["live_arms"]),
+                   tuple((b or {}).get("arms") or ()) if isinstance(b, dict) else ()))
+    if len(plans) != 1:
+        if not plans:
+            return None
+        raise StepMixed(f"the run folders name different arm plans: {sorted(plans)}")
+    return plans.pop()
+
+
+def run_arms(run_dirs: Sequence[str], step: str, default: Optional[Sequence[str]] = None) -> Tuple[str, ...]:
+    """The arms a step is scored on, from the run's own run.json (reorg P4c): the arms of ident.arms that have a source
+    in this run (live_arms, or the baseline's arms), in ARMS order. So an old run (6 arms; B1v4 its 2 live ones) keeps
+    STEP_ARMS, and a new run (none, direct, tgr_frozen, tgr_tracker_v4) is scored on its own arms, even when its v3
+    baseline still holds tgr_tracker_v3 lines. Without the run.json keys: default, else STEP_ARMS[step]."""
+    plan = _run_arm_plan(run_dirs)
+    if plan is None:
+        return tuple(STEP_ARMS[step] if default is None else default)
+    ident_arms, live, base = plan
+    return _arm_order([a for a in ident_arms if a in set(live) | set(base)])
+
+
+def group_arms(run_dirs: Sequence[str], step: str) -> Tuple[str, ...]:
+    """The arms live on EVERY key of the run (the halfway check's group): the scored arms minus the baseline's arms
+    (B3v4's fill arms are live on the fill tasks only). Old runs: (direct_facts_v4, tgr_tracker_v4); without the
+    run.json keys: LIVE_ARMS."""
+    plan = _run_arm_plan(run_dirs)
+    if plan is None:
+        return tuple(LIVE_ARMS)
+    _ident, _live, base = plan
+    return tuple(a for a in run_arms(run_dirs, step) if a not in set(base))
+
+
 def baseline_spec(run_dirs: Sequence[str], step: str, override: Optional[str] = None) -> Optional[dict]:
     """The step's baseline as the live run.json names it, checked against the plan; None for a step without one.
     override (--baseline): must be the same folder as run.json's. Raises BaselineRefused."""
@@ -674,12 +723,15 @@ def load_step(run_dirs: Sequence[str], baseline: Optional[str] = None, splits: O
         if step not in V4_STEPS:
             raise StepMixed(f"no live line and no single v4 step in run.json: {sorted(map(str, steps))}")
     spec = baseline_spec(run_dirs, step, baseline)
+    arms = run_arms(run_dirs, step)
     fill = [tuple(x) for x in (spec or {}).get("fill_tasks") or ()]
     check_live_plan(step, live, fill)
     used: List[dict] = []
     pool = {"replaced_by_live": 0, "outside_plan": 0, "baseline_lines": 0}
     if spec:
-        braw = load_baseline_raw(spec, step, splits, skipped)
+        base_arms = [a for a in spec["arms"] if a in arms]       # a new run: the v3 arm it no longer scores is unread
+        braw = load_baseline_raw(spec, step, splits, skipped,
+                                 only_arms=None if len(base_arms) == len(spec["arms"]) else base_arms)
         pool["baseline_lines"] = len(braw)
         keys = plan_keys(run_dirs)
         if keys is None:
@@ -696,7 +748,7 @@ def load_step(run_dirs: Sequence[str], baseline: Optional[str] = None, splits: O
             else:
                 used.append(c)
         have = {(c["domain"], c["task"], c["trial"], c["arm"]) for c in used}
-        miss = sorted(k + (a,) for k in keys for a in spec["arms"]
+        miss = sorted(k + (a,) for k in keys for a in base_arms
                       if not live_for(step, a, k[0], k[1], fill) and k + (a,) not in have)
         if miss:
             raise BaselineRefused(f"{len(miss)} planned baseline unit(s) have no line in {spec['run_dir_rel']}, first "
@@ -712,7 +764,7 @@ def load_step(run_dirs: Sequence[str], baseline: Optional[str] = None, splits: O
     live_date = ", ".join(x for x in (run_date(r, read_run_json(d).get("created"))
                                       for r, d in zip(live_ids, run_dirs)) if x) or None
     sources: Dict[str, Any] = {}
-    for a in STEP_ARMS[step]:
+    for a in arms:
         lv = [c for c in live if c["arm"] == a]
         bv = [c for c in used if c["arm"] == a]
         sources[a] = {"live": {"lines": len(lv), "keys": len({(c["domain"], c["task"], c["trial"]) for c in lv}),
@@ -720,8 +772,8 @@ def load_step(run_dirs: Sequence[str], baseline: Optional[str] = None, splits: O
                       "v3": {"lines": len(bv), "keys": len({(c["domain"], c["task"], c["trial"]) for c in bv}),
                              "run_id": spec["run_id"], "date": spec["date"],
                              "run_dir": spec["run_dir_rel"]} if (spec and bv) else None}
-    return {"step": step, "live_raw": live, "base_raw": used, "raw": raw, "latest": out, "baseline": spec,
-            "sources": sources, "pooling": pool}
+    return {"step": step, "arms": arms, "live_raw": live, "base_raw": used, "raw": raw, "latest": out,
+            "baseline": spec, "sources": sources, "pooling": pool}
 
 
 def complete_groups(convs: Sequence[dict], arms: Sequence[str] = ARMS) -> Tuple[List[dict], dict]:
@@ -1600,12 +1652,13 @@ def step_of(convs: Sequence[dict]) -> str:
 
 
 def report(convs: Sequence[dict], raw: Optional[Sequence[dict]] = None, complete: bool = True,
-           answers: Optional[Sequence[str]] = None) -> dict:
-    """Every pre-registered metric of one v4 step. raw: every line (load_raw_lines) for the safety pass mark."""
+           answers: Optional[Sequence[str]] = None, arms: Optional[Sequence[str]] = None) -> dict:
+    """Every pre-registered metric of one v4 step. raw: every line (load_raw_lines) for the safety pass mark.
+    arms: the step's arms (load_step's, from run.json: run_arms); None = STEP_ARMS[step]."""
     raw = list(convs) if raw is None else list(raw)
     step = step_of(list(convs) + raw)
     conf = STEP_CONF[step]
-    arms = STEP_ARMS[step]
+    arms = tuple(STEP_ARMS[step] if arms is None else arms)
     have = set(arms)
     missing = [a for a in arms if not any(c["arm"] == a for c in convs)]
     if missing:
@@ -2020,7 +2073,7 @@ def run_doc(run_dirs: Sequence[str], complete: bool = True, baseline: Optional[s
     a cross-check of run.json's). Tiny answers: the live folders only (never v3's logs)."""
     cut: List[dict] = []
     L = load_step(run_dirs, baseline, skipped=cut)
-    doc = report(L["latest"], raw=L["raw"], complete=complete, answers=answer_files(run_dirs))
+    doc = report(L["latest"], raw=L["raw"], complete=complete, answers=answer_files(run_dirs), arms=L["arms"])
     doc["sources"] = L["sources"]
     doc["baseline"] = L["baseline"]
     doc["pooling"] = L["pooling"]

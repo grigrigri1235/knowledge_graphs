@@ -93,7 +93,7 @@ NEVER_RUN_EXTRA = 0.03           # guide 6: writes blocked and never run at or b
 LLM_SHARE_GAP = 0.20             # guide 8: "well below" = at least 0.20 below frozen
 MOST = 0.5                       # "mostly" / "many" / "most" / "dominates" = more than half
 CODE_FILES = ("tracker/scoring/online/v4_online_metrics.py", "tracker/scoring/online/v4_online_interim.py", "tracker/scoring/online/v4_diagnosis.py",
-              "tracker/scoring/online/v4_report.py", "tracker/runner/run_online_v4.py", "tracker/runner/soft_stop_v4.py",
+              "tracker/scoring/online/v4_report.py", "tracker/runner/run_online_v4.py", "tracker/runner/soft_stop.py",
               "tracker/guard/tracker.py", "tracker/guard/block_message.py", "data/questions/questions_v4.json")
 
 
@@ -679,13 +679,14 @@ def extra_numbers(run_dirs: Sequence[str], step: str, warnings: List[str]) -> di
         return out
     try:
         raw, latest = D.load_lines(run_dirs)              # pooled (P10): live + the run.json v3 baseline
-        convs, _ = M.complete_groups(latest, M.STEP_ARMS[step])
+        arms = M.run_arms(run_dirs, step)                  # the run's own arms (run.json; reorg P4c)
+        convs, _ = M.complete_groups(latest, arms)
     except Exception as e:  # noqa: BLE001 - shown as a warning
         warnings.append(f"{step}: run folders not read ({type(e).__name__}: {e})")
         return out
     texp = M.task_expected(convs)
     sets = M.STEP_CONF[step]["sets"]
-    if {FROZEN, "none"} <= set(M.STEP_ARMS[step]):
+    if {FROZEN, "none"} <= set(arms):
         out["frozen_vs_none"] = {ts: M.compare(convs, FROZEN, "none", ts, texp=texp) for ts in sets}
     esc = 0
     for c in convs:
@@ -1293,7 +1294,7 @@ def spend_part(steps: Dict[str, dict], total: dict) -> List[str]:
         rs = RUNNER_STEP[st]
         rows = []
         ms = M.STEP_CONF[st]["main_set"]
-        for a in M.STEP_ARMS[st]:
+        for a in (steps[st]["metrics"] or {}).get("arms") or M.STEP_ARMS[st]:      # the metrics' (run's) arms
             s = (ex.get("spend") or {}).get(a) or {}
             r = g(steps[st]["metrics"], "arm_table", ms, a) or {}
             rows.append([LABEL[a], f3(r.get("success")), f3(r.get("harm")), s.get("lines"), s.get("errors"),

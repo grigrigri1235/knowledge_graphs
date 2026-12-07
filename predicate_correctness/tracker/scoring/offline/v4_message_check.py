@@ -102,7 +102,7 @@ OUT_MD = os.path.join(env.OUTPUT, "eval_v4", "message_check_v4.md")
 OUT_JSON = os.path.join(env.out("logs"), "v4_message_check_details.json")
 HOLDOUT_DATASETS = ("ours.p10_luna_val", "partner.luna_val")
 # v4 purity (overview.md §3-4, build_brief.md rule 3): only the 200 v3 development conversations (the p12a set, as
-# tracker/scoring/offline/v4_offline_eval.py and v3/scoring/v3_p12_offline.select_conversations("dev") use): the first 50 conversations
+# tracker/scoring/offline/v4_offline_eval.py and its dev_conversations() use): the first 50 conversations
 # of each of the 4 strong-agent development data sets. v3's wider default (every non-hold-out data set: the nano
 # runs, all of each set, and stage_b, whose try files include forks of hold-out conversations) is refused.
 DEV_DATASETS = ("stage_a.luna.tgr_frozen", "stage_a.luna.tgr_tracker", "ours.p10_luna_train", "partner.luna_train_v5")

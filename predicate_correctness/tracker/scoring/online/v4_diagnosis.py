@@ -617,7 +617,7 @@ def diagnose(run_dirs: Sequence[str], metrics_doc: Optional[dict] = None, questi
     warnings: List[str] = []
     raw, latest = load_lines(run_dirs, baseline)
     step = M.step_of(list(latest) + raw)
-    arms = M.STEP_ARMS[step]
+    arms = M.run_arms(run_dirs, step)                  # the run's own arms (run.json; reorg P4c)
     missing_arms = [a for a in arms if not any(c["arm"] == a for c in latest)]
     if missing_arms:
         raise M.MissingArm(f"no lines of arm(s) {', '.join(missing_arms)}")

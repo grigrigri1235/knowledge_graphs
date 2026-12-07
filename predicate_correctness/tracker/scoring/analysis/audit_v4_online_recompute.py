@@ -399,6 +399,20 @@ def unit_live(step: str, arm: str, domain: str, task: int) -> bool:
     return arm in NEW_ARMS or (arm in OLD_ARMS and (domain, int(task)) in V3_BASELINE[step]["fill"])
 
 
+def scored_arms(run_dir: str, step: str) -> Tuple[str, ...]:
+    """The arms this run is scored on, read from its own run.json (reorg P4c; written here apart from the metrics
+    script): the arms of ident.arms that have a source in the run (top-level live_arms, or the baseline's arms), in
+    ARMS order (an arm ARMS does not know goes last). A run.json without ident.arms / live_arms: SCORED_ARMS[step]."""
+    rj = _run_json(run_dir)
+    ident = rj.get("ident") or {}
+    if not isinstance(ident.get("arms"), list) or not isinstance(rj.get("live_arms"), list):
+        return SCORED_ARMS[step]
+    b = rj.get("baseline", ident.get("baseline"))
+    src = set(rj["live_arms"]) | set((b.get("arms") or ()) if isinstance(b, dict) else ())
+    got = [a for a in ident["arms"] if a in src]
+    return tuple([a for a in ARMS if a in got] + [a for a in got if a not in ARMS])
+
+
 def planned_keys(run_dir: str) -> Optional[set]:
     ident = _run_json(run_dir).get("ident") or {}
     if not ident.get("tasks") or not isinstance(ident.get("tries"), int):
@@ -411,10 +425,11 @@ def planned_keys(run_dir: str) -> Optional[set]:
     return out
 
 
-def read_baseline(run_dir: str, step: str, given: Optional[str] = None) -> Tuple[Optional[str], List[dict],
-                                                                                 Dict[str, Any]]:
+def read_baseline(run_dir: str, step: str, given: Optional[str] = None,
+                  arms: Optional[Sequence[str]] = None) -> Tuple[Optional[str], List[dict], Dict[str, Any]]:
     """(baseline folder, its lines of the old arms, info) for B2v4 / B3v4; (None, [], {}) for the other steps.
-    given (--baseline): must be the folder run.json names."""
+    given (--baseline): must be the folder run.json names. arms: the run's scored arms (an old arm outside them, the
+    v3 tracker of a new run, is not read)."""
     rj = _run_json(run_dir)
     b = rj.get("baseline", (rj.get("ident") or {}).get("baseline"))
     if step not in V3_BASELINE:
@@ -446,7 +461,7 @@ def read_baseline(run_dir: str, step: str, given: Optional[str] = None) -> Tuple
             bi.get("tasks_file_sha256", bj.get("tasks_file_sha256")) != b["task_file_sha256"]:
         raise RecomputeRefused(f"{folder}/run.json does not match the baseline the live run names")
     lines, cut = [], 0
-    for arm in OLD_ARMS:
+    for arm in [a for a in OLD_ARMS if arms is None or a in arms]:
         sub = os.path.join(folder, arm)
         if not os.path.isdir(sub):
             raise RecomputeRefused(f"{folder}: no folder for the baseline arm {arm}")
@@ -741,7 +756,7 @@ def recompute_folder(run_dir: str, *, step: Optional[str] = None, tasks_file: Op
     if not lines:
         raise RecomputeRefused(f"{run_dir}: no episodes*.jsonl line")
     step = detect_step(lines, run_dir, step)
-    arms = SCORED_ARMS[step]
+    arms = scored_arms(run_dir, step)
     default_tasks, stratified = STEPS[step]
     tpath = tasks_file or default_tasks
     notes = []
@@ -765,7 +780,7 @@ def recompute_folder(run_dir: str, *, step: Optional[str] = None, tasks_file: Op
                                f"task (would overlap the v3 baseline), first {line_arm(r)} {r['env']}:"
                                f"{r['task_index']}")
     live_lines = list(lines)
-    bfolder, blines, binfo = read_baseline(run_dir, step, baseline)
+    bfolder, blines, binfo = read_baseline(run_dir, step, baseline, arms)
     if bfolder is not None:
         keys = planned_keys(run_dir)
         binfo["plan_keys_from"] = "run.json" if keys is not None else "live lines"
@@ -783,7 +798,7 @@ def recompute_folder(run_dir: str, *, step: Optional[str] = None, tasks_file: Op
             else:
                 used.append(r)
         have = {unit_of(r) for r in used}
-        absent = sorted(k + (a,) for k in keys for a in OLD_ARMS if not unit_live(step, a, k[0], k[1])
+        absent = sorted(k + (a,) for k in keys for a in OLD_ARMS if a in arms and not unit_live(step, a, k[0], k[1])
                         and k + (a,) not in have)
         if absent:
             raise RecomputeRefused(f"{run_dir}: {len(absent)} planned baseline unit(s) without a line, first "

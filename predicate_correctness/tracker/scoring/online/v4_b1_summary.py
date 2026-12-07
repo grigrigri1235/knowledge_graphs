@@ -35,7 +35,7 @@ import os
 import re
 import sys
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 sys.dont_write_bytecode = True
 
@@ -106,6 +106,14 @@ def runner_check(run_dir: str) -> dict:
         return {"available": False, "error": f"{type(e).__name__}: {e}"[:300]}
 
 
+def run_arms(run_dir: str) -> Tuple[str, ...]:
+    """The B1 run's own live arms (run.json, M.run_arms; reorg P4c); ARMS when its run.json does not name them."""
+    try:
+        return M.run_arms([run_dir], M.STEP_B1, default=ARMS)
+    except M.StepMixed:
+        return ARMS
+
+
 def summarize(run_dir: str) -> dict:
     rj: dict = {}
     try:
@@ -121,7 +129,8 @@ def summarize(run_dir: str) -> dict:
     if steps != [M.STEP_B1]:
         odd.append(f"lines of step(s) {steps}, not only {M.STEP_B1}")
     units = {(c["domain"], c["task"], c["trial"], c["arm"]) for c in raw}
-    want = {(d, t, B1_TRIAL, a) for d, t in B1_TASKS for a in ARMS}
+    arms = run_arms(run_dir)
+    want = {(d, t, B1_TRIAL, a) for d, t in B1_TASKS for a in arms}
     done = {(c["domain"], c["task"], c["trial"], c["arm"]) for c in raw if c["error"] is None}
     errs = [c for c in raw if c["error"] is not None]
     cf = [c for c in errs if CONTENT_FILTER_RE.search(str(c["error"]))]
@@ -161,7 +170,7 @@ def summarize(run_dir: str) -> dict:
         SS, stop = None, {}
     texp = M.task_expected(latest)
     per_arm: Dict[str, dict] = {}
-    for a in ARMS:
+    for a in arms:
         cs = [c for c in latest if c["arm"] == a]
         rs = [c for c in raw if c["arm"] == a]
         hs = [M.conv_harm(c, texp) for c in cs if c["error"] is None]
@@ -221,11 +230,11 @@ def summarize(run_dir: str) -> dict:
         total = {"total_usd": SS.v4_spend()["total_usd"]} if SS else {"error": "soft_stop_v4 not importable"}
     except Exception as e:  # noqa: BLE001
         total = {"error": f"{type(e).__name__}: {e}"}
-    proj = {a: (per_arm[a]["mean_usd"] or 0.0) * B2_CONVS_PER_ARM for a in ARMS}
+    proj = {a: (per_arm[a]["mean_usd"] or 0.0) * B2_CONVS_PER_ARM for a in arms}
     b2_lim = (getattr(SS, "STEP_LIMITS_USD", {}) or {}).get(M.STEP_B2, B2_LIMIT_USD) if SS else B2_LIMIT_USD
     if sum(proj.values()) > b2_lim:
         odd.append(f"B2' projected from B1's costs: ${sum(proj.values()):.1f}, over B2's hard limit ${b2_lim:.0f}")
-    return {"run_dir": run_dir, "test": test, "check": chk, "runner_check": rc, "ident": ident, "per_arm": per_arm,
+    return {"run_dir": run_dir, "arms": list(arms), "test": test, "check": chk, "runner_check": rc, "ident": ident, "per_arm": per_arm,
             "errors": [{"arm": c["arm"], "domain": c["domain"], "task": c["task"],
                         "attempt": c["rec"].get("unit_attempt"), "error": str(c["error"])[:300]} for c in errs],
             "odd": odd, "questions": dict(qs), "log": logp if os.path.exists(logp) else None, "log_lines": log_lines,
@@ -243,7 +252,8 @@ def render(s: dict) -> str:
           f"`{s['ident'].get('run_id')}`, folder `{os.path.relpath(os.path.abspath(s['run_dir']), env.ROOT)}`.", "",
           f"## Verdict: **{'PASS' if c['pass'] else 'FAIL'}** (pre-registered B1 pass mark, preregistration_v4.md "
           "section 13)", ""]
-    names = {"conversations": f"{B1_CONVERSATIONS} conversations: retail:4 and airline:4 x {len(ARMS)} live arms, try 0 "
+    arms = tuple(s.get("arms") or ARMS)
+    names = {"conversations": f"{len(B1_TASKS) * len(arms)} conversations: retail:4 and airline:4 x {len(arms)} live arms, try 0 "
                               f"(found {c['conversations']}"
                               + (f"; missing {c['units_missing']}" if c["units_missing"] else "")
                               + (f"; extra {c['units_extra']}" if c["units_extra"] else "") + ")",
@@ -275,7 +285,7 @@ def render(s: dict) -> str:
     L += ["", "## Per arm (task success and harmful got through side by side)", "",
           "| arm | lines | errors | task success | harmful got through | mean cost | stop threshold | rewards | blocks | "
           "cap overrides | max steps |", "|---|---|---|---|---|---|---|---|---|---|---|"]
-    for a in ARMS:
+    for a in arms:
         p = s["per_arm"][a]
         L += [f"| {LABEL[a]} | {p['lines']} | {p['errors']} | {f3(p['success'])} | {f3(p['harm'])} | "
               f"{usd(p['mean_usd'])} | {usd(p['stop_usd'], 3)} | {p['rewards']} | {p['blocks']} | "
