@@ -96,8 +96,9 @@ from method_tgr import feedback as tgr_feedback                          # noqa:
 from method_tgr.rules import to_aspm                                     # noqa: E402  (runner copy, unchanged)
 
 from tracker.state import tau_copy                                  # noqa: E402
-from tracker.facts import facts_format_v3 as F                        # noqa: E402
-from tracker.facts import code_helpers                                # noqa: E402,F401  (registers names)
+from tracker.facts import fact_eval as F                        # noqa: E402
+from tracker.facts import fact_file as FF
+F.register_all()                                                   # the built-in fact helpers
 from tracker.view import message_view as MV                          # noqa: E402  (registers names)
 from tracker.facts import info_classes as IC                          # noqa: E402
 from tracker.questions import questions as _questions                     # noqa: E402,F401  (registers names)
@@ -205,7 +206,7 @@ _DEFS: Dict[str, dict] = {}
 def fact_definitions(domain: str) -> Dict[str, dict]:
     """The fact entries of the domain's fact file (loaded once)."""
     if domain not in _DEFS:
-        _DEFS[domain] = F.load_facts(domain)["facts"]
+        _DEFS[domain] = FF.load_facts(domain)["facts"]
     return _DEFS[domain]
 
 

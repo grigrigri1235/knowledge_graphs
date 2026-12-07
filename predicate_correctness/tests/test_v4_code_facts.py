@@ -22,8 +22,9 @@ import unittest
 sys.dont_write_bytecode = True
 
 from tracker import env                           # noqa: E402
-from tracker.facts import facts_format_v3 as F              # noqa: E402
-from tracker.facts import code_helpers                      # noqa: E402,F401  (registers v3 names)
+from tracker.facts import fact_eval as F              # noqa: E402
+from tracker.facts import fact_file as FF
+F.register_all()                                                   # the built-in fact helpers
 from tracker.view import message_view as MV                # noqa: E402
 from tracker.questions import questions as Q3                   # noqa: E402,F401  (registers v3 names)
 from tracker.facts import helpers_v4 as H                   # noqa: E402
@@ -47,7 +48,7 @@ FROZEN_FIELDS = ("rules", "blocking_value", "policy", "who")
 GONE_QUESTIONS = {"K2", "K5", "K9", "K11", "K14", "K15"}
 V3_QUESTION_HELPERS = re.compile(r"(?<![A-Za-z0-9_])(ask|ask_first_yes|offer_kind|offer_amount_ok)\(")
 
-V3_FACTS = {d: F.load_facts(d) for d in env.DOMAINS}
+V3_FACTS = {d: FF.load_facts(d) for d in env.DOMAINS}
 
 
 def load_overlay(domain):
@@ -257,7 +258,7 @@ class TestOverlayFiles(unittest.TestCase):
 class TestValidateWithDoubles(WithDoubles):
     def test_merged_files_validate(self):
         for d in env.DOMAINS:
-            self.assertEqual(F.validate(MERGED[d], d), [], d)
+            self.assertEqual(FF.validate(MERGED[d], d), [], d)
 
 
 class TestRealModules(unittest.TestCase):
@@ -277,7 +278,7 @@ class TestRealModules(unittest.TestCase):
 
     def test_merged_files_validate_with_the_real_helpers(self):
         for d in env.DOMAINS:
-            self.assertEqual(F.validate(MERGED[d], d), [], d)
+            self.assertEqual(FF.validate(MERGED[d], d), [], d)
 
 
 # ----------------------------------------------------------------------------------------------- helpers

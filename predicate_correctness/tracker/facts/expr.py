@@ -1,4 +1,6 @@
-"""Part 5: the lookup format. A validator (Python's ast) and an evaluator.
+"""The expression language (the v2 "lookup format"): a validator (Python's ast) and an evaluator. Fact expressions
+(tracker/facts/fact_eval.py) extend it with registered helper names. The lookup files (data/lookups/, "lookup files"
+section below) are still read by the v2 tracker (tracker/guard/tgr_tracker.py), the v3/v4 guard builds and replay.
 
 A lookup computes one predicate's value from the state (state.py) and the pending call's arguments. It is one Python
 expression that may use only (p5.md, "Format"):

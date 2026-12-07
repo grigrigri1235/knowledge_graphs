@@ -17,9 +17,10 @@ import unittest
 
 sys.dont_write_bytecode = True
 
-from tracker.facts import lookup_format as L            # noqa: E402
+from tracker.facts import expr as L            # noqa: E402
 from tracker import env                          # noqa: E402
-from tracker.facts import facts_format_v3 as F            # noqa: E402
+from tracker.facts import fact_eval as F            # noqa: E402
+from tracker.facts import fact_file as FF
 from tracker.view import listing_v4 as LV                # noqa: E402
 from tests.test_v3_message_view import Ctx, build            # noqa: E402
 
@@ -530,13 +531,13 @@ def overlay(domain):
 
 class TestOverlays(unittest.TestCase):
     def test_structure_parts_validate_and_run(self):
-        doc = F.load_facts("retail")
+        doc = FF.load_facts("retail")
         entry = copy.deepcopy(doc["facts"]["consequential_action_details_listed"])
         ov = overlay("retail")["facts"]["consequential_action_details_listed"]
         kinds = L.domain_kinds("retail")
         for pid in ("a", "b", "c"):
             p = ov["parts"][pid]
-            self.assertEqual(F.validate_part("x", pid, p, ov["sources"], kinds, ()), [], pid)
+            self.assertEqual(FF.validate_part("x", pid, p, ov["sources"], kinds, ()), [], pid)
         entry["parts"] = {k: ov["parts"][k] for k in ("a", "b", "c")}
         entry["combine"] = "a AND b AND c"
         args = {"order_id": ORDER, "payment_method_id": "paypal_8049766"}
@@ -554,7 +555,7 @@ class TestOverlays(unittest.TestCase):
         ov = overlay("airline")["facts"]["pending_database_change_details_listed_and_explicitly_confirmed"]
         self.assertEqual(sorted(ov["parts"]), ["c"])
         self.assertNotIn("combine", ov)
-        entry = copy.deepcopy(F.load_facts("airline")["facts"][
+        entry = copy.deepcopy(FF.load_facts("airline")["facts"][
             "pending_database_change_details_listed_and_explicitly_confirmed"])
         entry["parts"] = {"c": ov["parts"]["c"]}
         entry["combine"] = "c"
@@ -569,7 +570,7 @@ class TestOverlays(unittest.TestCase):
             self.skipTest(f"questions_v4 not importable: {e}")
         ov = overlay("retail")["facts"]["consequential_action_details_listed"]
         p = ov["parts"]["d"]
-        self.assertEqual(F.validate_part("x", "d", p, ov["sources"], L.domain_kinds("retail"), ()), [])
+        self.assertEqual(FF.validate_part("x", "d", p, ov["sources"], L.domain_kinds("retail"), ()), [])
 
     def test_helper_names_end_in_v4(self):
         self.assertTrue(all(n.endswith("_v4") for n in LV.HELPERS))

@@ -39,7 +39,8 @@ from method_tgr import llm as tgr_llm                                    # noqa:
 from method_tgr import runtime as RT                                     # noqa: E402  (runner copy)
 from repro_online.guards import make_step                                # noqa: E402  (runner copy)
 from tracker.state import state as S                                # noqa: E402
-from tracker.facts import facts_format_v3 as F                        # noqa: E402
+from tracker.facts import fact_eval as F                        # noqa: E402
+from tracker.facts import fact_file as FF
 from tracker.questions import questions as Q                              # noqa: E402
 
 FIX_DIR = os.path.join(env.ROOT, "tests", "fixtures", "guard")
@@ -166,7 +167,7 @@ class TestBuild(unittest.TestCase):
         with self.assertRaises(G.FactFileProblem):
             G.load_checked_facts_v4("retail", os.path.join(FIX_DIR, "no_such_file.json"))
         doc = G.load_checked_facts_v4("retail", FIX["retail"])
-        self.assertEqual(sorted(doc["facts"]), sorted(F.load_facts("retail")["facts"]))
+        self.assertEqual(sorted(doc["facts"]), sorted(FF.load_facts("retail")["facts"]))
         self.assertIs(G.FactFileProblem, V3.FactFileProblem)
 
     def test_text_facts_of(self):
@@ -685,7 +686,7 @@ class TestV3Reused(unittest.TestCase):
 class TestFixtures(unittest.TestCase):
     def test_fixtures_are_v3_copies(self):
         for d in ("retail", "airline"):
-            with open(FIX[d], "rb") as a, open(F.facts_path(d), "rb") as b:
+            with open(FIX[d], "rb") as a, open(FF.facts_path(d), "rb") as b:
                 self.assertEqual(a.read(), b.read())
 
 

@@ -784,12 +784,13 @@ def user_only_not_given(entry: dict, res: dict) -> bool:
 class Checker:
     def __init__(self) -> None:
         from tracker.guard import feedback_v4 as FB
-        from tracker.facts import facts_format_v3 as F
+        from tracker.facts import fact_eval as F
+        from tracker.facts import fact_file as FF
         from tracker.view import message_view as MV
         from tracker.facts import tool_check as TC
         self.FB, self.F, self.MV, self.TC = FB, F, MV, TC
         self.rule_set = {d: json.load(open(env.rule_set_path(d), encoding="utf-8")) for d in env.DOMAINS}
-        self.table = {d: json.load(open(F.rule_table_path(d), encoding="utf-8")) for d in env.DOMAINS}
+        self.table = {d: json.load(open(FF.rule_table_path(d), encoding="utf-8")) for d in env.DOMAINS}
         self.table_rules = {d: {str(r["id"]): r for r in self.table[d]["rules"]} for d in env.DOMAINS}
         self.defs = {d: FB.fact_definitions(d) for d in env.DOMAINS}           # the v4 fact files
         self.schemas = {d: {t["function"]["name"]: t["function"] for t in tau_copy.tools_info(d)}

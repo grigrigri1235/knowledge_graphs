@@ -54,7 +54,7 @@ class Ctx:
         return self.view
 
     def arg(self, k):
-        from tracker.facts import facts_format_v3 as F
+        from tracker.facts import fact_eval as F
         if k not in self.args:
             raise F.MissingArgument(k)
         return self.args[k]

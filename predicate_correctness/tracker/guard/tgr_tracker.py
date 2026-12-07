@@ -39,7 +39,7 @@ env.setup_imports("tgr")
 from method_tgr.runtime import TGR, TGRConfig, load_rule_set              # noqa: E402  (runner copy)
 from repro_online.guards import TGRGuard                                 # noqa: E402  (runner copy)
 
-from tracker.facts import lookup_format as L                        # noqa: E402
+from tracker.facts import expr as L                        # noqa: E402
 from tracker import env                                     # noqa: E402
 from tracker.facts.predicate_types import TYPES_JSON, is_code_type, load_types   # noqa: E402
 from tracker.state.state import build_state                              # noqa: E402

@@ -452,12 +452,13 @@ def run_shard(task: Tuple[Any, ...]) -> Dict[str, Any]:
     side, k, n, limit, labels_path, verify_every, store_path, holdout, look = task
     worker_init(side, store_path, holdout, look)
     from tracker.scoring.offline import v3_p9_run as P9
-    from tracker.facts import facts_format_v3 as F
+    from tracker.facts import fact_eval as F
+    from tracker.facts import fact_file as FF
     from tracker.questions import questions as Q
     t0 = time.time()
     c0, n0 = dict(P9.COUNT), len(Q.network_events())
     m0 = len(_W["backend"].missing)
-    docs = {d: F.load_facts(d) for d in E.DOMAINS}
+    docs = {d: FF.load_facts(d) for d in E.DOMAINS}
     if side == "dev":
         labels_src = {"index": L.load_index(), "tool_labels": L.load_tool_labels()}
     else:
@@ -640,7 +641,8 @@ def unclear_blocks(an: Any, recs: Dict[str, dict], missing: set) -> Dict[str, An
 
 
 def _exists(tree: Any, fixed: Dict[str, bool], free: Sequence[str], want: bool) -> bool:
-    from tracker.facts import facts_format_v3 as F
+    from tracker.facts import fact_eval as F
+    from tracker.facts import fact_file as FF
     for bits in itertools.product((True, False), repeat=len(free)):
         if F.combine_value(tree, dict(fixed, **dict(zip(free, bits)))) is want:
             return True
@@ -650,7 +652,8 @@ def _exists(tree: Any, fixed: Dict[str, bool], free: Sequence[str], want: bool) 
 def two_keys(an: Any, docs: Dict[str, dict]) -> Dict[str, Any]:
     """Per asked fact: do the question parts allow while the code parts block (the two keys disagree)? Also counted:
     facts the question alone closed (code open, the answers block) and facts both keys open."""
-    from tracker.facts import facts_format_v3 as F
+    from tracker.facts import fact_eval as F
+    from tracker.facts import fact_file as FF
     c: collections.Counter = collections.Counter()
     items: List[dict] = []
     for r in an.rows:
@@ -876,9 +879,10 @@ def pass_marks(an: Any, meta: dict, p112: dict, classes: dict, core: dict, missi
 
 
 def analyse(side: str, rows: List[dict], meta: dict, recs: Dict[str, dict], store_info: dict) -> Dict[str, Any]:
-    from tracker.facts import facts_format_v3 as F
+    from tracker.facts import fact_eval as F
+    from tracker.facts import fact_file as FF
     tables = A.load_tables()
-    docs = {d: F.load_facts(d) for d in E.DOMAINS}
+    docs = {d: FF.load_facts(d) for d in E.DOMAINS}
     an = E.Ana(rows, tables)
     missing = {m["key"] for m in meta.get("missing") or []}
     p112 = E.sec_p112(an)

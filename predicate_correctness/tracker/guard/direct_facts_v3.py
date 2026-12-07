@@ -77,7 +77,7 @@ from method_tgr.runtime import load_rule_set                             # noqa:
 from tracker.guard import feedback_v3 as FB                                   # noqa: E402  (p10: me, traced reads)
 from tracker.guard import tgr_tracker_v3 as V3                                # noqa: E402  (p9: state, probe, facts)
 from tracker import env                                     # noqa: E402
-from tracker.facts import facts_format_v3 as F                        # noqa: E402
+from tracker.facts import fact_eval as F                        # noqa: E402
 from tracker.facts import info_classes as IC                          # noqa: E402
 
 NAME = "direct_facts_v3"

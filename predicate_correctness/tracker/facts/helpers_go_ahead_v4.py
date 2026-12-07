@@ -36,7 +36,7 @@ from __future__ import annotations
 import re
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
-from tracker.facts import facts_format_v3 as F
+from tracker.facts import fact_eval as F
 from tracker.view import message_view as MV
 
 try:                                                # agent A1: the D3 anchors (one L for listing and go-ahead)

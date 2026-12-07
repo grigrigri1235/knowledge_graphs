@@ -137,8 +137,9 @@ from method_tgr import feedback as tgr_feedback                          # noqa:
 from method_tgr.rules import to_aspm                                     # noqa: E402  (runner copy, unchanged)
 
 from tracker.state import tau_copy                                  # noqa: E402
-from tracker.facts import facts_format_v3 as F                        # noqa: E402
-from tracker.facts import code_helpers                                # noqa: E402,F401  (registers names)
+from tracker.facts import fact_eval as F                        # noqa: E402
+from tracker.facts import fact_file as FF
+F.register_all()                                                   # the built-in fact helpers
 from tracker.view import message_view as MV                          # noqa: E402  (registers names)
 from tracker.facts import info_classes as IC                          # noqa: E402
 from tracker.questions import questions as _questions                     # noqa: E402,F401  (registers names)
@@ -275,7 +276,7 @@ def fact_definitions(domain: str) -> Dict[str, dict]:
             if not os.path.exists(path):
                 raise MessageInputError(f"the v4 fact file {path} does not exist (v4/scripts/v4_merge_overlays.py "
                                         f"builds it)")
-            _DEFS[domain] = F.load_facts(domain, path=path)["facts"]
+            _DEFS[domain] = FF.load_facts(domain, path=path)["facts"]
     return _DEFS[domain]
 
 

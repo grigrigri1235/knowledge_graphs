@@ -37,7 +37,7 @@ from repro_core.llm import llm_config                                    # noqa:
 from repro_core.taubench_steps import render_history                     # noqa: E402
 from repro_online.guards import make_step                                # noqa: E402
 
-from tracker.facts import lookup_format as L                        # noqa: E402
+from tracker.facts import expr as L                        # noqa: E402
 from tracker import env                                     # noqa: E402
 from tracker.facts.predicate_types import load_types                     # noqa: E402
 

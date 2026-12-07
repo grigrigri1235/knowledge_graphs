@@ -42,7 +42,7 @@ import re
 import unicodedata
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from tracker.facts import facts_format_v3 as F
+from tracker.facts import fact_eval as F
 
 SOURCE = "structure"
 NO_DATA_TOOLS = ("calculate", "think")                       # their output comes from the agent's own arguments

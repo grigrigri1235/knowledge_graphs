@@ -15,15 +15,16 @@ import unittest
 
 sys.dont_write_bytecode = True
 
-from tracker.facts import lookup_format as L                # noqa: E402
+from tracker.facts import expr as L                # noqa: E402
 from tracker import env                              # noqa: E402
 from tracker.state import state as S                         # noqa: E402
-from tracker.facts import facts_format_v3 as F                # noqa: E402
+from tracker.facts import fact_eval as F                # noqa: E402
+from tracker.facts import fact_file as FF
 from tracker.facts import helpers_go_ahead_v4 as G            # noqa: E402
 from tests.test_v3_message_view import Ctx, build                 # noqa: E402
 
 OV_DIR = os.path.join(env.OUTPUT, "eval_v4", "overlays")
-V3_FACTS = {d: F.load_facts(d)["facts"] for d in env.DOMAINS}
+V3_FACTS = {d: FF.load_facts(d)["facts"] for d in env.DOMAINS}
 DB = {d: S.load_db(d) for d in env.DOMAINS}
 
 # retail fixtures (v1 database)
@@ -503,7 +504,7 @@ class TestOverlays(unittest.TestCase):
                 ids = F.combine_ids(F.parse_combine(e["combine"]))
                 self.assertLessEqual(set(ids), set(e["parts"]), (d, f))
                 for pid, p in fo["parts"].items():
-                    self.assertEqual(F.validate_part(f, pid, p, e["sources"], kinds, ()), [], (d, f, pid))
+                    self.assertEqual(FF.validate_part(f, pid, p, e["sources"], kinds, ()), [], (d, f, pid))
                     info = F.validate_expr(p["expr"], kinds)
                     self.assertFalse(set(info["helpers"]) & v3_q, (d, f, pid))
                     if p["source"] == "question" and p["question"] == "K1":

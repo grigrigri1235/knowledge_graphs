@@ -114,7 +114,8 @@ sys.dont_write_bytecode = True
 
 
 from tracker.scoring.offline import v3_audit as A                            # noqa: E402
-from tracker.facts import facts_format_v3 as F               # noqa: E402
+from tracker.facts import fact_eval as F               # noqa: E402
+from tracker.facts import fact_file as FF
 from tracker.facts import tool_check as TC                   # noqa: E402
 
 INDEX = A.INDEX
@@ -598,7 +599,7 @@ def world_value(entry: dict, result: dict, sources: Sequence[str] = WORLD_SOURCE
 def world_values(domain: str, results: Dict[str, dict], doc: Optional[dict] = None,
                  sources: Sequence[str] = WORLD_SOURCES) -> Dict[str, Optional[bool]]:
     """{fact: world_value} for the fact results of one check ({name: evaluate() result})."""
-    doc = doc if doc is not None else F.load_facts(domain)
+    doc = doc if doc is not None else FF.load_facts(domain)
     return {n: world_value(doc["facts"][n], r, sources) for n, r in results.items() if n in doc["facts"]}
 
 

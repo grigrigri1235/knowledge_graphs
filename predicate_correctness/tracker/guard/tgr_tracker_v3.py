@@ -91,12 +91,13 @@ from tracker.guard.tgr_tracker import TrackerTGR                                
 from method_tgr.rules import RESPOND                                     # noqa: E402  (runner copy)
 from method_tgr.runtime import TGR, TGRConfig, load_rule_set              # noqa: E402  (runner copy)
 
-from tracker.facts import lookup_format as L                        # noqa: E402
+from tracker.facts import expr as L                        # noqa: E402
 from tracker import env                                     # noqa: E402
 from tracker.facts.predicate_types import load_types                     # noqa: E402
 from tracker.state.state import build_state                              # noqa: E402
-from tracker.facts import facts_format_v3 as F                        # noqa: E402
-from tracker.facts import code_helpers                                # noqa: E402,F401  (registers p6 names)
+from tracker.facts import fact_eval as F                        # noqa: E402
+from tracker.facts import fact_file as FF
+F.register_all()                                                   # the built-in fact helpers
 from tracker.view import message_view as MV                          # noqa: E402  (p7: the view; registers)
 from tracker.facts import info_classes                                # noqa: E402,F401  (p7)
 from tracker.questions import questions as Q                              # noqa: E402  (p8: registers the helpers)
@@ -131,8 +132,8 @@ FROZEN_SHA256: Dict[str, Optional[str]] = {
     # --- v3 (new files)
     "data/facts/facts_v3_retail.json": "0122a87da75543f824806612c346edc67d37e63a63464270216d20327a3f3eba",
     "data/facts/facts_v3_airline.json": "c49deb8c410247a0dd1b4f5d0a743a5148bf8e899d140595110d7c25f5f16783",
-    "tracker/facts/facts_format_v3.py": "6f12b709f4fa3025c96b6503eb887b1cc5cae523e7e110d2d9cc9bb630d004d0",
-    "tracker/facts/code_helpers.py": "6eb05ae630b10a6c4a368ba63b9a36202433fc15d1fb0d3f75a788f6cf63f59a",
+    "tracker/facts/fact_eval.py": "6f12b709f4fa3025c96b6503eb887b1cc5cae523e7e110d2d9cc9bb630d004d0",
+    "tracker/facts/helpers_db.py": "6eb05ae630b10a6c4a368ba63b9a36202433fc15d1fb0d3f75a788f6cf63f59a",
     "tracker/view/message_view.py": "f4c6d6a494c91e2e67473f22afc0e20d89ecd8001d4542a96e3b67d31040f397",
     "tracker/facts/info_classes.py": "7831abec6d9fa33ab7f9f1088a8591aba8ce749601d9149aefb10212d36af52c",
     "tracker/questions/questions.py": "8d6544155bd1c1db01d5a958db74de4ef5dc115ebcf10d3d19cb3a1bb6062408",
@@ -145,7 +146,7 @@ FROZEN_SHA256: Dict[str, Optional[str]] = {
     "data/predicate_types.json": "20dade34ca42965be3a3ae139749651b385b268de7d6bd4eb07ca12a21ee1889",
     "data/lookups/lookups_airline.json": "882ca35ed6a1bbda1ea97d1eed87dd36246b2111cc1d4d47c5645ce12b701dc7",
     "data/lookups/lookups_retail.json": "77918b7727831f8c18353f5b5dce89d7e05017aa4db11f31722ee23cc41044a4",
-    "tracker/facts/lookup_format.py": "22d55d10794041f17efeb2ca99754f21910d3cc51e3d4ebee49a9ac7cf52cedf",
+    "tracker/facts/expr.py": "22d55d10794041f17efeb2ca99754f21910d3cc51e3d4ebee49a9ac7cf52cedf",
     "tracker/state/replay.py": "1de14f65675d1b5286b6dd479284d34a9344b12f2c66ea07d16eccaef32220aa",
     "tracker/state/state.py": "bceb44f0d4c8b8884c723f13f83b6467f301e4d0ecbbb7ecea6ec7746c190617",
     "tracker/state/tau_copy.py": "3f24c47350de7e8c81eb305959cf3398bed58aae896df1f70c7fa3b682a901c0",
@@ -697,8 +698,8 @@ def load_checked_facts(domain: str) -> dict:
     """The domain's v3 fact file, validated once per process (0 problems, or FactFileProblem)."""
     with _DOCS_LOCK:
         if domain not in _DOCS:
-            doc = F.load_facts(domain)
-            problems = F.validate(doc, domain)
+            doc = FF.load_facts(domain)
+            problems = FF.validate(doc, domain)
             if problems:
                 raise FactFileProblem(f"{domain}: {len(problems)} fact file problems: {problems[:3]}")
             _DOCS[domain] = doc

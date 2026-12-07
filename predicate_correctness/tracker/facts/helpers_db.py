@@ -1,15 +1,15 @@
 """Tracker v3, part 6: the helper names for the database, event and argument parts of the v3 facts.
 
 The v3 fact expressions (v3/state_tracker/facts_v3_<domain>.json; the p6 overlay
-output/eval_v3/p6_parts/exprs_<domain>.json) are written in the frozen v2 lookup format (tracker/facts/lookup_format.py:
+output/eval_v3/p6_parts/exprs_<domain>.json) are written in the frozen v2 lookup format (tracker/facts/expr.py:
 args, db, db_all, shown, shown_all, events, today, date, len, sum, any, all; no arithmetic, no method calls but .get).
 Some parts need a little more: arithmetic (a price difference, a bag count, "24 hours before now"), the pending call's
 tool name, or a read that needs a whole table with its ids. This module adds exactly those as NEW names, registered
-with facts_format_v3.register_name() when the module is imported:
+by register() (called by fact_eval.register_all(); importing this module registers nothing):
 
-    import tracker.facts.code_helpers     # registers the names below (once; importing again changes nothing)
+    from tracker.facts import fact_eval as F; F.register_all()     # registers these and every other built-in helper
 
-Every helper is called as func(ctx, ...) by the evaluator (facts_format_v3.Context: ctx.state is the part's recording
+Every helper is called as func(ctx, ...) by the evaluator (fact_eval.Context: ctx.state is the part's recording
 state, so the helper's reads are recorded). The source says which parts may call it (HELPER_USE: any part).
 
   name                     source     what it gives
@@ -61,7 +61,7 @@ from __future__ import annotations
 import datetime
 from typing import Any, List, Optional
 
-from tracker.facts import facts_format_v3 as F
+from tracker.facts import fact_eval as F
 
 FIND_USER_TOOLS = ("find_user_id_by_email", "find_user_id_by_name_zip")
 EXCHANGE = "exchange_delivered_order_items"
@@ -282,10 +282,7 @@ HELPERS = (
 NAMES = tuple(h[0] for h in HELPERS)
 
 
-def register_all() -> None:
+def register() -> None:
     """Register every helper (registering the very same helper again changes nothing)."""
     for name, func, lo, hi, source, doc in HELPERS:
         F.register_name(name, func, lo, hi, (), source=source, doc=doc)
-
-
-register_all()
