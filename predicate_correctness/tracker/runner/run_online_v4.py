@@ -24,10 +24,9 @@ What it runs
       none             the copy's own: repro_online.guards.build("none", domain, tools_info)
       direct           the copy's DirectGuard with the policy loader of tracker/guard/direct.py direct_guard (as v3)
       tgr_frozen       frozen TGR, fresh, built by tracker/guard/frozen_tgr.py build_online (as the v2 runner, as v3)
-      tgr_tracker_v4   tracker/guard/tracker.py build(domain, tools_info, answers=<hook>, **switches
-                       ) (TrackerTGRv4, a subclass of TrackerTGRv3: the same step /
-                       commit interface; written by others, imported lazily). The switches are the module's
-                       ONLINE_SWITCHES (DEFAULT_V4_SWITCHES = meaning tiny, messages rule, if it has none).
+      tgr_tracker_v4   the v4 tracker in a live guard session (tracker/guard/session.py: tracker.build(domain,
+                       tools_info, answers=<hook>, **LIVE_SWITCHES), meaning tiny, messages rule; imported lazily).
+                       All four arms come from the arm registry tracker/guard/arms.py.
                        new_episode() gives the copy's Conversation with v4_blocks = [] (the escape's block memory).
                        The tiny questions online: tracker/questions/questions_v4.py QuestionsV4 with the doc
                        load_questions_v4(); RealBackendV4 (gpt-6-luna, low effort; approval_flag=True only on the real
@@ -185,9 +184,6 @@ MAIN_CHAT_FLAG = "--i-am-the-main-chat"
 # a sandbox finds only sandbox B1v4 folders (under its own dry-run root), and a real run never reads those.
 B1_GATED_STEPS = ("B2v4", "B3v4", "Hv4")
 LEDGER_DIRNAME = soft_stop_v4.LEDGER_DIRNAME                      # <run_dir>/ledger/units_shard<i>of<n>.jsonl
-# the keywords for tracker/guard/tracker.py build() (code_change_map.md section 1.2: build(domain, tools, *, meaning,
-# messages, lazy, answers)); its ONLINE_SWITCHES win when it has them
-DEFAULT_V4_SWITCHES = {"facts": "v4", "meaning": "tiny", "messages": "rule"}
 QUESTION_MODEL, QUESTION_EFFORT = "gpt-6-luna", "low"
 DOMAINS = ("retail", "airline")
 GROUPS = ("val", "train")
@@ -911,23 +907,16 @@ class JudgeMeter:
 
 # ---- the v4 modules (written by other agents; imported lazily, after tenv.setup_imports("tgr"))
 
-def v4_module() -> Any:
-    """tracker/guard/tracker.py (TrackerTGRv4). A test may put a stand-in into sys.modules first."""
-    return importlib.import_module(V4_MODULE)
-
-
 def questions_v4_module() -> Any:
     """tracker/questions/questions_v4.py (QuestionsV4, RealBackendV4, load_questions_v4; v3's stores, FakeBackend and
     exceptions reused). A test may put a stand-in into sys.modules first."""
     return importlib.import_module(QV4_MODULE)
 
 
-def v4_switches(mod: Any = None) -> Dict[str, Any]:
-    """The keywords the runner passes to the v4 tracker's build() besides answers: its ONLINE_SWITCHES, else
-    DEFAULT_V4_SWITCHES."""
-    mod = mod if mod is not None else v4_module()
-    sw = getattr(mod, "ONLINE_SWITCHES", None)
-    return dict(sw) if isinstance(sw, dict) else dict(DEFAULT_V4_SWITCHES)
+def v4_switches() -> Dict[str, Any]:
+    """The keywords the live guard session passes to the v4 tracker's build() besides answers (arms.LIVE_SWITCHES)."""
+    from tracker.guard import arms
+    return dict(arms.LIVE_SWITCHES)
 
 
 def _accepts(fn: Callable, name: str) -> bool:
@@ -1063,32 +1052,27 @@ def make_answers_hook(sandbox: bool, store_path: Optional[str], approval: str, m
             raise RunRefused("approval_flag is for a real run only, never a sandbox or a dry run")
         backend = fake(fake_policy)
     else:
-        kw_real: Dict[str, Any] = {"doc": doc, "log": log}
-        if _accepts(QV4.RealBackendV4.__init__, "approval_flag"):
-            kw_real["approval_flag"] = bool(approval_flag)
-        backend = QV4.RealBackendV4(approval, max_usd, max_calls, **kw_real)
+        backend = QV4.RealBackendV4(approval, max_usd, max_calls, doc=doc, log=log, approval_flag=bool(approval_flag))
     meter = TinyMeter(backend)
     inner = (getattr(QV4, "MemoryStore", Q3.MemoryStore)() if memory or store_path is None
              else getattr(QV4, "JsonlStore", Q3.JsonlStore)(store_path))
     kw: Dict[str, Any] = {"doc": doc, "keep_log": False}
-    own_log = _accepts(QV4.QuestionsV4.__init__, "ask_log") and not memory
-    if own_log:
-        kw["ask_log"] = asks_path
+    if not memory:
+        kw["ask_log"] = asks_path                              # QuestionsV4's own ask log
     hook = QV4.QuestionsV4(backend, ConversationStore(inner), **kw)
-    if not own_log:
-        hook.on_ask = AskLog(None if memory else asks_path).on_ask
+    if memory:
+        hook.on_ask = AskLog(None).on_ask
     return hook, meter
 
 
-def build_v4_guard(domain: str, tools_info: list, answers: Any, meter: TinyMeter, mod: Any = None):
-    """The tgr_tracker_v4 arm: tracker/guard/tracker.py's build(domain, tools_info, answers=..., **switches
-    ) behind the copy's TGRGuard interface. new_episode() returns the copy's Conversation with
-    v4_blocks = [] (the per-conversation block memory of the transfer escape); check() sets the hook's `where` (with
-    the check index) before tgr.step and adds the tiny questions' cost and calls of the check to the record's usage,
-    so the copied loop counts them in the guard's cost; commit() is TGRGuard's (tgr.commit)."""
-    V4 = mod if mod is not None else v4_module()
-    switches = v4_switches(V4)
-    from repro_online.guards import TGRGuard, make_step
+def build_v4_guard(domain: str, tools_info: list, answers: Any, meter: TinyMeter):
+    """The tgr_tracker_v4 arm: a live guard session (tracker/guard/arms.py -> tracker/guard/session.py) behind the
+    copy's TGRGuard interface. new_episode() returns the copy's Conversation with v4_blocks = [] (the per-conversation
+    block memory of the transfer escape); check() sets the hook's `where` (with the check index) before the session's
+    check (tgr.step) and adds the tiny questions' cost and calls of the check to the record's usage, so the copied loop
+    counts them in the guard's cost; commit() is TGRGuard's (tgr.commit)."""
+    from tracker.guard import arms
+    from repro_online.guards import TGRGuard
 
     class OnlineTGRv4Guard(TGRGuard):
         name = V4_ARM
@@ -1096,54 +1080,40 @@ def build_v4_guard(domain: str, tools_info: list, answers: Any, meter: TinyMeter
         def __init__(self):                                     # noqa: D401 - TGRGuard's fields, our TGR object
             self.name = V4_ARM
             self.domain = domain
-            self.tgr = V4.build(domain, tools_info, answers=answers, **dict(switches))
-            self.config = getattr(self.tgr, "config", None)
+            self.session, _ = arms.build(V4_ARM, domain, mode="live", tools_info=tools_info, answers=answers)
+            self.tgr = self.session.guard
+            self.config = self.session.config
             self.meter = meter
             self.answers = answers
-            self.info = dict(getattr(self.tgr, "info", None) or {}, arm=V4_ARM, switches_online=dict(switches),
+            self.info = dict(self.session.info, arm=V4_ARM, switches_online=dict(self.session.switches),
                              module=V4_MODULE,
                              online_wrapper="tracker/runner/run_online_v4.py OnlineTGRv4Guard")
 
         def new_episode(self):
-            conv = super().new_episode()
-            conv.v4_blocks = []
-            return conv
+            return self.session.new_conversation(super().new_episode())
 
         def check(self, state, executed, msg, index):
             set_check(index, self.answers)
             self.meter.start_check()
-            n = len(state.trace)
-            rec = self.tgr.step(state, make_step(executed, msg, index))
-            rec["trace_len_before"] = n
+            rec = self.session.check(executed, msg, state, n_exec=index)
             return finish_v4_check(rec, self.meter)        # raises on a failed real tiny-question call
 
     return OnlineTGRv4Guard()
 
 
 def build_arm(arm: str, domain: str, tools_info: list, answers: Any = None, meter: Optional[TinyMeter] = None):
-    """(guard object, info) of one arm and domain. Needs tenv.setup_imports("tgr") first. The dropped arms
-    (DROPPED_ARMS: tgr_tracker_v3, direct_facts_v4) and any other name are refused."""
-    if arm == "none":
-        from repro_online import guards
-        g = guards.build("none", domain, tools_info)
-        return g, {"arm": arm, "built_by": "repro_online.guards.build('none', domain, tools_info) (copy)"}
-    if arm == "direct":
-        from tracker.guard import direct as DF
-        g = DF.direct_guard(domain)
-        return g, {"arm": arm, "built_by": "tracker/guard/direct_facts_v3.py direct_guard(domain): the copy's DirectGuard "
-                                           "with the policy loader (check() unchanged)",
-                   "class": f"{type(g).__module__}.{type(g).__qualname__}", "effort": g.effort,
-                   "policy_sha256": sha256_text(g.policy)}
-    if arm == "tgr_frozen":
-        from tracker.guard import frozen_tgr as FT                 # the copy's own builder (unchanged)
-        g, info = FT.build_online(domain, tools_info)
-        return g, dict(info, arm=arm, built_by_v4="tracker/runner/run_online.py build_guard('tgr_frozen', ...) (v2 runner)")
+    """(guard object, info) of one arm and domain, from the arm registry (tracker/guard/arms.py). Needs
+    tenv.setup_imports("tgr") first. The dropped arms (DROPPED_ARMS: tgr_tracker_v3, direct_facts_v4) and any other
+    name are refused."""
+    if arm not in ARMS:
+        raise ValueError(f"unknown arm {arm!r} (arms: {ARMS})")
     if arm == V4_ARM:
         if answers is None or meter is None:
             raise ValueError("the tgr_tracker_v4 arm needs the answers hook and its meter")
         g = build_v4_guard(domain, tools_info, answers, meter)
         return g, dict(g.info)
-    raise ValueError(f"unknown arm {arm!r} (arms: {ARMS})")
+    from tracker.guard import arms
+    return arms.build(arm, domain, mode="live", tools_info=tools_info, answers=answers)
 
 
 # ================================================================================================ progress on disk

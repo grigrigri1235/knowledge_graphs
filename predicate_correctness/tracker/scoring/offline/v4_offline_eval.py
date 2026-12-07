@@ -8,8 +8,8 @@ conversations of each of the 4 strong-agent development data sets (stage_a.luna.
 ours.p10_luna_train, partner.luna_train_v5), agent luna. Development data only: a hold-out key raises HoldOutData, and
 no B2 / B3 / hold-out file is ever opened.
 
-The guard: tracker/guard/tracker.py (agent A6), messages = rule (the v4 block messages), lazy, built through its
-build(). Per conversation each arm keeps its own list of v4 blocks on the TGR Conversation (`conv.v4_blocks`), so the
+The guard: tracker/guard/tracker.py, messages = rule (the v4 block messages), lazy, in a guard session
+(tracker/guard/session.py, mode offline). Per conversation each arm keeps its own block memory (the session's), so the
 transfer escape (code_change_map §0.2 item 3) is rebuilt offline exactly as online.
 
 The answer backend (--backend):
@@ -44,10 +44,8 @@ from __future__ import annotations
 
 import argparse
 import collections
-import copy
 import hashlib
 import importlib
-import inspect
 import json
 import os
 import sys
@@ -545,21 +543,9 @@ def _G4():
     return G4
 
 
-def _accepted(fn: Callable[..., Any], want: Dict[str, Any]) -> Dict[str, Any]:
-    """The keyword arguments of `want` that fn accepts (all of them if it takes **kwargs)."""
-    try:
-        sig = inspect.signature(fn)
-    except (TypeError, ValueError):
-        return dict(want)
-    if any(p.kind == p.VAR_KEYWORD for p in sig.parameters.values()):
-        return dict(want)
-    return {k: v for k, v in want.items() if k in sig.parameters}
-
-
 def make_questions_v4(backend: Any, store: Any, **extra: Any) -> Any:
-    """questions_v4.QuestionsV4(backend, store, ...) with the extra keywords it accepts."""
-    cls = _QV4().QuestionsV4
-    return cls(backend, store, **_accepted(cls.__init__, extra))
+    """questions.QuestionsV4(backend, store, **extra)."""
+    return _QV4().QuestionsV4(backend, store, **extra)
 
 
 def make_hook(backend_name: str, *, policy: str = "yes", real: Optional[Dict[str, Any]] = None,
@@ -601,13 +587,11 @@ def make_hook(backend_name: str, *, policy: str = "yes", real: Optional[Dict[str
     return hook, backend, info
 
 
-def build_guard_v4(domain: str, meaning: str, answers: Any = None) -> Any:
-    """The v4 guard of one domain (tracker/guard/tracker.build): messages = rule, lazy."""
-    G4 = _G4()
-    want: Dict[str, Any] = {"meaning": meaning, "messages": "rule", "lazy": True}
-    if meaning == "tiny":
-        want["answers"] = answers
-    return G4.build(domain, **_accepted(G4.build, want))
+def open_session(domain: str, answers: Any = None, *, capture: bool = False) -> Any:
+    """The v4 guard session of one domain (tracker/guard/arms.py, mode offline: messages = rule, lazy, block memory
+    per conversation); answers None = meaning saved_judge, else tiny; capture keeps the block message inputs."""
+    from tracker.guard import arms
+    return arms.build(arms.TRACKER_ARM, domain, mode="offline", answers=answers, capture=capture)[0]
 
 
 def where_of(run_id: str, ch: Any, arm: str) -> Dict[str, Any]:
@@ -617,59 +601,15 @@ def where_of(run_id: str, ch: Any, arm: str) -> Dict[str, Any]:
             "trial": c.trial, "arm": arm, "check": ch.check_idx}
 
 
-def run_guard_v4(tgr: Any, ch: Any, judged: Dict[str, dict], blocks: List[dict], *,
-                 conv_cls: Any = None, make_step_fn: Any = None) -> Dict[str, Any]:
-    """One check through a v4 guard, as base/fork/offline_v3.run_guard, with the arm's per-conversation block memory
-    (conv.v4_blocks) so the transfer escape sees the earlier v4 blocks of this conversation."""
+def run_check(session: Any, ch: Any, judged: Dict[str, dict]) -> Dict[str, Any]:
+    """One saved check through the session (its block memory: this conversation's earlier checks), as
+    tracker/guard/offline_v3.py's result."""
     from tracker.guard import offline_v3 as O
-    if conv_cls is None:
-        from method_tgr.runtime import Conversation as conv_cls          # runner copy (path set by tracker.guard.offline_v3)
-    if make_step_fn is None:
-        from repro_online.guards import make_step as make_step_fn
-    tgr.set_given(judged)
-    step = make_step_fn(list(ch.history), ch.msg, ch.n_exec)
-    conv = conv_cls(trace=list(ch.past))
-    conv.v4_blocks = blocks
-    rec = tgr._step(conv, step)
-    got = getattr(conv, "v4_blocks", blocks)
-    if got is not blocks:                                   # the guard replaced the list: keep its content
-        blocks[:] = list(got or [])
-    rec["trace_len_before"] = len(ch.past)
+    rec = session.check(ch.history, ch.msg, ch.past, n_exec=ch.n_exec, judged=judged)
     return O.result_of(rec, "tgr_tracker_v4")
 
 
 # ----------------------------------------------------------------------------------------------- D5 at the block
-def attach_capture(g: Any) -> Any:
-    """Keep, per thread, what the guard's rule message got at a block (as tracker/scoring/offline/v4_message_check.py's Capture):
-    the violated rules and the check's data (tool, args, results, state, view)."""
-    if getattr(g, "_v4cap", None) is not None:
-        return g
-    orig = g._feedback
-    g._v4cap = threading.local()
-
-    def fb(step, a_text, violated, current, judged, meter, rec):
-        text = orig(step, a_text, violated, current, judged, meter, rec)
-        d = g._v3tls.data
-        if d is None:
-            try:
-                d = g._message_data(step)
-            except Exception:  # noqa: BLE001 - no data: the fix check says so
-                d = None
-        g._v4cap.items = {"violated": copy.deepcopy(violated), "data": d}
-        return text
-    g._feedback = fb
-    return g
-
-
-def take_capture(g: Any) -> Optional[dict]:
-    tl = getattr(g, "_v4cap", None)
-    if tl is None:
-        return None
-    cap = getattr(tl, "items", None)
-    tl.items = None
-    return cap
-
-
 def fix_check(g: Any, domain: str, cap: Optional[dict]) -> Dict[str, Any]:
     """D5 for one block: A7's fixable_line_problems on the message builder's plan (tracker.guard.block_message.explain on the
     captured inputs). {"ok", "problems"}; any failure is not ok."""
@@ -677,7 +617,7 @@ def fix_check(g: Any, domain: str, cap: Optional[dict]) -> Dict[str, Any]:
         return {"ok": False, "problems": ["no captured message inputs"]}
     try:
         from tracker.scoring.offline import v4_message_check as MC       # agent A7
-        FB = importlib.import_module(getattr(_G4(), "FEEDBACK_MODULE", "tracker.guard.block_message"))
+        FB = importlib.import_module(_G4().FEEDBACK_MODULE)
         d = cap["data"]
         plan = FB.explain(domain, d["tool"], d["args"], cap["violated"], d["results"], d["state"], d["view"],
                           g.rule_table, g.rule_set)
@@ -749,11 +689,9 @@ class Ctx:
             g = self.tl.guards = {}
         if (arm, domain) not in g:
             if arm == "main" and self.backend_name != "standin":
-                g[(arm, domain)] = attach_capture(build_guard_v4(domain, "tiny", self.hook))
-            elif arm == "main" or self.backend_name == "standin":
-                g[(arm, domain)] = attach_capture(build_guard_v4(domain, "saved_judge"))
+                g[(arm, domain)] = open_session(domain, self.hook, capture=True)
             else:
-                g[(arm, domain)] = build_guard_v4(domain, "saved_judge")
+                g[(arm, domain)] = open_session(domain, capture=(arm == "main" or self.backend_name == "standin"))
         return g[(arm, domain)]
 
 
@@ -789,7 +727,9 @@ def conv_rows(ctx: Ctx, conv: Any, pos: int, counts: collections.Counter, walk: 
         gm.state_source = P9.WalkStates(conv, walk, ctx.cfg.get("verify_every", 10))
     gs.state_source = P9.WalkStates(conv, collections.Counter() if has_main else walk,
                                     0 if has_main else ctx.cfg.get("verify_every", 10))
-    blocks: Dict[str, List[dict]] = {"main": [], "standin": []}
+    if gm is not None:
+        gm.new_conversation()                             # each arm: its own block memory, per conversation
+    gs.new_conversation()
     run_id = ctx.cfg["run_id"]
     rows: List[dict] = []
     ep = conv.ep
@@ -819,14 +759,11 @@ def conv_rows(ctx: Ctx, conv: Any, pos: int, counts: collections.Counter, walk: 
                 ctx.hook.where = wh
                 if isinstance(ctx.backend, StoreOnlyV4):
                     ctx.backend.where = ch.ckey
-                take_capture(gm)
-                rm = _decide(lambda: run_guard_v4(gm, ch, judged, blocks["main"]), "v4", ch.ckey, errors, counts)
+                rm = _decide(lambda: run_check(gm, ch, judged), "v4", ch.ckey, errors, counts)
                 asks, status = asks_since(ctx.hook, start, wh)
-                cap_m = take_capture(gm)
-            take_capture(gs)
-            rs = _decide(lambda: run_guard_v4(gs, ch, judged, blocks["standin"]), "v4_standin", ch.ckey, errors,
-                         counts)
-            cap_s = take_capture(gs)
+                cap_m = gm.last_message_inputs
+            rs = _decide(lambda: run_check(gs, ch, judged), "v4_standin", ch.ckey, errors, counts)
+            cap_s = gs.last_message_inputs
             rf = None
             if ctx.frozen:
                 rf = _decide(lambda: O.decide(ch, "frozen", judged=judged), "frozen", ch.ckey, errors, counts)
@@ -890,12 +827,6 @@ def worker_init(cfg: Dict[str, Any]) -> Ctx:
         _W["safe"] = True
     from tracker.facts import fact_eval as F
     F.register_all()                                     # the built-in fact helpers (idempotent)
-    G4 = _G4()
-    if hasattr(G4, "register"):
-        try:
-            G4.register()
-        except Exception:  # noqa: BLE001 - registered already in this process
-            pass
     if cfg.get("docs") is None:
         try:
             cfg = dict(cfg, docs=load_v4_docs())

@@ -7,7 +7,7 @@ result is
      feedback_text (the block message the episode loop sends; None when the guard allows), record (the full guard
      record)}
 
-Guards (registry GUARDS; register_guard() adds one; p9 adds "v3"):
+Guards (registry GUARDS; register_guard() adds one; p9 adds "v3"; tracker/guard/arms.py register_offline() the v4 ones):
     frozen   frozen TGR: tracker/guard/frozen_tgr.py GivenJudgeTGR (the copied runtime, only its judge call replaced by the
              given values)
     (the eval v2 "v2" guard, TGR + tracker version b, is no longer registered: reorg P4b.2)
@@ -61,6 +61,7 @@ from __future__ import annotations
 
 import collections
 import copy
+import functools
 import glob
 import json
 import os
@@ -69,6 +70,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Tuple
 
 from tracker.guard import frozen_tgr as PT                                    # sets up the runner path
+from tracker.guard import arms as A                                          # the arm registry
 from tracker.guard.schema import AGENTS, BRANCH_GUARD, EVAL_V2_DIR, STAGE_A_DIR, STAGE_B_DIR
 from method_tgr.runtime import Conversation                               # noqa: E402  (runner copy)
 from repro_core.taubench_steps import _args, render_history              # noqa: E402  (runner copy)
@@ -596,7 +598,7 @@ def register_guard(name: str, factory: GuardFactory, replace: bool = False) -> N
         del _GUARD_OBJECTS[k]
 
 
-register_guard("frozen", PT.build_offline)              # tracker/guard/frozen_tgr.py GivenJudgeTGR
+register_guard("frozen", functools.partial(A.offline_guard, "tgr_frozen"))   # arms: frozen_tgr.py GivenJudgeTGR
 
 
 def guard_for(name: str, domain: str) -> Any:

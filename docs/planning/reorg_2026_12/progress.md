@@ -93,3 +93,20 @@ Branch `refactor/v4-deepening`. Gate script: `predicate_correctness/scripts/proo
   feedback_v3.py (test_v4_feedback). Stored `built_by` strings still name old files (kept byte-identical).
   Arm factories for the registry: `direct`, `frozen_tgr.build_online`, `"none"`, tracker `build`.
   Worktree trap: a symlinked `output/eval_v4/dryrun` trips run_online_v4's realpath check — use a real dir.
+- **P4b.3** (guard session + arm registry; light + full G1,G1b,G4 green; 693 tests: +16 test_session, -2 fake
+  run_guard/capture tests in test_v4_devcheck). guard/: `session.py` `open(domain, answers, mode=live|offline|capture,
+  memory=, capture=, **build switches) -> Session` with `new_conversation()`, `check(history, msg, past, *, n_exec,
+  judged=None, messages=None) -> rec` (raw TGR record + trace_len_before), `last_message_inputs` {violated, data,
+  text, message}, `commit`, props info/config/rule_table/rule_set/counters/state_source. Memory per mode as before:
+  live = conv.v4_blocks (TGR.step on the copy's Conversation), offline = per conversation (offline_eval), capture =
+  empty per check (message_check, as O.run_guard). `arms.py` `ARMS`, `FACTORIES`, `build(arm, domain, mode, tools_info,
+  answers, **switches) -> (obj, info)`, `LIVE_SWITCHES`, `OFFLINE_VARIANTS` + `register_offline()`, `offline_guard`.
+  Tracker: `on_message` sink, `message_inputs(step)`, `message_record()`. Removed: tracker.register/register_tiny/
+  VARIANTS, offline_eval build_guard_v4/run_guard_v4/attach_capture/take_capture/`_accepted`, message_check
+  build_guard/capture_class/guard_module (Capture class swap), runner v4_module/DEFAULT_V4_SWITCHES and the `_accepts`
+  calls on QuestionsV4/RealBackendV4; runner build_arm/build_v4_guard go through arms (OnlineTGRv4Guard = thin
+  TGRGuard adapter: meter + where). offline_v3 "frozen" registered via arms. Stored strings unchanged.
+  **Left for P4c/P4d:** tgr_tracker.py, tgr_tracker_v3.py, feedback_v3.py stay (v3 scoring imports tgr_tracker_v3,
+  which imports tgr_tracker and loads feedback_v3; test_v4_feedback imports feedback_v3). Runner `_accepts` remains
+  only for GroupPool's `can_start_unit(running=)` arity (a test passes a 0-arg lambda) -> P4d. O.run_guard/decide/
+  register_guard stay for v3 scoring. message_check `Walk` vs P9.WalkStates duplicate untouched.

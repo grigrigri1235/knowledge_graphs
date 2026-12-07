@@ -191,13 +191,14 @@ class TestBuild(unittest.TestCase):
         self.assertIsNone(G.write_key_v4("retail", "respond", {"content": "hi"}))
 
     def test_offline_variants_registered(self):
+        from tracker.guard import arms
         from tracker.guard import offline_v3 as O
-        self.assertEqual(G.register(), ["v4", "v4_rule", "v4_full"])
-        self.assertEqual(G.register(), ["v4", "v4_rule", "v4_full"])          # again changes nothing
+        self.assertEqual(arms.register_offline(), ["v4", "v4_rule", "v4_full"])
+        self.assertEqual(arms.register_offline(), ["v4", "v4_rule", "v4_full"])   # again changes nothing
         for n in ("v4", "v4_rule", "v4_full"):
             self.assertIn(n, O.GUARDS)
-        self.assertFalse(G.VARIANTS["v4_full"]["lazy"])
-        self.assertEqual(G.VARIANTS["v4_rule"]["messages"], "rule")
+        self.assertFalse(arms.OFFLINE_VARIANTS["v4_full"]["lazy"])
+        self.assertEqual(arms.OFFLINE_VARIANTS["v4_rule"]["messages"], "rule")
 
 
 # ----------------------------------------------------------------------------------------------- the record

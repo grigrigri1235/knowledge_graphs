@@ -429,43 +429,15 @@ def touched_records(domain: str, history: List[dict], db: dict, scan: RawScan, a
 
 
 # ----------------------------------------------------------------------------------------------- the guard
-_G = None
-
-
-def guard_module():
-    global _G
-    if _G is None:
-        from tracker.guard import tracker as G
-        _G = G
-    return _G
-
-
 OVERRIDES: Dict[str, Dict[str, str]] = {}
 
 
-def build_guard(domain: str) -> Any:
-    """The v4 guard of a domain as the message check runs it: meaning = saved_judge (the offline stand-in), messages =
-    rule, lazy (as the live guard)."""
-    G = guard_module()
-    return G.build(domain, meaning="saved_judge", messages="rule")
-
-
-def capture_class():
-    G = guard_module()
-
-    class Capture(G.TrackerTGRv4):
-        """the v4 guard; _feedback also keeps the inputs its rule message gets."""
-
-        def _feedback(self, step, a_text, violated, current, judged, meter, rec):
-            text = super()._feedback(step, a_text, violated, current, judged, meter, rec)
-            d = self._v3tls.data
-            if d is None:
-                d = self._message_data(step)
-            self.captured = {"violated": copy.deepcopy(violated), "data": d, "text": text,
-                             "message": dict(self._v3tls.message or {})}
-            return text
-
-    return Capture
+def open_session(domain: str) -> Any:
+    """The v4 guard of a domain as the message check runs it: a guard session (tracker/guard/arms.py) in mode capture
+    (meaning = saved_judge, the offline stand-in; messages = rule; lazy, as the live guard; no block memory across
+    checks; the block message inputs kept)."""
+    from tracker.guard import arms
+    return arms.build(arms.TRACKER_ARM, domain, mode="capture")[0]
 
 
 class Walk:
@@ -1129,15 +1101,11 @@ def length_stats(xs: List[int]) -> Dict[str, Any]:
 
 def run(datasets: Iterable[str], all_checks: bool, limit: Optional[int], log=say) -> Dict[str, Any]:
     t0 = time.time()
-    G = guard_module()
-    Capture = capture_class()
     ck = Checker()
     FB, F, MV, TC = ck.FB, ck.F, ck.MV, ck.TC
     guards = {}
     for d in env.DOMAINS:
-        g = build_guard(d)
-        g.__class__ = Capture
-        guards[d] = g
+        guards[d] = open_session(d)
     tot: collections.Counter = collections.Counter()
     pops = {"saved_block": collections.Counter(), "v4_block_at_saved_allow": collections.Counter()}
     adv: Dict[str, collections.Counter] = {p: collections.Counter() for p in pops}
@@ -1162,9 +1130,7 @@ def run(datasets: Iterable[str], all_checks: bool, limit: Optional[int], log=say
                 if judged is None:
                     judged = {}
                     tot["judge skipped in the source run (given {})"] += 1
-                g.switches["messages"] = "rule"
-                g.captured = None
-                rec_r = O.run_guard(g, ch.history, ch.msg, ch.n_exec, ch.past, judged)
+                rec_r = g.check(ch.history, ch.msg, ch.past, n_exec=ch.n_exec, judged=judged)
                 pop = "saved_block" if saved_block else "v4_block_at_saved_allow"
                 c = pops[pop]
                 c["checks"] += 1
@@ -1172,7 +1138,7 @@ def run(datasets: Iterable[str], all_checks: bool, limit: Optional[int], log=say
                     c["v4 allows (no message)"] += 1
                     continue
                 c["v4 blocks"] += 1
-                cap = g.captured
+                cap = g.last_message_inputs
                 if cap is None:
                     c["v4 block without a captured message"] += 1
                     continue
@@ -1202,12 +1168,9 @@ def run(datasets: Iterable[str], all_checks: bool, limit: Optional[int], log=say
                 texts = {"rule": text_rule}
                 views = {"rule": decision_view(rec_r)}
                 for mode in ("frozen", "simple"):
-                    g.switches["messages"] = mode
-                    g.captured = None
-                    r = O.run_guard(g, ch.history, ch.msg, ch.n_exec, ch.past, judged)
+                    r = g.check(ch.history, ch.msg, ch.past, n_exec=ch.n_exec, judged=judged, messages=mode)
                     texts[mode] = r.get("feedback_text") or ""
                     views[mode] = decision_view(r)
-                g.switches["messages"] = "rule"
                 same = views["rule"] == views["frozen"] == views["simple"]
                 c["P10.6 decisions equal (frozen, rule, simple)"] += same
                 if not same:

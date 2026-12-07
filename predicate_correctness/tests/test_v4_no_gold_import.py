@@ -446,6 +446,7 @@ class TestNoGoldInV4(unittest.TestCase):
         self.assertGreater(len(strict), MIN_STRICT_FILES, "the strict scan is (almost) empty")
         self.assertGreater(len(extra), MIN_EXTRA_FILES, "the extra scan is (almost) empty")
         for rel in ("tracker/guard/tracker.py", "tracker/guard/tgr_tracker_v3.py", "tracker/guard/tgr_tracker.py",
+                    "tracker/guard/session.py", "tracker/guard/arms.py",
                     "tracker/runner/run_online_v4.py", "tracker/env.py", "data/facts/facts_v4_retail.json",
                     "data/questions/questions_v4.json"):
             self.assertIn(rel, strict)

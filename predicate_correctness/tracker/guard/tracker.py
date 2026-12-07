@@ -37,7 +37,6 @@ module, and makes no LLM call and no network call.
 from __future__ import annotations
 
 import collections
-import functools
 import hashlib
 import importlib
 import json
@@ -145,6 +144,8 @@ class Tracker(TGR):
         # Offline speed only: a callable (history, tool, args) -> State that must equal
         # build_state(history, {"tool": tool, "args": args}, domain). None (the default, and always online).
         self.state_source: Optional[Any] = None
+        # Optional callable (step, violated, text) called after every block message (the guard session's capture).
+        self.on_message: Optional[Any] = None
 
     # --------------------------------------------------------------------------------------------- given values
     def set_given(self, judged: Optional[Dict[str, dict]]) -> None:
@@ -233,6 +234,21 @@ class Tracker(TGR):
                 for n in names}
 
     def _feedback(self, step, a_text, violated, current, judged, meter, rec) -> str:
+        text = self._message_text(step, a_text, violated, current, judged, meter, rec)
+        if self.on_message is not None:
+            self.on_message(step, violated, text)
+        return text
+
+    def message_inputs(self, step) -> Dict[str, Any]:
+        """The data the rule message of this check gets (tool, args, results, state, view); during a check only."""
+        d = self._v3tls.data
+        return d if d is not None else self._message_data(step)
+
+    def message_record(self) -> Dict[str, Any]:
+        """rec["v3"]["message"] of the check in progress on this thread (mode, built, fallback)."""
+        return dict(self._v3tls.message or {})
+
+    def _message_text(self, step, a_text, violated, current, judged, meter, rec) -> str:
         base = super()._feedback(step, a_text, violated, current, judged, meter, rec)     # TGR's own text
         mode = self.switches["messages"]
         if mode == "frozen":
@@ -532,36 +548,3 @@ def build(domain: str, tools: Optional[List[dict]] = None, *, facts: str = "v4",
                 "answers": type(answers).__name__ if answers is not None else None,
                 "backend": getattr(getattr(answers, "backend", None), "name", None)}
     return tgr
-
-
-# ----------------------------------------------------------------------------------------------- offline registry
-# (replaced by the guard session's arm registry in P4b.3)
-VARIANTS: Dict[str, Dict[str, Any]] = {
-    "v4": {"meaning": "saved_judge", "messages": "frozen", "lazy": True},
-    "v4_rule": {"meaning": "saved_judge", "messages": "rule", "lazy": True},
-    "v4_full": {"meaning": "saved_judge", "messages": "frozen", "lazy": False},
-}
-_REGISTERED: Dict[str, Any] = {}
-
-
-def register(names: Optional[List[str]] = None) -> List[str]:
-    """Add the offline variants to tracker/guard/offline_v3.py's registry (once per process). Called by drivers only."""
-    from tracker.guard import offline_v3 as O
-    done = []
-    for name in (names or list(VARIANTS)):
-        if name not in _REGISTERED:
-            factory = functools.partial(build, **VARIANTS[name])
-            O.register_guard(name, lambda domain, f=factory: f(domain))
-            _REGISTERED[name] = factory
-        done.append(name)
-    return done
-
-
-def register_tiny(name: str, answers: Any, *, messages: str = "frozen", lazy: bool = True) -> str:
-    """Register (or replace) an offline variant with meaning = tiny and this answers hook (fake answers)."""
-    from tracker.guard import offline_v3 as O
-    check_switches("v4", "tiny", messages, answers)
-    factory = functools.partial(build, meaning="tiny", messages=messages, lazy=lazy, answers=answers)
-    O.register_guard(name, lambda domain, f=factory: f(domain), replace=True)
-    _REGISTERED[name] = factory
-    return name

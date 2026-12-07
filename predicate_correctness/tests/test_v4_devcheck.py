@@ -156,45 +156,7 @@ class TestStoresAndAsks(unittest.TestCase):
         self.assertEqual(b.missing[0]["where"], "ck1")
 
 
-class FakeConv:
-    def __init__(self, trace):
-        self.trace = trace
-
-
-class FakeTGR:
-    """Appends one block entry per check to conv.v4_blocks (as the v4 guard does)."""
-
-    def __init__(self, replace=False):
-        self.seen = []
-        self.replace = replace
-
-    def set_given(self, judged):
-        self.given = judged
-
-    def _step(self, conv, step):
-        self.seen.append(list(conv.v4_blocks))
-        if self.replace:
-            conv.v4_blocks = list(conv.v4_blocks) + [{"tiny": True}]
-        else:
-            conv.v4_blocks.append({"tiny": True})
-        return {"action_allowed": False, "violated_rules": [{"rule_id": 30}], "feedback_text": "BLOCKED"}
-
-
-class FakeCheck:
-    history, msg, n_exec, past = [{"role": "user"}], {"role": "assistant"}, 0, []
-
-
 class TestRunGuard(unittest.TestCase):
-    def test_block_memory_is_kept_per_conversation(self):
-        for replace in (False, True):
-            g, blocks = FakeTGR(replace), []
-            for _ in range(3):
-                res = OE.run_guard_v4(g, FakeCheck(), {}, blocks, conv_cls=FakeConv,
-                                      make_step_fn=lambda h, m, n: ("step", len(h)))
-            self.assertEqual([len(x) for x in g.seen], [0, 1, 2])
-            self.assertEqual(len(blocks), 3)
-            self.assertEqual(res["decision"], "block")
-
     def test_short_v4(self):
         res = {"decision": "block", "feedback_text": "BLOCKED ...", "record": {
             "violated_rules": [{"rule_id": 30}], "v4": {"tiny_block": True},
@@ -241,22 +203,6 @@ class TestFixCheck(unittest.TestCase):
     def test_no_capture_is_a_failure(self):
         self.assertFalse(OE.fix_check(object(), "retail", None)["ok"])
         self.assertFalse(OE.fix_check(object(), "retail", {"data": None})["ok"])
-
-    def test_capture_wraps_feedback(self):
-        import threading
-
-        class G:
-            def __init__(self):
-                self._v3tls = threading.local()
-                self._v3tls.data = {"tool": "t"}
-
-            def _feedback(self, *a):
-                return "text"
-        g = OE.attach_capture(G())
-        self.assertEqual(g._feedback(1, 2, [{"rule_id": 3}], 4, 5, 6, 7), "text")
-        cap = OE.take_capture(g)
-        self.assertEqual(cap["violated"], [{"rule_id": 3}])
-        self.assertIsNone(OE.take_capture(g))
 
 
 # ----------------------------------------------------------------------------------------------- dev check
