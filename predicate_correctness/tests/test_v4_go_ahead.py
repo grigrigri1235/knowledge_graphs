@@ -516,9 +516,9 @@ class TestOverlays(unittest.TestCase):
 
     def test_feedback_reads_the_part_kinds(self):
         try:
-            from tracker.guard import feedback_v4 as FB
+            from tracker.guard import block_message as FB
         except ImportError:
-            self.skipTest("tracker/guard/feedback_v4.py (A7) not there")
+            self.skipTest("tracker/guard/block_message.py (A7) not there")
         r = load_overlay("retail")["facts"]
         k = FB.part_kind(r["user_explicitly_confirmed_pending_action"]["parts"]["b"]["expr"])
         self.assertEqual((k["kind"], k["qid"]), ("go_ahead", "K1"))

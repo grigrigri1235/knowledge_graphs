@@ -8,7 +8,7 @@ conversations of each of the 4 strong-agent development data sets (stage_a.luna.
 ours.p10_luna_train, partner.luna_train_v5), agent luna. Development data only: a hold-out key raises HoldOutData, and
 no B2 / B3 / hold-out file is ever opened.
 
-The guard: tracker/guard/tgr_tracker_v4.py (agent A6), messages = rule (the v4 block messages), lazy, built through its
+The guard: tracker/guard/tracker.py (agent A6), messages = rule (the v4 block messages), lazy, built through its
 build(). Per conversation each arm keeps its own list of v4 blocks on the TGR Conversation (`conv.v4_blocks`), so the
 transfer escape (code_change_map §0.2 item 3) is rebuilt offline exactly as online.
 
@@ -541,7 +541,7 @@ def _QV4():
 
 
 def _G4():
-    from tracker.guard import tgr_tracker_v4 as G4
+    from tracker.guard import tracker as G4
     return G4
 
 
@@ -602,7 +602,7 @@ def make_hook(backend_name: str, *, policy: str = "yes", real: Optional[Dict[str
 
 
 def build_guard_v4(domain: str, meaning: str, answers: Any = None) -> Any:
-    """The v4 guard of one domain (v4/guard/tgr_tracker_v4.build): messages = rule, lazy."""
+    """The v4 guard of one domain (tracker/guard/tracker.build): messages = rule, lazy."""
     G4 = _G4()
     want: Dict[str, Any] = {"meaning": meaning, "messages": "rule", "lazy": True}
     if meaning == "tiny":
@@ -671,13 +671,13 @@ def take_capture(g: Any) -> Optional[dict]:
 
 
 def fix_check(g: Any, domain: str, cap: Optional[dict]) -> Dict[str, Any]:
-    """D5 for one block: A7's fixable_line_problems on the message builder's plan (tracker.guard.feedback_v4.explain on the
+    """D5 for one block: A7's fixable_line_problems on the message builder's plan (tracker.guard.block_message.explain on the
     captured inputs). {"ok", "problems"}; any failure is not ok."""
     if cap is None or cap.get("data") is None:
         return {"ok": False, "problems": ["no captured message inputs"]}
     try:
         from tracker.scoring.offline import v4_message_check as MC       # agent A7
-        FB = importlib.import_module(getattr(_G4(), "FEEDBACK_MODULE", "tracker.guard.feedback_v4"))
+        FB = importlib.import_module(getattr(_G4(), "FEEDBACK_MODULE", "tracker.guard.block_message"))
         d = cap["data"]
         plan = FB.explain(domain, d["tool"], d["args"], cap["violated"], d["results"], d["state"], d["view"],
                           g.rule_table, g.rule_set)

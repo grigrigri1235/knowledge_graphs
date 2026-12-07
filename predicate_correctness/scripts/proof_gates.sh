@@ -72,7 +72,7 @@ G1B_MD_DROP=('^Written by ' '[0-9a-f]{64}' 'wrote ')
 # applied to the BASELINE text before G1b md / G2 json+md compares (exact strings; numbers are never remapped).
 PATH_REMAP=('v4/tests/audit_v4_online_recompute.py=tracker/scoring/analysis/audit_v4_online_recompute.py'
             'v4/scoring/v4_online_metrics.py=tracker/scoring/online/v4_online_metrics.py'
-            'v4/guard/tgr_tracker_v4.py=tracker/guard/tgr_tracker_v4.py' 'v4/guard/feedback_v4.py=tracker/guard/feedback_v4.py'
+            'v4/guard/tgr_tracker_v4.py=tracker/guard/tracker.py' 'v4/guard/feedback_v4.py=tracker/guard/block_message.py'
             'base/fork/offline_v3.py=tracker/guard/offline_v3.py')
 G2_MD_DROP=('^Made ' '^Script:' 'output/refactor_baseline/' '[0-9a-f]{64}' 'sha256' '^Code sha256' '^Rebuild:')
 # =====================================================================================================

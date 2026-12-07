@@ -426,7 +426,7 @@ class TestNoGoldInTrackerOrGuard(unittest.TestCase):
         extra = {_rel(p) for p in extra_files()}
         self.assertGreater(len(strict), MIN_STRICT_FILES, "the strict scan is (almost) empty")
         self.assertGreater(len(extra), MIN_EXTRA_FILES, "the extra scan is (almost) empty")
-        for rel in ("tracker/guard/tgr_tracker_v4.py", "tracker/runner/run_online_v4.py",
+        for rel in ("tracker/guard/tracker.py", "tracker/runner/run_online_v4.py",
                     "data/facts/facts_v4_retail.json"):
             self.assertIn(rel, strict)
         for rel in ("tracker/scoring/online/v4_online_metrics.py", "tests/test_v4_guard.py", "scripts/v4_dry_all.sh"):
