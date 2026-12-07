@@ -210,16 +210,16 @@ def registered_names() -> Dict[str, Helper]:
     return dict(_REGISTRY)
 
 
-# Built-in helper modules, in the registry order of the live guard (tracker.guard.tgr_tracker_v4's imports), and the
-# function in each that registers its helpers. None: the module still registers its helpers when it is imported, so
-# importing it is enough (left for P4a.2 / P4a.3: drop those import-time calls and name the function here).
+# Built-in helper modules, in the registry order of the live guard, and the functions in each that register its
+# helpers. No module registers anything when it is imported: register_all() is called by the build paths (the guard,
+# the tracker, the feedback, the offline drivers) and by the tests.
 BUILTIN_HELPERS = (
-    ("tracker.facts.helpers_db", "register"),
-    ("tracker.view.message_view", None),                  # register_all() on import
-    ("tracker.questions.questions", None),                # register_helpers(), register_helpers_v4() on import
-    ("tracker.view.listing", None),                       # register_helpers_v4() on import
-    ("tracker.facts.helpers_go_ahead_v4", None),          # register_helpers_v4() on import
-    ("tracker.facts.helpers_v4", None),                   # register_helpers_v4() on import
+    ("tracker.facts.helpers_db", ("register",)),
+    ("tracker.view.message_view", ("register_all",)),
+    ("tracker.questions.questions", ("register_helpers", "register_helpers_v4")),
+    ("tracker.view.listing", ("register_helpers_v4",)),
+    ("tracker.facts.helpers_go_ahead_v4", ("register_helpers_v4",)),
+    ("tracker.facts.helpers_v4", ("register_helpers_v4",)),
 )
 _ALL = {"done": False}
 _ALL_LOCK = threading.RLock()
@@ -228,14 +228,13 @@ _ALL_LOCK = threading.RLock()
 def register_all() -> None:
     """Register every built-in helper (BUILTIN_HELPERS). Runs once: a later call changes nothing, so a test double
     put in with unregister_name / register_name stays. The modules are imported here (not at the top) because they
-    import this module. A module that registers on import is only imported: calling its register function again
-    after a test swapped one of its helpers would refuse the double."""
+    import this module; importing them registers nothing."""
     with _ALL_LOCK:
         if _ALL["done"]:
             return
-        for mod, fn in BUILTIN_HELPERS:
+        for mod, fns in BUILTIN_HELPERS:
             m = importlib.import_module(mod)
-            if fn is not None:
+            for fn in fns:
                 getattr(m, fn)()
         _ALL["done"] = True
 
@@ -530,29 +529,69 @@ def combine_value(tree: tuple, values: Dict[str, Optional[bool]]) -> Optional[bo
 
 # ----------------------------------------------------------------------------------------------- the evaluator
 
-class Context:
-    """What a registered helper gets as its first argument.
-    fact, part_id, part   the fact name, the part id and the part entry
-    state                 the part's recording state (replay.RecordingState): the helper's reads are recorded
-    args                  the pending call's arguments
-    view, answers         the message view (p7) and the answers hook (p8), as given to evaluate()
-    item                  the current item in a for_each fact (else None)
-    note(x)               add an evidence note (shown by the messages, p10)
-    arg(key)              an argument, or MissingArgument (the fact takes its blocking value)
-    need_view(), need_answers()   the view / the answers, or MissingInput"""
+_INITIAL_DB: Dict[str, dict] = {}
 
-    def __init__(self, fact: str, part_id: str, part: dict, state: Any, args: dict, view: Any, answers: Any,
-                 item: Any = None):
+
+def initial_db(domain: str) -> dict:
+    """τ-bench's data at the start of a conversation (one copy per process, never changed)."""
+    if domain not in _INITIAL_DB:
+        from tracker.state.state import load_db
+        _INITIAL_DB[domain] = load_db(domain)
+    return _INITIAL_DB[domain]
+
+
+def must(obj: Any, what: str) -> Any:
+    """obj, or MissingObject (the part takes the value of `if_nonexistent`) when it is None."""
+    if obj is None:
+        raise MissingObject(f"{what} does not exist")
+    return obj
+
+
+class CheckContext:
+    """The one interface a fact helper gets as its first argument (helpers read nothing else of the check).
+    Attributes:
+      fact, part_id, part   the fact name, the part id and the part entry (None outside evaluate())
+      item                  the current item in a for_each fact (else None)
+      domain                the domain (given, else the state's, else the view's)
+      state                 the part's recording state (replay.RecordingState: reads are recorded); given, else the
+                            view's state; None when neither has one
+      args                  the pending call's arguments as evaluate() got them (a dict, maybe empty)
+      notes                 the evidence notes so far
+    Methods:
+      note(x)               add an evidence note (shown by the messages, p10)
+      arg(key)              an argument, or MissingArgument (the fact takes its blocking value)
+      call_args()           args when it is a non-empty dict, else the view's pending call arguments
+      view()                the message view, or MissingInput;  maybe_view(): the view or None
+      answers()             the answers hook (has ask()), or MissingInput
+      tool()                the pending call's tool: the view's, else the state's (needs the view)
+      db(kind, id)          a database record through the recording state (None for a non-string id; no state:
+                            MissingInput)
+      initial_db()          τ-bench's data of the domain at the start of a conversation
+      ask_first_yes(qid, candidates, **kw)   the registered question helper ask_first_yes_v4 (late-bound through
+                            the registry, so a test double put in the registry is the one asked)"""
+
+    def __init__(self, fact: Optional[str] = None, part_id: Optional[str] = None, part: Optional[dict] = None,
+                 state: Any = None, args: Optional[dict] = None, view: Any = None, answers: Any = None,
+                 item: Any = None, domain: Optional[str] = None):
         self.fact = fact
         self.part_id = part_id
         self.part = part
-        self.state = state
+        self.state = state if state is not None else getattr(view, "state", None)
         self.args = args
-        self.view = view
-        self.answers = answers
         self.item = item
-        self.domain = getattr(state, "domain", None)
+        self.domain = domain or getattr(state, "domain", None) or getattr(view, "domain", None)
         self.notes: List[Any] = []
+        self._view = view
+        self._answers = answers
+
+    @classmethod
+    def of(cls, state: Any = None, view: Any = None, args: Optional[dict] = None, domain: Optional[str] = None,
+           answers: Any = None) -> "CheckContext":
+        """A context outside evaluate() (the guard's own reads, scoring, tests); args None: the view's pending
+        call arguments."""
+        if args is None:
+            args = dict(getattr(view, "pending_args", None) or {})
+        return cls(state=state, args=args, view=view, answers=answers, domain=domain)
 
     def note(self, x: Any) -> None:
         self.notes.append(x)
@@ -562,18 +601,53 @@ class Context:
             raise MissingArgument(f"the call has no argument [{key!r}]")
         return self.args[key]
 
-    def need_view(self) -> Any:
-        if self.view is None:
+    def call_args(self) -> Dict[str, Any]:
+        a = self.args
+        if isinstance(a, dict) and a:
+            return a
+        return dict(self.view().pending_args or {})
+
+    def view(self) -> Any:
+        if self._view is None:
             raise MissingInput(f"{self.fact}: part {self.part_id!r} needs the message view (view=...)")
-        return self.view
+        return self._view
 
-    def need_answers(self) -> Any:
-        if self.answers is None:
+    def maybe_view(self) -> Any:
+        return self._view
+
+    def answers(self) -> Any:
+        if self._answers is None:
             raise MissingInput(f"{self.fact}: part {self.part_id!r} needs the answers hook (answers=...)")
-        return self.answers
+        if not callable(getattr(self._answers, "ask", None)):
+            raise MissingInput(f"{self.fact}: the answers hook has no ask()")
+        return self._answers
+
+    def tool(self) -> Optional[str]:
+        v = self.view()
+        if v.pending_tool is not None:
+            return v.pending_tool
+        st = self.state
+        return ((getattr(st, "pending", None) or {}).get("tool")) if st is not None else None
+
+    def db(self, kind: str, oid: Any) -> Any:
+        if self.state is None:
+            raise MissingInput("this helper needs the state (database)")
+        return self.state.db_get(kind, oid) if isinstance(oid, str) else None
+
+    def initial_db(self) -> dict:
+        return initial_db(self.domain)
+
+    def ask_first_yes(self, qid: str, candidates: Any, **kw: Any) -> bool:
+        h = _REGISTRY.get("ask_first_yes_v4")
+        if h is None:
+            raise NotDefinedYet("ask_first_yes_v4 is not registered (fact_eval.register_all())")
+        return h.func(self, qid, candidates, **kw)
 
 
-def _bind(h: Helper, ctx: Context) -> Callable:
+
+
+
+def _bind(h: Helper, ctx: CheckContext) -> Callable:
     def call(*a, **kw):
         return h.func(ctx, *a, **kw)
     call.__name__ = h.name
@@ -620,7 +694,7 @@ def _run_part(name: str, pid: str, entry: dict, code: Any, info: dict, state: An
     """One part, once: {"value", "source", "who", "reads", "how", "detail", "notes"} and maybe "problem"."""
     part = entry["parts"][pid]
     rs = recording(state)
-    ctx = Context(name, pid, part, rs, wargs, view, answers, None if item is _NO_ITEM else item)
+    ctx = CheckContext(name, pid, part, rs, wargs, view, answers, None if item is _NO_ITEM else item)
     env = L.bindings(rs, wargs)
     env[_GET] = _get
     env[_SUB] = _sub

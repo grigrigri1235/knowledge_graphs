@@ -35,7 +35,7 @@ from tracker.state import state as S                                # noqa: E402
 from tracker.facts import fact_eval as F                       # noqa: E402
 from tracker.facts import fact_file as FF
 from tracker.questions import questions as Q                             # noqa: E402
-from tests.test_v3_message_view import MIA, OLIVIA, OLIVIA_EMAIL, ORDER, build   # noqa: E402
+from tests.fixtures.conversations import MIA, OLIVIA, OLIVIA_EMAIL, ORDER, build   # noqa: E402
 
 HERE = os.path.join(env.ROOT, "tests")
 PATCH_PATH = os.path.join(HERE, "fixtures", "feedback", "facts_patch_v4.json")

@@ -6,66 +6,19 @@ Run from predicate_correctness/:  python3 -B -m unittest tests.test_v3_message_v
 """
 from __future__ import annotations
 
-import copy
-import json
 import sys
 import unittest
 
 sys.dont_write_bytecode = True
 
-from tracker.state import state as S                # noqa: E402
 from tracker.view import message_view as MV          # noqa: E402
 
-OLIVIA = "olivia_ito_3591"            # retail: gift_card_7794233 (balance 56), paypal_8049766, visa 9182
-OLIVIA_EMAIL = "olivia.ito5204@example.com"
-MIA = "mia_moore_8366"                # retail: another user
-ORDER = "#W5442520"                   # Olivia's pending order
+from tests.fixtures.conversations import (  # noqa: E402,F401  (shared fixtures)
+    MIA, OLIVIA, OLIVIA_EMAIL, ORDER, Ctx, build, ctx_of, register_helpers)
 
 
-def build(domain, steps, pending=None):
-    """(history, state, view) of a tiny conversation. steps: ("user", text) | ("agent", text) |
-    ("call", tool, args); a call's output comes from τ-bench's own tool code."""
-    db = S.load_db(domain)
-    hist = [{"role": "system", "content": "policy"}]
-    for i, s in enumerate(steps):
-        if s[0] == "user":
-            hist.append({"role": "user", "content": s[1]})
-        elif s[0] == "agent":
-            hist.append({"role": "assistant", "content": s[1], "tool_calls": None})
-        else:
-            tool, args = s[1], s[2]
-            out = S.run_tool(domain, db, tool, copy.deepcopy(args))
-            cid = f"call_{i}"
-            hist.append({"role": "assistant", "content": None, "tool_calls": [
-                {"id": cid, "type": "function", "function": {"name": tool, "arguments": json.dumps(args)}}]})
-            hist.append({"role": "tool", "tool_call_id": cid, "name": tool, "content": out})
-    st = S.build_state(hist, pending, domain=domain)
-    return hist, st, MV.build_view(hist, pending, st, domain)
-
-
-class Ctx:
-    def __init__(self, st, view, args=None):
-        self.state, self.view = st, view
-        self.args = args if args is not None else (view.pending_args or {})
-        self.domain = st.domain if st is not None else view.domain
-        self.notes = []
-
-    def need_view(self):
-        return self.view
-
-    def arg(self, k):
-        from tracker.facts import fact_eval as F
-        if k not in self.args:
-            raise F.MissingArgument(k)
-        return self.args[k]
-
-    def note(self, x):
-        self.notes.append(x)
-
-
-def ctx_of(domain, steps, pending=None):
-    hist, st, view = build(domain, steps, pending)
-    return Ctx(st, view)
+def setUpModule():
+    register_helpers()
 
 
 class TestNormalize(unittest.TestCase):
@@ -269,7 +222,7 @@ class TestHelpers(unittest.TestCase):
         t = "Yes, I confirm the exchange using paypal_8049766. I don't have a gift card or credit card ID to provide."
         c = ctx_of("retail", [("user", t)])
         self.assertTrue(MV.payment_named_exactly(c, "paypal_8049766", OLIVIA))
-        ex, lo, neg = MV._methods_mentioned(MV.normalize(t), MV._user_methods(c, OLIVIA))
+        ex, lo, neg = MV.methods_mentioned(MV.normalize(t), MV.user_methods(c, OLIVIA))
         self.assertEqual((ex, lo, neg), ({"paypal_8049766"}, {"paypal_8049766"},
                                          {"gift_card_7794233", "credit_card_9753331"}))
         for t2 in ("I do not have the gift card anymore. Charge my visa ending 9182.",

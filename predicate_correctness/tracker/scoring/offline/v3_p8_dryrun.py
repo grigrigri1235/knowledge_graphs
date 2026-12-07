@@ -209,7 +209,7 @@ class Case:
 
 
 def _view_builder() -> Callable[..., Any]:
-    from tracker.view import message_view as MV                 # p7 (registers the structure helpers)
+    from tracker.view import message_view as MV                 # p7
     return MV.build_view
 
 
@@ -217,16 +217,15 @@ def warm_up(docs: Dict[str, dict]) -> None:
     """Fill the per-process caches once, in this thread, before the worker threads start (τ-bench's start data,
     the info-class index, the questions file, the view's normalization)."""
     from tracker.facts import info_classes as IC
-    from tracker.view import message_view as MV
     for d in docs:
-        MV._initial_db(d)
+        F.initial_db(d)
         IC.base_index(d)
     Q.load_questions()
     Q.normalize_text("warm up")
 
 
 def import_helper_modules() -> List[str]:
-    """Import every module that registers fact helpers: p6 (helpers_db), p7 (message_view, info_classes), p8."""
+    """Import the fact helper modules and register their helpers (fact_eval.register_all()): p6 (helpers_db), p7 (message_view, info_classes), p8."""
     import importlib
     done = []
     for m in ("tracker.facts.helpers_db", "tracker.view.message_view", "tracker.facts.info_classes",

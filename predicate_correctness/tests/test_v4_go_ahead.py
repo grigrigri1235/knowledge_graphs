@@ -21,7 +21,11 @@ from tracker.state import state as S                         # noqa: E402
 from tracker.facts import fact_eval as F                # noqa: E402
 from tracker.facts import fact_file as FF
 from tracker.facts import helpers_go_ahead_v4 as G            # noqa: E402
-from tests.test_v3_message_view import Ctx, build                 # noqa: E402
+from tests.fixtures.conversations import Ctx, build, register_helpers   # noqa: E402
+
+
+def setUpModule():
+    register_helpers()
 
 OV_DIR = os.path.join(env.OUTPUT, "eval_v4", "overlays")
 V3_FACTS = {d: FF.load_facts(d)["facts"] for d in env.DOMAINS}
@@ -66,10 +70,10 @@ class FakeAsk:
 class WithFakeAsk(unittest.TestCase):
     def setUp(self):
         self.ask = FakeAsk(True)
-        G._ASK_OVERRIDE = self.ask
+        self.old = _swap("ask_first_yes_v4", self.ask)       # CheckContext.ask_first_yes asks the registry's helper
 
     def tearDown(self):
-        G._ASK_OVERRIDE = None
+        _restore(self.old)
 
 
 # ----------------------------------------------------------------------------------------------- D8 fast path
@@ -449,7 +453,6 @@ class TestOverlays(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        import tracker.questions.questions  # noqa: F401  (A3: registers ask_first_yes_v4, insurance_stated_v4)
         cls.ask = FakeAsk(True)
         cls.ins = []
 

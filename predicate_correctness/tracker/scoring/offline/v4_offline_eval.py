@@ -888,7 +888,8 @@ def worker_init(cfg: Dict[str, Any]) -> Ctx:
     if not _W.get("safe"):
         safety_v4(block_net=cfg["backend"] != "real")
         _W["safe"] = True
-    _QV4()                                               # registers the _v4 helper names
+    from tracker.facts import fact_eval as F
+    F.register_all()                                     # the built-in fact helpers (idempotent)
     G4 = _G4()
     if hasattr(G4, "register"):
         try:

@@ -25,14 +25,15 @@ sys.dont_write_bytecode = True
 
 from tracker import env
 from tracker.facts import fact_eval as F                 # noqa: E402
-from tracker.view import message_view as MV                   # noqa: E402,F401  (registers v3 helpers)
-F.register_all()                                                   # the built-in fact helpers
 from tracker.facts import info_classes as IC                   # noqa: E402,F401
 from tracker.questions import questions as Q4                   # noqa: E402
 from tracker.facts import helpers_v4 as H4                     # noqa: E402
 from tracker.facts import helpers_go_ahead_v4 as GA            # noqa: E402,F401
 from tracker.view import listing as LV                     # noqa: E402,F401
-from tests.test_v3_message_view import Ctx, build                 # noqa: E402
+from tracker.view import message_view as MV                   # noqa: E402
+from tests.fixtures.conversations import Ctx, build, register_helpers   # noqa: E402
+
+register_helpers()                                                 # the built-in fact helpers
 
 V4_DIR = os.path.join(env.ROOT, "data", "facts")
 PENDING_ORDER = "#W5918442"      # v1 retail database: pending, Perfume 1725100896 + Skateboard 5312063289

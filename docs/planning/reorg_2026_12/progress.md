@@ -65,3 +65,19 @@ Branch `refactor/v4-deepening`. Gate script: `predicate_correctness/scripts/proo
   _initial_db _state _domain _must ...` ~25) and aliases `_form_re _ORDER_ID _D_* _to_text _scalar`;
   ChainStore v3 fallback is dead (0 of 783 saved keys) but removal touches offline_eval + runner.
   **Known:** scripts/v4_interim.sh hard-codes the main repo PC= path (fix in P5).
+- **P4a.3** CheckContext (#1), light gate green (680 tests, G1 standin/saved = baseline). `fact_eval.CheckContext`
+  is what every helper gets: attrs `fact part_id part item domain state args notes`; methods `note arg call_args
+  view maybe_view answers tool db(kind,id) initial_db ask_first_yes(qid,cands,**kw)` (late-bound to the registry's
+  `ask_first_yes_v4`); `CheckContext.of(state, view, args, domain)` for non-evaluate callers (feedback `me`, v4_cases
+  window, tests). Module fns `F.initial_db(domain)`, `F.must(obj, what)`. message_view's `_view _state _domain _tool
+  _db _must _initial_db/_INITIAL` deleted; view utilities helpers used are public (`airports id_list ref_hit
+  change_details names_change_detail unique_word_forms BRAND_WORDS NEG_BEFORE RES6 amount_text bag_counts
+  method_kind methods_mentioned user_methods`, listing `flight_line_spec`, IC `output_owner`); aliases `_form_re
+  _ORDER_ID _D_* _to_text _scalar` gone. `MV._x` reach-ins: 78 -> 0 (62 outside view/ + 16 in listing).
+  `_ASK_OVERRIDE`, go-ahead `_args`, questions `_hook`, feedback `_Ctx`, cases `_WindowCtx` gone.
+  Registration: no module registers on import; `BUILTIN_HELPERS` names every register fn; `F.register_all()` is called
+  by TrackerTGRv3/v4 `__init__` + `build`, feedback_v3/v4 `build*`, direct_facts `FactsBlock`, v3/v4 offline eval,
+  v3_p8 dryrun; tests via `tests/fixtures/conversations.py` (`build`, `Ctx` -> CheckContext, OLIVIA/MIA/ORDER,
+  `register_helpers()`). Registry after register_all identical to before (90 names). Test count unchanged.
+  **Left:** ChainStore v3 fallback (skipped; offline_eval + runner); `Q._qkey` reach-ins in v3_p8/v3_p12 scoring;
+  fact_file CLI `main` still validates without `register_all()` (as before).

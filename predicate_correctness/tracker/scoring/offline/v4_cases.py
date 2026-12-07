@@ -166,23 +166,13 @@ def case_inputs(case: dict, q: dict, doc: dict) -> Tuple[Dict[str, Any], Optiona
 K3_TOOL = {"exchanged": "exchange_delivered_order_items", "modified": "modify_pending_order_items"}
 
 
-class _WindowCtx:
-    """The smallest ctx message_view's helpers read (need_view, args, domain)."""
-
-    def __init__(self, view: Any, args: dict, domain: str):
-        self.view, self.args, self.domain, self.state = view, args, domain, None
-        self.notes: List[str] = []
-
-    def need_view(self) -> Any:
-        return self.view
-
-
 def window_candidates(qid: str, case: dict) -> Optional[List[str]]:
     """The candidate message texts the guard would ask, oldest first; None when the case has no conversation (asked
     as given). K3: message_view.reminder_candidates on the case's conversation and order_id."""
     conv = case.get("conversation")
     if qid != "K3" or not conv:
         return None
+    from tracker.facts import fact_eval as F
     from tracker.view import message_view as MV
     hist: List[dict] = [{"role": "system", "content": "policy"}]
     for m in conv:
@@ -198,7 +188,7 @@ def window_candidates(qid: str, case: dict) -> Optional[List[str]]:
     args = {"order_id": oid}
     view = MV.build_view(hist, pending={"tool": K3_TOOL.get(str(case.get("items_action")), K3_TOOL["modified"]),
                                         "args": args}, domain="retail")
-    refs = MV.reminder_candidates(_WindowCtx(view, args, "retail"), oid)       # newest first
+    refs = MV.reminder_candidates(F.CheckContext.of(view=view, args=args, domain="retail"), oid)       # newest first
     texts = {e.ref: e.text for e in view.entries}
     return [texts[r] for r in reversed(refs)]
 

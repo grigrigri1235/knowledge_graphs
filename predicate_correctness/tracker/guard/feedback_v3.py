@@ -98,10 +98,8 @@ from method_tgr.rules import to_aspm                                     # noqa:
 from tracker.state import tau_copy                                  # noqa: E402
 from tracker.facts import fact_eval as F                        # noqa: E402
 from tracker.facts import fact_file as FF
-F.register_all()                                                   # the built-in fact helpers
-from tracker.view import message_view as MV                          # noqa: E402  (registers names)
+from tracker.view import message_view as MV                          # noqa: E402
 from tracker.facts import info_classes as IC                          # noqa: E402
-from tracker.questions import questions as _questions                     # noqa: E402,F401  (registers names)
 
 VERSION = 1
 MESSAGES = ("rule", "simple")
@@ -375,23 +373,10 @@ def traced_reads(entry: dict, pid: str, state: Any, args: dict, view: Any, name:
 
 # ----------------------------------------------------------------------------------------------- who is logged in
 
-class _Ctx:
-    def __init__(self, state: Any, view: Any, domain: str):
-        self.state, self.view, self.domain = state, view, domain
-        self.args: dict = {}
-        self.notes: List[Any] = []
-
-    def need_view(self):
-        return self.view
-
-    def note(self, x: Any) -> None:
-        self.notes.append(x)
-
-
 def logged_in_user(state: Any, view: Any, domain: str) -> Optional[str]:
     """`me` (p7): retail, the first worked find_user_id_* output; airline, the first user id the user typed that
     exists in the database."""
-    return MV.me(_Ctx(state, view, domain))
+    return MV.me(F.CheckContext.of(state, view, args={}, domain=domain))
 
 
 def record_owner(state: Any, kind: str, oid: Any) -> Tuple[Optional[str], bool]:
@@ -923,6 +908,7 @@ def render(plan: dict) -> str:
 def build_message(domain: str, tool: str, args: dict, violated_rules: Any, facts: dict, state: Any, view: Any,
                   rule_table: dict, rule_set: dict) -> str:
     """The block message, messages = rule (module text). Raises MessageInputError on bad input."""
+    F.register_all()                                   # the built-in fact helpers (idempotent)
     return render(explain(domain, tool, args, violated_rules, facts, state, view, rule_table, rule_set))
 
 
@@ -930,6 +916,7 @@ def build_simple(domain: str, tool: str, args: dict, violated_rules: Any, facts:
                  rule_table: dict, rule_set: dict) -> str:
     """messages = simple: TGR's own message for the same values, without evidence and without its closing
     "violated ... do not repeat" line (module text)."""
+    F.register_all()                                   # the built-in fact helpers (idempotent)
     ids = _check_inputs(domain, tool, args, violated_rules, facts, state, view, rule_table, rule_set)
     aspm = _aspm(rule_set)
     kind = "respond" if tool == "respond" else "tool_call"
@@ -952,6 +939,7 @@ def build_simple(domain: str, tool: str, args: dict, violated_rules: Any, facts:
 def build(messages: str, domain: str, tool: str, args: dict, violated_rules: Any, facts: dict, state: Any,
           view: Any, rule_table: dict, rule_set: dict) -> str:
     """The message of one switch value: 'rule' or 'simple'."""
+    F.register_all()                                   # the built-in fact helpers (idempotent)
     if messages == "rule":
         return build_message(domain, tool, args, violated_rules, facts, state, view, rule_table, rule_set)
     if messages == "simple":

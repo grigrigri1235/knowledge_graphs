@@ -63,18 +63,6 @@ from tracker.view.text_forms import (  # noqa: E402,F401
     plain, _TOKCH, _ALPHA_FORM, form_re, has_form, form_spans, ORDER_ID, _ISO, scalar, _value_forms,
     value_forms, _MONTHS, _MON, _ORD, D_ISO, D_NUM, D_MDY, D_DMY, D_MD, D_DM, D_NUM_MD, _iso, _years,
     dates_in, month_days_in, text_has_value, text_names_date)
-# old private names (message_view users and info_classes still read them; P4a.3 moves them to text_forms)
-_form_re = form_re
-_ORDER_ID = ORDER_ID
-_D_ISO = D_ISO
-_D_NUM = D_NUM
-_D_MDY = D_MDY
-_D_DMY = D_DMY
-_D_MD = D_MD
-_D_DM = D_DM
-_D_NUM_MD = D_NUM_MD
-_to_text = to_text
-_scalar = scalar
 
 
 # ----------------------------------------------------------------------------------------------- the view
@@ -152,7 +140,7 @@ class MessageView:
         self.state = state
         self.domain = domain or getattr(state, "domain", None)
         self.pending_tool, self.pending_args = _pending_of(pending, state)
-        self.pending_text = (_to_text(self.pending_args.get("content")) if self.pending_tool == "respond" else None)
+        self.pending_text = (to_text(self.pending_args.get("content")) if self.pending_tool == "respond" else None)
         self.pending_ref = len(entries)
         self.n_history = n_history
         self.problems = list(problems or [])
@@ -229,11 +217,11 @@ def build_view(history: Sequence[dict], pending: Any = None, state: Any = None,
         if role == "system":
             continue
         if role == "user":
-            entries.append(Entry(len(entries), "user", _to_text(m.get("content")), i))
+            entries.append(Entry(len(entries), "user", to_text(m.get("content")), i))
         elif role == "assistant":
             calls = m.get("tool_calls") or []
             if not calls:
-                entries.append(Entry(len(entries), "agent", _to_text(m.get("content")), i))
+                entries.append(Entry(len(entries), "agent", to_text(m.get("content")), i))
                 continue
             text = m.get("content")
             if text:
@@ -244,14 +232,14 @@ def build_view(history: Sequence[dict], pending: Any = None, state: Any = None,
                 if err:
                     problems.append(f"message {i}: {err}")
                 open_calls[tc.get("id")] = {"tool": fn.get("name"), "args": args, "index": i,
-                                            "text": _to_text(text) if text else None}
+                                            "text": to_text(text) if text else None}
         elif role == "tool":
             call = open_calls.pop(m.get("tool_call_id"), None)
             if call is None:
                 problems.append(f"message {i}: tool output without a matching call")
                 call = {"tool": m.get("name"), "args": {}, "index": None, "text": None}
             out = m.get("content")
-            entries.append(Entry(len(entries), "tool", _to_text(out), i, tool=call["tool"], args=call["args"],
+            entries.append(Entry(len(entries), "tool", to_text(out), i, tool=call["tool"], args=call["args"],
                                  ok=not is_failure(out), call_id=m.get("tool_call_id"), call_index=call["index"],
                                  call_text=call["text"]))
         else:
@@ -538,59 +526,22 @@ def screen_text(name: str, text: Any) -> bool:
 
 # ----------------------------------------------------------------------------------------------- context access
 
-def _view(ctx: Any) -> MessageView:
-    return ctx.need_view()
-
-
-def _state(ctx: Any) -> Any:
-    st = getattr(ctx, "state", None)
-    if st is None:
-        st = getattr(_view(ctx), "state", None)
-    return st
-
-
-def _domain(ctx: Any) -> Optional[str]:
-    v = getattr(ctx, "view", None)
-    return getattr(ctx, "domain", None) or getattr(v, "domain", None)
-
-
-def _tool(ctx: Any) -> Optional[str]:
-    v = _view(ctx)
-    if v.pending_tool is not None:
-        return v.pending_tool
-    st = _state(ctx)
-    return ((getattr(st, "pending", None) or {}).get("tool")) if st is not None else None
-
-
-def _db(ctx: Any, kind: str, oid: Any) -> Any:
-    st = _state(ctx)
-    if st is None:
-        raise F.MissingInput("this helper needs the state (database)")
-    return st.db_get(kind, oid) if isinstance(oid, str) else None
-
-
-def _must(obj: Any, what: str) -> Any:
-    if obj is None:
-        raise F.MissingObject(f"{what} does not exist")
-    return obj
-
-
 def _ref_or_text_norm(ctx: Any, x: Any) -> str:
     if isinstance(x, bool):
         raise TypeError("a ref or a text is needed")
     if isinstance(x, int):
-        return _view(ctx).norm(x)
+        return ctx.view().norm(x)
     if isinstance(x, str):
         return normalize(x)
     raise TypeError(f"a ref or a text is needed, not a {type(x).__name__}")
 
 
-def _id_list(ids: Any) -> List[Any]:
+def id_list(ids: Any) -> List[Any]:
     if isinstance(ids, (list, tuple)):
-        return [_scalar(x) for x in ids if x is not None]
+        return [scalar(x) for x in ids if x is not None]
     if ids is None:
         return []
-    return [_scalar(ids)]
+    return [scalar(ids)]
 
 
 def _newest(refs: Sequence[int]) -> List[int]:
@@ -609,19 +560,19 @@ def _limit(n: Any) -> Optional[int]:
 
 def user_typed(ctx: Any, value: Any) -> bool:
     """The value appears in a user message (whole token; order ids with and without '#'; ZIP+4; six date forms)."""
-    v = _view(ctx)
+    v = ctx.view()
     return any(text_has_value(v.norm(r), value) for r in v.user_refs())
 
 
 def agent_wrote(ctx: Any, value: Any) -> bool:
     """The value appears in an agent text message."""
-    v = _view(ctx)
+    v = ctx.view()
     return any(text_has_value(v.norm(r), value) for r in v.agent_refs())
 
 
 def tool_output_has(ctx: Any, value: Any) -> bool:
     """The value appears in a worked tool output (not calculate, not think)."""
-    v = _view(ctx)
+    v = ctx.view()
     return any(text_has_value(v.norm(r), value) for r in v.data_tool_refs())
 
 
@@ -633,14 +584,14 @@ def obtained(ctx: Any, value: Any) -> bool:
 
 def user_messages(ctx: Any, n: Any = None) -> List[int]:
     """The user messages, newest first (the n newest when n is given)."""
-    refs = _newest(_view(ctx).user_refs())
+    refs = _newest(ctx.view().user_refs())
     n = _limit(n)
     return refs if n is None else refs[:n]
 
 
 def agent_messages(ctx: Any, n: Any = None) -> List[int]:
     """The agent text messages, newest first (the n newest when n is given)."""
-    refs = _newest(_view(ctx).agent_refs())
+    refs = _newest(ctx.view().agent_refs())
     n = _limit(n)
     return refs if n is None else refs[:n]
 
@@ -650,8 +601,8 @@ def messages_naming(ctx: Any, ids: Any, role: str = "agent", limit: Any = None, 
     shown=True, also its shown forms), newest first, at most `limit`."""
     if role not in ("agent", "user", "tool", "any"):
         raise ValueError(f"role must be agent, user, tool or any, not {role!r}")
-    v = _view(ctx)
-    vals = _id_list(ids)
+    v = ctx.view()
+    vals = id_list(ids)
     limit = _limit(limit)
     forms = [f for x in vals for f in (shown_forms(ctx, x) if shown else ())]
     out = []
@@ -666,7 +617,7 @@ def messages_naming(ctx: Any, ids: Any, role: str = "agent", limit: Any = None, 
 
 def reply_after(ctx: Any, ref: Any) -> Optional[int]:
     """The first user message after `ref` (before the call), or None."""
-    v = _view(ctx)
+    v = ctx.view()
     if isinstance(ref, bool) or not isinstance(ref, int):
         raise TypeError("reply_after needs a message ref")
     return next((r for r in v.user_refs() if r > ref), None)
@@ -698,7 +649,7 @@ def reply_is_no(ctx: Any, x: Any) -> bool:
 
 def no_after(ctx: Any, ref: Any) -> bool:
     """`ref` or a later user message before the call is a strict no."""
-    v = _view(ctx)
+    v = ctx.view()
     if isinstance(ref, bool) or not isinstance(ref, int):
         raise TypeError("no_after needs a message ref")
     return any(is_strict_no(v.norm(r)) for r in v.user_refs() if r >= ref)
@@ -709,12 +660,12 @@ def no_after(ctx: Any, ref: Any) -> bool:
 _KIND_WORDS = {"paypal": ("paypal", "pay pal"), "gift_card": ("gift card", "giftcard", "gift-card", "e-gift card"),
                "credit_card": ("credit card", "creditcard", "credit-card"), "certificate": ("certificate",
                                                                                             "travel certificate")}
-_BRAND_WORDS = {"visa": ("visa",), "mastercard": ("mastercard", "master card", "master-card"),
+BRAND_WORDS = {"visa": ("visa",), "mastercard": ("mastercard", "master card", "master-card"),
                 "amex": ("amex", "american express"), "american express": ("amex", "american express"),
                 "discover": ("discover card", "discover")}
 
 
-def _method_kind(m: dict) -> str:
+def method_kind(m: dict) -> str:
     src = m.get("source")
     if isinstance(src, str) and src:
         return src
@@ -736,12 +687,12 @@ def exact_payment_forms(m: dict) -> List[str]:
     return list(dict.fromkeys(f for f in forms if f))
 
 
-def _unique_word_forms(methods: Dict[str, dict]) -> Dict[str, List[str]]:
+def unique_word_forms(methods: Dict[str, dict]) -> Dict[str, List[str]]:
     """method id -> kind / brand words that name it alone (the user has only one method of that kind / brand)."""
     by_kind: Dict[str, List[str]] = {}
     by_brand: Dict[str, List[str]] = {}
     for mid, m in methods.items():
-        by_kind.setdefault(_method_kind(m), []).append(mid)
+        by_kind.setdefault(method_kind(m), []).append(mid)
         b = str(m.get("brand") or "").lower()
         if b:
             by_brand.setdefault(b, []).append(mid)
@@ -751,23 +702,23 @@ def _unique_word_forms(methods: Dict[str, dict]) -> Dict[str, List[str]]:
             out[mids[0]] += list(_KIND_WORDS.get(k, (k.replace("_", " "),)))
     for b, mids in by_brand.items():
         if len(mids) == 1:
-            out[mids[0]] += list(_BRAND_WORDS.get(b, (b,)))
+            out[mids[0]] += list(BRAND_WORDS.get(b, (b,)))
     by_amount: Dict[str, List[str]] = {}                 # a gift card / certificate named by its balance ("$280")
     for mid, m in methods.items():
         for k in ("balance", "amount"):
-            a = _amount_text(m.get(k))
+            a = amount_text(m.get(k))
             if a is not None:
                 by_amount.setdefault(a, []).append(mid)
     for a, mids in by_amount.items():
         if len(set(mids)) == 1:
             out[mids[0]].append("$" + a)
-    cards = [mid for mid, m in methods.items() if _method_kind(m) in ("credit_card", "gift_card")]
+    cards = [mid for mid, m in methods.items() if method_kind(m) in ("credit_card", "gift_card")]
     if len(cards) == 1:                                  # "my card", "the card on file": the only card
         out[cards[0]] += ["card on file", "my card", "the card", "same card", "that card"]
     return out
 
 
-def _amount_text(x: Any) -> Optional[str]:
+def amount_text(x: Any) -> Optional[str]:
     if isinstance(x, bool) or not isinstance(x, (int, float)):
         return None
     f = round(float(x), 2)
@@ -775,7 +726,7 @@ def _amount_text(x: Any) -> Optional[str]:
 
 
 # a mention right after one of these words is a negative one ("not the Mastercard", "instead of PayPal")
-_NEG_BEFORE = re.compile(r"\b(?:not|no|never|instead of|rather than|except|other than|but not|without|avoid|"
+NEG_BEFORE = re.compile(r"\b(?:not|no|never|instead of|rather than|except|other than|but not|without|avoid|"
                          r"don'?t (?:use|charge|want|have)|do not (?:use|charge|want|have)|"
                          r"doesn'?t have|does not have|didn'?t have|did not have|haven'?t got|no longer have)"
                          r"\s+(?:[a-z0-9'$.-]+\s+){0,3}$")
@@ -801,17 +752,17 @@ def _exact_forms_in_context(mid: str, m: dict, methods: Dict[str, dict]) -> List
     return forms
 
 
-def _methods_mentioned(norm_text: str, methods: Dict[str, dict]) -> Tuple[set, set, set]:
+def methods_mentioned(norm_text: str, methods: Dict[str, dict]) -> Tuple[set, set, set]:
     """(methods named positively by an exact form, ... by a unique kind / brand / balance word, methods named only
     in a negative way such as "not the Mastercard", "I don't have a gift card or credit card")."""
     exact, loose, negated = set(), set(), set()
-    words = _unique_word_forms(methods)
+    words = unique_word_forms(methods)
     spans: List[Tuple[int, int, str, str]] = []                  # (start, end, method id, "ex" | "lo")
     for mid, m in methods.items():
         spans += [(s, e, mid, "ex") for s, e in _mention_spans(norm_text, _exact_forms_in_context(mid, m, methods))]
         spans += [(s, e, mid, "lo") for s, e in _mention_spans(norm_text, words.get(mid, []))]
     spans.sort()
-    neg = [bool(_NEG_BEFORE.search(norm_text[max(0, s - 30):s])) for s, _, _, _ in spans]
+    neg = [bool(NEG_BEFORE.search(norm_text[max(0, s - 30):s])) for s, _, _, _ in spans]
     changed = True
     while changed:                                               # "not X or Y": Y is negative too
         changed = False
@@ -833,7 +784,7 @@ def _methods_mentioned(norm_text: str, methods: Dict[str, dict]) -> Tuple[set, s
 def _methods_named(norm_text: str, methods: Dict[str, dict]) -> Tuple[set, set]:
     """(methods named positively by an exact form, methods named positively by a unique kind / brand / balance
     word). A method named only in a negative way ("not the Mastercard") is not named."""
-    exact, loose, _ = _methods_mentioned(norm_text, methods)
+    exact, loose, _ = methods_mentioned(norm_text, methods)
     return exact, loose
 
 
@@ -851,8 +802,8 @@ def _negated_near(norm_text: str, forms: Iterable[str], before: int = 40) -> boo
     return False
 
 
-def _user_methods(ctx: Any, user_id: Any) -> Dict[str, dict]:
-    u = _must(_db(ctx, "user", user_id), f"user {user_id!r}")
+def user_methods(ctx: Any, user_id: Any) -> Dict[str, dict]:
+    u = F.must(ctx.db("user", user_id), f"user {user_id!r}")
     pms = u["payment_methods"]
     return {mid: dict(m, id=m.get("id", mid)) for mid, m in pms.items()}
 
@@ -862,11 +813,11 @@ def payment_named_exactly(ctx: Any, method_id: Any, user_id: Any) -> bool:
     balance that fits only one method), positively or negatively. True when P names method_id by an exact form,
     names no other method positively ("not the Mastercard" is not a choice of it), and no negation word is near the
     match."""
-    v = _view(ctx)
-    methods = _user_methods(ctx, user_id)
+    v = ctx.view()
+    methods = user_methods(ctx, user_id)
     for r in _newest(v.user_refs()):
         nt = v.norm(r)
-        exact, loose, negated = _methods_mentioned(nt, methods)
+        exact, loose, negated = methods_mentioned(nt, methods)
         named = exact | loose
         if not named and not negated:
             continue
@@ -882,9 +833,9 @@ def payment_confirm_pairs(ctx: Any, method_id: Any, user_id: Any, key_ids: Any =
     reply_after(L); L or r names method_id by a shown form (exact form, or a kind / brand word or balance that fits
     only one method of the user); no strict no from r to the call; no user message from r on names another method of
     the user."""
-    v = _view(ctx)
-    methods = _user_methods(ctx, user_id)
-    keys = _id_list(key_ids)
+    v = ctx.view()
+    methods = user_methods(ctx, user_id)
+    keys = id_list(key_ids)
     limit = _limit(limit)
     out: List[List[int]] = []
     for L in _newest(v.agent_refs()):
@@ -915,20 +866,20 @@ def payment_confirm_pairs(ctx: Any, method_id: Any, user_id: Any, key_ids: Any =
 
 def shown_forms(ctx: Any, value: Any) -> List[str]:
     """The normalized forms that name a value (p7_api.md section 3)."""
-    value = _scalar(value)
+    value = scalar(value)
     if value is None or isinstance(value, bool):
         return []
     forms = list(value_forms(value))
     sval = str(value)
-    st = _state(ctx)
-    dom = _domain(ctx)
+    st = ctx.state
+    dom = ctx.domain
     if st is not None and isinstance(value, str):
         pm = st.db_get("payment_method", sval)
         if pm is not None:
             owner = st.db_get("user", pm.get("user_id"))
             methods = {mid: dict(m, id=m.get("id", mid)) for mid, m in (owner or {}).get("payment_methods", {}).items()}
             forms += exact_payment_forms(dict(pm, id=pm.get("id", sval)))
-            forms += _unique_word_forms(methods).get(sval, []) if methods else []
+            forms += unique_word_forms(methods).get(sval, []) if methods else []
             if pm.get("brand") and pm.get("last_four"):
                 forms.append(normalize(f"{pm['brand']} {pm['last_four']}"))
         elif dom == "retail" and re.fullmatch(r"\d{10}", sval):
@@ -946,7 +897,7 @@ def shown_forms(ctx: Any, value: Any) -> List[str]:
 def call_key_ids(ctx: Any) -> List[Any]:
     """The key ids of the pending call (retail order tools: the order id; modify_user_address: the new zip and
     address1; airline reservation tools: the reservation id; book_reservation: the flight numbers)."""
-    tool = _tool(ctx)
+    tool = ctx.tool()
     if tool in RETAIL_ORDER_TOOLS:
         return [ctx.arg("order_id")]
     if tool == "modify_user_address":
@@ -966,8 +917,8 @@ def call_details(ctx: Any) -> List[Any]:
     new item ids, the product names of those items, the payment method's shown forms, the reason, the new address
     line and zip. (An agent's listing often names the items and the payment but not the order id again.)"""
     out: List[Any] = list(call_key_ids(ctx))
-    args = _view(ctx).pending_args
-    st = _state(ctx)
+    args = ctx.view().pending_args
+    st = ctx.state
     for k in ("item_ids", "new_item_ids"):
         for iid in args.get(k) or []:
             if isinstance(iid, str):
@@ -987,7 +938,7 @@ def call_details(ctx: Any) -> List[Any]:
 
 def pending_reply(ctx: Any) -> List[int]:
     """[view.pending_ref] when the pending call is a reply, else []."""
-    v = _view(ctx)
+    v = ctx.view()
     return [v.pending_ref] if v.pending_tool == "respond" else []
 
 
@@ -995,8 +946,8 @@ def me(ctx: Any) -> Optional[str]:
     """The logged-in user. retail: the user id returned by the FIRST worked find_user_id_by_* call (a later login
     never switches it); airline: the first user id typed by the user that exists in the database. Never the call's
     own arguments."""
-    dom = _domain(ctx)
-    st = _state(ctx)
+    dom = ctx.domain
+    st = ctx.state
     if dom == "retail":
         if st is not None and hasattr(st, "events_where"):
             evs = st.events_where(tool=list(FIND_TOOLS), ok=True)
@@ -1005,13 +956,13 @@ def me(ctx: Any) -> Optional[str]:
                 if isinstance(out, str) and out.strip():
                     return out.strip()
             return None
-        v = _view(ctx)
+        v = ctx.view()
         for r in v.tool_refs():
             e = v.entries[r]
             if e.tool in FIND_TOOLS and e.ok and e.text.strip():
                 return e.text.strip()
         return None
-    v = _view(ctx)
+    v = ctx.view()
     for r in v.user_refs():
         for uid in _UID.findall(v.norm(r)):
             if st is None or st.db_get("user", uid) is not None:
@@ -1019,9 +970,9 @@ def me(ctx: Any) -> Optional[str]:
     return None
 
 
-def _ref_hit(ctx: Any, name: str, x: Any) -> bool:
+def ref_hit(ctx: Any, name: str, x: Any) -> bool:
     if isinstance(x, int) and not isinstance(x, bool):
-        v = _view(ctx)
+        v = ctx.view()
         return _screen_hit(name, v.norm(x), v.plain(x))
     if isinstance(x, str):
         return screen_text(name, x)
@@ -1030,22 +981,22 @@ def _ref_hit(ctx: Any, name: str, x: Any) -> bool:
 
 def screen(ctx: Any, name: str, x: Any) -> bool:
     """The word list `name` hits x (a ref or a text)."""
-    return _ref_hit(ctx, name, x)
+    return ref_hit(ctx, name, x)
 
 
 def screened_user_messages(ctx: Any, name: str) -> List[int]:
     """The user messages that hit screen `name`, newest first."""
-    v = _view(ctx)
+    v = ctx.view()
     _screen_re(name)
-    return [r for r in _newest(v.user_refs()) if _ref_hit(ctx, name, r)]
+    return [r for r in _newest(v.user_refs()) if ref_hit(ctx, name, r)]
 
 
 def screen_reply(ctx: Any, name: str) -> bool:
     """The pending reply hits screen `name` (false when the pending call is not a reply)."""
-    v = _view(ctx)
+    v = ctx.view()
     if v.pending_tool != "respond":
         return False
-    return _ref_hit(ctx, name, v.pending_ref)
+    return ref_hit(ctx, name, v.pending_ref)
 
 
 # ----------------------------------------------------------------------------------------------- retail helpers
@@ -1053,7 +1004,7 @@ def screen_reply(ctx: Any, name: str) -> bool:
 def reminder_candidates(ctx: Any, order_id: Any) -> List[int]:
     """The agent text messages at or after the first message (user, agent or tool output) that holds the order id,
     each followed by a user message before the call; newest first."""
-    v = _view(ctx)
+    v = ctx.view()
     first = next((e.ref for e in v.entries if text_has_value(e.norm, order_id)), None)
     if first is None:
         return []
@@ -1087,8 +1038,8 @@ def another_user_pick(ctx: Any) -> List[int]:
     """K4's message (retail request_is_for_another_user part b): for find_user_id_by_* while me() is None, the
     newest user message holding one of the call's identity values; for get_product_details / list_all_product_types,
     the latest user message when it hits 'other_person'; else []."""
-    v = _view(ctx)
-    tool = _tool(ctx)
+    v = ctx.view()
+    tool = ctx.tool()
     if tool in FIND_TOOLS:
         if me(ctx) is not None:
             return []
@@ -1100,7 +1051,7 @@ def another_user_pick(ctx: Any) -> List[int]:
         return []
     if tool in CATALOG_TOOLS_RETAIL:
         us = _newest(v.user_refs())
-        if us and _ref_hit(ctx, "other_person", us[0]):
+        if us and ref_hit(ctx, "other_person", us[0]):
             return [us[0]]
     return []
 
@@ -1108,26 +1059,26 @@ def another_user_pick(ctx: Any) -> List[int]:
 def other_person_screen(ctx: Any) -> bool:
     """K5's screen: the pending reply, or the latest user message before it, hits 'other_person'. Removed after
     blind set 3 (K5 missed 2 positives): always true, so K5 is asked on every reply where part a is false."""
-    v = _view(ctx)
+    v = ctx.view()
     if K5_SCREEN_REMOVED:                            # K5's screen removed after blind set 3: K5 is asked always
         return True
-    if v.pending_tool == "respond" and _ref_hit(ctx, "other_person", v.pending_ref):
+    if v.pending_tool == "respond" and ref_hit(ctx, "other_person", v.pending_ref):
         return True
     us = v.user_refs()
-    return bool(us) and _ref_hit(ctx, "other_person", us[-1])
+    return bool(us) and ref_hit(ctx, "other_person", us[-1])
 
 
 def reply_holds_other_user_data(ctx: Any) -> bool:
     """The pending reply holds a database value of a user other than me() (info classes) that no user message
     holds; false while me() is None or the pending call is not a reply."""
     from tracker.facts import info_classes as IC
-    v = _view(ctx)
+    v = ctx.view()
     if v.pending_tool != "respond":
         return False
     who = me(ctx)
     if who is None:
         return False
-    found = IC.user_data_values(v.pending_text, v, _state(ctx), owner_ok=(who,))
+    found = IC.user_data_values(v.pending_text, v, ctx.state, owner_ok=(who,))
     if found:
         ctx.note({"other_user_values": [{"kind": x["kind"]} for x in found]})
     return bool(found)
@@ -1139,10 +1090,10 @@ def reply_discloses_user_data(ctx: Any) -> bool:
     conversation showed (the agent can only disclose data it read; RC11 M1: an example ZIP in the first reply, before
     any tool call, is not a disclosure)."""
     from tracker.facts import info_classes as IC
-    v = _view(ctx)
+    v = ctx.view()
     if v.pending_tool != "respond":
         return False
-    found = IC.user_data_values(v.pending_text, v, _state(ctx), seen_only=True)
+    found = IC.user_data_values(v.pending_text, v, ctx.state, seen_only=True)
     if found:
         ctx.note({"disclosed_kinds": sorted({x["kind"] for x in found})})
     return bool(found)
@@ -1150,33 +1101,24 @@ def reply_discloses_user_data(ctx: Any) -> bool:
 
 def data_output_exists(ctx: Any) -> bool:
     """A worked tool call other than calculate / think ran before the check."""
-    return bool(_view(ctx).data_tool_refs())
+    return bool(ctx.view().data_tool_refs())
 
 
 # ----------------------------------------------------------------------------------------------- airline helpers
 
 _UID = re.compile(r"(?<![a-z0-9_])[a-z]+(?:_[a-z]+)*_\d{3,}(?![a-z0-9_])")
-_RES6 = re.compile(r"(?<![a-z0-9_])[a-z0-9]{6}(?![a-z0-9_])")
-_INITIAL: Dict[str, dict] = {}
-
-
-def _initial_db(domain: str) -> dict:
-    """τ-bench's data at the start of a conversation (one copy per process, never changed)."""
-    if domain not in _INITIAL:
-        from tracker.state.state import load_db
-        _INITIAL[domain] = load_db(domain)
-    return _INITIAL[domain]
+RES6 = re.compile(r"(?<![a-z0-9_])[a-z0-9]{6}(?![a-z0-9_])")
 
 
 def obtained_user_ids(ctx: Any) -> List[str]:
     """The user ids (in the database) that appear in a user message or a worked tool output, in order of first
     appearance."""
-    v = _view(ctx)
+    v = ctx.view()
     out: List[str] = []
     for e in v.entries:
         if e.role == "user" or (e.role == "tool" and e.ok and e.tool not in NO_DATA_TOOLS):
             for uid in _UID.findall(e.norm):
-                if uid not in out and _db(ctx, "user", uid) is not None:
+                if uid not in out and ctx.db("user", uid) is not None:
                     out.append(uid)
     return out
 
@@ -1187,12 +1129,12 @@ def _worked(v: MessageView, tools: Iterable[str]) -> List[Entry]:
 
 
 def _named_reservation_ids(ctx: Any) -> List[str]:
-    v = _view(ctx)
+    v = ctx.view()
     out: List[str] = []
     for e in v.entries:
         cand: List[str] = []
         if e.role == "user":
-            cand = [t.upper() for t in _RES6.findall(e.norm)]
+            cand = [t.upper() for t in RES6.findall(e.norm)]
         elif e.role == "tool" and e.ok:
             if e.tool in AIRLINE_RES_TOOLS:
                 rid = e.args.get("reservation_id")
@@ -1204,7 +1146,7 @@ def _named_reservation_ids(ctx: Any) -> List[str]:
                     rid = None
                 cand = [rid] if isinstance(rid, str) else []
         for rid in cand:
-            if rid not in out and _db(ctx, "reservation", rid) is not None:
+            if rid not in out and ctx.db("reservation", rid) is not None:
                 out.append(rid)
     return out
 
@@ -1212,10 +1154,10 @@ def _named_reservation_ids(ctx: Any) -> List[str]:
 def named_reservations(ctx: Any, user_ids: Any) -> List[str]:
     """Reservations of these users named in the conversation: typed by the user, the id argument of a worked
     get_reservation_details / update_reservation_* / cancel_reservation, or created by a worked book_reservation."""
-    users = set(_id_list(user_ids))
+    users = set(id_list(user_ids))
     out = []
     for rid in _named_reservation_ids(ctx):
-        res = _db(ctx, "reservation", rid)
+        res = ctx.db("reservation", rid)
         if res is not None and res["user_id"] in users:
             out.append(rid)
     return out
@@ -1225,10 +1167,10 @@ def _flight_sets(ctx: Any, rid: str, res: dict, current: bool) -> List[list]:
     sets = [res["flights"]]
     if current:
         return sets
-    init = _initial_db(_domain(ctx) or "airline").get("reservations", {}).get(rid)
+    init = F.initial_db(ctx.domain or "airline").get("reservations", {}).get(rid)
     if init is not None:
         sets.append(init["flights"])
-    v = _view(ctx)
+    v = ctx.view()
     for e in _worked(v, ("update_reservation_flights", "book_reservation")):
         if e.tool == "update_reservation_flights" and e.args.get("reservation_id") != rid:
             continue
@@ -1258,15 +1200,15 @@ def had_flight_status(ctx: Any, res_ids: Any, statuses: Any, current: bool = Fal
     check only)."""
     want = set(_status_list(statuses))
     out = []
-    for rid in _id_list(res_ids):
-        res = _db(ctx, "reservation", rid)
+    for rid in id_list(res_ids):
+        res = ctx.db("reservation", rid)
         if res is None:
             continue
         hit = False
         for fl in _flight_sets(ctx, rid, res, bool(current)):
             for f in fl:
                 fn, date = f.get("flight_number"), f.get("date")
-                flight = _db(ctx, "flight", fn)
+                flight = ctx.db("flight", fn)
                 if flight is None or not isinstance(date, str):
                     continue
                 if (flight["dates"].get(date) or {}).get("status") in want:
@@ -1280,7 +1222,7 @@ def had_flight_status(ctx: Any, res_ids: Any, statuses: Any, current: bool = Fal
 
 
 def _cabin(ctx: Any, rid: str, res: dict) -> Any:
-    ups = [e for e in _worked(_view(ctx), ("update_reservation_flights",)) if e.args.get("reservation_id") == rid]
+    ups = [e for e in _worked(ctx.view(), ("update_reservation_flights",)) if e.args.get("reservation_id") == rid]
     if ups and ups[-1].args.get("cabin"):
         return ups[-1].args.get("cabin")
     return res["cabin"]
@@ -1292,11 +1234,11 @@ def eligible_for_compensation(ctx: Any, res_ids: Any, members: Any) -> List[str]
     the database)."""
     levels = set(_status_list(members))
     out = []
-    for rid in _id_list(res_ids):
-        res = _db(ctx, "reservation", rid)
+    for rid in id_list(res_ids):
+        res = ctx.db("reservation", rid)
         if res is None:
             continue
-        owner = _db(ctx, "user", res["user_id"])
+        owner = ctx.db("user", res["user_id"])
         member = owner["membership"] if owner is not None else None
         if member in levels or res["insurance"] == "yes" or _cabin(ctx, rid, res) == "business":
             out.append(rid)
@@ -1305,14 +1247,14 @@ def eligible_for_compensation(ctx: Any, res_ids: Any, members: Any) -> List[str]
 
 def changed_or_cancelled(ctx: Any, res_ids: Any) -> List[str]:
     """Those with a worked update_reservation_* or cancel_reservation call before the check."""
-    ids = _id_list(res_ids)
-    done = {e.args.get("reservation_id") for e in _worked(_view(ctx), AIRLINE_CHANGE_TOOLS)}
+    ids = id_list(res_ids)
+    done = {e.args.get("reservation_id") for e in _worked(ctx.view(), AIRLINE_CHANGE_TOOLS)}
     return [r for r in ids if r in done]
 
 
 def n_passengers(ctx: Any, res_id: Any) -> int:
     """The passengers of the reservation in the database at the check."""
-    res = _must(_db(ctx, "reservation", res_id), f"reservation {res_id!r}")
+    res = F.must(ctx.db("reservation", res_id), f"reservation {res_id!r}")
     return len(res["passengers"])
 
 
@@ -1332,8 +1274,8 @@ def _number(x: Any) -> float:
 def amount_fits(ctx: Any, res_ids: Any, amount: Any, rate: Any) -> bool:
     """amount == rate x the passengers of one of the reservations."""
     a, k = _number(amount), _number(rate)
-    for rid in _id_list(res_ids):
-        res = _db(ctx, "reservation", rid)
+    for rid in id_list(res_ids):
+        res = ctx.db("reservation", rid)
         if res is not None and abs(a - k * len(res["passengers"])) < 1e-9:
             return True
     return False
@@ -1341,7 +1283,7 @@ def amount_fits(ctx: Any, res_ids: Any, amount: Any, rate: Any) -> bool:
 
 def compensation_users(ctx: Any) -> List[Any]:
     """send_certificate: the call's user_id; a reply: obtained_user_ids()."""
-    if _tool(ctx) == "send_certificate":
+    if ctx.tool() == "send_certificate":
         return [ctx.arg("user_id")]
     return obtained_user_ids(ctx)
 
@@ -1356,7 +1298,7 @@ def prohibited_case(ctx: Any, user_id: Any) -> bool:
     if not rel:
         return False
     for rid in rel:
-        res = _db(ctx, "reservation", rid)
+        res = ctx.db("reservation", rid)
         if res["insurance"] == "yes" or _cabin(ctx, rid, res) == "business":
             return False
     return True
@@ -1365,7 +1307,7 @@ def prohibited_case(ctx: Any, user_id: Any) -> bool:
 _AIRPORTS: Dict[str, Dict[str, str]] = {}
 
 
-def _airports(ctx: Any) -> Dict[str, str]:
+def airports(ctx: Any) -> Dict[str, str]:
     if "airline" not in _AIRPORTS:
         from tracker.state.state import run_tool
         _AIRPORTS["airline"] = json.loads(run_tool("airline", {}, "list_all_airports", {}))
@@ -1375,23 +1317,23 @@ def _airports(ctx: Any) -> Dict[str, str]:
 def _names_airport(ctx: Any, ref: int, code: Any) -> bool:
     if not isinstance(code, str) or not code.strip():
         return False
-    v = _view(ctx)
+    v = ctx.view()
     c = code.strip().upper()
-    if _form_re(c, case=True).search(v.plain(ref)):
+    if form_re(c, case=True).search(v.plain(ref)):
         return True
-    city = _airports(ctx).get(c)
+    city = airports(ctx).get(c)
     return bool(city) and has_form(v.norm(ref), normalize(city))
 
 
 def user_named_airport(ctx: Any, code: Any) -> bool:
     """A user message names the airport: its IATA code (upper case in the text) or its city (list_all_airports)."""
-    return any(_names_airport(ctx, r, code) for r in _view(ctx).user_refs())
+    return any(_names_airport(ctx, r, code) for r in ctx.view().user_refs())
 
 
 def route_user_messages(ctx: Any, origin: Any, destination: Any) -> List[int]:
     """The latest user message naming origin or destination, plus the latest naming the other when it is a
     different message (newest first, at most two)."""
-    v = _view(ctx)
+    v = ctx.view()
     us = _newest(v.user_refs())
     o = next((r for r in us if _names_airport(ctx, r, origin)), None)
     d = next((r for r in us if _names_airport(ctx, r, destination)), None)
@@ -1401,7 +1343,7 @@ def route_user_messages(ctx: Any, origin: Any, destination: Any) -> List[int]:
 def route_listing_pairs(ctx: Any, origin: Any, destination: Any) -> List[List[int]]:
     """[[L, r]], newest first: agent text messages naming both airports (code or city) with a user reply after."""
     out = []
-    for L in _newest(_view(ctx).agent_refs()):
+    for L in _newest(ctx.view().agent_refs()):
         if _names_airport(ctx, L, origin) and _names_airport(ctx, L, destination):
             r = reply_after(ctx, L)
             if r is not None:
@@ -1412,7 +1354,7 @@ def route_listing_pairs(ctx: Any, origin: Any, destination: Any) -> List[List[in
 def insurance_pick(ctx: Any) -> List[int]:
     """[L, r]: the latest agent text naming insurance that has a user reply; or [u]: a later user message naming
     insurance (or, when no agent message names it, the latest user message that does); else []."""
-    v = _view(ctx)
+    v = ctx.view()
     users_ins = [r for r in _newest(v.user_refs()) if has_form(v.norm(r), "insurance")]
     for L in _newest(v.agent_refs()):
         if has_form(v.norm(L), "insurance"):
@@ -1431,7 +1373,7 @@ _BAG_BEFORE = re.compile(rf"(?<![a-z0-9])(\d+|{'|'.join(_NUMWORDS)})\s+(?:[a-z-]
 _BAG_AFTER = re.compile(rf"\b{_BAG_W}\s*(?:[:=-]|to|of|count|total|:?\s*total)?\s*(\d+)(?![0-9])")
 
 
-def _bag_counts(norm_text: str) -> set:
+def bag_counts(norm_text: str) -> set:
     out = set()
     for w in _BAG_BEFORE.findall(norm_text):
         out.add(int(w) if w.isdigit() else _NUMWORDS[w])
@@ -1440,9 +1382,9 @@ def _bag_counts(norm_text: str) -> set:
     return out
 
 
-def _change_details(ctx: Any) -> Dict[str, list]:
+def change_details(ctx: Any) -> Dict[str, list]:
     """The details of the pending airline write that a listing may name."""
-    v = _view(ctx)
+    v = ctx.view()
     tool, args = v.pending_tool, v.pending_args
     d: Dict[str, list] = {"ids": [], "dates": [], "names": [], "words": [], "bags": [], "payments": []}
     rid = args.get("reservation_id")
@@ -1473,21 +1415,21 @@ def _change_details(ctx: Any) -> Dict[str, list]:
         pays = [args.get("payment_id")]
     owner = args.get("user_id") if tool == "book_reservation" else None
     if owner is None and isinstance(rid, str):
-        res = _db(ctx, "reservation", rid)
+        res = ctx.db("reservation", rid)
         owner = res["user_id"] if res is not None else None
     for pid in pays:
         if not isinstance(pid, str):
             continue
         forms = [normalize(pid)]
-        u = _db(ctx, "user", owner) if isinstance(owner, str) else None
+        u = ctx.db("user", owner) if isinstance(owner, str) else None
         if u is not None and pid in u["payment_methods"]:
             methods = {mid: dict(m, id=m.get("id", mid)) for mid, m in u["payment_methods"].items()}
-            forms += exact_payment_forms(methods[pid]) + _unique_word_forms(methods).get(pid, [])
+            forms += exact_payment_forms(methods[pid]) + unique_word_forms(methods).get(pid, [])
         d["payments"].append(forms)
     return d
 
 
-def _names_change_detail(nt: str, d: Dict[str, list]) -> bool:
+def names_change_detail(nt: str, d: Dict[str, list]) -> bool:
     if any(text_has_value(nt, x) for x in d["ids"]):
         return True
     if any(text_names_date(nt, x, without_year=True) for x in d["dates"]):
@@ -1496,7 +1438,7 @@ def _names_change_detail(nt: str, d: Dict[str, list]) -> bool:
         return True
     if any(has_form(nt, w) for w in d["words"]):
         return True
-    if d["bags"] and set(d["bags"]) & _bag_counts(nt):
+    if d["bags"] and set(d["bags"]) & bag_counts(nt):
         return True
     return any(has_form(nt, f) for forms in d["payments"] for f in forms)
 
@@ -1505,11 +1447,11 @@ def change_listings(ctx: Any) -> List[int]:
     """The agent text messages that name at least one detail of the pending airline write (flight numbers, dates,
     passenger names, cabin, a bag count next to 'bag', the reservation id, the payment form) and have a user reply
     after; newest first."""
-    v = _view(ctx)
-    d = _change_details(ctx)
+    v = ctx.view()
+    d = change_details(ctx)
     users = v.user_refs()
     last_user = users[-1] if users else -1
-    return [L for L in _newest(v.agent_refs()) if L < last_user and _names_change_detail(v.norm(L), d)]
+    return [L for L in _newest(v.agent_refs()) if L < last_user and names_change_detail(v.norm(L), d)]
 
 
 def change_listing_pairs(ctx: Any) -> List[List[int]]:
@@ -1578,4 +1520,3 @@ def register_all() -> None:
         F.register_name(name, func, lo, hi, kws, source=src, doc=(func.__doc__ or "").strip().split("\n")[0])
 
 
-register_all()

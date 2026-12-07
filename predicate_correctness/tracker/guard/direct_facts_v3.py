@@ -245,6 +245,7 @@ class FactsBlock:
                     "structure": "message structure"}
 
     def __init__(self, domain: str, facts_doc: Optional[dict] = None, rule_set: Optional[dict] = None):
+        F.register_all()                                   # the built-in fact helpers (idempotent)
         if domain not in env.DOMAINS:
             raise ValueError(f"unknown domain {domain!r}")
         self.domain = domain

@@ -275,7 +275,8 @@ def load_overlay(name: str) -> dict:
 def variant_fact_doc(name: str) -> dict:
     """The overlaid fact file of a variant, validated (0 problems)."""
     from tracker.facts import fact_eval as F
-    from tracker.facts import fact_file as FF
+    from tracker.facts import fact_eval as F, fact_file as FF
+    F.register_all()                                     # the built-in fact helpers (idempotent)
     ov = load_overlay(name)
     doc = apply_overlay(FF.load_facts(ov["domain"]), ov)
     problems = FF.validate(doc, ov["domain"])

@@ -22,7 +22,12 @@ from tracker import env                          # noqa: E402
 from tracker.facts import fact_eval as F            # noqa: E402
 from tracker.facts import fact_file as FF
 from tracker.view import listing as LV                # noqa: E402
-from tests.test_v3_message_view import Ctx, build            # noqa: E402
+from tests.fixtures.conversations import Ctx, build, register_helpers   # noqa: E402
+
+
+def setUpModule():
+    register_helpers()
+
 
 # retail (v1 data)
 OLIVIA = "olivia_ito_3591"        # gift_card_7794233 ($56), paypal_8049766, credit_card_9753331 (visa 9182)
@@ -564,10 +569,6 @@ class TestOverlays(unittest.TestCase):
         self.assertTrue(F.evaluate(entry, st, BOOK, view=view, name="p")["value"])
 
     def test_k18_part_validates_when_questions_v4_is_there(self):
-        try:
-            from tracker.questions import questions  # noqa: F401  (registers ask_first_yes_v4)
-        except Exception as e:                           # pragma: no cover - another agent's file
-            self.skipTest(f"questions_v4 not importable: {e}")
         ov = overlay("retail")["facts"]["consequential_action_details_listed"]
         p = ov["parts"]["d"]
         self.assertEqual(FF.validate_part("x", "d", p, ov["sources"], L.domain_kinds("retail"), ()), [])

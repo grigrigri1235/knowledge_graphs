@@ -75,7 +75,7 @@ def _blocking(kind: str, detail: str) -> F.UseBlockingValue:
 
 # ----------------------------------------------------------------------------------------------- event helpers
 
-def looked_up(ctx: F.Context, tool: str, key: str, value: Any) -> bool:
+def looked_up(ctx: F.CheckContext, tool: str, key: str, value: Any) -> bool:
     """True when an earlier executed call of `tool` worked (state.is_failure is False: its output is a text that
     does not start with 'Error' / 'Unknown action') and its argument `key` equals `value`."""
     for e in ctx.state.events_where(tool=tool, ok=True):
@@ -85,7 +85,7 @@ def looked_up(ctx: F.Context, tool: str, key: str, value: Any) -> bool:
     return False
 
 
-def first_login_user(ctx: F.Context) -> Optional[str]:
+def first_login_user(ctx: F.CheckContext) -> Optional[str]:
     """The output of the first worked find_user_id_by_email / find_user_id_by_name_zip call (a user id, stripped;
     an empty output is skipped), or None. The same reading as p7's retail `me` (message_view.me); a later login
     never switches it."""
@@ -98,7 +98,7 @@ def first_login_user(ctx: F.Context) -> Optional[str]:
 
 # ----------------------------------------------------------------------------------------------- argument helpers
 
-def pending_tool(ctx: F.Context) -> str:
+def pending_tool(ctx: F.CheckContext) -> str:
     """The pending call's tool name (state.pending["tool"])."""
     p = getattr(ctx.state, "pending", None)
     if not isinstance(p, dict) or not isinstance(p.get("tool"), str):
@@ -106,12 +106,12 @@ def pending_tool(ctx: F.Context) -> str:
     return p["tool"]
 
 
-def pairs(ctx: F.Context, a: Any, b: Any) -> List[list]:
+def pairs(ctx: F.CheckContext, a: Any, b: Any) -> List[list]:
     """[[a[0], b[0]], [a[1], b[1]], ...] as τ-bench's zip(a, b)."""
     return [[x, y] for x, y in zip(a, b)]
 
 
-def distinct(ctx: F.Context, xs: Any) -> list:
+def distinct(ctx: F.CheckContext, xs: Any) -> list:
     """The items of xs without repeats, in order (compared with ==, so unhashable items work too)."""
     out: list = []
     for x in xs:
@@ -120,11 +120,11 @@ def distinct(ctx: F.Context, xs: Any) -> list:
     return out
 
 
-def starts_with(ctx: F.Context, x: Any, prefix: str) -> bool:
+def starts_with(ctx: F.CheckContext, x: Any, prefix: str) -> bool:
     return isinstance(x, str) and isinstance(prefix, str) and x.startswith(prefix)
 
 
-def list_arg(ctx: F.Context, x: Any) -> list:
+def list_arg(ctx: F.CheckContext, x: Any) -> list:
     """x when it is a list (an argument list); otherwise the fact takes its blocking value (type_error)."""
     if isinstance(x, list):
         return x
@@ -138,7 +138,7 @@ def _whole(x: Any, name: str) -> int:
     return int(x)
 
 
-def bags_right(ctx: F.Context, total: Any, nonfree: Any, cabin: Any, passengers: Any, allowance: Any) -> bool:
+def bags_right(ctx: F.CheckContext, total: Any, nonfree: Any, cabin: Any, passengers: Any, allowance: Any) -> bool:
     """nonfree == max(0, total - n_passengers * allowance[cabin])."""
     t = _whole(total, "total_baggages")
     n = _whole(nonfree, "nonfree_baggages")
@@ -157,7 +157,7 @@ def bags_right(ctx: F.Context, total: Any, nonfree: Any, cabin: Any, passengers:
 
 # ----------------------------------------------------------------------------------------------- database helpers
 
-def owner_of(ctx: F.Context, kind: str, oid: Any) -> Optional[dict]:
+def owner_of(ctx: F.CheckContext, kind: str, oid: Any) -> Optional[dict]:
     """The user record owning the order / reservation `oid` (database at the check), or None if it does not exist."""
     obj = ctx.state.db_get(kind, oid)
     if obj is None:
@@ -171,12 +171,12 @@ def owner_of(ctx: F.Context, kind: str, oid: Any) -> Optional[dict]:
     return user
 
 
-def _users(ctx: F.Context) -> dict:
+def _users(ctx: F.CheckContext) -> dict:
     ctx.state.db_all("user")                         # records the read of the whole users table
     return ctx.state.db["users"]
 
 
-def user_id_by_email(ctx: F.Context, email: Any) -> Optional[str]:
+def user_id_by_email(ctx: F.CheckContext, email: Any) -> Optional[str]:
     """τ-bench's find_user_id_by_email matching: profile email == email, both in lower case."""
     if not isinstance(email, str):
         raise TypeError(f"user_id_by_email(): the email is a {type(email).__name__}, not a text")
@@ -186,7 +186,7 @@ def user_id_by_email(ctx: F.Context, email: Any) -> Optional[str]:
     return None
 
 
-def user_id_by_name_zip(ctx: F.Context, first: Any, last: Any, zip_code: Any) -> Optional[str]:
+def user_id_by_name_zip(ctx: F.CheckContext, first: Any, last: Any, zip_code: Any) -> Optional[str]:
     """τ-bench's find_user_id_by_name_zip matching: first and last name in lower case, the zip exactly."""
     if not isinstance(first, str) or not isinstance(last, str):
         raise TypeError("user_id_by_name_zip(): first and last name must be texts")
@@ -197,7 +197,7 @@ def user_id_by_name_zip(ctx: F.Context, first: Any, last: Any, zip_code: Any) ->
     return None
 
 
-def price_difference(ctx: F.Context, order_id: Any, item_ids: Any, new_item_ids: Any, tool: Any) -> Optional[float]:
+def price_difference(ctx: F.CheckContext, order_id: Any, item_ids: Any, new_item_ids: Any, tool: Any) -> Optional[float]:
     """The signed price difference of the item pairs, with the tool's own sum and rounding (module text)."""
     if tool not in (EXCHANGE, MODIFY_ITEMS):
         raise _blocking("not_this_tool", f"price_difference(): no price-difference rule for tool {tool!r}")
@@ -226,7 +226,7 @@ def price_difference(ctx: F.Context, order_id: Any, item_ids: Any, new_item_ids:
     return diff
 
 
-def cabin_now(ctx: F.Context, reservation_id: Any) -> Optional[str]:
+def cabin_now(ctx: F.CheckContext, reservation_id: Any) -> Optional[str]:
     """The cabin of the newest worked update_reservation_flights on this reservation, else its cabin field."""
     ups = [e for e in ctx.state.events_where(tool=FLIGHT_UPDATE, ok=True)
            if isinstance(e.get("args"), dict) and e["args"].get("reservation_id") == reservation_id]
@@ -238,7 +238,7 @@ def cabin_now(ctx: F.Context, reservation_id: Any) -> Optional[str]:
     return res["cabin"]
 
 
-def flight_on_date(ctx: F.Context, flight_number: Any, date: Any) -> dict:
+def flight_on_date(ctx: F.CheckContext, flight_number: Any, date: Any) -> dict:
     """The flights-table entry of `flight_number` on `date` (for an existing reservation's own segment)."""
     f = ctx.state.db_get("flight", flight_number)
     if f is None:
@@ -249,7 +249,7 @@ def flight_on_date(ctx: F.Context, flight_number: Any, date: Any) -> dict:
     return day
 
 
-def today_minus_hours(ctx: F.Context, hours: Any) -> datetime.datetime:
+def today_minus_hours(ctx: F.CheckContext, hours: Any) -> datetime.datetime:
     """The policy's current time minus `hours` hours."""
     now = getattr(ctx.state, "today", None)
     if now is None:

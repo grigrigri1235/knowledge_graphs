@@ -24,12 +24,12 @@ sys.dont_write_bytecode = True
 from tracker import env                           # noqa: E402
 from tracker.facts import fact_eval as F              # noqa: E402
 from tracker.facts import fact_file as FF
-F.register_all()                                                   # the built-in fact helpers
 from tracker.view import message_view as MV                # noqa: E402
-from tracker.questions import questions as Q3                   # noqa: E402,F401  (registers v3 names)
 from tracker.facts import helpers_v4 as H                   # noqa: E402
 from tracker.facts import helpers_go_ahead_v4 as GA          # noqa: E402,F401  (A2: go-ahead names, real)
-from tests.test_v3_message_view import MIA, OLIVIA, OLIVIA_EMAIL, Ctx, build   # noqa: E402
+from tests.fixtures.conversations import MIA, OLIVIA, OLIVIA_EMAIL, Ctx, build, register_helpers   # noqa: E402
+
+register_helpers()                                                 # the built-in fact helpers (module data below compiles facts)
 
 OVERLAY_DIR = os.path.join(env.OUTPUT, "eval_v4", "overlays")
 MINE = {
@@ -85,7 +85,7 @@ def _text(ctx, m):
     if isinstance(m, (list, tuple)):
         return " | ".join(_text(ctx, x) for x in m)
     if isinstance(m, int) and not isinstance(m, bool):
-        return ctx.view.text(m)
+        return ctx.view().text(m)
     return str(m)
 
 
@@ -308,7 +308,7 @@ class TestReplyNamesOtherUser(unittest.TestCase):
         self.assertFalse(self.val(LOGIN, "That poem is by Robert Frost.")[0])
 
     def test_shared_full_name_is_mine(self):
-        db = MV._initial_db("retail")["users"]
+        db = F.initial_db("retail")["users"]
         same = sorted(u for u, x in db.items() if (x["name"]["first_name"], x["name"]["last_name"]) == ("Olivia", "Smith"))
         self.assertGreaterEqual(len(same), 2)
         email = db[same[0]]["email"]
@@ -510,7 +510,7 @@ class TestRetailFacts(WithDoubles):
         self.assertIn(("unclear", "K4", False), CALLS)
 
     def test_another_user_order_by_database(self):
-        mia_order = MV._initial_db("retail")["users"][MIA]["orders"][0]
+        mia_order = F.initial_db("retail")["users"][MIA]["orders"][0]
         r = self.fact("retail", "request_is_for_another_user", LOGIN + [("user", "order " + mia_order)],
                       {"tool": "get_order_details", "args": {"order_id": mia_order}})
         self.assertIs(r["value"], True)

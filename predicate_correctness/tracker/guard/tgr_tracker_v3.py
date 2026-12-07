@@ -97,10 +97,9 @@ from tracker.facts.predicate_types import load_types                     # noqa:
 from tracker.state.state import build_state                              # noqa: E402
 from tracker.facts import fact_eval as F                        # noqa: E402
 from tracker.facts import fact_file as FF
-F.register_all()                                                   # the built-in fact helpers
-from tracker.view import message_view as MV                          # noqa: E402  (p7: the view; registers)
+from tracker.view import message_view as MV                          # noqa: E402  (p7: the view)
 from tracker.facts import info_classes                                # noqa: E402,F401  (p7)
-from tracker.questions import questions as Q                              # noqa: E402  (p8: registers the helpers)
+from tracker.questions import questions as Q                              # noqa: E402  (p8)
 
 NAME = "tgr_tracker_v3"
 VERSION = "v3.p9.1"
@@ -351,6 +350,7 @@ class TrackerTGRv3(TrackerTGR, _NoLLMJudge):
                  lookups: Dict[str, dict], types: Dict[str, dict], *, facts: str = "v3",
                  meaning: str = "saved_judge", messages: str = "frozen", lazy: bool = True, answers: Any = None,
                  facts_doc: Optional[dict] = None, rule_table: Optional[dict] = None):
+        F.register_all()                                   # the built-in fact helpers (idempotent)
         check_switches(facts, meaning, messages, answers)
         super().__init__(rule_set, tools, config, domain, lookups, types)
         self.switches = {"facts": facts, "meaning": meaning, "messages": messages}
@@ -713,6 +713,7 @@ def build(domain: str, tools: Optional[List[dict]] = None, *, facts: str = "v3",
     """The v3 guard of one domain, built as tracker/guard/tgr_tracker.py builds the eval v2 guard (frozen rules, frozen inputs
     checked), plus the v3 checks: FROZEN_SHA256 (a changed file stops the run) and the fact file (0 problems).
     facts_doc: another fact file (tests only)."""
+    F.register_all()                                   # the built-in fact helpers (idempotent)
     check_switches(facts, meaning, messages, answers)
     if domain not in env.DOMAINS:
         raise ValueError(f"unknown domain {domain!r}")

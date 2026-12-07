@@ -223,8 +223,7 @@ _MV: Dict[str, Any] = {}
 
 
 def _view_normalize() -> Callable[[Any], str]:
-    """p7's message_view.normalize, imported when first needed (importing the view registers p7's helpers; this
-    module's own import does not)."""
+    """p7's message_view.normalize, imported when first needed."""
     if "normalize" not in _MV:
         from tracker.view import message_view as MV
         _MV["normalize"] = MV.normalize
@@ -629,13 +628,6 @@ class StandInAnswers:
 
 # ----------------------------------------------------------------------------------------------- the helpers
 
-def _hook(ctx: Any) -> Any:
-    a = ctx.need_answers()                           # MissingInput when evaluate() got no answers hook
-    if not callable(getattr(a, "ask", None)):
-        raise F.MissingInput(f"{ctx.fact}: the answers hook has no ask()")
-    return a
-
-
 def _pending_tool(ctx: Any) -> Optional[str]:
     p = getattr(ctx.state, "pending", None)
     return p.get("tool") if isinstance(p, dict) else None
@@ -660,7 +652,7 @@ def _build_inputs(ctx: Any, qid: str, messages: Sequence[Any], focus: Optional[s
             drop -= 1
             continue
         specs.append(s)
-    view = getattr(ctx, "view", None)
+    view = ctx.maybe_view()
     inputs: Dict[str, Any] = {}
     for s, m in zip(specs, list(messages) + [None] * (len(specs) - len(messages))):
         if s["type"] == "messages":
@@ -725,7 +717,7 @@ def _value(hook: Any, qid: str, rec: dict) -> bool:
 
 def h_ask(ctx: Any, qid: str, *messages: Any, focus: Optional[str] = None, items: Optional[str] = None) -> bool:
     """ask(qid, m1[, m2], focus=None, items=None): one question about one or two messages."""
-    hook = _hook(ctx)
+    hook = ctx.answers()
     rec = _ask_rec(ctx, hook, qid, messages, focus, items)
     if rec is None:
         return False
@@ -744,7 +736,7 @@ def h_ask_first_yes_once(ctx: Any, qid: str, candidates: Any, focus: Optional[st
     at the first yes. also='K2': a candidate counts only if that question is yes on its first message too (asked
     first). limit: at most that many candidates. No yes and an unclear on the way: the blocking value. No yes and no
     unclear (or no candidate): False."""
-    hook = _hook(ctx)
+    hook = ctx.answers()
     if candidates is None:
         candidates = []
     if not isinstance(candidates, (list, tuple)):
@@ -827,7 +819,7 @@ def h_offer_kind(ctx: Any, reply: Any, kind: str, cancel_msgs: Any = None, delay
     offer facts)."""
     if kind not in ("cancelled", "delayed"):
         raise ValueError(f"offer_kind: kind must be 'cancelled' or 'delayed', not {kind!r}")
-    hook = _hook(ctx)
+    hook = ctx.answers()
     if getattr(hook, "standin", False):
         return _standin_value(ctx, hook)
     rec = _ask_rec(ctx, hook, "K12", (reply,))
@@ -854,10 +846,10 @@ def h_offer_amount_ok(ctx: Any, reply: Any, rate: Any, passenger_counts: Any) ->
     rate x the passengers of a reservation (passenger_counts), or when one equals the rate with 'per passenger',
     'each' or 'per person' near it. A reply with no dollar amount at all is True without a question (the quote is
     part of the reply, so it has none either)."""
-    hook = _hook(ctx)
+    hook = ctx.answers()
     if getattr(hook, "standin", False):
         return _standin_value(ctx, hook)
-    text = message_text(reply, getattr(ctx, "view", None)) or ""
+    text = message_text(reply, ctx.maybe_view()) or ""
     if not amounts_in(text):
         ctx.note({"offer_amount": "no dollar amount in the reply"})
         return True
@@ -900,7 +892,6 @@ def register_helpers() -> List[str]:
 # K6/K7 (Q25): the fact files call the registered name "ask_first_yes"; the old function name stays an alias.
 h_ask_first_yes = h_ask_first_yes_once
 
-register_helpers()
 
 
 # ----------------------------------------------------------------------------------------------- CLI
@@ -1821,7 +1812,7 @@ def _build_inputs_v4(ctx: Any, qid: str, messages: Sequence[Any], focus: Optiona
             drop -= 1
             continue
         specs.append(s)
-    view = getattr(ctx, "view", None)
+    view = ctx.maybe_view()
     inputs: Dict[str, Any] = {}
     for s, m in zip(specs, list(messages) + [None] * (len(specs) - len(messages))):
         if s["type"] == "messages":
@@ -1927,7 +1918,7 @@ def h_ask_v4(ctx: Any, qid: str, *messages: Any, focus: Optional[str] = None, it
              on_unclear: Optional[bool] = None) -> bool:
     """ask_v4(qid, m1[, m2], focus=None, items=None, on_unclear=None): one yes/no question, re-asked once with the
     second wording when unclear; still unclear: the question's policy (D10)."""
-    hook = _hook(ctx)
+    hook = ctx.answers()
     _yes_no_only(qid, _doc_of_v4(hook))
     rec = _ask_with_reask(ctx, hook, qid, messages, focus, items)
     if rec is None:
@@ -1946,7 +1937,7 @@ def h_ask_first_yes_v4(ctx: Any, qid: str, candidates: Any, focus: Optional[str]
     """ask_first_yes_v4(qid, candidates, focus=None, items=None, limit=None, on_unclear=None): newest candidate
     first; True at the first yes (each candidate re-asked once when unclear). No yes and a still-unclear candidate:
     the question's policy (D10). No yes otherwise (or no candidate): False."""
-    hook = _hook(ctx)
+    hook = ctx.answers()
     _yes_no_only(qid, _doc_of_v4(hook))
     if candidates is None:
         candidates = []
@@ -1994,7 +1985,7 @@ def h_offer_kind_v4(ctx: Any, reply: Any, kind: str, db_kinds: Any = None) -> bo
     undecided: True (the blocking value of both offer facts)."""
     if kind not in ("cancelled", "delayed"):
         raise ValueError(f"offer_kind_v4: kind must be 'cancelled' or 'delayed', not {kind!r}")
-    hook = _hook(ctx)
+    hook = ctx.answers()
     if getattr(hook, "standin", False):
         return _standin_value(ctx, hook)
     ks = _kinds(db_kinds)
@@ -2039,7 +2030,7 @@ def h_offer_amount_ok_v4(ctx: Any, reply: Any, rate: Any, passenger_counts: Any)
     """offer_amount_ok_v4(reply, rate, passenger_counts): code only (no question). True when no offer sentence
     names an amount, or one amount = rate x a passenger count, or = rate with 'per passenger / each / per person'
     within 40 characters."""
-    text = message_text(reply, getattr(ctx, "view", None)) or ""
+    text = message_text(reply, ctx.maybe_view()) or ""
     found = offer_amounts_v4(text)
     if not found:
         ctx.note({"offer_amount": "no dollar amount in an offer sentence"})
@@ -2062,7 +2053,7 @@ def h_insurance_stated_v4(ctx: Any, candidates: Any, value: Any) -> bool:
     """insurance_stated_v4(candidates, value): K17 on each candidate, newest first (a user message, or a pair
     [agent message, reply]); the first decided answer (added / not_added) must equal the call's value ('yes' ->
     added, 'no' -> not_added). not_said or still unclear -> the next older candidate. None decided -> False."""
-    hook = _hook(ctx)
+    hook = ctx.answers()
     if getattr(hook, "standin", False):
         return _standin_value(ctx, hook)
     want = INSURANCE_WORD.get(value)
@@ -2110,7 +2101,6 @@ def register_helpers_v4() -> List[str]:
     return [h[0] for h in HELPERS_V4]
 
 
-register_helpers_v4()
 
 
 # ----------------------------------------------------------------------------------------------- CLI

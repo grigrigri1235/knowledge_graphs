@@ -139,7 +139,7 @@ def _digit_spans(norm: str, digits: str) -> List[Tuple[int, int]]:
 
 
 def _negated(norm: str, s: int) -> bool:
-    return bool(MV._NEG_BEFORE.search(norm[max(0, s - 30):s]))
+    return bool(MV.NEG_BEFORE.search(norm[max(0, s - 30):s]))
 
 
 def _near_words(norm: str, s: int, e: int, names: Sequence[str], words: int = 3) -> bool:
@@ -157,7 +157,7 @@ def _near_words(norm: str, s: int, e: int, names: Sequence[str], words: int = 3)
 
 
 def _amount_re(amount: Any) -> Optional["re.Pattern[str]"]:
-    a = MV._amount_text(amount)
+    a = MV.amount_text(amount)
     if a is None:
         return None
     ip, _, dp = a.partition(".")
@@ -186,7 +186,7 @@ _ORIGINAL = re.compile(
     r"(?: with)?\b|\bsame (?:payment )?(?:method|card|account) (?:as|i|you|that|used)\b|\bsame as (?:the |my |your )?"
     r"(?:order|booking|reservation|original|purchase|before)\b|\b(?:refund(?:ed)?|back|credited) to (?:the |your |"
     r"my )?original\b")
-_BRANDS_ALL = sorted({w for ws in MV._BRAND_WORDS.values() for w in ws}, key=len, reverse=True)
+_BRANDS_ALL = sorted({w for ws in MV.BRAND_WORDS.values() for w in ws}, key=len, reverse=True)
 
 
 def _owner_methods(state: Any, user_id: Any) -> Dict[str, dict]:
@@ -220,12 +220,12 @@ def payment_check_v4(state: Any, pid: Any, owner: Any, original: Optional[str] =
         exact += [n[-k:] for k in range(5, len(n))]              # 4+ ending digits: 5 and 6 as well
     four_other = {f for mid, x in methods.items() if mid != pid for f in _four_forms(x)}
     exact = [f for f in dict.fromkeys(exact) if f and not (len(f) == 4 and f.isdigit() and f in four_other)]
-    loose = list(MV._unique_word_forms(methods).get(pid, []))
+    loose = list(MV.unique_word_forms(methods).get(pid, []))
     brand = str(m.get("brand") or "").lower() or None
-    own_brand = set(MV._BRAND_WORDS.get(brand, (brand,))) if brand else set()
+    own_brand = set(MV.BRAND_WORDS.get(brand, (brand,))) if brand else set()
     return {"kind": "payment", "id": pid, "exact": exact, "loose": loose, "original": original == pid,
             "brand": brand, "other_brands": [b for b in _BRANDS_ALL if b not in own_brand],
-            "source": MV._method_kind(m), "last_four": m.get("last_four")}
+            "source": MV.method_kind(m), "last_four": m.get("last_four")}
 
 
 def _payment_hit(norm: str, chk: dict) -> bool:
@@ -238,7 +238,7 @@ def _payment_hit(norm: str, chk: dict) -> bool:
             if digits and chk.get("brand"):
                 before = norm[max(0, s - 25):s]
                 if any(MV.has_form(before, b) for b in chk["other_brands"]) and not any(
-                        MV.has_form(before, b) for b in MV._BRAND_WORDS.get(chk["brand"], (chk["brand"],))):
+                        MV.has_form(before, b) for b in MV.BRAND_WORDS.get(chk["brand"], (chk["brand"],))):
                     continue                                      # "Visa ending 8484" for a Mastercard: a clash
             return True
     for f in chk["loose"]:
@@ -434,7 +434,7 @@ def _pay_line(state: Any, label: str, pid: Any, owner: Any, original: Optional[s
     exp = _payment_expected(chk)
     if amount is not None:
         chk["amount"] = amount
-        a = MV._amount_text(amount)
+        a = MV.amount_text(amount)
         forms = forms + [f"and the amount ${a}"]
         exp += f", ${a}"
     return _spec(label, exp, forms, chk)
@@ -575,7 +575,7 @@ def _retail_specs(state: Any, tool: str, args: Dict[str, Any]) -> List[dict]:
     return out
 
 
-def _flight_line(fl: Any) -> dict:
+def flight_line_spec(fl: Any) -> dict:
     if not isinstance(fl, dict):
         raise TypeError("a flight is an object")
     num, date = str(fl.get("flight_number") or ""), str(fl.get("date") or "")
@@ -616,7 +616,7 @@ def _airline_specs(state: Any, tool: str, args: Dict[str, Any]) -> List[dict]:
     if tool == "book_reservation":
         uid = _need(args, "user_id")
         for fl in _need(args, "flights") or []:
-            out.append(_flight_line(fl))
+            out.append(flight_line_spec(fl))
         out.append(_cabin_line(_need(args, "cabin")))
         for p in _need(args, "passengers") or []:
             out.append(_passenger_line(p))
@@ -639,7 +639,7 @@ def _airline_specs(state: Any, tool: str, args: Dict[str, Any]) -> List[dict]:
         return out
     if tool == "send_certificate":
         amt = _need(args, "amount")
-        a = MV._amount_text(amt)
+        a = MV.amount_text(amt)
         out.append(_spec("certificate amount", f"${a}", [f"${a}"], {"kind": "amount", "amount": amt}))
         return out
     rid = _need(args, "reservation_id")
@@ -651,7 +651,7 @@ def _airline_specs(state: Any, tool: str, args: Dict[str, Any]) -> List[dict]:
     if tool == "update_reservation_flights":
         cabin = _need(args, "cabin")
         for fl in Q.changed_flights(state, rid, _need(args, "flights")):
-            out.append(_flight_line(fl))
+            out.append(flight_line_spec(fl))
         if res is None or cabin != res.get("cabin"):
             out.append(_cabin_line(cabin))
         out.append(_pay_line(state, "payment method", _need(args, "payment_id"), owner, original))
@@ -756,11 +756,11 @@ def _check_one(chk: dict, norm: str, plain: str) -> bool:
         ok = MV.has_form(norm, MV.normalize(chk["first"])) and MV.has_form(norm, MV.normalize(chk["last"]))
         return ok and (chk.get("dob") is None or MV.text_names_date(norm, chk["dob"]))
     if k == "bags":
-        return bool(set(chk["values"]) & MV._bag_counts(norm))
+        return bool(set(chk["values"]) & MV.bag_counts(norm))
     if k == "paid_bags":
         if _amount_in(norm, chk["amount"]) and "$" in norm:
             return True
-        return chk["n"] in MV._bag_counts(norm) and _PAID_WORDS.search(norm) is not None
+        return chk["n"] in MV.bag_counts(norm) and _PAID_WORDS.search(norm) is not None
     if k == "amount":
         return _amount_in(norm, chk["amount"])
     return False
@@ -798,28 +798,16 @@ def option_clashes_v4(spec: dict, texts: Iterable[Any]) -> List[str]:
 
 # ----------------------------------------------------------------------------------------------- the window
 
-def _view(ctx: Any) -> Any:
-    return ctx.need_view()
-
-
-def _domain(ctx: Any) -> Optional[str]:
-    return MV._domain(ctx)
-
-
-def _state(ctx: Any) -> Any:
-    return MV._state(ctx)
-
-
 def _pending(ctx: Any) -> Tuple[Optional[str], Dict[str, Any]]:
-    v = _view(ctx)
-    args = getattr(ctx, "args", None)
-    return MV._tool(ctx), (args if isinstance(args, dict) else dict(v.pending_args or {}))
+    v = ctx.view()
+    args = ctx.args
+    return ctx.tool(), (args if isinstance(args, dict) else dict(v.pending_args or {}))
 
 
 def span_refs_v4(ctx: Any) -> List[int]:
     """D2: the refs of the action span S (oldest first)."""
-    v = _view(ctx)
-    writes = set(WRITES.get(_domain(ctx) or "", ()))
+    v = ctx.view()
+    writes = set(WRITES.get(ctx.domain or "", ()))
     users = v.user_refs()
     start = -1
     for r in reversed(v.tool_refs()):
@@ -832,8 +820,8 @@ def span_refs_v4(ctx: Any) -> List[int]:
 
 def _key_detail_hit(ctx: Any, norm: str, tool: str, args: Dict[str, Any]) -> bool:
     """D3: the message names at least one key detail of the call."""
-    st = _state(ctx)
-    dom = _domain(ctx)
+    st = ctx.state
+    dom = ctx.domain
     if dom == "retail":
         if isinstance(args.get("order_id"), str) and MV.text_has_value(norm, args["order_id"]):
             return True
@@ -875,7 +863,7 @@ def _key_detail_hit(ctx: Any, norm: str, tool: str, args: Dict[str, Any]) -> boo
     if isinstance(args.get("cabin"), str) and _cabin_hit(norm, args["cabin"]):
         return True
     if tool == "update_reservation_baggages" and isinstance(args.get("total_baggages"), int):
-        if args["total_baggages"] in MV._bag_counts(norm):
+        if args["total_baggages"] in MV.bag_counts(norm):
             return True
     res = _get(st, "reservation", rid)
     owner = args.get("user_id") if tool == "book_reservation" else (res or {}).get("user_id")
@@ -890,7 +878,7 @@ def _key_detail_hit(ctx: Any, norm: str, tool: str, args: Dict[str, Any]) -> boo
 def listing_anchors_v4(ctx: Any) -> List[int]:
     """D3: the agent text messages of S that name a key detail of the call and have a user message after them,
     newest first, at most 2."""
-    v = _view(ctx)
+    v = ctx.view()
     tool, args = _pending(ctx)
     span = span_refs_v4(ctx)
     users = [r for r in v.user_refs()]
@@ -908,7 +896,7 @@ def listing_anchors_v4(ctx: Any) -> List[int]:
 def listing_window_v4(ctx: Any) -> List[int]:
     """D5: the listing text T = every agent text message in S, plus the anchor L, plus every user message in S;
     refs newest first."""
-    v = _view(ctx)
+    v = ctx.view()
     span = span_refs_v4(ctx)
     refs = {r for r in span if v.role(r) in ("agent", "user")}
     refs |= set(listing_anchors_v4(ctx)[:1])
@@ -921,15 +909,15 @@ _ORDER_TOKEN = re.compile(r"(?<![a-z0-9_])#?w\d{7}(?![a-z0-9_])")
 def _newest_named_object(ctx: Any) -> Optional[str]:
     """D6: the newest order id (retail) or reservation id (airline) named in a user or agent text message: the last
     one named in the newest message that names any (a reservation id only if it is in the database)."""
-    v = _view(ctx)
-    st = _state(ctx)
-    dom = _domain(ctx)
+    v = ctx.view()
+    st = ctx.state
+    dom = ctx.domain
     for r in reversed([e.ref for e in v.entries if e.role in ("user", "agent")]):
         norm = v.norm(r)
         if dom == "retail":
             ids = ["#" + x.lstrip("#").upper() for x in _ORDER_TOKEN.findall(norm)]
         else:
-            ids = [t.upper() for t in MV._RES6.findall(norm) if _get(st, "reservation", t.upper()) is not None]
+            ids = [t.upper() for t in MV.RES6.findall(norm) if _get(st, "reservation", t.upper()) is not None]
         if ids:
             return ids[-1]
     return None
@@ -950,16 +938,16 @@ def _object_passes_d6(ctx: Any, spec: dict) -> bool:
 
 def _record(ctx: Any, spec: dict) -> dict:
     return {"line": spec["line"], "expected": spec["expected"], "forms": list(spec["forms"]),
-            "fact": getattr(ctx, "fact", None), "part": getattr(ctx, "part_id", None)}
+            "fact": ctx.fact, "part": ctx.part_id}
 
 
 def _specs_of(ctx: Any) -> List[dict]:
     tool, args = _pending(ctx)
-    return line_specs_v4(_state(ctx), _domain(ctx), tool, args)
+    return line_specs_v4(ctx.state, ctx.domain, tool, args)
 
 
 def _window_texts(ctx: Any) -> List[Tuple[str, str]]:
-    v = _view(ctx)
+    v = ctx.view()
     return [(v.norm(r), v.plain(r)) for r in listing_window_v4(ctx)]
 
 
@@ -1016,10 +1004,10 @@ def h_listing_reason_ok_v4(ctx: Any) -> bool:
     """retail cancel_pending_order: the exact reason phrase is in a message of T (true for every other call). When it
     is not, the missing reason is noted and the tiny question K18 decides (listing_reason_candidates_v4)."""
     tool, args = _pending(ctx)
-    if _domain(ctx) != "retail" or tool != "cancel_pending_order":
+    if ctx.domain != "retail" or tool != "cancel_pending_order":
         return True
     reason = _need(args, "reason")
-    v = _view(ctx)
+    v = ctx.view()
     if any(reason_phrase_in_v4(v.norm(r), reason) for r in listing_window_v4(ctx)):
         return True
     sp = next(s for s in _specs_of(ctx) if s["check"]["kind"] == "reason")
@@ -1031,7 +1019,7 @@ def h_listing_reason_candidates_v4(ctx: Any) -> List[int]:
     """K18's messages: the messages of T (agent and user), newest first, at most 4 ([] for a call that is not a
     retail cancel)."""
     tool, _ = _pending(ctx)
-    if _domain(ctx) != "retail" or tool != "cancel_pending_order":
+    if ctx.domain != "retail" or tool != "cancel_pending_order":
         return []
     return listing_window_v4(ctx)[:REASON_LIMIT]
 
@@ -1053,4 +1041,3 @@ def register_helpers_v4() -> List[str]:
     return sorted(HELPERS)
 
 
-register_helpers_v4()

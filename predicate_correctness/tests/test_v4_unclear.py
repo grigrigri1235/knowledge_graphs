@@ -43,7 +43,7 @@ class State:
 
 
 def make_ctx(hook, fact="some_fact", part="b", domain="retail", tool=None, args=None, rows=None):
-    return F.Context(fact, part, {}, State(domain, tool, rows), dict(args or {}), None, hook)
+    return F.CheckContext(fact, part, {}, State(domain, tool, rows), dict(args or {}), None, hook)
 
 
 def by_text(table, default="no"):

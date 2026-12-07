@@ -17,6 +17,7 @@ from tracker import env
 from tracker.facts import fact_eval as F
 from tracker.questions import questions as Q
 from tracker.questions import questions as Q4
+from tests.fixtures.conversations import register_helpers  # noqa: E402
 
 HERE = os.path.join(env.ROOT, "tests")
 FIXTURE = os.path.join(HERE, "fixtures", "questions_v4_fixture.json")
@@ -24,6 +25,7 @@ A4_OVERLAY = os.path.join(env.ROOT, "output", "eval_v4", "overlays", "questions_
 
 
 def setUpModule():
+    register_helpers()
     Q4.block_network()
     Q4.set_questions_path_v4(FIXTURE)
 

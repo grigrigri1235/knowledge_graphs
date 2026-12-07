@@ -84,12 +84,6 @@ from tracker.state.state import build_state, tool_table                  # noqa:
 from tracker.facts import fact_eval as F                        # noqa: E402
 from tracker.facts import fact_file as FF
 from tracker.questions import questions as Q                              # noqa: E402,F401  (v3 hook classes; HARD_STOPS are its exceptions)
-# the v4 helpers: importing registers their _v4 names in the shared registry
-from tracker.questions import questions as QV4                         # noqa: E402,F401  (A3)
-from tracker.view import listing as LV4                           # noqa: E402,F401  (A1)
-from tracker.facts import helpers_go_ahead_v4 as GA4                  # noqa: E402,F401  (A2)
-from tracker.facts import helpers_v4 as H4                            # noqa: E402,F401  (A5)
-F.register_all()                                                   # the built-in fact helpers (explicit; idempotent)
 
 NAME = "tgr_tracker_v4"
 VERSION = "v4.p1.1"
@@ -366,6 +360,7 @@ class TrackerTGRv4(V3.TrackerTGRv3):
                  meaning: str = "saved_judge", messages: str = "frozen", lazy: bool = True, answers: Any = None,
                  facts_doc: Optional[dict] = None, rule_table: Optional[dict] = None,
                  text_facts: Optional[Iterable[str]] = None):
+        F.register_all()                                   # the built-in fact helpers (idempotent)
         check_switches_v4(facts, meaning, messages, answers)
         super().__init__(rule_set, tools, config, domain, lookups, types, facts="v3", meaning=meaning,
                          messages=messages, lazy=lazy, answers=answers, facts_doc=facts_doc, rule_table=rule_table)
@@ -534,6 +529,7 @@ def build(domain: str, tools: Optional[List[dict]] = None, *, facts: str = "v4",
           ) -> TrackerTGRv4:
     """The v4 guard of one domain: V3.build's checks (rule set flags, the lookups), the v4 fact file (0 problems).
     facts_doc / facts_path: tests only."""
+    F.register_all()                                   # the built-in fact helpers (idempotent)
     check_switches_v4(facts, meaning, messages, answers)
     if domain not in env.DOMAINS:
         raise ValueError(f"unknown domain {domain!r}")

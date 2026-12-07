@@ -34,6 +34,7 @@ import json
 import re
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
+from tracker.facts import fact_eval as F
 from tracker.view import message_view as MV
 
 CATALOG_OUTPUT_TOOLS = ("get_product_details", "list_all_product_types", "search_direct_flight",
@@ -68,7 +69,7 @@ _C_AMOUNT = re.compile(r"\$\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(?![\d])"
                        r"|(?<![\d.,$])(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})(?![\d])")
 _C_NUM = re.compile(r"(?<![a-z0-9_.,$#])\d{4,}(?![a-z0-9_]|[.,]\d)")
 _C_RES = re.compile(r"(?<![a-z0-9_])[a-z0-9]{6}(?![a-z0-9_])")
-_DATE_SPANS = (MV._D_ISO, MV._D_NUM, MV._D_MDY, MV._D_DMY)
+_DATE_SPANS = (MV.D_ISO, MV.D_NUM, MV.D_MDY, MV.D_DMY)
 
 
 def _blank_spans(text: str, patterns: Iterable["re.Pattern[str]"]) -> str:
@@ -210,7 +211,7 @@ def base_index(domain: str) -> Index:
     """The index of τ-bench's data at the start of a conversation (built once per process)."""
     if domain in _BASE:
         return _BASE[domain]
-    db = MV._initial_db(domain)
+    db = F.initial_db(domain)
     ix = Index(domain)
     for uid, u in (db.get("users") or {}).items():
         ix.add_user(uid, u)
@@ -234,7 +235,7 @@ def base_index(domain: str) -> Index:
                 if a:
                     ix.catalog.add(a)
     if domain == "airline":
-        for code, city in MV._airports(None).items():
+        for code, city in MV.airports(None).items():
             ix.catalog.add(MV.normalize(code))
             ix.catalog.add(MV.normalize(city))
     ix.catalog.discard("")
@@ -267,7 +268,7 @@ def conversation_index(view: Any, state: Any) -> Tuple[Index, Dict[str, set]]:
         nums = _numbers(data)
         for num in nums:
             shown_by.setdefault(num, set()).add(e.tool)
-        owner = _output_owner(e, data)
+        owner = output_owner(e, data)
         if owner is not None and e.tool in USER_DATA_OUTPUT_TOOLS:
             # every value a user-data output showed is data of the user it belongs to
             for kind, val in cands:
@@ -307,7 +308,7 @@ _OUTPUT_KIND = {"email": "email", "payment_id": "payment_id", "user_id": "user_i
                 "amount": "amount", "date": "dob", "number": "shown_number"}
 
 
-def _output_owner(e: Any, data: Any) -> Optional[str]:
+def output_owner(e: Any, data: Any) -> Optional[str]:
     """The user a worked tool output belongs to: an order's or a reservation's user_id, the user_id argument of a
     user read or write, the user id a find tool returned."""
     if isinstance(data, dict) and isinstance(data.get("user_id"), str):
@@ -382,7 +383,7 @@ def _arg_values(view: Any) -> set:
         elif isinstance(x, str):
             v = MV.normalize(x)
             out.add(v)
-            if MV._ORDER_ID.fullmatch(v):
+            if MV.ORDER_ID.fullmatch(v):
                 out.add("#" + v.lstrip("#"))
     walk(view.pending_args)
     return out

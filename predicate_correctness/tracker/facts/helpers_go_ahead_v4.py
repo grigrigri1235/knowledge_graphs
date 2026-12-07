@@ -21,7 +21,7 @@ user's methods (airline: several cards of one brand, several gift cards / certif
 next to it picks one. Option values and product names are matched as whole values ("gold" inside "rose gold" is not
 "gold").
 
-Helpers (registered on import with facts_format_v3.register_name; every name ends in _v4):
+Helpers (registered by register_helpers_v4(), called by fact_eval.register_all(); every name ends in _v4):
   structure: go_ahead_anchors_v4() (= A1's listing_anchors_v4), go_ahead_candidates_v4(focus=None),
              go_ahead_fast_v4(focus=None), clash_free_v4(), short_go_ahead_v4(x), insurance_candidates_v4()
 The K1 question part of a fact is
@@ -100,7 +100,7 @@ def short_go_ahead_v4(ctx: Any, x: Any) -> bool:
     if isinstance(x, bool):
         raise TypeError("a ref or a text is needed")
     if isinstance(x, int):
-        return is_short_go_ahead_v4(MV._view(ctx).text(x))
+        return is_short_go_ahead_v4(ctx.view().text(x))
     if isinstance(x, str):
         return is_short_go_ahead_v4(x)
     raise TypeError(f"a ref or a text is needed, not a {type(x).__name__}")
@@ -108,18 +108,11 @@ def short_go_ahead_v4(ctx: Any, x: Any) -> bool:
 
 # ----------------------------------------------------------------------------------------------- D2 / D3 / D4
 
-def _args(ctx: Any) -> Dict[str, Any]:
-    a = getattr(ctx, "args", None)
-    if isinstance(a, dict) and a:
-        return a
-    return dict(MV._view(ctx).pending_args or {})
-
-
 def span_start_v4(ctx: Any) -> int:
     """D2: the ref of the newest worked write before the call that has a user message after it (-1: none, S is the
     whole conversation). S = the messages with a ref above it. A write with no user message after it (a batch
     member) is skipped, so it shares the S of the write before it."""
-    v = MV._view(ctx)
+    v = ctx.view()
     users = v.user_refs()
     last_user = users[-1] if users else -1
     for r in reversed(v.tool_refs()):
@@ -132,17 +125,17 @@ def span_start_v4(ctx: Any) -> int:
 def _retail_key_values(ctx: Any) -> List[Any]:
     """D3 retail key details: order id, item ids and their product names, address1 / zip, the payment method's
     shown forms (v3 call_details without the cancel reason)."""
-    reason = _args(ctx).get("reason")
+    reason = ctx.call_args().get("reason")
     return [x for x in MV.call_details(ctx) if not (isinstance(reason, str) and x == reason)]
 
 
 def _names_key_detail(ctx: Any) -> Callable[[str], bool]:
-    tool = MV._tool(ctx)
+    tool = ctx.tool()
     if tool in RETAIL_WRITES or tool in MV.RETAIL_ORDER_TOOLS:
         vals = _retail_key_values(ctx)
         return lambda nt: any(MV.text_has_value(nt, x) for x in vals)
-    d = MV._change_details(ctx)
-    return lambda nt: MV._names_change_detail(nt, d)
+    d = MV.change_details(ctx)
+    return lambda nt: MV.names_change_detail(nt, d)
 
 
 def go_ahead_anchors_v4(ctx: Any) -> List[int]:
@@ -156,7 +149,7 @@ def go_ahead_anchors_v4(ctx: Any) -> List[int]:
 
 def own_anchors_v4(ctx: Any) -> List[int]:
     """D3 written here (the fallback of go_ahead_anchors_v4; a test checks it agrees with listing_v4)."""
-    v = MV._view(ctx)
+    v = ctx.view()
     s = span_start_v4(ctx)
     users = v.user_refs()
     last_user = users[-1] if users else -1
@@ -174,7 +167,7 @@ def own_anchors_v4(ctx: Any) -> List[int]:
 
 def b_messages_v4(ctx: Any, L: int) -> List[int]:
     """D4: every user message after L up to the call, oldest first."""
-    return [r for r in MV._view(ctx).user_refs() if r > L]
+    return [r for r in ctx.view().user_refs() if r > L]
 
 
 # ----------------------------------------------------------------------------------------------- D7 payment forms
@@ -186,39 +179,39 @@ _ORIGINAL = re.compile(r"\b(?:original (?:payment method|payment|method|card|for
 
 
 def _owner_id(ctx: Any) -> Optional[str]:
-    tool, args = MV._tool(ctx), _args(ctx)
+    tool, args = ctx.tool(), ctx.call_args()
     if tool in ("modify_user_address", "book_reservation", "send_certificate"):
         uid = args.get("user_id")
         return uid if isinstance(uid, str) else None
     oid = args.get("order_id")
     if isinstance(oid, str):
-        o = MV._db(ctx, "order", oid)
+        o = ctx.db("order", oid)
         return o.get("user_id") if o else None
     rid = args.get("reservation_id")
     if isinstance(rid, str):
-        r = MV._db(ctx, "reservation", rid)
+        r = ctx.db("reservation", rid)
         return r.get("user_id") if r else None
     return None
 
 
 def _owner_methods(ctx: Any) -> Dict[str, dict]:
     uid = _owner_id(ctx)
-    u = MV._db(ctx, "user", uid) if uid else None
+    u = ctx.db("user", uid) if uid else None
     if not u:
         return {}
     return {mid: dict(m, id=m.get("id", mid)) for mid, m in (u.get("payment_methods") or {}).items()}
 
 
 def _original_method(ctx: Any) -> Optional[str]:
-    args = _args(ctx)
+    args = ctx.call_args()
     oid = args.get("order_id")
     if isinstance(oid, str):
-        o = MV._db(ctx, "order", oid)
+        o = ctx.db("order", oid)
         ph = (o or {}).get("payment_history") or []
         return ph[0].get("payment_method_id") if ph else None
     rid = args.get("reservation_id")
-    if isinstance(rid, str) and MV._tool(ctx) != "book_reservation":
-        r = MV._db(ctx, "reservation", rid)
+    if isinstance(rid, str) and ctx.tool() != "book_reservation":
+        r = ctx.db("reservation", rid)
         ph = (r or {}).get("payment_history") or []
         return ph[0].get("payment_id") if ph else None
     return None
@@ -227,7 +220,7 @@ def _original_method(ctx: Any) -> Optional[str]:
 def call_methods_v4(ctx: Any) -> List[str]:
     """The payment method ids the pending call uses (retail payment_method_id; airline payment_id or each
     payment_methods[].payment_id of a booking)."""
-    args = _args(ctx)
+    args = ctx.call_args()
     out = []
     for k in ("payment_method_id", "payment_id"):
         if isinstance(args.get(k), str):
@@ -240,7 +233,7 @@ def call_methods_v4(ctx: Any) -> List[str]:
 
 def _brand_words(brand: Any) -> Tuple[str, ...]:
     b = str(brand or "").lower()
-    return MV._BRAND_WORDS.get(b, (b,)) if b else ()
+    return MV.BRAND_WORDS.get(b, (b,)) if b else ()
 
 
 def _digit_forms(mid: str, m: dict) -> List[str]:
@@ -267,7 +260,7 @@ def form_map_v4(methods: Dict[str, dict]) -> Dict[str, Set[str]]:
         add(MV.normalize(mid), mid)
         for f in _digit_forms(mid, m):
             add(f, mid)
-    for mid, words in MV._unique_word_forms(methods).items():
+    for mid, words in MV.unique_word_forms(methods).items():
         for w in words:
             add(MV.normalize(w), mid)
     return fm
@@ -284,7 +277,7 @@ def _outer_spans(spans: List[Tuple[int, int, Any]]) -> List[Tuple[int, int, Any]
 
 
 def _negated_before(nt: str, s: int) -> bool:
-    return bool(MV._NEG_BEFORE.search(nt[max(0, s - 30):s]))
+    return bool(MV.NEG_BEFORE.search(nt[max(0, s - 30):s]))
 
 
 def methods_named_v4(nt: str, methods: Dict[str, dict], original: Optional[str] = None) -> Set[str]:
@@ -323,7 +316,7 @@ def brand_mismatch_v4(nt: str, m: dict, mid: str) -> Optional[str]:
     own = set(_brand_words(m.get("brand")))
     if not own:
         return None
-    others = {w for ws in MV._BRAND_WORDS.values() for w in ws} - own
+    others = {w for ws in MV.BRAND_WORDS.values() for w in ws} - own
     for f in _digit_forms(mid, m):
         for s, e in MV.form_spans(nt, f):
             near = nt[max(0, s - 30):s] + " " + nt[e:e + 10]
@@ -369,15 +362,15 @@ def _mentions(nt: str, groups: Dict[Any, List[str]]) -> Set[Any]:
 
 
 def _order(ctx: Any) -> Optional[dict]:
-    oid = _args(ctx).get("order_id")
-    return MV._db(ctx, "order", oid) if isinstance(oid, str) else None
+    oid = ctx.call_args().get("order_id")
+    return ctx.db("order", oid) if isinstance(oid, str) else None
 
 
 def _item_clash(ctx: Any, nt: str) -> Optional[dict]:
-    if MV._tool(ctx) not in RETAIL_ITEM_TOOLS:
+    if ctx.tool() not in RETAIL_ITEM_TOOLS:
         return None
     o = _order(ctx)
-    ids = [i for i in (_args(ctx).get("item_ids") or []) if isinstance(i, str)]
+    ids = [i for i in (ctx.call_args().get("item_ids") or []) if isinstance(i, str)]
     if not o or not ids:
         return None
     items = o.get("items") or []
@@ -402,11 +395,11 @@ _SHORT_VALUE = re.compile(r"^(?:\d+|.{1,2}|yes|no|none)$")
 def _option_clash(ctx: Any, nt: str) -> Optional[dict]:
     """New item tools: the message names another value of a changed option (whole value; short or number-only
     values only next to the option name) and not the call's new value."""
-    if MV._tool(ctx) not in NEW_ITEM_TOOLS:
+    if ctx.tool() not in NEW_ITEM_TOOLS:
         return None
-    args = _args(ctx)
+    args = ctx.call_args()
     old_ids, new_ids = args.get("item_ids") or [], args.get("new_item_ids") or []
-    st = MV._state(ctx)
+    st = ctx.state
     if st is None:
         return None
     for old, new in zip(old_ids, new_ids):
@@ -441,9 +434,9 @@ _ZIP = re.compile(r"(?<![0-9])(\d{5})(?:-\d{4})?(?![0-9])")
 
 
 def _address_clash(ctx: Any, nt: str) -> Optional[dict]:
-    if MV._tool(ctx) not in ADDRESS_TOOLS:
+    if ctx.tool() not in ADDRESS_TOOLS:
         return None
-    z = _args(ctx).get("zip")
+    z = ctx.call_args().get("zip")
     if not isinstance(z, str) or not z:
         return None
     zips = set(_ZIP.findall(nt))
@@ -459,16 +452,16 @@ def _person_forms(p: Any) -> Optional[Tuple[str, str]]:
 
 
 def _passenger_clash(ctx: Any, nt: str) -> Optional[dict]:
-    tool = MV._tool(ctx)
+    tool = ctx.tool()
     if tool not in PASSENGER_TOOLS:
         return None
-    args = _args(ctx)
+    args = ctx.call_args()
     calls = {fl for fl in (_person_forms(p) for p in args.get("passengers") or []) if fl}
     if not calls:
         return None
     known: Set[Tuple[str, str]] = set()
     uid = _owner_id(ctx)
-    u = MV._db(ctx, "user", uid) if uid else None
+    u = ctx.db("user", uid) if uid else None
     if u:
         known |= {fl for fl in (_person_forms(p) for p in (u.get("saved_passengers") or [])) if fl}
         me = _person_forms(u.get("name"))
@@ -476,7 +469,7 @@ def _passenger_clash(ctx: Any, nt: str) -> Optional[dict]:
             known.add(me)
     rid = args.get("reservation_id")
     if isinstance(rid, str):
-        r = MV._db(ctx, "reservation", rid)
+        r = ctx.db("reservation", rid)
         known |= {fl for fl in (_person_forms(p) for p in ((r or {}).get("passengers") or [])) if fl}
     groups = {("call", fl): [" ".join(fl)] for fl in calls}
     groups.update({("other", fl): [" ".join(fl)] for fl in known - calls})
@@ -492,7 +485,7 @@ CLASH_CHECKS = (_payment_clash, _item_clash, _option_clash, _address_clash, _pas
 
 def clash_in_v4(ctx: Any, refs: Iterable[int], kinds: Optional[Sequence[str]] = None) -> Optional[dict]:
     """The first clash in the user messages `refs` (D7, plus item / option / address / passenger), or None."""
-    v = MV._view(ctx)
+    v = ctx.view()
     for r in refs:
         nt = v.norm(r)
         for check in CLASH_CHECKS:
@@ -527,7 +520,7 @@ def go_ahead_candidates_v4(ctx: Any, focus: Optional[str] = None) -> List[list]:
     call's payment method (D7, no ambiguity) and no message of B names another method (payment clash)."""
     if focus not in FOCUS:
         raise ValueError(f"go_ahead_candidates_v4: focus must be one of {FOCUS}, not {focus!r}")
-    v = MV._view(ctx)
+    v = ctx.view()
     out: List[list] = []
     for L in go_ahead_anchors_v4(ctx):
         B = b_messages_v4(ctx, L)
@@ -551,24 +544,6 @@ def go_ahead_candidates_v4(ctx: Any, focus: Optional[str] = None) -> List[list]:
 
 # ----------------------------------------------------------------------------------------------- the question
 
-_ASK_OVERRIDE: Optional[Callable] = None            # tests put a double here
-
-
-def _ask_first_yes_impl() -> Callable:
-    if _ASK_OVERRIDE is not None:
-        return _ASK_OVERRIDE
-    h = F.registered_names().get("ask_first_yes_v4")
-    if h is None:
-        try:
-            import tracker.questions.questions  # noqa: F401  (agent A3; registers ask_first_yes_v4)
-        except ImportError:
-            pass
-        h = F.registered_names().get("ask_first_yes_v4")
-    if h is None:
-        raise F.NotDefinedYet("go_ahead_yes_v4 needs ask_first_yes_v4 (tracker/questions/questions_v4.py)")
-    return h.func
-
-
 def go_ahead_fast_v4(ctx: Any, focus: Optional[str] = None) -> bool:
     """go_ahead_fast_v4(focus=None): D8 on the go-ahead candidates: there is a candidate and the newest message of
     its B (the newest user message before the call) is a plain yes. True is noted {"fast_path": True, "question":
@@ -578,7 +553,7 @@ def go_ahead_fast_v4(ctx: Any, focus: Optional[str] = None) -> bool:
     if not cands:
         return False
     newest = cands[0][1][-1]
-    text = MV._view(ctx).text(newest)
+    text = ctx.view().text(newest)
     if is_short_go_ahead_v4(text):
         ctx.note({"fast_path": True, "question": "K1", "message": newest, "anchor": cands[0][0], "text": text[:80]})
         return True
@@ -593,7 +568,7 @@ def go_ahead_yes_v4(ctx: Any, focus: Optional[str] = None) -> bool:
     cands = go_ahead_candidates_v4(ctx, focus)
     if not cands:
         return False
-    return _ask_first_yes_impl()(ctx, "K1", cands, limit=ANCHOR_LIMIT)
+    return ctx.ask_first_yes("K1", cands, limit=ANCHOR_LIMIT)
 
 
 # ----------------------------------------------------------------------------------------------- insurance (K17)
@@ -606,7 +581,7 @@ def insurance_candidates_v4(ctx: Any) -> List[list]:
     in S holding insur* / coverage / protection after the first reply to the newest such agent message (all such
     user messages in S when no agent message holds the words); (2) [A, r] for each agent message in S holding the
     words and its first user reply."""
-    v = MV._view(ctx)
+    v = ctx.view()
     s = span_start_v4(ctx)
     agents = [a for a in reversed(v.agent_refs()) if a > s and _INSURANCE.search(v.norm(a))]
     pairs = []
@@ -642,4 +617,3 @@ def register_helpers_v4() -> List[str]:
     return list(NAMES)
 
 
-register_helpers_v4()

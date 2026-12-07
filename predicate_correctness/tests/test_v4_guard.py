@@ -526,7 +526,7 @@ class _V4Hook:
 def _reask_helper_v4(ctx, note=True):
     """Test helper: asks K13 (wording 1); unclear -> wording 2 (noted as questions_v4 does when note=True); still
     unclear -> True (allow + log)."""
-    h = ctx.need_answers()
+    h = ctx.answers()
     r1 = h.ask("K13", {"message": "x"}, fact=ctx.fact, part=ctx.part_id)
     if r1["status"] in ("yes", "no"):
         return r1["status"] == "yes"
