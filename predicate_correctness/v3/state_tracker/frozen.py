@@ -37,7 +37,7 @@ MANIFEST_REL = "output/eval_v3/manifest_eval_v2_data.sha256"
 MANIFEST_PATH = os.path.join(PC_DIR, *MANIFEST_REL.split("/"))
 
 # sha256 of the manifest file itself, set once after --build (2026-10-22, 807 lines).
-MANIFEST_SHA256: Optional[str] = "5c85c90ca5f27938894b0af8c62647eba45ba068fc2d94800c00bd245c902c18"
+MANIFEST_SHA256: Optional[str] = "dd54d0a699f003536cde3e4ed09062b369c4264a9c0d2fd0cec9483e24fee642"
 
 EVAL_V2_DIR = "output/eval_v2"
 P10_GLOB = "output/online/p10_*"
