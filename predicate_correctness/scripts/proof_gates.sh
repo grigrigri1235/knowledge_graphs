@@ -51,7 +51,8 @@ G2_REPORT_STEPS=(B2v4 B3v4 Hv4)                       # steps fed to the report,
 # arms: B1v4 4 -> 2, B2v4 594 -> 297, B3v4 188 -> 109, Hv4 594 -> 396 (baseline logs: the old totals).
 G4_SPECS=(B1v4:1 B2v4:4 B3v4:1 Hv4:1)
 declare -A G4_WANT=([B1v4]=2 [B2v4]=297 [B3v4]=109 [Hv4]=396)
-G4_CHANGED_STEPS="B1v4 B2v4 B3v4 Hv4"                # e.g. "B3v4 Hv4" (space separated): unit total checked, log diff skipped
+G4_CHANGED_STEPS=""                # e.g. "B3v4 Hv4" (space separated): unit total checked, log diff skipped
+# G4 baseline refreshed at c1f749e (end of P4a, all gates green); pre-P1.2 logs kept in baseline/g4_pre_P1.2.
 G4_EXTRA_SED=${G4_EXTRA_SED:-}                        # optional extra sed expression for known path remaps, e.g. 's#old/path#new/path#g'
 G4_STAMP_RE='[0-9]{8}T[0-9]{6}Z'                      # run-id timestamps replaced by STAMP
 # JSON keys (whole value, nested dict/list included) removed from BOTH the baseline log and the new log before comparing:
@@ -329,7 +330,7 @@ g_g2() {
 }
 
 # ---------------------------------------------- G4 ----------------------------------------------
-g4_norm() { local e=(-e "s/$G4_STAMP_RE/STAMP/g"); [ -n "$G4_EXTRA_SED" ] && e+=(-e "$G4_EXTRA_SED"); sed -E "${e[@]}" "$1"; }
+g4_norm() { local e=(-e "s/$G4_STAMP_RE/STAMP/g" -e 's#/\.claude/worktrees/agent-[a-z0-9]+##g'); [ -n "$G4_EXTRA_SED" ] && e+=(-e "$G4_EXTRA_SED"); sed -E "${e[@]}" "$1"; }
 # drop the G4_DROP_KEYS entries of an (indent=1) json dump inside a log, and trailing commas (a dropped last key moves them)
 g4_dropkeys() {
   G4_KEYS="${G4_DROP_KEYS[*]}" "$PY" -c '
