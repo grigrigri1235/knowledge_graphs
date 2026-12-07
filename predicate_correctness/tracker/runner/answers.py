@@ -1,0 +1,157 @@
+"""The tiny-question answers seam: `where` and the conversation id on every answer (thread local), the run's answers
+store (ConversationStore, AskLog) and make_answers_hook. tracker.questions is imported lazily (tests stub it)."""
+from __future__ import annotations
+
+import collections
+import importlib
+import os
+import threading
+from typing import Any, Callable, Dict, List, Optional
+
+from tracker.runner.common import (
+    QUESTIONS_FILES_V4, QUESTION_EFFORT, QUESTION_MODEL, QV4_MODULE, RunRefused, utc_stamp)
+from tracker.runner.meters import TinyMeter
+from tracker.runner.run_files import write_line
+
+
+def questions_v4_module() -> Any:
+    """tracker/questions/questions_v4.py (QuestionsV4, RealBackendV4, load_questions_v4; v3's stores, FakeBackend and
+    exceptions reused). A test may put a stand-in into sys.modules first."""
+    return importlib.import_module(QV4_MODULE)
+
+
+# ---- `where` and the conversation id on every tiny answer (code_change_map.md section 0.2 item 7; lesson L3.10)
+_CONV = threading.local()
+
+
+def conversation_id(run_id: str, arm: str, domain: str, task: int, trial: int, attempt: int) -> str:
+    return f"{run_id}:{arm}:{domain}:{task}:{trial}:a{attempt}"
+
+
+def unit_where(run_id: str, step: str, domain: str, task: int, trial: int, arm: str, attempt: int) -> dict:
+    """The `where` of one unit: {run_id, step, domain, task, trial, arm, check} (check None until a check runs), plus
+    the unit attempt and the conversation id."""
+    return {"run_id": run_id, "step": step, "domain": domain, "task": task, "trial": trial, "arm": arm,
+            "check": None, "attempt": attempt,
+            "conversation_id": conversation_id(run_id, arm, domain, task, trial, attempt)}
+
+
+def set_conversation(where: Optional[dict], answers: Any = None) -> None:
+    """The unit the calling thread runs now (run_unit sets it before the episode, clears it after); also the hook's
+    per-thread `where`."""
+    _CONV.where = dict(where) if where else None
+    if answers is not None:
+        try:
+            answers.where = dict(where) if where else None
+        except AttributeError:
+            pass
+
+
+def set_check(index: Any, answers: Any = None) -> dict:
+    """The `where` of the check in progress (the unit's where with check = index); set on the hook too."""
+    w = dict(getattr(_CONV, "where", None) or {}, check=index)
+    _CONV.where = w
+    if answers is not None:
+        try:
+            answers.where = dict(w)
+        except AttributeError:
+            pass
+    return w
+
+
+def current_where() -> Optional[dict]:
+    return getattr(_CONV, "where", None)
+
+
+def current_conversation() -> Optional[str]:
+    return (current_where() or {}).get("conversation_id")
+
+
+class ConversationStore:
+    """Wraps an answers store (questions.JsonlStore / MemoryStore): every new answer record is saved with the
+    conversation id and the `where` of the thread that asked it ("conversation_id"; "where" = {run_id, step, domain,
+    task, trial, arm, check, attempt, conversation_id}, unless QuestionsV4 already put a "where" in the record; its
+    own "where_first" is kept as it is). Reads are the inner store's."""
+
+    def __init__(self, inner: Any):
+        self.inner = inner
+        self.path = getattr(inner, "path", None)
+        self.writable = getattr(inner, "writable", True)
+
+    def get(self, key: str) -> Optional[dict]:
+        return self.inner.get(key)
+
+    def put(self, key: str, rec: dict) -> None:
+        out = dict(rec, conversation_id=current_conversation())
+        if not isinstance(out.get("where"), dict):
+            out["where"] = current_where()
+        self.inner.put(key, out)
+
+    def __len__(self) -> int:
+        return len(self.inner)
+
+    def keys(self) -> List[str]:
+        return self.inner.keys()
+
+    def store_of(self, key: str) -> Optional[str]:
+        """The inner store's store_of (questions_v4.ChainStore: "v4" / "v3"); "v4" / None for a plain store."""
+        f = getattr(self.inner, "store_of", None)
+        if callable(f):
+            return f(key)
+        return "v4" if self.inner.get(key) is not None else None
+
+
+class AskLog:
+    """questions.Questions.on_ask: one line per ask (a new call or an answer read from the store), with the asking
+    thread's `where`, so a reused answer is tied to every conversation that used it. Used only when QuestionsV4 does
+    not write its own ask log (no ask_log keyword). path None: count only."""
+
+    def __init__(self, path: Optional[str]):
+        self.path = path
+        self.n = collections.Counter()
+
+    def on_ask(self, key: str, qid: str, fact: Optional[str], part: Optional[str], cached: bool) -> None:
+        self.n["cached" if cached else "asked"] += 1
+        if self.path is not None:
+            write_line(self.path, {"where": current_where(), "conversation_id": current_conversation(), "key": key,
+                                   "qid": qid, "fact": fact, "part": part, "cached": bool(cached),
+                                   "time": utc_stamp()})
+
+
+def make_answers_hook(sandbox: bool, store_path: Optional[str], approval: str, max_usd: float, max_calls: int,
+                      log: Callable[[str], None], fake_policy: Any = "yes", asks_path: Optional[str] = None,
+                      memory: bool = False, qmod: Any = None, approval_flag: bool = False):
+    """(QuestionsV4 hook, TinyMeter). tracker/questions/questions_v4.py: the doc load_questions_v4(); sandbox:
+    FakeBackendV4 (the module's FakeBackend); real: RealBackendV4 (the user's approval words, a dollar budget = the
+    step's hard limit, a call budget, and approval_flag: True only on the real-run path, after the approval words
+    passed; RealBackendV4 refuses without it). The store is fresh, inside the run folder (memory=True: in memory, the dry run); each
+    new record gets its conversation id and `where` (ConversationStore). The ask log: QuestionsV4's own
+    (ask_log=asks_path) when it takes that keyword, else AskLog through on_ask."""
+    QV4 = qmod if qmod is not None else questions_v4_module()
+    doc = QV4.load_questions_v4()
+    from tracker.questions import questions as Q3
+    if store_path is not None:
+        banned = {os.path.abspath(Q3.ANSWERS_PATH)} | {os.path.abspath(p) for p in QUESTIONS_FILES_V4}
+        banned |= {os.path.abspath(p) for p in (getattr(QV4, "ANSWERS_PATH", None),) if p}
+        if any(os.path.abspath(store_path) == b for b in banned):
+            raise RunRefused("the tiny-question answers of a v4 run never go to a project answers file "
+                             "(v3's questions_answers.jsonl or the v4 dev / cases files)")
+    if (doc["model"], doc["effort"]) != (QUESTION_MODEL, QUESTION_EFFORT):
+        raise RunRefused(f"tiny questions: {doc['model']} / {doc['effort']} != {QUESTION_MODEL} / {QUESTION_EFFORT}")
+    fake = QV4.FakeBackendV4
+    if sandbox:
+        if approval_flag:
+            raise RunRefused("approval_flag is for a real run only, never a sandbox or a dry run")
+        backend = fake(fake_policy)
+    else:
+        backend = QV4.RealBackendV4(approval, max_usd, max_calls, doc=doc, log=log, approval_flag=bool(approval_flag))
+    meter = TinyMeter(backend)
+    inner = (getattr(QV4, "MemoryStore", Q3.MemoryStore)() if memory or store_path is None
+             else getattr(QV4, "JsonlStore", Q3.JsonlStore)(store_path))
+    kw: Dict[str, Any] = {"doc": doc, "keep_log": False}
+    if not memory:
+        kw["ask_log"] = asks_path                              # QuestionsV4's own ask log
+    hook = QV4.QuestionsV4(backend, ConversationStore(inner), **kw)
+    if memory:
+        hook.on_ask = AskLog(None).on_ask
+    return hook, meter

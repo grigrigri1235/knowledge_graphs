@@ -1,4 +1,4 @@
-"""Tests of tracker/runner/run_online_v4.py and tracker/runner/soft_stop_v4.py (tracker v4, part P1; owner P1e).
+"""Tests of the runner (tracker/runner/*.py, entry tracker/runner/run_online_v4.py) and tracker/runner/soft_stop.py (tracker v4, part P1; owner P1e).
 
 Fast tests (standard library; τ-bench parts skipped without the venv): arms and steps (v3's arm not runnable), the
 task lists and unit counts of every step (P10 arm plan: B1v4 4, B2v4 594, B3v4 188, Hv4 594; DEV20v4 dropped), shards (up to 6)
@@ -42,7 +42,8 @@ sys.dont_write_bytecode = True
 
 from tracker import env as tenv
 from tracker.runner import run_online_v4 as R                                       # noqa: E402
-from tracker.runner import soft_stop_v4 as S                                        # noqa: E402
+from tracker.runner import soft_stop as S                                           # noqa: E402
+from tracker.runner import cli as C                                                  # noqa: E402
 
 # audit P9 #6: the v4 total reads the dev spend ledger (<v4 root>/dev/dev_spend_ledger.jsonl). These tests never read
 # the real one (a paid dev check may be writing it): every scan in this process resolves it to a path that does not
@@ -310,9 +311,9 @@ class TestRefusalsBeforeTheRunner(unittest.TestCase):
 
     def test_approved_alias(self):
         seen = {}
-        orig = R.cmd_run
+        orig = C.cmd_run                                                     # main() calls cli's cmd_run
         try:
-            R.cmd_run = lambda a, argv: seen.setdefault("a", a)
+            C.cmd_run = lambda a, argv: seen.setdefault("a", a)
             R.main(["run", "--step", "B1v4", "--run-id", R.new_run_id("B1v4"), "--approved", "the user's words here"])
             self.assertEqual(seen["a"].approval, "the user's words here")
             self.assertFalse(seen["a"].main_chat)
@@ -321,7 +322,7 @@ class TestRefusalsBeforeTheRunner(unittest.TestCase):
                     R.MAIN_CHAT_FLAG])
             self.assertTrue(seen["a"].main_chat)
         finally:
-            R.cmd_run = orig
+            C.cmd_run = orig
 
     def test_real_path_needs_the_main_chat_flag(self):
         """audit P7 #1: not a sandbox and not --dry-run -> refused without --i-am-the-main-chat (before the write
@@ -491,7 +492,8 @@ class TestWhereAndConversationId(unittest.TestCase):
                                     qmod=Q4, approval_flag=False)
             with self.assertRaises(R.RunRefused):                                 # never the flag in a sandbox
                 R.make_answers_hook(True, store, "x", 1.0, 10, lambda s: None, qmod=Q4, approval_flag=True)
-        self.assertTrue(R._accepts(Q4.RealBackendV4.__init__, "approval_flag"))
+        import inspect
+        self.assertIn("approval_flag", inspect.signature(Q4.RealBackendV4.__init__).parameters)
 
 
 # ================================================================================================ the soft stop
@@ -610,6 +612,27 @@ class TestSoftStop(unittest.TestCase):
             self.assertTrue(ok, why)
             self.assertEqual(ss2.run_json()["arm_mean_stop_usd"], S.arm_thresholds("B3v4"))
             self.assertEqual(S.SoftStopV4("Hv4", root=d, questions=()).halfway_mark, None)
+
+    def test_halfway_arms_from_the_plan(self):
+        """P4d: the halfway / complete-group arms come from the run's unit plan (plan_group_arms); no arms given: the
+        old HALFWAY_GROUP_ARMS (old runs unchanged)."""
+        tasks = [{"domain": "retail", "task_index": t} for t in (368, 1)]          # a B3v4 fill task + a v4-only one
+        self.assertEqual(S.plan_group_arms(R.plan_units(tasks, 1, 0, "B3v4")), ("tgr_tracker_v4",))
+        self.assertEqual(S.plan_group_arms(R.plan_units(tasks[:1], 1, 0, "B3v4")), S.ALL_ARMS)
+        self.assertEqual(S.plan_group_arms(R.plan_units(tasks, 1, 0, "Hv4")), S.ALL_ARMS)
+        self.assertEqual(S.plan_group_arms([]), ())
+        with tempfile.TemporaryDirectory() as d:
+            old = S.SoftStopV4("B2v4", root=d, questions=())
+            self.assertEqual((old.group_arms, old.halfway_mark), (tuple(S.HALFWAY_GROUP_ARMS), 149))
+            ss = S.SoftStopV4("B2v4", root=d, questions=(), group_arms=("tgr_tracker_v4", "tgr_frozen"))
+            self.assertEqual(ss.halfway_mark, 149 * 2)                              # groups x the plan's arms
+            step = os.path.join(d, "B2v4")
+            recs = [line(a, t, reward=(0.0 if a == "tgr_tracker_v4" else 1.0), cost=0.0001)
+                    for t in range(149) for a in ("tgr_tracker_v4", "tgr_frozen")]
+            write_lines(os.path.join(step, "run", "all", "episodes_shard0of1.jsonl"), recs)
+            ss = S.SoftStopV4("B2v4", step_dir=step, root=d, questions=(), group_arms=("tgr_tracker_v4", "tgr_frozen"))
+            h = ss.report()["halfway"]
+            self.assertEqual((h["groups"], h["reached"], h["diff"], h["stop"]), (149, True, -1.0, True))
 
     def test_limits_in_a_folder(self):
         with tempfile.TemporaryDirectory() as d:
@@ -826,9 +849,9 @@ class TestGroupPoolShardRace(unittest.TestCase):
                     workers=3, can_start_unit=can_start_unit).run()
         self.assertEqual(len(got), 8)                                      # 2 groups x 4 units after the first
         self.assertTrue(all(1 <= x <= 3 for x in got), got)                # this one included, at most the workers
-        old = []                                                           # an old-style check (no argument) still works
+        old = []                                                           # the signature is fixed: running= always given
         R.GroupPool(self.units(1), lambda u, at: {"error": None}, lambda *a: (True, "ok"), workers=1,
-                    can_start_unit=lambda: (old.append(1), (True, "ok"))[1]).run()
+                    can_start_unit=lambda running=0: (old.append(1), (True, "ok"))[1]).run()
         self.assertEqual(len(old), 4)
 
     def test_soft_stop_unit_check_counts_money_in_flight(self):
