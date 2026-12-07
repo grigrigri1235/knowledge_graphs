@@ -70,7 +70,6 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Tuple
 
 from base.fork import points_tgr as PT                                    # sets up the runner path
-from base.fork.find_points import ALLOWED_MODELS, LLMCACHE_DIR, _find_cache_dir, load_splits   # noqa: F401
 from base.fork.schema import AGENTS, BRANCH_GUARD, EVAL_V2_DIR, STAGE_A_DIR, STAGE_B_DIR
 from method_tgr.runtime import Conversation                               # noqa: E402  (runner copy)
 from repro_core.taubench_steps import _args, render_history              # noqa: E402  (runner copy)
@@ -79,6 +78,8 @@ from base.state_tracker import paths
 from base.state_tracker.state import build_state
 
 ONLINE_DIR = os.path.join(paths.OUTPUT_DIR, "online")
+LLMCACHE_DIR = os.path.join(paths.OUTPUT_DIR, "_llmcache")
+ALLOWED_MODELS = ("gpt-6-luna", "gpt-5-nano")
 STAGE_A_AGENTS = ("luna", "nano")
 STAGE_A_GUARDS = ("tgr_frozen", "tgr_tracker")
 OURS = {"p10_luna_train": "luna", "p10_nano_train": "nano", "p10_luna_val": "luna"}
@@ -152,6 +153,62 @@ def dataset_spec(name: str) -> DatasetSpec:
 # ----------------------------------------------------------------------------------------------- small helpers
 def rel(path: str) -> str:
     return os.path.relpath(os.path.abspath(path), paths.PC_DIR)
+
+
+def load_splits() -> Dict[str, Dict[int, str]]:
+    """{domain: {task_index: "train" | "val" | "test"}} from our copy of splits.json (test-split task indices)."""
+    with open(paths.SPLITS_FILE, encoding="utf-8") as f:
+        data = json.load(f)
+    return {d: {int(k): v for k, v in data[d]["split"].items()} for d in paths.DOMAINS}
+
+
+class RunFileConflict(RuntimeError):
+    """The run_*.json files of a folder do not name one judge cache for the guard (or belong to another guard)."""
+
+
+def cache_of_run_file(d: dict, guard: str) -> Optional[str]:
+    """The judge cache a run_*.json (base/guard/run_online.py) names for `guard`. Stage A (resolve_stage_a_paths; one
+    process runs both guards): plan.paths.guards[guard].structured_cache. The earlier online runs (resolve_paths; one
+    guard): plan.paths.structured_cache. Raises RunFileConflict for a run file of another guard."""
+    plan = d.get("plan") if isinstance(d, dict) else None
+    plan = plan if isinstance(plan, dict) else {}
+    p = plan.get("paths") if isinstance(plan.get("paths"), dict) else {}
+    gs = p.get("guards")
+    if isinstance(gs, dict) and gs:
+        if guard not in gs:
+            raise RunFileConflict(f"the run file lists the guards {sorted(gs)}, not {guard!r}")
+        v = (gs[guard] or {}).get("structured_cache")
+    else:
+        if plan.get("guard") not in (None, guard):
+            raise RunFileConflict(f"the run file is of the guard {plan.get('guard')!r}, not {guard!r}")
+        v = p.get("structured_cache")
+    return v if isinstance(v, str) and v else None
+
+
+def _find_cache_dir(folder: str, guard: str, default: Optional[str] = None) -> Optional[str]:
+    """The judge cache of the guard `guard` in a run folder: the one its run_*.json files name for that guard (our
+    wrapper writes them; cache_of_run_file). Every run file that names one must name the same folder, else
+    RunFileConflict. Returns it if it exists (else None); `default` (if it exists) only when no run file names one."""
+    named: Dict[str, str] = {}
+    for p in sorted(glob.glob(os.path.join(folder, "run_*.json"))):
+        try:
+            with open(p, encoding="utf-8") as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            continue
+        try:
+            v = cache_of_run_file(d, guard)
+        except RunFileConflict as e:
+            raise RunFileConflict(f"{rel(p)}: {e}") from None
+        if v is not None:
+            named[p] = os.path.normpath(os.path.abspath(v))
+    found = sorted(set(named.values()))
+    if len(found) > 1:
+        raise RunFileConflict(f"{rel(folder)}: the run files name {len(found)} judge caches for {guard}: "
+                              + "; ".join(f"{rel(k)} -> {v}" for k, v in sorted(named.items())))
+    if found:
+        return found[0] if os.path.isdir(found[0]) else None
+    return default if default and os.path.isdir(default) else None
 
 
 def length_bin(n: int) -> str:

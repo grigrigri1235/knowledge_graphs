@@ -532,7 +532,7 @@ def guard_input_files() -> List[str]:
                 if f.endswith(exts):
                     out.add(os.path.relpath(os.path.join(dp, f), PC_DIR).replace(os.sep, "/"))
     out |= {"output/eval_v3/rule_table_retail.json", "output/eval_v3/rule_table_airline.json",
-            "output/predicate_types.json", "from_shieldagent/splits/splits.json", "from_shieldagent/SHA256SUMS",
+            "output/predicate_types.json", "from_shieldagent/splits/splits.json",
             TASKS_REL}
     return sorted(out)
 

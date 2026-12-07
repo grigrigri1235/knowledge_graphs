@@ -13,7 +13,7 @@ What runs (phase "run", worker processes, sharded by conversation):
     v2      eval v2's TGR + tracker (base/fork/points_tgr.py OfflineTrackerTGR), on frozen-source checks only; v2-source
             checks keep their saved decision (P9.5 reproduced it, 19,941 / 19,941)
   plus the write-check labels (v3.scoring.v3_labels.conversation_labels: τ-bench's tool label, the task's expected
-  actions, what ran, reward) and the 420 harm set flags (v3.scoring.v3_p6_agreement.harm_flips).
+  actions, what ran, reward) (the 420 harm set flags of v3_p6_agreement.harm_flips were dropped with that module in P2).
   States for v3: one walk per conversation (v3.scoring.v3_p9_run.WalkStates, every --verify-every th compared with
   build_state). Per-check rows: output/logs/v3_p11_rows.jsonl (a cache for phase "analyse").
 Phase "variants": the reading choices (Q4, Q6, Q7 in the fact files' `reading` fields). Each flipped reading that can
@@ -386,7 +386,6 @@ def _short(res: Optional[dict]) -> Optional[dict]:
 def main_rows(k: int, n: int, datasets: Sequence[str], verify_every: int, limit: Optional[int]) -> Dict[str, Any]:
     """One shard of phase "run": a row per development check."""
     from base.fork import offline_v3 as O
-    from v3.scoring import v3_p6_agreement as P6
     from v3.scoring import v3_p9_run as P9
     from v3.state_tracker import facts_format_v3 as F
     t0 = time.time()
@@ -452,10 +451,6 @@ def main_rows(k: int, n: int, datasets: Sequence[str], verify_every: int, limit:
                         row["v3"]["world"] = L.world_values(conv.domain, facts, docs[conv.domain])
                 else:
                     row["v3"] = None
-                if conv.dataset.startswith("stage_a.") and conv.dataset.endswith(".tgr_tracker"):
-                    f420, _ = P6.harm_flips(ch)
-                    if f420:
-                        row["h420"] = f420
                 rows.append(row)
         finally:
             g.state_source = None

@@ -5,21 +5,19 @@ much of v3 and of base.
 
 | folder | what is in it |
 |---|---|
-| `base/guard/` | eval v2 guard `tgr_tracker.py`, runner wrapper `run_online.py`, `runner_path.py`, `soft_stop.py`, `write_guard.py`, `offline.py` |
-| `base/state_tracker/` | database replay, state, lookups (`lookups_*.json`, `tool_table.json`), `paths.py` (folders of the copies and of `output/`) |
-| `base/fork/` | offline replay base (`offline_v3.py`, `points_tgr.py`, `rebuild*.py`) used by the v3 and v4 offline checks |
-| `base/tests/` | `check_copies.py` (checks the `from_shieldagent/` copies against `SHA256SUMS`) |
+| `base/guard/` | eval v2 guard `tgr_tracker.py`, runner wrapper `run_online.py`, `runner_path.py`, `soft_stop.py`, `write_guard.py` |
+| `base/state_tracker/` | database replay, state, `replay.py` (only `RecordingState`), lookups (`lookups_*.json`, `tool_table.json`), `paths.py` (folders of the copies and of `output/`) |
+| `base/fork/` | offline replay base (`offline_v3.py`, `points_tgr.py`, `rebuild_check.py` safety shims, `rebuild_tasks.py`) used by the v3 and v4 offline checks |
 | `v3/guard/` | tracker v3: `tgr_tracker_v3.py`, `direct_facts_v3.py`, `feedback_v3.py`, `run_online_v3.py`, `soft_stop_v3.py` |
 | `v3/state_tracker/` | v3 facts (`facts_v3_*.json`, `facts_format_v3.py`), questions, message view, rule table, frozen manifest check |
 | `v3/scoring/` | `v3_*.py` offline scorers (v4 imports several) |
-| `v3/scripts/` | old v3 session scripts, archive copies (see its `README.md`) |
 | `v3/tests/` | `test_v3_message_view.py`, `test_no_gold_import.py` |
 | `v4/guard/` | tracker v4: `tgr_tracker_v4.py` (the guard), `run_online_v4.py` (the live runner), `soft_stop_v4.py`, `direct_facts_v4.py`, `feedback_v4.py` |
 | `v4/state_tracker/` | v4 facts (`facts_v4_*.json`), the 12 questions (`questions_v4.json`, `questions_v4.py`), listing and helpers |
 | `v4/scoring/` | `v4_*.py` / `v4_*.sh`: online metrics, report, diagnosis, freeze, offline eval, dev check, after-run chain |
-| `v4/scripts/` | `v4_*` run helpers (dry runs, identity check, test runner, overlay merge), `v4_cases_gen/`, `build_questions_A4.py` |
+| `v4/scripts/` | `v4_*` run helpers (dry runs, test runner) |
 | `v4/tests/` | `test_v4_*.py`, `audit_v4_online_recompute.py`, `fixtures_v4/` |
-| `from_shieldagent/` | the partner's code and data, copied, never edited |
+| `from_shieldagent/` | the partner's code and data, copied, never edited (`code/`, `gold/`, `scoring/` and `SHA256SUMS` were deleted in P2) |
 | `output/` | results and inputs of the runs |
 
 ## Main v4 entry points
