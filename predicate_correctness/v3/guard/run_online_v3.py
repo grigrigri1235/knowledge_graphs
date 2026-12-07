@@ -19,7 +19,7 @@ What it runs
     A structured call from the none or tgr_tracker_v3 arm fails (no LLM object for it).
   - the tasks: output/eval_v3/online_tasks.json (sha256 TASKS_FILE_SHA256, written by the tasks-file command): the 99
     hard tasks we may use, from τ-bench's test task files, each marked val or train (the partner's split,
-    from_shieldagent/splits/splits.json): val 23 retail + 10 airline, train 46 retail + 20 airline. The partner's test
+    data/splits.json): val 23 retail + 10 airline, train 46 retail + 20 airline. The partner's test
     group is refused everywhere (the file has none, a task id of it is refused, every task is re-checked against
     splits.json at start).
   - unit order: one list with both domains (the file's order: val first, then train; in each block the domains are
@@ -135,11 +135,11 @@ V3_ROOT = soft_stop_v3.V3_ROOT                                   # output/eval_v
 DRYRUN_ROOT = os.path.join(V3_ROOT, soft_stop_v3.DRYRUN_DIRNAME)  # output/eval_v3/dryrun
 LLMCACHE_DIR = os.path.join(OUTPUT_DIR, "_llmcache")
 LOGS_DIR = paths.LOGS_DIR
-TASKS_REL = "output/eval_v3/online_tasks.json"
+TASKS_REL = "data/tasks/online_tasks.json"
 TASKS_FILE = os.path.join(PC_DIR, *TASKS_REL.split("/"))
 TASKS_FILE_SHA256 = "5f7b9b71c727531c29cbe1ab8e7189b4bcf67195bb5b78f02437f98d08baf96e"
 SPLITS_FILE = paths.SPLITS_FILE
-B3_TASKS_REL = "output/eval_v3/b3_tasks.json"                   # B3 only (p14, optional)
+B3_TASKS_REL = "data/tasks/b3_tasks.json"                   # B3 only (p14, optional)
 B3_TASKS_FILE = os.path.join(PC_DIR, *B3_TASKS_REL.split("/"))
 B3_TASKS_FILE_SHA256 = "0394a99ad08d3c832419f63333bc22b78096b993af5fb39c36c20a47917b33ff"
 B3_GROUP = "stage_a"                                              # task_group of B3 lines (not a partner group)
@@ -519,8 +519,9 @@ def resolve_paths(out_root: str, step: str, run_id: str, shard: Tuple[int, int])
 def guard_input_files() -> List[str]:
     """Every file a guard of the five arms (or the loop around it) reads, relative to predicate_correctness/."""
     out = set()
-    roots = [("from_shieldagent/runner", (".py", ".json", ".md", ".txt")),
-             ("from_shieldagent/rules", (".json",)), ("from_shieldagent/policies", (".txt",)),
+    roots = [("vendor/tgr", (".py", ".json", ".md", ".txt")),
+             ("data/rules", (".json",)), ("data/policies", (".txt",)), ("data/facts", (".json",)),
+             ("data/questions", (".json",)), ("data/lookups", (".json",)),
              ("base/state_tracker", (".py", ".json")), ("v3/state_tracker", (".py", ".json")),
              ("v4/state_tracker", (".py", ".json")),
              ("base/guard", (".py",)), ("v3/guard", (".py",)), ("v4/guard", (".py",))]
@@ -531,8 +532,8 @@ def guard_input_files() -> List[str]:
             for f in fns:
                 if f.endswith(exts):
                     out.add(os.path.relpath(os.path.join(dp, f), PC_DIR).replace(os.sep, "/"))
-    out |= {"output/eval_v3/rule_table_retail.json", "output/eval_v3/rule_table_airline.json",
-            "output/predicate_types.json", "from_shieldagent/splits/splits.json",
+    out |= {"data/rule_tables/rule_table_retail.json", "data/rule_tables/rule_table_airline.json",
+            "data/predicate_types.json", "data/tool_table.json", "data/splits.json",
             TASKS_REL}
     return sorted(out)
 

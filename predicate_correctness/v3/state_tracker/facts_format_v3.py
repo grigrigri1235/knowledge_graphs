@@ -114,7 +114,7 @@ HELPER_USE = {"database": SOURCES, "event": SOURCES, "arguments": SOURCES,
               "structure": ("structure", "question"), "question": ("question",)}
 
 FACTS_DIR = os.path.dirname(os.path.abspath(__file__))
-RULE_TABLE_DIR = os.path.join(paths.OUTPUT_DIR, "eval_v3")
+RULE_TABLE_DIR = os.path.join(os.path.dirname(paths.RULES_DIR), "rule_tables")   # data/rule_tables/
 
 _K_ID = re.compile(r"^K[1-9][0-9]*$")
 _S_ID = re.compile(r"^S[1-9][0-9]*$")

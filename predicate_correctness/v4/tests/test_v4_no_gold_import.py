@@ -47,7 +47,9 @@ import unittest
 
 sys.dont_write_bytecode = True
 PC_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-STRICT_DIRS = ("base/guard", "v3/guard", "v4/guard", "v4/state_tracker")
+# P3.2: the v4 fact and question files moved from v4/state_tracker/ to data/facts/ and data/questions/ (still scanned);
+# tracker/ is the new package.
+STRICT_DIRS = ("base/guard", "v3/guard", "v4/guard", "v4/state_tracker", "data/facts", "data/questions", "tracker")
 V4_EXTRA_GLOBS = ("v4/scoring/v4_*.py", "v4/scoring/v4_*.sh", "v4/tests/test_v4_*.py", "v4/tests/audit_v4_*.py",
                   "v4/scripts/v4_*.py", "v4/scripts/v4_*.sh")
 SELF = "v4/tests/test_v4_no_gold_import.py"
@@ -57,7 +59,8 @@ SCORING_PARENTS = ("base", "v3", "v4")
 
 # As tests/test_no_gold_import.py (case-sensitive on purpose).
 GOLD_PATTERNS = (
-    "from_shieldagent/gold", "from_shieldagent.gold", "from_shieldagent\\gold",
+    "from_shieldagent/gold", "from_shieldagent.gold", "from_shieldagent\\gold", "vendor/gold", "vendor/tgr/gold",
+    "data/gold",
     "agent/predicates", "agent.predicates",
     "ShieldAgent/aspm", "ShieldAgent/policies", "ShieldAgent/agent",
     "scripts/aspm_src", "aspm_src", "build_aspm", "validate_aspm", "p6_gold_score",
@@ -253,7 +256,9 @@ for m in mods:
         errors[m] = repr(e)
 # The in-repo gold copy was deleted (P2). Its old path stays forbidden, and so does the external gold repo, named by
 # the env var TRACKER_GOLD_DIR (when set).
-gold_dirs = tuple(os.path.abspath(x) for x in (os.path.join(pc, "from_shieldagent", "gold"), os.environ.get("TRACKER_GOLD_DIR")) if x)
+gold_dirs = tuple(os.path.abspath(x) for x in (os.path.join(pc, "from_shieldagent", "gold"), os.path.join(pc, "vendor", "gold"),
+                                                os.path.join(pc, "vendor", "tgr", "gold"), os.path.join(pc, "data", "gold"),
+                                                os.environ.get("TRACKER_GOLD_DIR")) if x)
 def allowed_scoring(n):
     return allow and (n in ("v3.scoring", "v4.scoring") or n.startswith("v3.scoring.v3_")
                       or n.startswith("v4.scoring.v4_")) and "gold" not in n.lower()
@@ -398,7 +403,8 @@ class TestNoGoldInV4(unittest.TestCase):
     def test_gold_is_not_in_the_repo(self):
         """The gold copy was deleted (P2): it must not come back, and an external gold repo (TRACKER_GOLD_DIR) must
         not sit inside this folder either."""
-        self.assertFalse(os.path.exists(os.path.join(PC_DIR, "from_shieldagent", "gold")))
+        for parts in (("from_shieldagent", "gold"), ("vendor", "gold"), ("vendor", "tgr", "gold"), ("data", "gold")):
+            self.assertFalse(os.path.exists(os.path.join(PC_DIR, *parts)), parts)
         ext = os.environ.get("TRACKER_GOLD_DIR")
         if ext:
             self.assertFalse(os.path.abspath(ext).startswith(PC_DIR + os.sep), ext)

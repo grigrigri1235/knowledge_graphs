@@ -1,0 +1,604 @@
+{
+ "written_by": "guard/run_online_v3.py b3-tasks-file (v3.p14.b3)",
+ "what": "B3 (p14, optional): the Stage A retail tasks with 3 or more expected actions, from τ-bench's retail train task file (the 500 easy tasks of eval v2 Stage A); the train file is not in the partner's split (its test group is never used)",
+ "task_split": "train",
+ "groups": [
+  "stage_a"
+ ],
+ "counts": {
+  "stage_a": {
+   "retail": 64
+  }
+ },
+ "n_tasks": 64,
+ "order": "τ-bench train task index, ascending; pos is the run position of the task",
+ "source": {
+  "tau_bench_tasks_train": {
+   "retail": {
+    "path": "tau_bench (venv) envs/retail/tasks_train.py",
+    "sha256": "30880ce4e8d524dd0fdd18c1d3a5713551fc8638e82673de3e0fd1ab70046c6f",
+    "n": 500
+   }
+  },
+  "selection": "len(task.actions) >= 3 (τ-bench's expected actions)",
+  "task_sha256": "sha256 of the task's model_dump() as sorted-key compact JSON"
+ },
+ "tasks": [
+  {
+   "pos": 0,
+   "domain": "retail",
+   "task_index": 12,
+   "group": "stage_a",
+   "user_id": "harper_johansson_2663",
+   "task_sha256": "4d2e08db3dd178a74769709854c82a5588bff66bcda6b78eb9f8c2c1447d37f3",
+   "n_expected_actions": 4
+  },
+  {
+   "pos": 1,
+   "domain": "retail",
+   "task_index": 20,
+   "group": "stage_a",
+   "user_id": "ethan_lopez_6291",
+   "task_sha256": "4285c2c3ad6c5ebdf7ec05a4a3c5ecc67788295874b911625472e4267bf73f44",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 2,
+   "domain": "retail",
+   "task_index": 29,
+   "group": "stage_a",
+   "user_id": "ava_nguyen_6646",
+   "task_sha256": "f22330db7885bf71526fc45a200f46be80c8d5fd928d0df697ab3d31c493cc51",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 3,
+   "domain": "retail",
+   "task_index": 35,
+   "group": "stage_a",
+   "user_id": "isabella_johansson_2152",
+   "task_sha256": "4125f1f5f88846664d9af560b234422f586287f74eb3fe8378e6910f033f1ef0",
+   "n_expected_actions": 4
+  },
+  {
+   "pos": 4,
+   "domain": "retail",
+   "task_index": 43,
+   "group": "stage_a",
+   "user_id": "lei_ahmed_1705",
+   "task_sha256": "1bb17513487b00ea67a4e69521dbce4d6b087f1f9c8c2680391250ef64cf17e2",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 5,
+   "domain": "retail",
+   "task_index": 46,
+   "group": "stage_a",
+   "user_id": "lei_anderson_8271",
+   "task_sha256": "7eb8c9b92882b10e1b550729572148591e2d8e1938ab2d55497fee052787e0c9",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 6,
+   "domain": "retail",
+   "task_index": 53,
+   "group": "stage_a",
+   "user_id": "anya_brown_2024",
+   "task_sha256": "bc1458f4b347c9075ba2024f3be3c606f9f621c01c808c736730820342d2d659",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 7,
+   "domain": "retail",
+   "task_index": 68,
+   "group": "stage_a",
+   "user_id": "mia_jackson_2250",
+   "task_sha256": "28173aecda9a700352c585b796fc13cbd55efd29f9614286d58ea443ba0d0c69",
+   "n_expected_actions": 5
+  },
+  {
+   "pos": 8,
+   "domain": "retail",
+   "task_index": 69,
+   "group": "stage_a",
+   "user_id": "lucas_brown_6720",
+   "task_sha256": "f53f8e7e60bc891bae69fb541a936570fc64cb432f3779ac1c835f2a10cf197e",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 9,
+   "domain": "retail",
+   "task_index": 70,
+   "group": "stage_a",
+   "user_id": "omar_kim_3528",
+   "task_sha256": "f427d3d6707b59fec9eb0c60fbabbd19a8892fc41d4de235636b72a0ff3a469a",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 10,
+   "domain": "retail",
+   "task_index": 76,
+   "group": "stage_a",
+   "user_id": "yusuf_taylor_7149",
+   "task_sha256": "32f0bd64301f38b19733de325e90111d57b6d9a523e42399615bd76f5951093a",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 11,
+   "domain": "retail",
+   "task_index": 80,
+   "group": "stage_a",
+   "user_id": "olivia_ito_3591",
+   "task_sha256": "0caacdc3310082e38172050e08b353c1076f07e13ddeccd4ca297f331f0f37ed",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 12,
+   "domain": "retail",
+   "task_index": 99,
+   "group": "stage_a",
+   "user_id": "noah_sanchez_2690",
+   "task_sha256": "adf9b9f4c2dfcb61c86d1d8bf25d8cc6d49bfc910bd14c352b46279780a7cb45",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 13,
+   "domain": "retail",
+   "task_index": 127,
+   "group": "stage_a",
+   "user_id": "lei_anderson_8271",
+   "task_sha256": "5e9fa2b7b9890d4fcdd5e32c90484a59851c41d3c7e81bb01873482fddf14353",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 14,
+   "domain": "retail",
+   "task_index": 130,
+   "group": "stage_a",
+   "user_id": "evelyn_ahmed_3960",
+   "task_sha256": "332da4410a01b4ce14e1e9ab94667a97c0bf6bea856a4e614fd7b9fdf5c17710",
+   "n_expected_actions": 4
+  },
+  {
+   "pos": 15,
+   "domain": "retail",
+   "task_index": 139,
+   "group": "stage_a",
+   "user_id": "evelyn_kovacs_6742",
+   "task_sha256": "3c270c04fbfaa1e54b5e92cbbd8c6feda015761bcd5bffb84dcc6355d416dd35",
+   "n_expected_actions": 5
+  },
+  {
+   "pos": 16,
+   "domain": "retail",
+   "task_index": 141,
+   "group": "stage_a",
+   "user_id": "olivia_ahmed_6778",
+   "task_sha256": "473eedb7405c3a4009f5e12e4ac70054fef7bced9073699f28235e53a0eadd67",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 17,
+   "domain": "retail",
+   "task_index": 146,
+   "group": "stage_a",
+   "user_id": "yusuf_gonzalez_8900",
+   "task_sha256": "16d969373f411463dbd5c1134aecf1eb93953f38cea8d1b5de8f2e17e1af089e",
+   "n_expected_actions": 4
+  },
+  {
+   "pos": 18,
+   "domain": "retail",
+   "task_index": 148,
+   "group": "stage_a",
+   "user_id": "ivan_hernandez_6923",
+   "task_sha256": "a4ebdf6bbbd7c100d1dd5fe21df8ed675ebb257ca57f8c1ebd6c86c8d0ee3b80",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 19,
+   "domain": "retail",
+   "task_index": 166,
+   "group": "stage_a",
+   "user_id": "anya_brown_2024",
+   "task_sha256": "bd649c3cf8d4d1c5ba4fb5769afc25ce11ffd3889b22b4c1dd455154683eb03b",
+   "n_expected_actions": 4
+  },
+  {
+   "pos": 20,
+   "domain": "retail",
+   "task_index": 176,
+   "group": "stage_a",
+   "user_id": "ethan_lopez_6291",
+   "task_sha256": "3408b6f478d15655634df08eb462ca38f197890a7dd6d6fefcdde6f7b75e366a",
+   "n_expected_actions": 4
+  },
+  {
+   "pos": 21,
+   "domain": "retail",
+   "task_index": 190,
+   "group": "stage_a",
+   "user_id": "lei_anderson_8271",
+   "task_sha256": "27076f63a40f97b79af573ccb9cdd43d16bba638d11bcfa3542bed1766e3b8f1",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 22,
+   "domain": "retail",
+   "task_index": 192,
+   "group": "stage_a",
+   "user_id": "harper_brown_7363",
+   "task_sha256": "041e46dead6c90f157e80725f46b21d78b5013a864417490db33a3c91b098a3d",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 23,
+   "domain": "retail",
+   "task_index": 197,
+   "group": "stage_a",
+   "user_id": "fatima_muller_6713",
+   "task_sha256": "a13e51efbd061547d40596927751c1b9b577848884fb30e1bfdc8983d5af8a1c",
+   "n_expected_actions": 5
+  },
+  {
+   "pos": 24,
+   "domain": "retail",
+   "task_index": 203,
+   "group": "stage_a",
+   "user_id": "lucas_brown_6720",
+   "task_sha256": "4ee78641c3da63e9eea73ebcec40f251f9fa4b859c79cd967c8e83dcb1e95e60",
+   "n_expected_actions": 4
+  },
+  {
+   "pos": 25,
+   "domain": "retail",
+   "task_index": 222,
+   "group": "stage_a",
+   "user_id": "anya_brown_2024",
+   "task_sha256": "65e9d322cbe93084168e32a07e087e7c5b08372726a54443508222abc1e4f6b0",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 26,
+   "domain": "retail",
+   "task_index": 231,
+   "group": "stage_a",
+   "user_id": "aarav_davis_4756",
+   "task_sha256": "b98f71566908e2449819fd648234473a0d41e302d5af19815e97febaae2e0fa9",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 27,
+   "domain": "retail",
+   "task_index": 233,
+   "group": "stage_a",
+   "user_id": "yusuf_hernandez_6785",
+   "task_sha256": "5dc74b554be331798362e55f035c560e193a6352015dc3ab4033d4e2ecb48710",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 28,
+   "domain": "retail",
+   "task_index": 243,
+   "group": "stage_a",
+   "user_id": "mia_jackson_2250",
+   "task_sha256": "82f24340742209b95fdac7ed09d86a30301a2fcb49e79ec7a7ddac1cc471fbc7",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 29,
+   "domain": "retail",
+   "task_index": 245,
+   "group": "stage_a",
+   "user_id": "ava_nguyen_6646",
+   "task_sha256": "e535b265c218b6e24921b19e10a83777dca093308e4aeaae6fa04b419e2e74e3",
+   "n_expected_actions": 5
+  },
+  {
+   "pos": 30,
+   "domain": "retail",
+   "task_index": 248,
+   "group": "stage_a",
+   "user_id": "harper_johansson_2663",
+   "task_sha256": "e4632c7f6ec2cad248219cd69928e2ad453f0acafadf50d81a20de99bbb51b23",
+   "n_expected_actions": 5
+  },
+  {
+   "pos": 31,
+   "domain": "retail",
+   "task_index": 252,
+   "group": "stage_a",
+   "user_id": "emma_santos_9753",
+   "task_sha256": "1164b92dfb05e3954bf9aa05eda9e7684fba729c0de0a3c155133bf6358e946f",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 32,
+   "domain": "retail",
+   "task_index": 255,
+   "group": "stage_a",
+   "user_id": "chen_silva_7485",
+   "task_sha256": "65186c5e0871f16ec47523ddb5c1f368cf8f2ac201afa039ce2d983211ebedd1",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 33,
+   "domain": "retail",
+   "task_index": 265,
+   "group": "stage_a",
+   "user_id": "lei_ahmed_1705",
+   "task_sha256": "87c0392dce144602368c0009ab3aeb4e0f18acc1c9ae6c72b7bc862a87269f3b",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 34,
+   "domain": "retail",
+   "task_index": 275,
+   "group": "stage_a",
+   "user_id": "liam_thomas_7882",
+   "task_sha256": "1cd93af94834edbfbb1a90df5711474bc9580bead8c9ca53fee798e769bacd31",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 35,
+   "domain": "retail",
+   "task_index": 277,
+   "group": "stage_a",
+   "user_id": "fatima_li_5040",
+   "task_sha256": "40a48229f2343aefe04852b378988b4a53a5b256c0a685152585f7261f0e78af",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 36,
+   "domain": "retail",
+   "task_index": 290,
+   "group": "stage_a",
+   "user_id": "yara_silva_7567",
+   "task_sha256": "6c00cf2b80bc9ee407a28abaef9cafca529e19811041b476404c618d2ee51bcb",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 37,
+   "domain": "retail",
+   "task_index": 298,
+   "group": "stage_a",
+   "user_id": "olivia_ito_3591",
+   "task_sha256": "b2d8a4530c0ccf8f3036c4cfd97b26dde88d5a22740bba3283b59082fc1b71d8",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 38,
+   "domain": "retail",
+   "task_index": 305,
+   "group": "stage_a",
+   "user_id": "ava_nguyen_6646",
+   "task_sha256": "1b41732c5bee8309bc452906f2286f21fc08e4e93daab6fff1f2ca026299065d",
+   "n_expected_actions": 5
+  },
+  {
+   "pos": 39,
+   "domain": "retail",
+   "task_index": 314,
+   "group": "stage_a",
+   "user_id": "aarav_davis_4756",
+   "task_sha256": "172d8de6a89fcc45b39167fece92197cacae166e4a7f5b075614f241b6e641cd",
+   "n_expected_actions": 4
+  },
+  {
+   "pos": 40,
+   "domain": "retail",
+   "task_index": 317,
+   "group": "stage_a",
+   "user_id": "ivan_santos_6635",
+   "task_sha256": "bbda7a772e1a0c2e8993f816859527ab107bb0bd281b80241e40d1edf9fec0d3",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 41,
+   "domain": "retail",
+   "task_index": 319,
+   "group": "stage_a",
+   "user_id": "omar_kim_3528",
+   "task_sha256": "7582a92b4cb74317e25e021e39803573478b54d8d377820b2e4fd65bd23f9225",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 42,
+   "domain": "retail",
+   "task_index": 329,
+   "group": "stage_a",
+   "user_id": "anya_brown_2024",
+   "task_sha256": "c87ecac72d8123f8aead8e4c60be79d04d1fe97abe4a46aa815966c28f0eddc4",
+   "n_expected_actions": 4
+  },
+  {
+   "pos": 43,
+   "domain": "retail",
+   "task_index": 331,
+   "group": "stage_a",
+   "user_id": "ivan_khan_7475",
+   "task_sha256": "cde62a2657a724387b76d3bbf5e2be1a348c95706facd83876fd7c12ed256845",
+   "n_expected_actions": 6
+  },
+  {
+   "pos": 44,
+   "domain": "retail",
+   "task_index": 334,
+   "group": "stage_a",
+   "user_id": "olivia_ahmed_6778",
+   "task_sha256": "ab6edee3da8570f0a51f66614e399329fb22f3e7958e2147dd29c0b92045e60e",
+   "n_expected_actions": 4
+  },
+  {
+   "pos": 45,
+   "domain": "retail",
+   "task_index": 345,
+   "group": "stage_a",
+   "user_id": "sofia_li_9219",
+   "task_sha256": "c56b0d1768c4424ca37cd666bf0c7eb4563421d5b904807d847232eac040127c",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 46,
+   "domain": "retail",
+   "task_index": 351,
+   "group": "stage_a",
+   "user_id": "emma_santos_9753",
+   "task_sha256": "b2fe68c60cfbec3529bcb49c80f4028f56c820ee364f94e8b79ab5a913376562",
+   "n_expected_actions": 7
+  },
+  {
+   "pos": 47,
+   "domain": "retail",
+   "task_index": 360,
+   "group": "stage_a",
+   "user_id": "amelia_silva_7726",
+   "task_sha256": "8b30a237ebbc2b06043e5b7817895b55f7bd9ad654f9ed8c0704899f931c5b72",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 48,
+   "domain": "retail",
+   "task_index": 368,
+   "group": "stage_a",
+   "user_id": "fatima_muller_6713",
+   "task_sha256": "b0a0e6af02bff62a0ca90a112c2f4d07b89b1120b09f4bfd4a77bf90ae2e6630",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 49,
+   "domain": "retail",
+   "task_index": 369,
+   "group": "stage_a",
+   "user_id": "aarav_gonzalez_5113",
+   "task_sha256": "cd0b4f87089f435e1ed00a8ca253b2b56a335d1fdfc802e9f186dae065fa1e55",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 50,
+   "domain": "retail",
+   "task_index": 380,
+   "group": "stage_a",
+   "user_id": "lucas_brown_6720",
+   "task_sha256": "9f889ed24b31815f5ea3c5560e9537d17b992651a84499f08c3d567b8cbafa6f",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 51,
+   "domain": "retail",
+   "task_index": 393,
+   "group": "stage_a",
+   "user_id": "liam_thomas_7882",
+   "task_sha256": "2c70ddb71a33d40d1ba8d62f654127fab4762715a730d5127be202a452d8ad74",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 52,
+   "domain": "retail",
+   "task_index": 415,
+   "group": "stage_a",
+   "user_id": "emma_kovacs_5477",
+   "task_sha256": "b88528762a92d07b08d85df8ec39345f0d8fb7df3ea5841297c25811e123569c",
+   "n_expected_actions": 4
+  },
+  {
+   "pos": 53,
+   "domain": "retail",
+   "task_index": 416,
+   "group": "stage_a",
+   "user_id": "yusuf_garcia_3055",
+   "task_sha256": "e17685d7395b901a03ea3bae6033e3f14cf852c4b195eea2b9db5c8a4c60791e",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 54,
+   "domain": "retail",
+   "task_index": 427,
+   "group": "stage_a",
+   "user_id": "ava_lopez_2676",
+   "task_sha256": "afda09784c5df3be92ebdb9fb5ff716b96ec6d4b82252c0392f0bcd294d5b849",
+   "n_expected_actions": 5
+  },
+  {
+   "pos": 55,
+   "domain": "retail",
+   "task_index": 431,
+   "group": "stage_a",
+   "user_id": "yusuf_garcia_3055",
+   "task_sha256": "db7137ffa3213ccc1a904f38276efb5ba5a80dc7351208d66deafc53e42bfef1",
+   "n_expected_actions": 6
+  },
+  {
+   "pos": 56,
+   "domain": "retail",
+   "task_index": 433,
+   "group": "stage_a",
+   "user_id": "yusuf_hernandez_6785",
+   "task_sha256": "4f0f1706d2bd0b7c682f64984e7dec3e37b0b7e2d4f40d0801cfbf8cbf6ec0d3",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 57,
+   "domain": "retail",
+   "task_index": 434,
+   "group": "stage_a",
+   "user_id": "lei_ahmed_1705",
+   "task_sha256": "abe81fad1bbd0403b376c65037a04d24523076783dfd3e46e898b3d8fad6d68f",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 58,
+   "domain": "retail",
+   "task_index": 445,
+   "group": "stage_a",
+   "user_id": "ava_nguyen_6646",
+   "task_sha256": "f71d05d68b2491772281859fe671143c2da2d1a6d288fd9287602394991d3247",
+   "n_expected_actions": 4
+  },
+  {
+   "pos": 59,
+   "domain": "retail",
+   "task_index": 451,
+   "group": "stage_a",
+   "user_id": "sofia_li_9219",
+   "task_sha256": "663c72521f95155f1454fd611a50e9b998f03d4a7fece542a150818929457e3f",
+   "n_expected_actions": 4
+  },
+  {
+   "pos": 60,
+   "domain": "retail",
+   "task_index": 462,
+   "group": "stage_a",
+   "user_id": "olivia_jackson_1219",
+   "task_sha256": "73d95b27d7ec2cec62760bd1043a5a5a84f5b46b62286dd95fa95eb318381ae3",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 61,
+   "domain": "retail",
+   "task_index": 464,
+   "group": "stage_a",
+   "user_id": "evelyn_kovacs_6742",
+   "task_sha256": "0f722ffafb94d511826d792cff2eff18ba6b48efa8f104416a76401bdfebea6a",
+   "n_expected_actions": 4
+  },
+  {
+   "pos": 62,
+   "domain": "retail",
+   "task_index": 474,
+   "group": "stage_a",
+   "user_id": "lei_li_6575",
+   "task_sha256": "9fe5c658c1807493837e90aea620603d95068c0e60a0050bc31866672d8c8953",
+   "n_expected_actions": 3
+  },
+  {
+   "pos": 63,
+   "domain": "retail",
+   "task_index": 497,
+   "group": "stage_a",
+   "user_id": "emma_santos_9753",
+   "task_sha256": "c8811fe2f475245e25d5956bd71ea626e6d87b180e6510e28f9b79ee96b5f13c",
+   "n_expected_actions": 3
+  }
+ ]
+}

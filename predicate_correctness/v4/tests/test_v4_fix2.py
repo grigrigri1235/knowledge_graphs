@@ -3,7 +3,7 @@
 1. K3: fix round 1 gave K3 a second choice input (verb, filled by code from items_action). The K3 facts still called
    v3's ask_first_yes, which does not know `follows` and raised ValueError on every ask (76 fact errors on the 200
    dev conversations, 64 extra blocks). The facts now call ask_first_yes_v4 (overlay facts_F2_retail.json). These
-   tests run the REAL merged facts (v4/state_tracker/facts_v4_retail.json) and the REAL questions file with a fake
+   tests run the REAL merged facts (data/facts/facts_v4_retail.json) and the REAL questions file with a fake
    backend: no LLM call, no network.
 2. No v4 fact may call a v3 ask helper on a question that has a `follows` input (the bug class, checked on all
    facts).
@@ -36,7 +36,7 @@ from v4.state_tracker import helpers_go_ahead_v4 as GA            # noqa: E402,F
 from v4.state_tracker import listing_v4 as LV                     # noqa: E402,F401
 from v3.tests.test_v3_message_view import Ctx, build                 # noqa: E402
 
-V4_DIR = os.path.join(PC_DIR, "v4", "state_tracker")
+V4_DIR = os.path.join(PC_DIR, "data", "facts")
 PENDING_ORDER = "#W5918442"      # v1 retail database: pending, Perfume 1725100896 + Skateboard 5312063289
 DELIVERED_ORDER = "#W4817420"    # v1 retail database: delivered, Water Bottle 6777246137 + Bookshelf 4900661478
 K3_FACTS = {"modify_pending_order_items": ("agent_reminded_user_to_include_all_items_for_modification", "modified",

@@ -1,6 +1,6 @@
 """Part 2: the saved TGR conversations as one record per guarded step (an attempt where the judge was called).
 
-Input:  the copies from_shieldagent/runs/<run>/<domain>/tgr/episodes.jsonl (file format: base/state_tracker/README.md).
+Input:  the copies data/partner_runs/<run>/<domain>/tgr/episodes.jsonl (file format: base/state_tracker/README.md).
 Output: output/steps_<run>_<domain>.jsonl (one record per line) and output/p2_counts.md.
 
 Use from other parts (run from predicate_correctness/, or put it on sys.path):
@@ -16,7 +16,7 @@ frozen replay.py imports them. git history has the rest.
 The saved files hold the history as a reference (episode_line, history_len) into the checked copy, not the messages
 themselves: inline, the histories would add about 80 MB. read_steps() adds `history` and `past_trace` back.
 
-Standard library only. No LLM calls. Reads only the copies in from_shieldagent/. Never imports gold code.
+Standard library only. No LLM calls. Reads only the copies in data/. Never imports gold code.
 """
 from __future__ import annotations
 

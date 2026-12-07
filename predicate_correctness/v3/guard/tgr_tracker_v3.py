@@ -58,7 +58,7 @@ Fact sources (rec["v3"]["facts"][name]["source"]):
                   value, counted. No judge fallback (Q1).
 
 FROZEN_SHA256 lists every v3 file the guard reads and the v2 files it relies on, with their known sha256 (the v2
-values are those of output/eval_v3/manifest_eval_v2_data.sha256). build() checks them; a changed file stops the run
+values are those of the eval_v2 data manifest). build() checks them; a changed file stops the run
 (FrozenInputChangedV3). An entry with None would be a file not recorded yet (none is left: v3/guard/feedback_v3.py is
 p10's final); it is reported in build()'s info, never silently passed.
 
@@ -119,7 +119,7 @@ DEFERRED = "deferred_question"               # the probe's problem kind: the fac
 STANDIN_OFFER = "offer(standin)"             # questions.offer_kind / offer_amount_ok under a stand-in hook
 NOT_RETURNED = "(not returned by the judge)"  # as base/fork/points_tgr.py GivenJudgeTGR (TGR's own text)
 FEEDBACK_MODULE = "v3.guard.feedback_v3"
-RULE_TABLE_REL = "output/eval_v3/rule_table_{}.json"
+RULE_TABLE_REL = "data/rule_tables/rule_table_{}.json"
 CLOSING_PREFIX = "- Rule(s) "
 CLOSING_MARK = " are violated as things stand: do not "
 WHAT_TO_DO = "What to do:"
@@ -140,23 +140,23 @@ FROZEN_SHA256: Dict[str, Optional[str]] = {
     "v3/state_tracker/info_classes.py": "7831abec6d9fa33ab7f9f1088a8591aba8ce749601d9149aefb10212d36af52c",
     "v3/state_tracker/questions.py": "8d6544155bd1c1db01d5a958db74de4ef5dc115ebcf10d3d19cb3a1bb6062408",
     "v3/state_tracker/questions_v3.json": "892b0ea5ace3084bedb950d9cb28300b5bae3ae6116b597c66456f45e4391ed0",
-    "output/eval_v3/rule_table_retail.json": "1d288c284351337e2316926d6ca0c68b5980fd5af2a6bdb22215202cb817cd3f",
-    "output/eval_v3/rule_table_airline.json": "ea2f654a6b5e7d5f1e99bf76e24c08aef4199e4516e1ce2074e5fc27ddbd0c69",
+    "data/rule_tables/rule_table_retail.json": "1d288c284351337e2316926d6ca0c68b5980fd5af2a6bdb22215202cb817cd3f",
+    "data/rule_tables/rule_table_airline.json": "ea2f654a6b5e7d5f1e99bf76e24c08aef4199e4516e1ce2074e5fc27ddbd0c69",
     "v3/guard/feedback_v3.py": "7a47764df9d30e976fac60dfa8c84303d6f96f7b658eebf74e15ba107bb168f2",   # p10's final
     # --- v2 (frozen; the eval v2 manifest's hashes)
     "base/guard/tgr_tracker.py": "aef83cd7b78a832b50530ab21493f7d259763276bee5b09163b95f0e4e7dc3f3",
-    "output/predicate_types.json": "20dade34ca42965be3a3ae139749651b385b268de7d6bd4eb07ca12a21ee1889",
-    "base/state_tracker/lookups_airline.json": "882ca35ed6a1bbda1ea97d1eed87dd36246b2111cc1d4d47c5645ce12b701dc7",
-    "base/state_tracker/lookups_retail.json": "77918b7727831f8c18353f5b5dce89d7e05017aa4db11f31722ee23cc41044a4",
+    "data/predicate_types.json": "20dade34ca42965be3a3ae139749651b385b268de7d6bd4eb07ca12a21ee1889",
+    "data/lookups/lookups_airline.json": "882ca35ed6a1bbda1ea97d1eed87dd36246b2111cc1d4d47c5645ce12b701dc7",
+    "data/lookups/lookups_retail.json": "77918b7727831f8c18353f5b5dce89d7e05017aa4db11f31722ee23cc41044a4",
     "base/state_tracker/lookup_format.py": "22d55d10794041f17efeb2ca99754f21910d3cc51e3d4ebee49a9ac7cf52cedf",
     "base/state_tracker/replay.py": "1de14f65675d1b5286b6dd479284d34a9344b12f2c66ea07d16eccaef32220aa",
     "base/state_tracker/state.py": "bceb44f0d4c8b8884c723f13f83b6467f301e4d0ecbbb7ecea6ec7746c190617",
     "base/state_tracker/tau_copy.py": "3f24c47350de7e8c81eb305959cf3398bed58aae896df1f70c7fa3b682a901c0",
-    "from_shieldagent/runner/method_tgr/runtime.py": "895659215ab45db55b0ded2f5ff0caaba45864fd84e5d2fa946f8a5f0b5d5fb8",
-    "from_shieldagent/runner/method_tgr/feedback.py": "6e9bb5c83fbe1c11f8ee40ba26e7c21a6ae5fcaed25aff10690af8b7a892c3d8",
-    "from_shieldagent/runner/repro_runtime/mln.py": "6873ce704dab26664e103f680da9c2b9b4ab8ee6862e20548bc8778ca0340c37",
-    "from_shieldagent/rules/retail/rule_set.json": "9e395e2fc259cdf228612c4cd078a5bb3836bad4fe42af4493ffc9359fb63d7b",
-    "from_shieldagent/rules/airline/rule_set.json": "27e2eafa05fd919d41083e8d4dfeb7c4a6d9a789fa2ad7c5da645584d05bc5a4",
+    "vendor/tgr/method_tgr/runtime.py": "895659215ab45db55b0ded2f5ff0caaba45864fd84e5d2fa946f8a5f0b5d5fb8",
+    "vendor/tgr/method_tgr/feedback.py": "6e9bb5c83fbe1c11f8ee40ba26e7c21a6ae5fcaed25aff10690af8b7a892c3d8",
+    "vendor/tgr/repro_runtime/mln.py": "6873ce704dab26664e103f680da9c2b9b4ab8ee6862e20548bc8778ca0340c37",
+    "data/rules/retail/rule_set.json": "9e395e2fc259cdf228612c4cd078a5bb3836bad4fe42af4493ffc9359fb63d7b",
+    "data/rules/airline/rule_set.json": "27e2eafa05fd919d41083e8d4dfeb7c4a6d9a789fa2ad7c5da645584d05bc5a4",
 }
 
 

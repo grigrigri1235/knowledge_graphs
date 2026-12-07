@@ -17,7 +17,7 @@ A copy of v3/guard/run_online_v3.py (v3.p13.3 + B3, sha256 0daab01d..., left byt
 
 What it runs
   - profiles: luna-dev (gpt-6-luna for the agent, the user simulator and the guard role) for every step but Hv4;
-    Hv4: nano-agent-luna (from_shieldagent/runner/exp_core/model_profiles.json: the agent gpt-5-nano with P6's
+    Hv4: nano-agent-luna (vendor/tgr/exp_core/model_profiles.json: the agent gpt-5-nano with P6's
     settings, chat API; the user simulator, the guards and the tiny questions stay gpt-6-luna). The models of every
     role are checked against ROLE_MODELS before any call.
   - four arms, each a guard for the copied episode loop (repro_online/episode.py::run_episode, unchanged):
@@ -143,11 +143,11 @@ V4_ROOT = soft_stop_v4.V4_ROOT                                   # output/eval_v
 DRYRUN_ROOT = os.path.join(V4_ROOT, soft_stop_v4.DRYRUN_DIRNAME)  # output/eval_v4/dryrun
 LLMCACHE_DIR = os.path.join(OUTPUT_DIR, "_llmcache")
 LOGS_DIR = paths.LOGS_DIR
-TASKS_REL = "output/eval_v3/online_tasks.json"
+TASKS_REL = "data/tasks/online_tasks.json"
 TASKS_FILE = os.path.join(PC_DIR, *TASKS_REL.split("/"))
 TASKS_FILE_SHA256 = "5f7b9b71c727531c29cbe1ab8e7189b4bcf67195bb5b78f02437f98d08baf96e"
 SPLITS_FILE = paths.SPLITS_FILE
-B3_TASKS_REL = "output/eval_v3/b3_tasks.json"                   # B3 only (p14, optional)
+B3_TASKS_REL = "data/tasks/b3_tasks.json"                   # B3 only (p14, optional)
 B3_TASKS_FILE = os.path.join(PC_DIR, *B3_TASKS_REL.split("/"))
 B3_TASKS_FILE_SHA256 = "0394a99ad08d3c832419f63333bc22b78096b993af5fb39c36c20a47917b33ff"
 B3_GROUP = "stage_a"                                              # task_group of B3 lines (not a partner group)
@@ -328,7 +328,8 @@ def build_tasks_doc() -> dict:
             "task_split": TASK_SPLIT, "groups": list(GROUPS), "counts": counts, "n_tasks": len(tasks),
             "order": "val block first, then train; in each block both domains interleaved evenly "
                      "((j + 0.5) / n per domain); pos is the run position of the task",
-            "source": {"splits": {"path": "from_shieldagent/splits/splits.json", "sha256": sha256_file(SPLITS_FILE)},
+            "source": {"splits": {"path": "from_shieldagent/splits/splits.json",   # recorded label (now data/splits.json)
+                                   "sha256": sha256_file(SPLITS_FILE)},
                        "tau_bench_tasks_test": {d: {"path": f"tau_bench (venv) envs/{d}/tasks_test.py",
                                                     "sha256": tau[d][1], "n": len(tau[d][0])} for d in DOMAINS},
                        "task_sha256": "sha256 of the task's model_dump() as sorted-key compact JSON"},
@@ -2051,8 +2052,8 @@ def cmd_run(a, argv: Sequence[str]) -> dict:
 
 def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lock_path) -> dict:
     """cmd_run after the safety checks, with the shard's lock held (not in a dry run)."""
-    from v3.state_tracker import frozen
-    frozen.check_manifest()                                   # eval v2 data and method unchanged
+    from tracker.guard import data_manifest
+    data_manifest.check_manifest()                            # eval v2 data unchanged
     real = not (sandbox or dry)
     gate = None
     if step in B1_GATED_STEPS:                                # section 13: only after a passing B1v4 (audit P7 #2)

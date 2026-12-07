@@ -60,6 +60,7 @@ PC_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 if PC_DIR not in sys.path:
     sys.path.insert(0, PC_DIR)
 
+from tracker import env                                                  # noqa: E402
 from base.state_tracker import paths                              # noqa: E402
 
 OUT_DIR = os.path.join(paths.OUTPUT_DIR, "eval_v4", "dev")
@@ -909,7 +910,7 @@ def worker_init(cfg: Dict[str, Any]) -> Ctx:
 
 
 def load_v4_docs() -> Dict[str, dict]:
-    """The v4 fact files (v4/state_tracker/facts_v4_<domain>.json), via the guard's checked loader when there is one."""
+    """The v4 fact files (data/facts/facts_v4_<domain>.json), via the guard's checked loader when there is one."""
     G4 = _G4()
     out = {}
     for d in ("retail", "airline"):
@@ -917,7 +918,7 @@ def load_v4_docs() -> Dict[str, dict]:
         if fn is not None:
             out[d] = fn(d)
         else:
-            with open(os.path.join(PC_DIR, "v4", "state_tracker", f"facts_v4_{d}.json"), encoding="utf-8") as f:
+            with open(env.data("facts", f"facts_v4_{d}.json"), encoding="utf-8") as f:
                 out[d] = json.load(f)
     return out
 
@@ -1262,7 +1263,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                                        "ledger": DEV_LEDGER, "room": room}
     if os.environ.get("PYTHONHASHSEED") != "0":
         raise SystemExit("set PYTHONHASHSEED=0 (the hash seed must be fixed before Python starts)")
-    from v3.state_tracker.frozen import check_manifest
+    from tracker.guard.data_manifest import check_manifest
     check_manifest()
     out = outputs(tag_of(a.backend, a.policy), a.out_dir)
     os.makedirs(os.path.dirname(out["rows"]), exist_ok=True)

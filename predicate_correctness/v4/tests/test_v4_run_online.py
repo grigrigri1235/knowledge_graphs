@@ -160,8 +160,8 @@ class TestTasks(unittest.TestCase):
     def test_online_file_is_v3s_and_read_only(self):
         doc = self.d["online"]
         self.assertEqual(doc["sha256"], R.TASKS_FILE_SHA256)
-        self.assertEqual(R.TASKS_REL, "output/eval_v3/online_tasks.json")
-        self.assertEqual(R.B3_TASKS_REL, "output/eval_v3/b3_tasks.json")
+        self.assertEqual(R.TASKS_REL, "data/tasks/online_tasks.json")
+        self.assertEqual(R.B3_TASKS_REL, "data/tasks/b3_tasks.json")
 
     @unittest.skipUnless(HAVE_TAU, "τ-bench (venv) not importable")
     def test_fresh_builds_equal_v3s_files(self):
@@ -1056,8 +1056,8 @@ class TestKilledShardSpend(unittest.TestCase):
 class TestTaskFileShas(unittest.TestCase):
 
     def test_task_files_unchanged(self):
-        want = {"output/eval_v3/online_tasks.json": R.TASKS_FILE_SHA256,
-                "output/eval_v3/b3_tasks.json": R.B3_TASKS_FILE_SHA256}
+        want = {"data/tasks/online_tasks.json": R.TASKS_FILE_SHA256,
+                "data/tasks/b3_tasks.json": R.B3_TASKS_FILE_SHA256}
         for rel, sha in want.items():
             self.assertEqual(R.sha256_file(os.path.join(PC_DIR, *rel.split("/"))), sha, rel)
 

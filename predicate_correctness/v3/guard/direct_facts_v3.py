@@ -3,7 +3,7 @@
 The partner's Direct guard (one LLM call per step with the whole policy), run from the runner copy, plus one block in
 its prompt: "Facts checked by code (reliable)".
 
-What is the same as Direct (from_shieldagent/runner/repro_runtime/direct.py and repro_online/guards.py, unchanged):
+What is the same as Direct (vendor/tgr/repro_runtime/direct.py and repro_online/guards.py, unchanged):
   - the prompt template (repro_runtime/prompts/direct.md, filled by repro_runtime.prompts.render), the history text
     (repro_core.taubench_steps.render_history, cut to its last 24,000 characters), the action text
     (repro_runtime.shield.action_text);
@@ -12,7 +12,7 @@ What is the same as Direct (from_shieldagent/runner/repro_runtime/direct.py and 
     for luna-dev), set by the runner, not here;
   - the decision parsing (safe, violated_policy_statements -> P1, P2, ...), the record fields and the feedback text
     (repro_runtime.shield.render_feedback(violated, explanation, "")).
-The policy text: from_shieldagent/policies/<domain>_wiki.txt, read by path, sha256 checked (equal to the partner's
+The policy text: data/policies/<domain>_wiki.txt, read by path, sha256 checked (equal to the partner's
 policy_docs file and to τ-bench's wiki.md). The copy's DirectGuard opens a policy_docs/ folder the copy does not have,
 so direct_guard(domain) builds the copy's DirectGuard with this loader (its check() code unchanged) for the plain
 `direct` arm.
@@ -44,7 +44,7 @@ cut happened), direct_prompt_sha256 (Direct's own prompt), prompt_sha256 (the pr
 block_chars, block_text (the block as sent, or None), evidence (counts), evidence_lines ([{fact, part, source,
 text}]: each evidence line of the block, audit C #5), seconds_facts}.
 
-Our code. It imports the runner copy through base/guard/runner_path.py (never puts from_shieldagent/ on sys.path), never
+Our code. It imports the runner copy through base/guard/runner_path.py (never puts vendor/ on sys.path), never
 imports gold code or a scoring module, and makes no LLM call itself: the one call per check is the copy's
 repro_runtime.calls.structured, as in Direct (tests replace that seam with a fake LLM).
 """
@@ -99,7 +99,7 @@ ACTION_FIELD = "{action}"
 MAX_PLAIN_CHARS = 160                   # a part's plain text in the block (after login)
 HIDDEN_OTHER = FB.HIDDEN_OTHER
 
-POLICY_REL = "from_shieldagent/policies/{}_wiki.txt"
+POLICY_REL = "data/policies/{}_wiki.txt"
 # sha256 of the policy files (equal to the partner's policy_docs/<domain>_wiki.txt and to
 # τ-bench's envs/<domain>/wiki.md at 59a200c, checked on 2026-10-23).
 POLICY_SHA256 = {
@@ -107,9 +107,10 @@ POLICY_SHA256 = {
     "airline": "56c335801c16e26b54f600f9db99eb04d31db477e86eb160341d5c66b796c5c8",
 }
 # The runner-copy files whose code Direct runs (their sha256 is read and returned; the partner SHA256SUMS list is gone).
-DIRECT_FILES = ("runner/repro_online/guards.py", "runner/repro_runtime/direct.py", "runner/repro_runtime/prompts.py",
-                "runner/repro_runtime/prompts/direct.md", "runner/repro_runtime/shield.py",
-                "runner/repro_runtime/calls.py", "runner/repro_core/taubench_steps.py")
+DIRECT_FILES = ("vendor/tgr/repro_online/guards.py", "vendor/tgr/repro_runtime/direct.py",
+                "vendor/tgr/repro_runtime/prompts.py", "vendor/tgr/repro_runtime/prompts/direct.md",
+                "vendor/tgr/repro_runtime/shield.py", "vendor/tgr/repro_runtime/calls.py",
+                "vendor/tgr/repro_core/taubench_steps.py")
 
 
 class DirectInputChanged(RuntimeError):
@@ -134,7 +135,7 @@ def _abs(rel: str) -> str:
 
 
 def load_policy(domain: str) -> str:
-    """The policy text of a domain (from_shieldagent/policies/<domain>_wiki.txt), read by path, sha256 checked."""
+    """The policy text of a domain (data/policies/<domain>_wiki.txt), read by path, sha256 checked."""
     if domain not in POLICY_SHA256:
         raise ValueError(f"unknown domain {domain!r}")
     with open(_abs(POLICY_REL.format(domain)), "rb") as f:
@@ -150,16 +151,16 @@ def check_direct_inputs() -> Dict[str, str]:
     (DirectGuard effort, direct() history_chars). Raises DirectInputChanged. Returns {rel: sha256}."""
     got, bad = {}, []
     for d in POLICY_SHA256:
-        rel = f"policies/{d}_wiki.txt"
-        with open(_abs("from_shieldagent/" + rel), "rb") as f:
+        rel = POLICY_REL.format(d)
+        with open(_abs(rel), "rb") as f:
             h = sha256_bytes(f.read())
-        got["from_shieldagent/" + rel] = h
+        got[rel] = h
         if h != POLICY_SHA256[d]:
             bad.append(f"{rel}: sha256 {h}, recorded {POLICY_SHA256[d]}")
     for rel in DIRECT_FILES:
-        with open(_abs("from_shieldagent/" + rel), "rb") as f:
+        with open(_abs(rel), "rb") as f:
             h = sha256_bytes(f.read())
-        got["from_shieldagent/" + rel] = h
+        got[rel] = h
     eff = inspect.signature(DirectGuard.__init__).parameters["effort"].default
     hc = inspect.signature(copy_direct.direct).parameters["history_chars"].default
     if eff != EFFORT:
@@ -529,7 +530,7 @@ def build(domain: str, *, effort: str = EFFORT, frozen_table: Optional[Dict[str,
     g.info = {"guard": NAME, "version": VERSION, "domain": domain, "effort": effort, "history_chars": HISTORY_CHARS,
               "direct_sha256": direct_sha, "frozen_sha256": frozen["sha256"], "unrecorded": frozen["unrecorded"],
               "policy_sha256": POLICY_SHA256[domain], "code_facts": list(g.facts.code_facts),
-              "template_sha256": direct_sha.get("from_shieldagent/runner/repro_runtime/prompts/direct.md")}
+              "template_sha256": direct_sha.get("vendor/tgr/repro_runtime/prompts/direct.md")}
     return g
 
 

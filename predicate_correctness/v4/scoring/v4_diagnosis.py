@@ -68,11 +68,12 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
     __package__ = "v4.scoring"
 
+from tracker import env                                                  # noqa: E402
 from v4.scoring import v4_online_metrics as M                   # noqa: E402
 
 PC_DIR = M.PC_DIR
-RULES_DIR = os.path.join(PC_DIR, "from_shieldagent", "rules")
-QUESTIONS_V4 = os.path.join(PC_DIR, "v4", "state_tracker", "questions_v4.json")
+RULES_DIR = env.data("rules")
+QUESTIONS_V4 = env.data("questions", "questions_v4.json")
 DEFAULT_MAX_STEPS = 30
 TOL = 1e-9
 # the step names are B1v4, B2v4, B3v4, Hv4 (build_brief.md); DEV20v4 is dropped (user decision: never run; the

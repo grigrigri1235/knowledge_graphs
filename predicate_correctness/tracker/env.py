@@ -3,7 +3,7 @@
 Layout: ROOT is the predicate_correctness/ folder (the one that holds pyproject.toml). DATA, OUTPUT and VENDOR sit
 under it. All constants are plain `str` (drop-in for the old `PC_DIR` strings used with os.path.join).
 
-Partner location: ONE constant, TGR_ROOT (today `from_shieldagent/runner`; P3.2 changes only that line).
+Partner location: ONE constant, TGR_ROOT (vendor/tgr, the partner TGR code, an import root).
 
 setup_imports(kind), the sys.path effects the current code relies on (base/guard/runner_path.py setup(), and the
 removed paths.add_code_path()):
@@ -32,8 +32,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))    # predicat
 DATA = os.path.join(ROOT, "data")
 OUTPUT = os.path.join(ROOT, "output")
 VENDOR = os.path.join(ROOT, "vendor")
-# Partner TGR code root (sys.path entry). P3.2: change this single line to os.path.join(VENDOR, "tgr").
-TGR_ROOT = os.path.join(ROOT, "from_shieldagent", "runner")
+# Partner TGR code root (sys.path entry).
+TGR_ROOT = os.path.join(VENDOR, "tgr")
 
 VENV_PY = os.path.expanduser("~/venvs/tau-bench/bin/python")
 # output/<step>/ folders written by the code (OUTPUT_DIR joins in the current code). Unknown names are a typo.

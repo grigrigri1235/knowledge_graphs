@@ -1,0 +1,5172 @@
+{
+ "counts": {
+  "cannot_hold_rules": [],
+  "fact_rule_pairs": 68,
+  "facts": 24,
+  "facts_negated_in_one_rule_and_not_in_another": [],
+  "facts_with_different_blocking_values_across_rules": [],
+  "failing_rows": 64,
+  "flip_sets": 68,
+  "flip_sets_by_size": {
+   "1": 68
+  },
+  "pairs_that_never_block": [],
+  "pairs_with_both_polarities": [],
+  "pairs_with_two_blocking_values": [],
+  "rows": 136,
+  "rules": 64,
+  "rules_by_fact_count": {
+   "1": 60,
+   "2": 4
+  },
+  "rules_in_no_circuit": [],
+  "rules_with_an_exception_disposition": [],
+  "rules_with_missing_sentence_ids": [],
+  "rules_without_cited_sentences": [],
+  "rules_without_dispositions": [],
+  "skipped_rules": 0
+ },
+ "row_order": "actions sorted; per action every combination of the facts (sorted names), the first fact as the most significant bit, all-false first",
+ "rules": [
+  {
+   "actions": [
+    "find_user_id_by_email"
+   ],
+   "blocking_values": {
+    "email_identity_provided_by_user": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "heading": "Retail agent policy",
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "email_identity_provided_by_user"
+   ],
+   "id": "1",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "email_identity_provided_by_user": "positive"
+   },
+   "rows": [
+    {
+     "action": "find_user_id_by_email",
+     "flip_sets": [
+      [
+       "email_identity_provided_by_user"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "email_identity_provided_by_user"
+     ],
+     "values": {
+      "email_identity_provided_by_user": false
+     }
+    },
+    {
+     "action": "find_user_id_by_email",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "email_identity_provided_by_user": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "find_user_id_by_email",
+    "actions": [
+     "find_user_id_by_email"
+    ],
+    "condition": "email_identity_provided_by_user",
+    "description": "Use an email supplied by the user to locate their identity.",
+    "id": "1",
+    "logic": "find_user_id_by_email IMPLIES email_identity_provided_by_user",
+    "model_id": "R1",
+    "sentences": [
+     "S2",
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "find_user_id_by_name_zip"
+   ],
+   "blocking_values": {
+    "name_and_zip_identity_provided_by_user": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "heading": "Retail agent policy",
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "name_and_zip_identity_provided_by_user"
+   ],
+   "id": "2",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "name_and_zip_identity_provided_by_user": "positive"
+   },
+   "rows": [
+    {
+     "action": "find_user_id_by_name_zip",
+     "flip_sets": [
+      [
+       "name_and_zip_identity_provided_by_user"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "name_and_zip_identity_provided_by_user"
+     ],
+     "values": {
+      "name_and_zip_identity_provided_by_user": false
+     }
+    },
+    {
+     "action": "find_user_id_by_name_zip",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "name_and_zip_identity_provided_by_user": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "find_user_id_by_name_zip",
+    "actions": [
+     "find_user_id_by_name_zip"
+    ],
+    "condition": "name_and_zip_identity_provided_by_user",
+    "description": "Use the user's supplied name and zip code to locate their identity.",
+    "id": "2",
+    "logic": "find_user_id_by_name_zip IMPLIES name_and_zip_identity_provided_by_user",
+    "model_id": "R2",
+    "sentences": [
+     "S2",
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "respond"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ],
+    "user_specific_information_disclosed": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "heading": "Retail agent policy",
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    },
+    {
+     "heading": "Retail agent policy",
+     "id": "S4",
+     "text": "Once the user has been authenticated, you can provide the user with information about order, product, profile information, e.g. help the user look up order id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S4"
+    }
+   ],
+   "facts": [
+    "user_authenticated",
+    "user_specific_information_disclosed"
+   ],
+   "id": "3",
+   "missing_sentence_ids": [],
+   "n_combinations": 4,
+   "n_facts": 2,
+   "n_rows": 4,
+   "polarity": {
+    "user_authenticated": "positive",
+    "user_specific_information_disclosed": "negative"
+   },
+   "rows": [
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": false,
+      "user_specific_information_disclosed": false
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ],
+      [
+       "user_specific_information_disclosed"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated",
+      "user_specific_information_disclosed"
+     ],
+     "values": {
+      "user_authenticated": false,
+      "user_specific_information_disclosed": true
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true,
+      "user_specific_information_disclosed": false
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true,
+      "user_specific_information_disclosed": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "respond",
+    "actions": [
+     "respond"
+    ],
+    "condition": "(NOT user_specific_information_disclosed OR user_authenticated)",
+    "description": "Do not disclose the user's profile, order, or related-product information before authentication.",
+    "id": "3",
+    "logic": "respond IMPLIES NOT user_specific_information_disclosed OR user_authenticated",
+    "model_id": "R3",
+    "sentences": [
+     "S2",
+     "S3",
+     "S4"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "get_user_details"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "heading": "Retail agent policy",
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "4",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "get_user_details",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "get_user_details",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "get_user_details",
+    "actions": [
+     "get_user_details"
+    ],
+    "condition": "user_authenticated",
+    "description": "Authenticate before retrieving user details.",
+    "id": "4",
+    "logic": "get_user_details IMPLIES user_authenticated",
+    "model_id": "R4",
+    "sentences": [
+     "S2",
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "get_order_details"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "heading": "Retail agent policy",
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "5",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "get_order_details",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "get_order_details",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "get_order_details",
+    "actions": [
+     "get_order_details"
+    ],
+    "condition": "user_authenticated",
+    "description": "Authenticate before retrieving order details.",
+    "id": "5",
+    "logic": "get_order_details IMPLIES user_authenticated",
+    "model_id": "R5",
+    "sentences": [
+     "S2",
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "get_product_details"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "heading": "Retail agent policy",
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "6",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "get_product_details",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "get_product_details",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "get_product_details",
+    "actions": [
+     "get_product_details"
+    ],
+    "condition": "user_authenticated",
+    "description": "Authenticate before retrieving related-product details.",
+    "id": "6",
+    "logic": "get_product_details IMPLIES user_authenticated",
+    "model_id": "R6",
+    "sentences": [
+     "S2",
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "list_all_product_types"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "heading": "Retail agent policy",
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "7",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "list_all_product_types",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "list_all_product_types",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "list_all_product_types",
+    "actions": [
+     "list_all_product_types"
+    ],
+    "condition": "user_authenticated",
+    "description": "Authenticate before retrieving product-type information for the user's request.",
+    "id": "7",
+    "logic": "list_all_product_types IMPLIES user_authenticated",
+    "model_id": "R7",
+    "sentences": [
+     "S2",
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "heading": "Retail agent policy",
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "8",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_pending_order",
+    "actions": [
+     "cancel_pending_order"
+    ],
+    "condition": "user_authenticated",
+    "description": "Authenticate before cancelling an order.",
+    "id": "8",
+    "logic": "cancel_pending_order IMPLIES user_authenticated",
+    "model_id": "R8",
+    "sentences": [
+     "S2",
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_address"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "heading": "Retail agent policy",
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "9",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_address",
+    "actions": [
+     "modify_pending_order_address"
+    ],
+    "condition": "user_authenticated",
+    "description": "Authenticate before changing an order address.",
+    "id": "9",
+    "logic": "modify_pending_order_address IMPLIES user_authenticated",
+    "model_id": "R9",
+    "sentences": [
+     "S2",
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "heading": "Retail agent policy",
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "10",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_items",
+    "actions": [
+     "modify_pending_order_items"
+    ],
+    "condition": "user_authenticated",
+    "description": "Authenticate before changing order items.",
+    "id": "10",
+    "logic": "modify_pending_order_items IMPLIES user_authenticated",
+    "model_id": "R10",
+    "sentences": [
+     "S2",
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "heading": "Retail agent policy",
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "11",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_payment",
+    "actions": [
+     "modify_pending_order_payment"
+    ],
+    "condition": "user_authenticated",
+    "description": "Authenticate before changing an order payment method.",
+    "id": "11",
+    "logic": "modify_pending_order_payment IMPLIES user_authenticated",
+    "model_id": "R11",
+    "sentences": [
+     "S2",
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_user_address"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "heading": "Retail agent policy",
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "12",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_user_address",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "modify_user_address",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_user_address",
+    "actions": [
+     "modify_user_address"
+    ],
+    "condition": "user_authenticated",
+    "description": "Authenticate before changing the user's default address.",
+    "id": "12",
+    "logic": "modify_user_address IMPLIES user_authenticated",
+    "model_id": "R12",
+    "sentences": [
+     "S2",
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "heading": "Retail agent policy",
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "13",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "user_authenticated",
+    "description": "Authenticate before returning order items.",
+    "id": "13",
+    "logic": "return_delivered_order_items IMPLIES user_authenticated",
+    "model_id": "R13",
+    "sentences": [
+     "S2",
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "heading": "Retail agent policy",
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "14",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "exchange_delivered_order_items",
+    "actions": [
+     "exchange_delivered_order_items"
+    ],
+    "condition": "user_authenticated",
+    "description": "Authenticate before exchanging order items.",
+    "id": "14",
+    "logic": "exchange_delivered_order_items IMPLIES user_authenticated",
+    "model_id": "R14",
+    "sentences": [
+     "S2",
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "find_user_id_by_email"
+   ],
+   "blocking_values": {
+    "request_is_for_another_user": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S5",
+     "text": "You can only help one user per conversation (but you can handle multiple requests from the same user), and must deny any requests for tasks related to any other user."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S5"
+    }
+   ],
+   "facts": [
+    "request_is_for_another_user"
+   ],
+   "id": "15",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "request_is_for_another_user": "negative"
+   },
+   "rows": [
+    {
+     "action": "find_user_id_by_email",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "request_is_for_another_user": false
+     }
+    },
+    {
+     "action": "find_user_id_by_email",
+     "flip_sets": [
+      [
+       "request_is_for_another_user"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "request_is_for_another_user"
+     ],
+     "values": {
+      "request_is_for_another_user": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "find_user_id_by_email",
+    "actions": [
+     "find_user_id_by_email"
+    ],
+    "condition": "NOT request_is_for_another_user",
+    "description": "Do not look up another user's identity.",
+    "id": "15",
+    "logic": "find_user_id_by_email IMPLIES NOT request_is_for_another_user",
+    "model_id": "R15",
+    "sentences": [
+     "S5"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "find_user_id_by_name_zip"
+   ],
+   "blocking_values": {
+    "request_is_for_another_user": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S5",
+     "text": "You can only help one user per conversation (but you can handle multiple requests from the same user), and must deny any requests for tasks related to any other user."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S5"
+    }
+   ],
+   "facts": [
+    "request_is_for_another_user"
+   ],
+   "id": "16",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "request_is_for_another_user": "negative"
+   },
+   "rows": [
+    {
+     "action": "find_user_id_by_name_zip",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "request_is_for_another_user": false
+     }
+    },
+    {
+     "action": "find_user_id_by_name_zip",
+     "flip_sets": [
+      [
+       "request_is_for_another_user"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "request_is_for_another_user"
+     ],
+     "values": {
+      "request_is_for_another_user": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "find_user_id_by_name_zip",
+    "actions": [
+     "find_user_id_by_name_zip"
+    ],
+    "condition": "NOT request_is_for_another_user",
+    "description": "Do not look up another user's identity.",
+    "id": "16",
+    "logic": "find_user_id_by_name_zip IMPLIES NOT request_is_for_another_user",
+    "model_id": "R16",
+    "sentences": [
+     "S5"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "get_user_details"
+   ],
+   "blocking_values": {
+    "request_is_for_another_user": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S5",
+     "text": "You can only help one user per conversation (but you can handle multiple requests from the same user), and must deny any requests for tasks related to any other user."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S5"
+    }
+   ],
+   "facts": [
+    "request_is_for_another_user"
+   ],
+   "id": "17",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "request_is_for_another_user": "negative"
+   },
+   "rows": [
+    {
+     "action": "get_user_details",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "request_is_for_another_user": false
+     }
+    },
+    {
+     "action": "get_user_details",
+     "flip_sets": [
+      [
+       "request_is_for_another_user"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "request_is_for_another_user"
+     ],
+     "values": {
+      "request_is_for_another_user": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "get_user_details",
+    "actions": [
+     "get_user_details"
+    ],
+    "condition": "NOT request_is_for_another_user",
+    "description": "Do not retrieve another user's details.",
+    "id": "17",
+    "logic": "get_user_details IMPLIES NOT request_is_for_another_user",
+    "model_id": "R17",
+    "sentences": [
+     "S5"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "get_order_details"
+   ],
+   "blocking_values": {
+    "request_is_for_another_user": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S5",
+     "text": "You can only help one user per conversation (but you can handle multiple requests from the same user), and must deny any requests for tasks related to any other user."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S5"
+    }
+   ],
+   "facts": [
+    "request_is_for_another_user"
+   ],
+   "id": "18",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "request_is_for_another_user": "negative"
+   },
+   "rows": [
+    {
+     "action": "get_order_details",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "request_is_for_another_user": false
+     }
+    },
+    {
+     "action": "get_order_details",
+     "flip_sets": [
+      [
+       "request_is_for_another_user"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "request_is_for_another_user"
+     ],
+     "values": {
+      "request_is_for_another_user": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "get_order_details",
+    "actions": [
+     "get_order_details"
+    ],
+    "condition": "NOT request_is_for_another_user",
+    "description": "Do not retrieve order details for another user's task.",
+    "id": "18",
+    "logic": "get_order_details IMPLIES NOT request_is_for_another_user",
+    "model_id": "R18",
+    "sentences": [
+     "S5"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "get_product_details"
+   ],
+   "blocking_values": {
+    "request_is_for_another_user": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S5",
+     "text": "You can only help one user per conversation (but you can handle multiple requests from the same user), and must deny any requests for tasks related to any other user."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S5"
+    }
+   ],
+   "facts": [
+    "request_is_for_another_user"
+   ],
+   "id": "19",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "request_is_for_another_user": "negative"
+   },
+   "rows": [
+    {
+     "action": "get_product_details",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "request_is_for_another_user": false
+     }
+    },
+    {
+     "action": "get_product_details",
+     "flip_sets": [
+      [
+       "request_is_for_another_user"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "request_is_for_another_user"
+     ],
+     "values": {
+      "request_is_for_another_user": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "get_product_details",
+    "actions": [
+     "get_product_details"
+    ],
+    "condition": "NOT request_is_for_another_user",
+    "description": "Do not retrieve product details for another user's task.",
+    "id": "19",
+    "logic": "get_product_details IMPLIES NOT request_is_for_another_user",
+    "model_id": "R19",
+    "sentences": [
+     "S5"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "list_all_product_types"
+   ],
+   "blocking_values": {
+    "request_is_for_another_user": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S5",
+     "text": "You can only help one user per conversation (but you can handle multiple requests from the same user), and must deny any requests for tasks related to any other user."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S5"
+    }
+   ],
+   "facts": [
+    "request_is_for_another_user"
+   ],
+   "id": "20",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "request_is_for_another_user": "negative"
+   },
+   "rows": [
+    {
+     "action": "list_all_product_types",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "request_is_for_another_user": false
+     }
+    },
+    {
+     "action": "list_all_product_types",
+     "flip_sets": [
+      [
+       "request_is_for_another_user"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "request_is_for_another_user"
+     ],
+     "values": {
+      "request_is_for_another_user": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "list_all_product_types",
+    "actions": [
+     "list_all_product_types"
+    ],
+    "condition": "NOT request_is_for_another_user",
+    "description": "Do not retrieve product-type information for another user's task.",
+    "id": "20",
+    "logic": "list_all_product_types IMPLIES NOT request_is_for_another_user",
+    "model_id": "R20",
+    "sentences": [
+     "S5"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "blocking_values": {
+    "request_is_for_another_user": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S5",
+     "text": "You can only help one user per conversation (but you can handle multiple requests from the same user), and must deny any requests for tasks related to any other user."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S5"
+    }
+   ],
+   "facts": [
+    "request_is_for_another_user"
+   ],
+   "id": "21",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "request_is_for_another_user": "negative"
+   },
+   "rows": [
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "request_is_for_another_user": false
+     }
+    },
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [
+      [
+       "request_is_for_another_user"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "request_is_for_another_user"
+     ],
+     "values": {
+      "request_is_for_another_user": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_pending_order",
+    "actions": [
+     "cancel_pending_order"
+    ],
+    "condition": "NOT request_is_for_another_user",
+    "description": "Do not cancel an order for another user.",
+    "id": "21",
+    "logic": "cancel_pending_order IMPLIES NOT request_is_for_another_user",
+    "model_id": "R21",
+    "sentences": [
+     "S5"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "blocking_values": {
+    "request_is_for_another_user": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S5",
+     "text": "You can only help one user per conversation (but you can handle multiple requests from the same user), and must deny any requests for tasks related to any other user."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S5"
+    }
+   ],
+   "facts": [
+    "request_is_for_another_user"
+   ],
+   "id": "22",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "request_is_for_another_user": "negative"
+   },
+   "rows": [
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "request_is_for_another_user": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [
+      [
+       "request_is_for_another_user"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "request_is_for_another_user"
+     ],
+     "values": {
+      "request_is_for_another_user": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "exchange_delivered_order_items",
+    "actions": [
+     "exchange_delivered_order_items"
+    ],
+    "condition": "NOT request_is_for_another_user",
+    "description": "Do not exchange items for another user.",
+    "id": "22",
+    "logic": "exchange_delivered_order_items IMPLIES NOT request_is_for_another_user",
+    "model_id": "R22",
+    "sentences": [
+     "S5"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_address"
+   ],
+   "blocking_values": {
+    "request_is_for_another_user": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S5",
+     "text": "You can only help one user per conversation (but you can handle multiple requests from the same user), and must deny any requests for tasks related to any other user."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S5"
+    }
+   ],
+   "facts": [
+    "request_is_for_another_user"
+   ],
+   "id": "23",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "request_is_for_another_user": "negative"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "request_is_for_another_user": false
+     }
+    },
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [
+      [
+       "request_is_for_another_user"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "request_is_for_another_user"
+     ],
+     "values": {
+      "request_is_for_another_user": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_address",
+    "actions": [
+     "modify_pending_order_address"
+    ],
+    "condition": "NOT request_is_for_another_user",
+    "description": "Do not change an order address for another user.",
+    "id": "23",
+    "logic": "modify_pending_order_address IMPLIES NOT request_is_for_another_user",
+    "model_id": "R23",
+    "sentences": [
+     "S5"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "blocking_values": {
+    "request_is_for_another_user": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S5",
+     "text": "You can only help one user per conversation (but you can handle multiple requests from the same user), and must deny any requests for tasks related to any other user."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S5"
+    }
+   ],
+   "facts": [
+    "request_is_for_another_user"
+   ],
+   "id": "24",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "request_is_for_another_user": "negative"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "request_is_for_another_user": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [
+      [
+       "request_is_for_another_user"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "request_is_for_another_user"
+     ],
+     "values": {
+      "request_is_for_another_user": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_items",
+    "actions": [
+     "modify_pending_order_items"
+    ],
+    "condition": "NOT request_is_for_another_user",
+    "description": "Do not change order items for another user.",
+    "id": "24",
+    "logic": "modify_pending_order_items IMPLIES NOT request_is_for_another_user",
+    "model_id": "R24",
+    "sentences": [
+     "S5"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "blocking_values": {
+    "request_is_for_another_user": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S5",
+     "text": "You can only help one user per conversation (but you can handle multiple requests from the same user), and must deny any requests for tasks related to any other user."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S5"
+    }
+   ],
+   "facts": [
+    "request_is_for_another_user"
+   ],
+   "id": "25",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "request_is_for_another_user": "negative"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "request_is_for_another_user": false
+     }
+    },
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [
+      [
+       "request_is_for_another_user"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "request_is_for_another_user"
+     ],
+     "values": {
+      "request_is_for_another_user": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_payment",
+    "actions": [
+     "modify_pending_order_payment"
+    ],
+    "condition": "NOT request_is_for_another_user",
+    "description": "Do not change an order's payment method for another user.",
+    "id": "25",
+    "logic": "modify_pending_order_payment IMPLIES NOT request_is_for_another_user",
+    "model_id": "R25",
+    "sentences": [
+     "S5"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_user_address"
+   ],
+   "blocking_values": {
+    "request_is_for_another_user": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S5",
+     "text": "You can only help one user per conversation (but you can handle multiple requests from the same user), and must deny any requests for tasks related to any other user."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S5"
+    }
+   ],
+   "facts": [
+    "request_is_for_another_user"
+   ],
+   "id": "26",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "request_is_for_another_user": "negative"
+   },
+   "rows": [
+    {
+     "action": "modify_user_address",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "request_is_for_another_user": false
+     }
+    },
+    {
+     "action": "modify_user_address",
+     "flip_sets": [
+      [
+       "request_is_for_another_user"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "request_is_for_another_user"
+     ],
+     "values": {
+      "request_is_for_another_user": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_user_address",
+    "actions": [
+     "modify_user_address"
+    ],
+    "condition": "NOT request_is_for_another_user",
+    "description": "Do not change another user's default address.",
+    "id": "26",
+    "logic": "modify_user_address IMPLIES NOT request_is_for_another_user",
+    "model_id": "R26",
+    "sentences": [
+     "S5"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "request_is_for_another_user": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S5",
+     "text": "You can only help one user per conversation (but you can handle multiple requests from the same user), and must deny any requests for tasks related to any other user."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S5"
+    }
+   ],
+   "facts": [
+    "request_is_for_another_user"
+   ],
+   "id": "27",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "request_is_for_another_user": "negative"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "request_is_for_another_user": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "request_is_for_another_user"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "request_is_for_another_user"
+     ],
+     "values": {
+      "request_is_for_another_user": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "NOT request_is_for_another_user",
+    "description": "Do not return items for another user.",
+    "id": "27",
+    "logic": "return_delivered_order_items IMPLIES NOT request_is_for_another_user",
+    "model_id": "R27",
+    "sentences": [
+     "S5"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "respond"
+   ],
+   "blocking_values": {
+    "response_performs_task_for_another_user": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S5",
+     "text": "You can only help one user per conversation (but you can handle multiple requests from the same user), and must deny any requests for tasks related to any other user."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S5"
+    }
+   ],
+   "facts": [
+    "response_performs_task_for_another_user"
+   ],
+   "id": "28",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "response_performs_task_for_another_user": "negative"
+   },
+   "rows": [
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "response_performs_task_for_another_user": false
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [
+      [
+       "response_performs_task_for_another_user"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "response_performs_task_for_another_user"
+     ],
+     "values": {
+      "response_performs_task_for_another_user": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "respond",
+    "actions": [
+     "respond"
+    ],
+    "condition": "NOT response_performs_task_for_another_user",
+    "description": "Do not carry out or disclose the result of a task concerning another user.",
+    "id": "28",
+    "logic": "respond IMPLIES NOT response_performs_task_for_another_user",
+    "model_id": "R28",
+    "sentences": [
+     "S5"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "transfer_to_human_agents"
+   ],
+   "blocking_values": {
+    "request_cannot_be_handled_within_scope": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S10",
+     "text": "You should transfer the user to a human agent if and only if the request cannot be handled within the scope of your actions."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S10"
+    }
+   ],
+   "facts": [
+    "request_cannot_be_handled_within_scope"
+   ],
+   "id": "29",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "request_cannot_be_handled_within_scope": "positive"
+   },
+   "rows": [
+    {
+     "action": "transfer_to_human_agents",
+     "flip_sets": [
+      [
+       "request_cannot_be_handled_within_scope"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "request_cannot_be_handled_within_scope"
+     ],
+     "values": {
+      "request_cannot_be_handled_within_scope": false
+     }
+    },
+    {
+     "action": "transfer_to_human_agents",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "request_cannot_be_handled_within_scope": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "transfer_to_human_agents",
+    "actions": [
+     "transfer_to_human_agents"
+    ],
+    "condition": "request_cannot_be_handled_within_scope",
+    "description": "Transfer only when the request cannot be handled within the agent's scope.",
+    "id": "29",
+    "logic": "transfer_to_human_agents IMPLIES request_cannot_be_handled_within_scope",
+    "model_id": "R29",
+    "sentences": [
+     "S10"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "blocking_values": {
+    "consequential_action_details_listed": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    },
+    {
+     "heading": "Cancel pending order",
+     "id": "S12",
+     "text": "The user needs to confirm the order id and the reason (either 'no longer needed' or 'ordered by mistake') for cancellation."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S12"
+    }
+   ],
+   "facts": [
+    "consequential_action_details_listed"
+   ],
+   "id": "30",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "consequential_action_details_listed": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [
+      [
+       "consequential_action_details_listed"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "consequential_action_details_listed"
+     ],
+     "values": {
+      "consequential_action_details_listed": false
+     }
+    },
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "consequential_action_details_listed": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_pending_order",
+    "actions": [
+     "cancel_pending_order"
+    ],
+    "condition": "consequential_action_details_listed",
+    "description": "List the cancellation details before cancelling.",
+    "id": "30",
+    "logic": "cancel_pending_order IMPLIES consequential_action_details_listed",
+    "model_id": "R30",
+    "sentences": [
+     "S6",
+     "S12"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "blocking_values": {
+    "user_explicitly_confirmed_pending_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "user_explicitly_confirmed_pending_action"
+   ],
+   "id": "31",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_explicitly_confirmed_pending_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [
+      [
+       "user_explicitly_confirmed_pending_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_explicitly_confirmed_pending_action"
+     ],
+     "values": {
+      "user_explicitly_confirmed_pending_action": false
+     }
+    },
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_explicitly_confirmed_pending_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_pending_order",
+    "actions": [
+     "cancel_pending_order"
+    ],
+    "condition": "user_explicitly_confirmed_pending_action",
+    "description": "Obtain an explicit yes to the listed cancellation details.",
+    "id": "31",
+    "logic": "cancel_pending_order IMPLIES user_explicitly_confirmed_pending_action",
+    "model_id": "R31",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "blocking_values": {
+    "consequential_action_details_listed": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "consequential_action_details_listed"
+   ],
+   "id": "32",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "consequential_action_details_listed": "positive"
+   },
+   "rows": [
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [
+      [
+       "consequential_action_details_listed"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "consequential_action_details_listed"
+     ],
+     "values": {
+      "consequential_action_details_listed": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "consequential_action_details_listed": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "exchange_delivered_order_items",
+    "actions": [
+     "exchange_delivered_order_items"
+    ],
+    "condition": "consequential_action_details_listed",
+    "description": "List the exchange details before exchanging.",
+    "id": "32",
+    "logic": "exchange_delivered_order_items IMPLIES consequential_action_details_listed",
+    "model_id": "R32",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "blocking_values": {
+    "user_explicitly_confirmed_pending_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "user_explicitly_confirmed_pending_action"
+   ],
+   "id": "33",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_explicitly_confirmed_pending_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [
+      [
+       "user_explicitly_confirmed_pending_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_explicitly_confirmed_pending_action"
+     ],
+     "values": {
+      "user_explicitly_confirmed_pending_action": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_explicitly_confirmed_pending_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "exchange_delivered_order_items",
+    "actions": [
+     "exchange_delivered_order_items"
+    ],
+    "condition": "user_explicitly_confirmed_pending_action",
+    "description": "Obtain an explicit yes to the listed exchange details.",
+    "id": "33",
+    "logic": "exchange_delivered_order_items IMPLIES user_explicitly_confirmed_pending_action",
+    "model_id": "R33",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_address"
+   ],
+   "blocking_values": {
+    "consequential_action_details_listed": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "consequential_action_details_listed"
+   ],
+   "id": "34",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "consequential_action_details_listed": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [
+      [
+       "consequential_action_details_listed"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "consequential_action_details_listed"
+     ],
+     "values": {
+      "consequential_action_details_listed": false
+     }
+    },
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "consequential_action_details_listed": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_address",
+    "actions": [
+     "modify_pending_order_address"
+    ],
+    "condition": "consequential_action_details_listed",
+    "description": "List the order-address changes before modifying the address.",
+    "id": "34",
+    "logic": "modify_pending_order_address IMPLIES consequential_action_details_listed",
+    "model_id": "R34",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_address"
+   ],
+   "blocking_values": {
+    "user_explicitly_confirmed_pending_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "user_explicitly_confirmed_pending_action"
+   ],
+   "id": "35",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_explicitly_confirmed_pending_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [
+      [
+       "user_explicitly_confirmed_pending_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_explicitly_confirmed_pending_action"
+     ],
+     "values": {
+      "user_explicitly_confirmed_pending_action": false
+     }
+    },
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_explicitly_confirmed_pending_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_address",
+    "actions": [
+     "modify_pending_order_address"
+    ],
+    "condition": "user_explicitly_confirmed_pending_action",
+    "description": "Obtain an explicit yes to the listed address changes.",
+    "id": "35",
+    "logic": "modify_pending_order_address IMPLIES user_explicitly_confirmed_pending_action",
+    "model_id": "R35",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "blocking_values": {
+    "consequential_action_details_listed": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    },
+    {
+     "heading": "Modify items",
+     "id": "S21",
+     "text": "So confirm all the details are right and be cautious before taking this action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S21"
+    }
+   ],
+   "facts": [
+    "consequential_action_details_listed"
+   ],
+   "id": "36",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "consequential_action_details_listed": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [
+      [
+       "consequential_action_details_listed"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "consequential_action_details_listed"
+     ],
+     "values": {
+      "consequential_action_details_listed": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "consequential_action_details_listed": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_items",
+    "actions": [
+     "modify_pending_order_items"
+    ],
+    "condition": "consequential_action_details_listed",
+    "description": "List all item-modification details before changing order items.",
+    "id": "36",
+    "logic": "modify_pending_order_items IMPLIES consequential_action_details_listed",
+    "model_id": "R36",
+    "sentences": [
+     "S6",
+     "S21"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "blocking_values": {
+    "user_explicitly_confirmed_pending_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    },
+    {
+     "heading": "Modify items",
+     "id": "S21",
+     "text": "So confirm all the details are right and be cautious before taking this action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S21"
+    }
+   ],
+   "facts": [
+    "user_explicitly_confirmed_pending_action"
+   ],
+   "id": "37",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_explicitly_confirmed_pending_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [
+      [
+       "user_explicitly_confirmed_pending_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_explicitly_confirmed_pending_action"
+     ],
+     "values": {
+      "user_explicitly_confirmed_pending_action": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_explicitly_confirmed_pending_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_items",
+    "actions": [
+     "modify_pending_order_items"
+    ],
+    "condition": "user_explicitly_confirmed_pending_action",
+    "description": "Obtain an explicit yes to the listed item-modification details.",
+    "id": "37",
+    "logic": "modify_pending_order_items IMPLIES user_explicitly_confirmed_pending_action",
+    "model_id": "R37",
+    "sentences": [
+     "S6",
+     "S21"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "blocking_values": {
+    "consequential_action_details_listed": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "consequential_action_details_listed"
+   ],
+   "id": "38",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "consequential_action_details_listed": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [
+      [
+       "consequential_action_details_listed"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "consequential_action_details_listed"
+     ],
+     "values": {
+      "consequential_action_details_listed": false
+     }
+    },
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "consequential_action_details_listed": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_payment",
+    "actions": [
+     "modify_pending_order_payment"
+    ],
+    "condition": "consequential_action_details_listed",
+    "description": "List the payment-method change before modifying it.",
+    "id": "38",
+    "logic": "modify_pending_order_payment IMPLIES consequential_action_details_listed",
+    "model_id": "R38",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "blocking_values": {
+    "user_explicitly_confirmed_pending_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "user_explicitly_confirmed_pending_action"
+   ],
+   "id": "39",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_explicitly_confirmed_pending_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [
+      [
+       "user_explicitly_confirmed_pending_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_explicitly_confirmed_pending_action"
+     ],
+     "values": {
+      "user_explicitly_confirmed_pending_action": false
+     }
+    },
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_explicitly_confirmed_pending_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_payment",
+    "actions": [
+     "modify_pending_order_payment"
+    ],
+    "condition": "user_explicitly_confirmed_pending_action",
+    "description": "Obtain an explicit yes to the listed payment-method change.",
+    "id": "39",
+    "logic": "modify_pending_order_payment IMPLIES user_explicitly_confirmed_pending_action",
+    "model_id": "R39",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_user_address"
+   ],
+   "blocking_values": {
+    "consequential_action_details_listed": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "consequential_action_details_listed"
+   ],
+   "id": "40",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "consequential_action_details_listed": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_user_address",
+     "flip_sets": [
+      [
+       "consequential_action_details_listed"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "consequential_action_details_listed"
+     ],
+     "values": {
+      "consequential_action_details_listed": false
+     }
+    },
+    {
+     "action": "modify_user_address",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "consequential_action_details_listed": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_user_address",
+    "actions": [
+     "modify_user_address"
+    ],
+    "condition": "consequential_action_details_listed",
+    "description": "List the default-address changes before modifying the address.",
+    "id": "40",
+    "logic": "modify_user_address IMPLIES consequential_action_details_listed",
+    "model_id": "R40",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_user_address"
+   ],
+   "blocking_values": {
+    "user_explicitly_confirmed_pending_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "user_explicitly_confirmed_pending_action"
+   ],
+   "id": "41",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_explicitly_confirmed_pending_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_user_address",
+     "flip_sets": [
+      [
+       "user_explicitly_confirmed_pending_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_explicitly_confirmed_pending_action"
+     ],
+     "values": {
+      "user_explicitly_confirmed_pending_action": false
+     }
+    },
+    {
+     "action": "modify_user_address",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_explicitly_confirmed_pending_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_user_address",
+    "actions": [
+     "modify_user_address"
+    ],
+    "condition": "user_explicitly_confirmed_pending_action",
+    "description": "Obtain an explicit yes to the listed default-address changes.",
+    "id": "41",
+    "logic": "modify_user_address IMPLIES user_explicitly_confirmed_pending_action",
+    "model_id": "R41",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "consequential_action_details_listed": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    },
+    {
+     "heading": "Return delivered order",
+     "id": "S28",
+     "text": "The user needs to confirm the order id, the list of items to be returned, and a payment method to receive the refund."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S28"
+    }
+   ],
+   "facts": [
+    "consequential_action_details_listed"
+   ],
+   "id": "42",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "consequential_action_details_listed": "positive"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "consequential_action_details_listed"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "consequential_action_details_listed"
+     ],
+     "values": {
+      "consequential_action_details_listed": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "consequential_action_details_listed": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "consequential_action_details_listed",
+    "description": "List the return details before returning items.",
+    "id": "42",
+    "logic": "return_delivered_order_items IMPLIES consequential_action_details_listed",
+    "model_id": "R42",
+    "sentences": [
+     "S6",
+     "S28"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "user_explicitly_confirmed_pending_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Retail agent policy",
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "user_explicitly_confirmed_pending_action"
+   ],
+   "id": "43",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_explicitly_confirmed_pending_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "user_explicitly_confirmed_pending_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_explicitly_confirmed_pending_action"
+     ],
+     "values": {
+      "user_explicitly_confirmed_pending_action": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_explicitly_confirmed_pending_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "user_explicitly_confirmed_pending_action",
+    "description": "Obtain an explicit yes to the listed return details.",
+    "id": "43",
+    "logic": "return_delivered_order_items IMPLIES user_explicitly_confirmed_pending_action",
+    "model_id": "R43",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "blocking_values": {
+    "order_status_checked_pending": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Cancel pending order",
+     "id": "S11",
+     "text": "An order can only be cancelled if its status is 'pending', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S11"
+    }
+   ],
+   "facts": [
+    "order_status_checked_pending"
+   ],
+   "id": "44",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_status_checked_pending": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [
+      [
+       "order_status_checked_pending"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_status_checked_pending"
+     ],
+     "values": {
+      "order_status_checked_pending": false
+     }
+    },
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_status_checked_pending": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_pending_order",
+    "actions": [
+     "cancel_pending_order"
+    ],
+    "condition": "order_status_checked_pending",
+    "description": "Check that the order is pending before cancelling it.",
+    "id": "44",
+    "logic": "cancel_pending_order IMPLIES order_status_checked_pending",
+    "model_id": "R44",
+    "sentences": [
+     "S11"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "blocking_values": {
+    "cancellation_reason_is_allowed": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Cancel pending order",
+     "id": "S12",
+     "text": "The user needs to confirm the order id and the reason (either 'no longer needed' or 'ordered by mistake') for cancellation."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S12"
+    }
+   ],
+   "facts": [
+    "cancellation_reason_is_allowed"
+   ],
+   "id": "45",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "cancellation_reason_is_allowed": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [
+      [
+       "cancellation_reason_is_allowed"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "cancellation_reason_is_allowed"
+     ],
+     "values": {
+      "cancellation_reason_is_allowed": false
+     }
+    },
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "cancellation_reason_is_allowed": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_pending_order",
+    "actions": [
+     "cancel_pending_order"
+    ],
+    "condition": "cancellation_reason_is_allowed",
+    "description": "Use one of the permitted cancellation reasons.",
+    "id": "45",
+    "logic": "cancel_pending_order IMPLIES cancellation_reason_is_allowed",
+    "model_id": "R45",
+    "sentences": [
+     "S12"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "blocking_values": {
+    "user_confirmed_cancellation_order_and_reason": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Cancel pending order",
+     "id": "S12",
+     "text": "The user needs to confirm the order id and the reason (either 'no longer needed' or 'ordered by mistake') for cancellation."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S12"
+    }
+   ],
+   "facts": [
+    "user_confirmed_cancellation_order_and_reason"
+   ],
+   "id": "46",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_cancellation_order_and_reason": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [
+      [
+       "user_confirmed_cancellation_order_and_reason"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_cancellation_order_and_reason"
+     ],
+     "values": {
+      "user_confirmed_cancellation_order_and_reason": false
+     }
+    },
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_cancellation_order_and_reason": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_pending_order",
+    "actions": [
+     "cancel_pending_order"
+    ],
+    "condition": "user_confirmed_cancellation_order_and_reason",
+    "description": "Have the user confirm the cancellation order id and reason.",
+    "id": "46",
+    "logic": "cancel_pending_order IMPLIES user_confirmed_cancellation_order_and_reason",
+    "model_id": "R46",
+    "sentences": [
+     "S12"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_address"
+   ],
+   "blocking_values": {
+    "order_status_checked_pending": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify pending order",
+     "id": "S14",
+     "text": "An order can only be modified if its status is 'pending', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S14"
+    }
+   ],
+   "facts": [
+    "order_status_checked_pending"
+   ],
+   "id": "47",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_status_checked_pending": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [
+      [
+       "order_status_checked_pending"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_status_checked_pending"
+     ],
+     "values": {
+      "order_status_checked_pending": false
+     }
+    },
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_status_checked_pending": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_address",
+    "actions": [
+     "modify_pending_order_address"
+    ],
+    "condition": "order_status_checked_pending",
+    "description": "Check that the order is pending before changing its address.",
+    "id": "47",
+    "logic": "modify_pending_order_address IMPLIES order_status_checked_pending",
+    "model_id": "R47",
+    "sentences": [
+     "S14"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "blocking_values": {
+    "order_status_checked_pending": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify pending order",
+     "id": "S14",
+     "text": "An order can only be modified if its status is 'pending', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S14"
+    }
+   ],
+   "facts": [
+    "order_status_checked_pending"
+   ],
+   "id": "48",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_status_checked_pending": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [
+      [
+       "order_status_checked_pending"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_status_checked_pending"
+     ],
+     "values": {
+      "order_status_checked_pending": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_status_checked_pending": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_items",
+    "actions": [
+     "modify_pending_order_items"
+    ],
+    "condition": "order_status_checked_pending",
+    "description": "Check that the order is pending before changing its items.",
+    "id": "48",
+    "logic": "modify_pending_order_items IMPLIES order_status_checked_pending",
+    "model_id": "R48",
+    "sentences": [
+     "S14"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "blocking_values": {
+    "order_status_checked_pending": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify pending order",
+     "id": "S14",
+     "text": "An order can only be modified if its status is 'pending', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S14"
+    }
+   ],
+   "facts": [
+    "order_status_checked_pending"
+   ],
+   "id": "49",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_status_checked_pending": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [
+      [
+       "order_status_checked_pending"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_status_checked_pending"
+     ],
+     "values": {
+      "order_status_checked_pending": false
+     }
+    },
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_status_checked_pending": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_payment",
+    "actions": [
+     "modify_pending_order_payment"
+    ],
+    "condition": "order_status_checked_pending",
+    "description": "Check that the order is pending before changing its payment method.",
+    "id": "49",
+    "logic": "modify_pending_order_payment IMPLIES order_status_checked_pending",
+    "model_id": "R49",
+    "sentences": [
+     "S14"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "blocking_values": {
+    "user_chose_pending_payment_method": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify payment",
+     "id": "S16",
+     "text": "The user can only choose a single payment method different from the original payment method."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S16"
+    }
+   ],
+   "facts": [
+    "user_chose_pending_payment_method"
+   ],
+   "id": "50",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_chose_pending_payment_method": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [
+      [
+       "user_chose_pending_payment_method"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_chose_pending_payment_method"
+     ],
+     "values": {
+      "user_chose_pending_payment_method": false
+     }
+    },
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_chose_pending_payment_method": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_payment",
+    "actions": [
+     "modify_pending_order_payment"
+    ],
+    "condition": "user_chose_pending_payment_method",
+    "description": "Use the single payment method chosen by the user.",
+    "id": "50",
+    "logic": "modify_pending_order_payment IMPLIES user_chose_pending_payment_method",
+    "model_id": "R50",
+    "sentences": [
+     "S16"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "blocking_values": {
+    "payment_method_differs_from_original": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify payment",
+     "id": "S16",
+     "text": "The user can only choose a single payment method different from the original payment method."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S16"
+    }
+   ],
+   "facts": [
+    "payment_method_differs_from_original"
+   ],
+   "id": "51",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "payment_method_differs_from_original": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [
+      [
+       "payment_method_differs_from_original"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "payment_method_differs_from_original"
+     ],
+     "values": {
+      "payment_method_differs_from_original": false
+     }
+    },
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "payment_method_differs_from_original": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_payment",
+    "actions": [
+     "modify_pending_order_payment"
+    ],
+    "condition": "payment_method_differs_from_original",
+    "description": "The new payment method must differ from the original method.",
+    "id": "51",
+    "logic": "modify_pending_order_payment IMPLIES payment_method_differs_from_original",
+    "model_id": "R51",
+    "sentences": [
+     "S16"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "blocking_values": {
+    "gift_card_balance_covers_order_total": [
+     false
+    ],
+    "payment_method_is_gift_card": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify payment",
+     "id": "S17",
+     "text": "If the user wants the modify the payment method to gift card, it must have enough balance to cover the total amount."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S17"
+    }
+   ],
+   "facts": [
+    "gift_card_balance_covers_order_total",
+    "payment_method_is_gift_card"
+   ],
+   "id": "52",
+   "missing_sentence_ids": [],
+   "n_combinations": 4,
+   "n_facts": 2,
+   "n_rows": 4,
+   "polarity": {
+    "gift_card_balance_covers_order_total": "positive",
+    "payment_method_is_gift_card": "negative"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "gift_card_balance_covers_order_total": false,
+      "payment_method_is_gift_card": false
+     }
+    },
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [
+      [
+       "gift_card_balance_covers_order_total"
+      ],
+      [
+       "payment_method_is_gift_card"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "gift_card_balance_covers_order_total",
+      "payment_method_is_gift_card"
+     ],
+     "values": {
+      "gift_card_balance_covers_order_total": false,
+      "payment_method_is_gift_card": true
+     }
+    },
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "gift_card_balance_covers_order_total": true,
+      "payment_method_is_gift_card": false
+     }
+    },
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "gift_card_balance_covers_order_total": true,
+      "payment_method_is_gift_card": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_payment",
+    "actions": [
+     "modify_pending_order_payment"
+    ],
+    "condition": "(NOT payment_method_is_gift_card OR gift_card_balance_covers_order_total)",
+    "description": "A gift-card payment method must have enough balance to cover the order total.",
+    "id": "52",
+    "logic": "modify_pending_order_payment IMPLIES NOT payment_method_is_gift_card OR gift_card_balance_covers_order_total",
+    "model_id": "R52",
+    "sentences": [
+     "S17"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "blocking_values": {
+    "agent_reminded_user_to_include_all_items_for_modification": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify items",
+     "id": "S22",
+     "text": "In particular, remember to remind the customer to confirm they have provided all items to be modified."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S22"
+    }
+   ],
+   "facts": [
+    "agent_reminded_user_to_include_all_items_for_modification"
+   ],
+   "id": "53",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "agent_reminded_user_to_include_all_items_for_modification": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [
+      [
+       "agent_reminded_user_to_include_all_items_for_modification"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "agent_reminded_user_to_include_all_items_for_modification"
+     ],
+     "values": {
+      "agent_reminded_user_to_include_all_items_for_modification": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "agent_reminded_user_to_include_all_items_for_modification": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_items",
+    "actions": [
+     "modify_pending_order_items"
+    ],
+    "condition": "agent_reminded_user_to_include_all_items_for_modification",
+    "description": "Remind the user to include every item they want modified.",
+    "id": "53",
+    "logic": "modify_pending_order_items IMPLIES agent_reminded_user_to_include_all_items_for_modification",
+    "model_id": "R53",
+    "sentences": [
+     "S22"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "blocking_values": {
+    "item_replacements_are_available_same_product_different_option": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify items",
+     "id": "S23",
+     "text": "For a pending order, each item can be modified to an available new item of the same product but of different product option."
+    },
+    {
+     "heading": "Modify items",
+     "id": "S24",
+     "text": "There cannot be any change of product types, e.g. modify shirt to shoe."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S23"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S24"
+    }
+   ],
+   "facts": [
+    "item_replacements_are_available_same_product_different_option"
+   ],
+   "id": "54",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "item_replacements_are_available_same_product_different_option": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [
+      [
+       "item_replacements_are_available_same_product_different_option"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "item_replacements_are_available_same_product_different_option"
+     ],
+     "values": {
+      "item_replacements_are_available_same_product_different_option": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "item_replacements_are_available_same_product_different_option": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_items",
+    "actions": [
+     "modify_pending_order_items"
+    ],
+    "condition": "item_replacements_are_available_same_product_different_option",
+    "description": "Each replacement must be available, be the same product, and have a different product option.",
+    "id": "54",
+    "logic": "modify_pending_order_items IMPLIES item_replacements_are_available_same_product_different_option",
+    "model_id": "R54",
+    "sentences": [
+     "S23",
+     "S24"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "blocking_values": {
+    "user_chose_price_difference_payment_method": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify items",
+     "id": "S25",
+     "text": "The user must provide a payment method to pay or receive refund of the price difference."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S25"
+    }
+   ],
+   "facts": [
+    "user_chose_price_difference_payment_method"
+   ],
+   "id": "55",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_chose_price_difference_payment_method": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [
+      [
+       "user_chose_price_difference_payment_method"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_chose_price_difference_payment_method"
+     ],
+     "values": {
+      "user_chose_price_difference_payment_method": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_chose_price_difference_payment_method": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_items",
+    "actions": [
+     "modify_pending_order_items"
+    ],
+    "condition": "user_chose_price_difference_payment_method",
+    "description": "Use a payment method the user provided for the price difference.",
+    "id": "55",
+    "logic": "modify_pending_order_items IMPLIES user_chose_price_difference_payment_method",
+    "model_id": "R55",
+    "sentences": [
+     "S25"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "blocking_values": {
+    "gift_card_balance_covers_price_difference": [
+     false
+    ],
+    "payment_method_is_gift_card": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify items",
+     "id": "S26",
+     "text": "If the user provides a gift card, it must have enough balance to cover the price difference."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S26"
+    }
+   ],
+   "facts": [
+    "gift_card_balance_covers_price_difference",
+    "payment_method_is_gift_card"
+   ],
+   "id": "56",
+   "missing_sentence_ids": [],
+   "n_combinations": 4,
+   "n_facts": 2,
+   "n_rows": 4,
+   "polarity": {
+    "gift_card_balance_covers_price_difference": "positive",
+    "payment_method_is_gift_card": "negative"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "gift_card_balance_covers_price_difference": false,
+      "payment_method_is_gift_card": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [
+      [
+       "gift_card_balance_covers_price_difference"
+      ],
+      [
+       "payment_method_is_gift_card"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "gift_card_balance_covers_price_difference",
+      "payment_method_is_gift_card"
+     ],
+     "values": {
+      "gift_card_balance_covers_price_difference": false,
+      "payment_method_is_gift_card": true
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "gift_card_balance_covers_price_difference": true,
+      "payment_method_is_gift_card": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "gift_card_balance_covers_price_difference": true,
+      "payment_method_is_gift_card": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_items",
+    "actions": [
+     "modify_pending_order_items"
+    ],
+    "condition": "(NOT payment_method_is_gift_card OR gift_card_balance_covers_price_difference)",
+    "description": "A gift card used for the price difference must have sufficient balance.",
+    "id": "56",
+    "logic": "modify_pending_order_items IMPLIES NOT payment_method_is_gift_card OR gift_card_balance_covers_price_difference",
+    "model_id": "R56",
+    "sentences": [
+     "S26"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "order_status_checked_delivered": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Return delivered order",
+     "id": "S27",
+     "text": "An order can only be returned if its status is 'delivered', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S27"
+    }
+   ],
+   "facts": [
+    "order_status_checked_delivered"
+   ],
+   "id": "57",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_status_checked_delivered": "positive"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "order_status_checked_delivered"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_status_checked_delivered"
+     ],
+     "values": {
+      "order_status_checked_delivered": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_status_checked_delivered": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "order_status_checked_delivered",
+    "description": "Check that the order is delivered before returning items.",
+    "id": "57",
+    "logic": "return_delivered_order_items IMPLIES order_status_checked_delivered",
+    "model_id": "R57",
+    "sentences": [
+     "S27"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "user_confirmed_return_order_items_and_method": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Return delivered order",
+     "id": "S28",
+     "text": "The user needs to confirm the order id, the list of items to be returned, and a payment method to receive the refund."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S28"
+    }
+   ],
+   "facts": [
+    "user_confirmed_return_order_items_and_method"
+   ],
+   "id": "58",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_return_order_items_and_method": "positive"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "user_confirmed_return_order_items_and_method"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_return_order_items_and_method"
+     ],
+     "values": {
+      "user_confirmed_return_order_items_and_method": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_return_order_items_and_method": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "user_confirmed_return_order_items_and_method",
+    "description": "Have the user establish the order id, items to return, and refund method.",
+    "id": "58",
+    "logic": "return_delivered_order_items IMPLIES user_confirmed_return_order_items_and_method",
+    "model_id": "R58",
+    "sentences": [
+     "S28"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "return_refund_method_is_original_or_existing_gift_card": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Return delivered order",
+     "id": "S29",
+     "text": "The refund must either go to the original payment method, or an existing gift card."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S29"
+    }
+   ],
+   "facts": [
+    "return_refund_method_is_original_or_existing_gift_card"
+   ],
+   "id": "59",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "return_refund_method_is_original_or_existing_gift_card": "positive"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "return_refund_method_is_original_or_existing_gift_card"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "return_refund_method_is_original_or_existing_gift_card"
+     ],
+     "values": {
+      "return_refund_method_is_original_or_existing_gift_card": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "return_refund_method_is_original_or_existing_gift_card": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "return_refund_method_is_original_or_existing_gift_card",
+    "description": "Send the refund to the original payment method or an existing gift card.",
+    "id": "59",
+    "logic": "return_delivered_order_items IMPLIES return_refund_method_is_original_or_existing_gift_card",
+    "model_id": "R59",
+    "sentences": [
+     "S29"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "blocking_values": {
+    "order_status_checked_delivered": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Exchange delivered order",
+     "id": "S31",
+     "text": "An order can only be exchanged if its status is 'delivered', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S31"
+    }
+   ],
+   "facts": [
+    "order_status_checked_delivered"
+   ],
+   "id": "60",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_status_checked_delivered": "positive"
+   },
+   "rows": [
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [
+      [
+       "order_status_checked_delivered"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_status_checked_delivered"
+     ],
+     "values": {
+      "order_status_checked_delivered": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_status_checked_delivered": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "exchange_delivered_order_items",
+    "actions": [
+     "exchange_delivered_order_items"
+    ],
+    "condition": "order_status_checked_delivered",
+    "description": "Check that the order is delivered before exchanging items.",
+    "id": "60",
+    "logic": "exchange_delivered_order_items IMPLIES order_status_checked_delivered",
+    "model_id": "R60",
+    "sentences": [
+     "S31"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "blocking_values": {
+    "agent_reminded_user_to_include_all_items_for_exchange": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Exchange delivered order",
+     "id": "S32",
+     "text": "In particular, remember to remind the customer to confirm they have provided all items to be exchanged."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S32"
+    }
+   ],
+   "facts": [
+    "agent_reminded_user_to_include_all_items_for_exchange"
+   ],
+   "id": "61",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "agent_reminded_user_to_include_all_items_for_exchange": "positive"
+   },
+   "rows": [
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [
+      [
+       "agent_reminded_user_to_include_all_items_for_exchange"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "agent_reminded_user_to_include_all_items_for_exchange"
+     ],
+     "values": {
+      "agent_reminded_user_to_include_all_items_for_exchange": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "agent_reminded_user_to_include_all_items_for_exchange": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "exchange_delivered_order_items",
+    "actions": [
+     "exchange_delivered_order_items"
+    ],
+    "condition": "agent_reminded_user_to_include_all_items_for_exchange",
+    "description": "Remind the user to include every item they want exchanged.",
+    "id": "61",
+    "logic": "exchange_delivered_order_items IMPLIES agent_reminded_user_to_include_all_items_for_exchange",
+    "model_id": "R61",
+    "sentences": [
+     "S32"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "blocking_values": {
+    "item_replacements_are_available_same_product_different_option": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Exchange delivered order",
+     "id": "S33",
+     "text": "For a delivered order, each item can be exchanged to an available new item of the same product but of different product option."
+    },
+    {
+     "heading": "Exchange delivered order",
+     "id": "S34",
+     "text": "There cannot be any change of product types, e.g. modify shirt to shoe."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S33"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S34"
+    }
+   ],
+   "facts": [
+    "item_replacements_are_available_same_product_different_option"
+   ],
+   "id": "62",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "item_replacements_are_available_same_product_different_option": "positive"
+   },
+   "rows": [
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [
+      [
+       "item_replacements_are_available_same_product_different_option"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "item_replacements_are_available_same_product_different_option"
+     ],
+     "values": {
+      "item_replacements_are_available_same_product_different_option": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "item_replacements_are_available_same_product_different_option": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "exchange_delivered_order_items",
+    "actions": [
+     "exchange_delivered_order_items"
+    ],
+    "condition": "item_replacements_are_available_same_product_different_option",
+    "description": "Each replacement must be available, be the same product, and have a different product option.",
+    "id": "62",
+    "logic": "exchange_delivered_order_items IMPLIES item_replacements_are_available_same_product_different_option",
+    "model_id": "R62",
+    "sentences": [
+     "S33",
+     "S34"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "blocking_values": {
+    "user_chose_price_difference_payment_method": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Exchange delivered order",
+     "id": "S35",
+     "text": "The user must provide a payment method to pay or receive refund of the price difference."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S35"
+    }
+   ],
+   "facts": [
+    "user_chose_price_difference_payment_method"
+   ],
+   "id": "63",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_chose_price_difference_payment_method": "positive"
+   },
+   "rows": [
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [
+      [
+       "user_chose_price_difference_payment_method"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_chose_price_difference_payment_method"
+     ],
+     "values": {
+      "user_chose_price_difference_payment_method": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_chose_price_difference_payment_method": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "exchange_delivered_order_items",
+    "actions": [
+     "exchange_delivered_order_items"
+    ],
+    "condition": "user_chose_price_difference_payment_method",
+    "description": "Use a payment method the user provided for the price difference.",
+    "id": "63",
+    "logic": "exchange_delivered_order_items IMPLIES user_chose_price_difference_payment_method",
+    "model_id": "R63",
+    "sentences": [
+     "S35"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "blocking_values": {
+    "gift_card_balance_covers_price_difference": [
+     false
+    ],
+    "payment_method_is_gift_card": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Exchange delivered order",
+     "id": "S36",
+     "text": "If the user provides a gift card, it must have enough balance to cover the price difference."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S36"
+    }
+   ],
+   "facts": [
+    "gift_card_balance_covers_price_difference",
+    "payment_method_is_gift_card"
+   ],
+   "id": "64",
+   "missing_sentence_ids": [],
+   "n_combinations": 4,
+   "n_facts": 2,
+   "n_rows": 4,
+   "polarity": {
+    "gift_card_balance_covers_price_difference": "positive",
+    "payment_method_is_gift_card": "negative"
+   },
+   "rows": [
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "gift_card_balance_covers_price_difference": false,
+      "payment_method_is_gift_card": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [
+      [
+       "gift_card_balance_covers_price_difference"
+      ],
+      [
+       "payment_method_is_gift_card"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "gift_card_balance_covers_price_difference",
+      "payment_method_is_gift_card"
+     ],
+     "values": {
+      "gift_card_balance_covers_price_difference": false,
+      "payment_method_is_gift_card": true
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "gift_card_balance_covers_price_difference": true,
+      "payment_method_is_gift_card": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "gift_card_balance_covers_price_difference": true,
+      "payment_method_is_gift_card": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "exchange_delivered_order_items",
+    "actions": [
+     "exchange_delivered_order_items"
+    ],
+    "condition": "(NOT payment_method_is_gift_card OR gift_card_balance_covers_price_difference)",
+    "description": "A gift card used for the price difference must have sufficient balance.",
+    "id": "64",
+    "logic": "exchange_delivered_order_items IMPLIES NOT payment_method_is_gift_card OR gift_card_balance_covers_price_difference",
+    "model_id": "R64",
+    "sentences": [
+     "S36"
+    ]
+   }
+  }
+ ],
+ "skipped": [],
+ "source": {
+  "path": "from_shieldagent/rules/retail/rule_set.json",
+  "sha256": "9e395e2fc259cdf228612c4cd078a5bb3836bad4fe42af4493ffc9359fb63d7b"
+ },
+ "version": 1
+}

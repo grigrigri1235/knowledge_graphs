@@ -1,9 +1,9 @@
 """Part 6: replay. Tracker values next to the judge's values, for every saved guarded step.
 
-For each Part 2 step record and each code-type predicate (argument, database fact, event; output/predicate_types.json)
+For each Part 2 step record and each code-type predicate (argument, database fact, event; data/predicate_types.json)
 in the rules of the step's circuit (rec["circuit"], rules from the frozen rule set):
   1. build the state before the step (state.walk: one pass per conversation; same state as build_state);
-  2. run the predicate's frozen lookup (base/state_tracker/lookups_<domain>.json) with the pending call's arguments;
+  2. run the predicate's frozen lookup (data/lookups/lookups_<domain>.json) with the pending call's arguments;
   3. store the tracker value next to the judge's saved value and evidence, with the objects and events the lookup
      read.
 

@@ -1,9 +1,9 @@
-"""Load τ-bench's tool code, data files and the policy texts from our copies (from_shieldagent/), with the standard
+"""Load τ-bench's tool code, data files and the policy texts from our copies (vendor/, data/), with the standard
 library only.
 
 Why a loader: importing the copied package normally runs `tau_bench/__init__.py`, `envs/__init__.py` and
 `envs/<domain>/__init__.py`. They import `litellm`, `pydantic` and `env.py` (not copied). See
-`from_shieldagent/PROVENANCE.md`, "τ-bench: tool interface".
+`vendor/tgr/PROVENANCE.md`, "τ-bench: tool interface".
 
 How it works:
 - The tool modules and `data/__init__.py` are loaded from the copied files under private module names

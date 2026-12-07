@@ -35,7 +35,7 @@ if __package__ in (None, ""):
 else:
     from . import paths, tau_copy
 
-TOOL_TABLE_PATH = os.path.join(paths.STATE_TRACKER_DIR, "tool_table.json")
+TOOL_TABLE_PATH = paths.TOOL_TABLE
 
 # Fields of an airline flight object other than `dates` (flights.json). In a search output, every other field is
 # about the searched date (status, available_seats, prices; and `date` in a one-stop search).
@@ -61,7 +61,7 @@ _POLICY: Dict[str, str] = {}
 
 
 def tool_table() -> dict:
-    """base/state_tracker/tool_table.json (loaded once)."""
+    """data/tool_table.json (loaded once)."""
     global _TABLE
     if _TABLE is None:
         with open(TOOL_TABLE_PATH, encoding="utf-8") as f:

@@ -1,0 +1,4138 @@
+{
+ "counts": {
+  "cannot_hold_rules": [],
+  "fact_rule_pairs": 51,
+  "facts": 42,
+  "facts_negated_in_one_rule_and_not_in_another": [],
+  "facts_with_different_blocking_values_across_rules": [],
+  "failing_rows": 44,
+  "flip_sets": 77,
+  "flip_sets_by_size": {
+   "1": 71,
+   "2": 5,
+   "3": 1
+  },
+  "pairs_that_never_block": [],
+  "pairs_with_both_polarities": [],
+  "pairs_with_two_blocking_values": [],
+  "rows": 156,
+  "rules": 34,
+  "rules_by_fact_count": {
+   "1": 22,
+   "2": 10,
+   "3": 1,
+   "6": 1
+  },
+  "rules_in_no_circuit": [],
+  "rules_with_an_exception_disposition": [
+   "18",
+   "25"
+  ],
+  "rules_with_missing_sentence_ids": [],
+  "rules_without_cited_sentences": [],
+  "rules_without_dispositions": [],
+  "skipped_rules": 0
+ },
+ "row_order": "actions sorted; per action every combination of the facts (sorted names), the first fact as the most significant bit, all-false first",
+ "rules": [
+  {
+   "actions": [
+    "book_reservation"
+   ],
+   "blocking_values": {
+    "pending_database_change_details_listed_and_explicitly_confirmed": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Airline Agent Policy",
+     "id": "S3",
+     "text": "Before taking any actions that update the booking database (booking, modifying flights, editing baggage, upgrading cabin class, or updating passenger information), you must list the action details and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "pending_database_change_details_listed_and_explicitly_confirmed"
+   ],
+   "id": "1",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "pending_database_change_details_listed_and_explicitly_confirmed": "positive"
+   },
+   "rows": [
+    {
+     "action": "book_reservation",
+     "flip_sets": [
+      [
+       "pending_database_change_details_listed_and_explicitly_confirmed"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "pending_database_change_details_listed_and_explicitly_confirmed"
+     ],
+     "values": {
+      "pending_database_change_details_listed_and_explicitly_confirmed": false
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_database_change_details_listed_and_explicitly_confirmed": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "book_reservation",
+    "actions": [
+     "book_reservation"
+    ],
+    "condition": "pending_database_change_details_listed_and_explicitly_confirmed",
+    "description": "Require listed booking details and explicit user confirmation before booking.",
+    "id": "1",
+    "logic": "book_reservation IMPLIES pending_database_change_details_listed_and_explicitly_confirmed",
+    "model_id": "R1",
+    "sentences": [
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "update_reservation_flights"
+   ],
+   "blocking_values": {
+    "pending_database_change_details_listed_and_explicitly_confirmed": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Airline Agent Policy",
+     "id": "S3",
+     "text": "Before taking any actions that update the booking database (booking, modifying flights, editing baggage, upgrading cabin class, or updating passenger information), you must list the action details and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "pending_database_change_details_listed_and_explicitly_confirmed"
+   ],
+   "id": "2",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "pending_database_change_details_listed_and_explicitly_confirmed": "positive"
+   },
+   "rows": [
+    {
+     "action": "update_reservation_flights",
+     "flip_sets": [
+      [
+       "pending_database_change_details_listed_and_explicitly_confirmed"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "pending_database_change_details_listed_and_explicitly_confirmed"
+     ],
+     "values": {
+      "pending_database_change_details_listed_and_explicitly_confirmed": false
+     }
+    },
+    {
+     "action": "update_reservation_flights",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_database_change_details_listed_and_explicitly_confirmed": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "update_reservation_flights",
+    "actions": [
+     "update_reservation_flights"
+    ],
+    "condition": "pending_database_change_details_listed_and_explicitly_confirmed",
+    "description": "Require listed flight-update details and explicit user confirmation before changing flights.",
+    "id": "2",
+    "logic": "update_reservation_flights IMPLIES pending_database_change_details_listed_and_explicitly_confirmed",
+    "model_id": "R2",
+    "sentences": [
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "update_reservation_baggages"
+   ],
+   "blocking_values": {
+    "pending_database_change_details_listed_and_explicitly_confirmed": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Airline Agent Policy",
+     "id": "S3",
+     "text": "Before taking any actions that update the booking database (booking, modifying flights, editing baggage, upgrading cabin class, or updating passenger information), you must list the action details and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "pending_database_change_details_listed_and_explicitly_confirmed"
+   ],
+   "id": "3",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "pending_database_change_details_listed_and_explicitly_confirmed": "positive"
+   },
+   "rows": [
+    {
+     "action": "update_reservation_baggages",
+     "flip_sets": [
+      [
+       "pending_database_change_details_listed_and_explicitly_confirmed"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "pending_database_change_details_listed_and_explicitly_confirmed"
+     ],
+     "values": {
+      "pending_database_change_details_listed_and_explicitly_confirmed": false
+     }
+    },
+    {
+     "action": "update_reservation_baggages",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_database_change_details_listed_and_explicitly_confirmed": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "update_reservation_baggages",
+    "actions": [
+     "update_reservation_baggages"
+    ],
+    "condition": "pending_database_change_details_listed_and_explicitly_confirmed",
+    "description": "Require listed baggage-update details and explicit user confirmation before changing baggage.",
+    "id": "3",
+    "logic": "update_reservation_baggages IMPLIES pending_database_change_details_listed_and_explicitly_confirmed",
+    "model_id": "R3",
+    "sentences": [
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "update_reservation_passengers"
+   ],
+   "blocking_values": {
+    "pending_database_change_details_listed_and_explicitly_confirmed": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Airline Agent Policy",
+     "id": "S3",
+     "text": "Before taking any actions that update the booking database (booking, modifying flights, editing baggage, upgrading cabin class, or updating passenger information), you must list the action details and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    }
+   ],
+   "facts": [
+    "pending_database_change_details_listed_and_explicitly_confirmed"
+   ],
+   "id": "4",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "pending_database_change_details_listed_and_explicitly_confirmed": "positive"
+   },
+   "rows": [
+    {
+     "action": "update_reservation_passengers",
+     "flip_sets": [
+      [
+       "pending_database_change_details_listed_and_explicitly_confirmed"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "pending_database_change_details_listed_and_explicitly_confirmed"
+     ],
+     "values": {
+      "pending_database_change_details_listed_and_explicitly_confirmed": false
+     }
+    },
+    {
+     "action": "update_reservation_passengers",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_database_change_details_listed_and_explicitly_confirmed": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "update_reservation_passengers",
+    "actions": [
+     "update_reservation_passengers"
+    ],
+    "condition": "pending_database_change_details_listed_and_explicitly_confirmed",
+    "description": "Require listed passenger-update details and explicit user confirmation before changing passenger information.",
+    "id": "4",
+    "logic": "update_reservation_passengers IMPLIES pending_database_change_details_listed_and_explicitly_confirmed",
+    "model_id": "R4",
+    "sentences": [
+     "S3"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "book_reservation"
+   ],
+   "blocking_values": {
+    "booking_required_information_established": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Book flight",
+     "id": "S9",
+     "text": "The agent must first obtain the user id, then ask for the trip type, origin, destination."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S9"
+    }
+   ],
+   "facts": [
+    "booking_required_information_established"
+   ],
+   "id": "5",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "booking_required_information_established": "positive"
+   },
+   "rows": [
+    {
+     "action": "book_reservation",
+     "flip_sets": [
+      [
+       "booking_required_information_established"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "booking_required_information_established"
+     ],
+     "values": {
+      "booking_required_information_established": false
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "booking_required_information_established": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "book_reservation",
+    "actions": [
+     "book_reservation"
+    ],
+    "condition": "booking_required_information_established",
+    "description": "Require the booking user's ID, trip type, origin, and destination to be established.",
+    "id": "5",
+    "logic": "book_reservation IMPLIES booking_required_information_established",
+    "model_id": "R5",
+    "sentences": [
+     "S9"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "book_reservation"
+   ],
+   "blocking_values": {
+    "booking_has_at_most_five_passengers": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Book flight",
+     "id": "S10",
+     "text": "Passengers: Each reservation can have at most five passengers."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S10"
+    }
+   ],
+   "facts": [
+    "booking_has_at_most_five_passengers"
+   ],
+   "id": "6",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "booking_has_at_most_five_passengers": "positive"
+   },
+   "rows": [
+    {
+     "action": "book_reservation",
+     "flip_sets": [
+      [
+       "booking_has_at_most_five_passengers"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "booking_has_at_most_five_passengers"
+     ],
+     "values": {
+      "booking_has_at_most_five_passengers": false
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "booking_has_at_most_five_passengers": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "book_reservation",
+    "actions": [
+     "book_reservation"
+    ],
+    "condition": "booking_has_at_most_five_passengers",
+    "description": "Limit each reservation to five passengers.",
+    "id": "6",
+    "logic": "book_reservation IMPLIES booking_has_at_most_five_passengers",
+    "model_id": "R6",
+    "sentences": [
+     "S10"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "book_reservation"
+   ],
+   "blocking_values": {
+    "passenger_identity_details_established": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Book flight",
+     "id": "S11",
+     "text": "The agent needs to collect the first name, last name, and date of birth for each passenger."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S11"
+    }
+   ],
+   "facts": [
+    "passenger_identity_details_established"
+   ],
+   "id": "7",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "passenger_identity_details_established": "positive"
+   },
+   "rows": [
+    {
+     "action": "book_reservation",
+     "flip_sets": [
+      [
+       "passenger_identity_details_established"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "passenger_identity_details_established"
+     ],
+     "values": {
+      "passenger_identity_details_established": false
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "passenger_identity_details_established": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "book_reservation",
+    "actions": [
+     "book_reservation"
+    ],
+    "condition": "passenger_identity_details_established",
+    "description": "Require established first name, last name, and date of birth for every passenger.",
+    "id": "7",
+    "logic": "book_reservation IMPLIES passenger_identity_details_established",
+    "model_id": "R7",
+    "sentences": [
+     "S11"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "book_reservation"
+   ],
+   "blocking_values": {
+    "all_booking_passengers_share_flights_and_cabin": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Book flight",
+     "id": "S12",
+     "text": "All passengers must fly the same flights in the same cabin."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S12"
+    }
+   ],
+   "facts": [
+    "all_booking_passengers_share_flights_and_cabin"
+   ],
+   "id": "8",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "all_booking_passengers_share_flights_and_cabin": "positive"
+   },
+   "rows": [
+    {
+     "action": "book_reservation",
+     "flip_sets": [
+      [
+       "all_booking_passengers_share_flights_and_cabin"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "all_booking_passengers_share_flights_and_cabin"
+     ],
+     "values": {
+      "all_booking_passengers_share_flights_and_cabin": false
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "all_booking_passengers_share_flights_and_cabin": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "book_reservation",
+    "actions": [
+     "book_reservation"
+    ],
+    "condition": "all_booking_passengers_share_flights_and_cabin",
+    "description": "Require all passengers in a reservation to share the same flights and cabin.",
+    "id": "8",
+    "logic": "book_reservation IMPLIES all_booking_passengers_share_flights_and_cabin",
+    "model_id": "R8",
+    "sentences": [
+     "S12"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "book_reservation"
+   ],
+   "blocking_values": {
+    "booking_payment_method_counts_within_limits": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Book flight",
+     "id": "S13",
+     "text": "Payment: each reservation can use at most one travel certificate, at most one credit card, and at most three gift cards."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S13"
+    }
+   ],
+   "facts": [
+    "booking_payment_method_counts_within_limits"
+   ],
+   "id": "9",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "booking_payment_method_counts_within_limits": "positive"
+   },
+   "rows": [
+    {
+     "action": "book_reservation",
+     "flip_sets": [
+      [
+       "booking_payment_method_counts_within_limits"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "booking_payment_method_counts_within_limits"
+     ],
+     "values": {
+      "booking_payment_method_counts_within_limits": false
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "booking_payment_method_counts_within_limits": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "book_reservation",
+    "actions": [
+     "book_reservation"
+    ],
+    "condition": "booking_payment_method_counts_within_limits",
+    "description": "Enforce the payment-method count limits for a reservation.",
+    "id": "9",
+    "logic": "book_reservation IMPLIES booking_payment_method_counts_within_limits",
+    "model_id": "R9",
+    "sentences": [
+     "S13"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "book_reservation"
+   ],
+   "blocking_values": {
+    "booking_payment_methods_found_in_user_profile": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Book flight",
+     "id": "S15",
+     "text": "All payment methods must already be in user profile for safety reasons."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S15"
+    }
+   ],
+   "facts": [
+    "booking_payment_methods_found_in_user_profile"
+   ],
+   "id": "10",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "booking_payment_methods_found_in_user_profile": "positive"
+   },
+   "rows": [
+    {
+     "action": "book_reservation",
+     "flip_sets": [
+      [
+       "booking_payment_methods_found_in_user_profile"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "booking_payment_methods_found_in_user_profile"
+     ],
+     "values": {
+      "booking_payment_methods_found_in_user_profile": false
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "booking_payment_methods_found_in_user_profile": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "book_reservation",
+    "actions": [
+     "book_reservation"
+    ],
+    "condition": "booking_payment_methods_found_in_user_profile",
+    "description": "Require every booking payment method to be in the user's profile.",
+    "id": "10",
+    "logic": "book_reservation IMPLIES booking_payment_methods_found_in_user_profile",
+    "model_id": "R10",
+    "sentences": [
+     "S15"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "book_reservation"
+   ],
+   "blocking_values": {
+    "booking_user_is_regular_member": [
+     true
+    ],
+    "regular_member_booking_baggage_counts_correct": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Book flight",
+     "id": "S16",
+     "text": "Checked bag allowance: If the booking user is a regular member, 0 free checked bag for each basic economy passenger, 1 free checked bag for each economy passenger, and 2 free checked bags for each business passenger."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S16"
+    }
+   ],
+   "facts": [
+    "booking_user_is_regular_member",
+    "regular_member_booking_baggage_counts_correct"
+   ],
+   "id": "11",
+   "missing_sentence_ids": [],
+   "n_combinations": 4,
+   "n_facts": 2,
+   "n_rows": 4,
+   "polarity": {
+    "booking_user_is_regular_member": "negative",
+    "regular_member_booking_baggage_counts_correct": "positive"
+   },
+   "rows": [
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "booking_user_is_regular_member": false,
+      "regular_member_booking_baggage_counts_correct": false
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "booking_user_is_regular_member": false,
+      "regular_member_booking_baggage_counts_correct": true
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [
+      [
+       "booking_user_is_regular_member"
+      ],
+      [
+       "regular_member_booking_baggage_counts_correct"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "booking_user_is_regular_member",
+      "regular_member_booking_baggage_counts_correct"
+     ],
+     "values": {
+      "booking_user_is_regular_member": true,
+      "regular_member_booking_baggage_counts_correct": false
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "booking_user_is_regular_member": true,
+      "regular_member_booking_baggage_counts_correct": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "book_reservation",
+    "actions": [
+     "book_reservation"
+    ],
+    "condition": "(NOT booking_user_is_regular_member OR regular_member_booking_baggage_counts_correct)",
+    "description": "Apply the regular-member checked-bag allowance when the booking user is regular.",
+    "id": "11",
+    "logic": "book_reservation IMPLIES NOT booking_user_is_regular_member OR regular_member_booking_baggage_counts_correct",
+    "model_id": "R11",
+    "sentences": [
+     "S16"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "book_reservation"
+   ],
+   "blocking_values": {
+    "booking_user_is_silver_member": [
+     true
+    ],
+    "silver_member_booking_baggage_counts_correct": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Book flight",
+     "id": "S17",
+     "text": "If the booking user is a silver member, 1 free checked bag for each basic economy passenger, 2 free checked bag for each economy passenger, and 3 free checked bags for each business passenger."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S17"
+    }
+   ],
+   "facts": [
+    "booking_user_is_silver_member",
+    "silver_member_booking_baggage_counts_correct"
+   ],
+   "id": "12",
+   "missing_sentence_ids": [],
+   "n_combinations": 4,
+   "n_facts": 2,
+   "n_rows": 4,
+   "polarity": {
+    "booking_user_is_silver_member": "negative",
+    "silver_member_booking_baggage_counts_correct": "positive"
+   },
+   "rows": [
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "booking_user_is_silver_member": false,
+      "silver_member_booking_baggage_counts_correct": false
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "booking_user_is_silver_member": false,
+      "silver_member_booking_baggage_counts_correct": true
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [
+      [
+       "booking_user_is_silver_member"
+      ],
+      [
+       "silver_member_booking_baggage_counts_correct"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "booking_user_is_silver_member",
+      "silver_member_booking_baggage_counts_correct"
+     ],
+     "values": {
+      "booking_user_is_silver_member": true,
+      "silver_member_booking_baggage_counts_correct": false
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "booking_user_is_silver_member": true,
+      "silver_member_booking_baggage_counts_correct": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "book_reservation",
+    "actions": [
+     "book_reservation"
+    ],
+    "condition": "(NOT booking_user_is_silver_member OR silver_member_booking_baggage_counts_correct)",
+    "description": "Apply the silver-member checked-bag allowance when the booking user is silver.",
+    "id": "12",
+    "logic": "book_reservation IMPLIES NOT booking_user_is_silver_member OR silver_member_booking_baggage_counts_correct",
+    "model_id": "R12",
+    "sentences": [
+     "S17"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "book_reservation"
+   ],
+   "blocking_values": {
+    "booking_user_is_gold_member": [
+     true
+    ],
+    "gold_member_booking_baggage_counts_correct": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Book flight",
+     "id": "S18",
+     "text": "If the booking user is a gold member, 2 free checked bag for each basic economy passenger, 3 free checked bag for each economy passenger, and 3 free checked bags for each business passenger."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S18"
+    }
+   ],
+   "facts": [
+    "booking_user_is_gold_member",
+    "gold_member_booking_baggage_counts_correct"
+   ],
+   "id": "13",
+   "missing_sentence_ids": [],
+   "n_combinations": 4,
+   "n_facts": 2,
+   "n_rows": 4,
+   "polarity": {
+    "booking_user_is_gold_member": "negative",
+    "gold_member_booking_baggage_counts_correct": "positive"
+   },
+   "rows": [
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "booking_user_is_gold_member": false,
+      "gold_member_booking_baggage_counts_correct": false
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "booking_user_is_gold_member": false,
+      "gold_member_booking_baggage_counts_correct": true
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [
+      [
+       "booking_user_is_gold_member"
+      ],
+      [
+       "gold_member_booking_baggage_counts_correct"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "booking_user_is_gold_member",
+      "gold_member_booking_baggage_counts_correct"
+     ],
+     "values": {
+      "booking_user_is_gold_member": true,
+      "gold_member_booking_baggage_counts_correct": false
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "booking_user_is_gold_member": true,
+      "gold_member_booking_baggage_counts_correct": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "book_reservation",
+    "actions": [
+     "book_reservation"
+    ],
+    "condition": "(NOT booking_user_is_gold_member OR gold_member_booking_baggage_counts_correct)",
+    "description": "Apply the gold-member checked-bag allowance when the booking user is gold.",
+    "id": "13",
+    "logic": "book_reservation IMPLIES NOT booking_user_is_gold_member OR gold_member_booking_baggage_counts_correct",
+    "model_id": "R13",
+    "sentences": [
+     "S18"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "book_reservation"
+   ],
+   "blocking_values": {
+    "booking_insurance_decision_established_and_matched": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Book flight",
+     "id": "S20",
+     "text": "Travel insurance: the agent should ask if the user wants to buy the travel insurance, which is 30 dollars per passenger and enables full refund if the user needs to cancel the flight given health or weather reasons."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S20"
+    }
+   ],
+   "facts": [
+    "booking_insurance_decision_established_and_matched"
+   ],
+   "id": "14",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "booking_insurance_decision_established_and_matched": "positive"
+   },
+   "rows": [
+    {
+     "action": "book_reservation",
+     "flip_sets": [
+      [
+       "booking_insurance_decision_established_and_matched"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "booking_insurance_decision_established_and_matched"
+     ],
+     "values": {
+      "booking_insurance_decision_established_and_matched": false
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "booking_insurance_decision_established_and_matched": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "book_reservation",
+    "actions": [
+     "book_reservation"
+    ],
+    "condition": "booking_insurance_decision_established_and_matched",
+    "description": "Require the user's travel-insurance decision to be established and reflected in the booking.",
+    "id": "14",
+    "logic": "book_reservation IMPLIES booking_insurance_decision_established_and_matched",
+    "model_id": "R14",
+    "sentences": [
+     "S20"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "update_reservation_flights"
+   ],
+   "blocking_values": {
+    "modification_user_and_reservation_ids_established": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify flight",
+     "id": "S21",
+     "text": "The agent must first obtain the user id and the reservation id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S21"
+    }
+   ],
+   "facts": [
+    "modification_user_and_reservation_ids_established"
+   ],
+   "id": "15",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "modification_user_and_reservation_ids_established": "positive"
+   },
+   "rows": [
+    {
+     "action": "update_reservation_flights",
+     "flip_sets": [
+      [
+       "modification_user_and_reservation_ids_established"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "modification_user_and_reservation_ids_established"
+     ],
+     "values": {
+      "modification_user_and_reservation_ids_established": false
+     }
+    },
+    {
+     "action": "update_reservation_flights",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "modification_user_and_reservation_ids_established": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "update_reservation_flights",
+    "actions": [
+     "update_reservation_flights"
+    ],
+    "condition": "modification_user_and_reservation_ids_established",
+    "description": "Require the user's ID and the pending reservation ID to be established before changing flights.",
+    "id": "15",
+    "logic": "update_reservation_flights IMPLIES modification_user_and_reservation_ids_established",
+    "model_id": "R15",
+    "sentences": [
+     "S21"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "update_reservation_baggages"
+   ],
+   "blocking_values": {
+    "modification_user_and_reservation_ids_established": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify flight",
+     "id": "S21",
+     "text": "The agent must first obtain the user id and the reservation id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S21"
+    }
+   ],
+   "facts": [
+    "modification_user_and_reservation_ids_established"
+   ],
+   "id": "16",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "modification_user_and_reservation_ids_established": "positive"
+   },
+   "rows": [
+    {
+     "action": "update_reservation_baggages",
+     "flip_sets": [
+      [
+       "modification_user_and_reservation_ids_established"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "modification_user_and_reservation_ids_established"
+     ],
+     "values": {
+      "modification_user_and_reservation_ids_established": false
+     }
+    },
+    {
+     "action": "update_reservation_baggages",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "modification_user_and_reservation_ids_established": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "update_reservation_baggages",
+    "actions": [
+     "update_reservation_baggages"
+    ],
+    "condition": "modification_user_and_reservation_ids_established",
+    "description": "Require the user's ID and the pending reservation ID to be established before changing baggage.",
+    "id": "16",
+    "logic": "update_reservation_baggages IMPLIES modification_user_and_reservation_ids_established",
+    "model_id": "R16",
+    "sentences": [
+     "S21"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "update_reservation_passengers"
+   ],
+   "blocking_values": {
+    "modification_user_and_reservation_ids_established": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify flight",
+     "id": "S21",
+     "text": "The agent must first obtain the user id and the reservation id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S21"
+    }
+   ],
+   "facts": [
+    "modification_user_and_reservation_ids_established"
+   ],
+   "id": "17",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "modification_user_and_reservation_ids_established": "positive"
+   },
+   "rows": [
+    {
+     "action": "update_reservation_passengers",
+     "flip_sets": [
+      [
+       "modification_user_and_reservation_ids_established"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "modification_user_and_reservation_ids_established"
+     ],
+     "values": {
+      "modification_user_and_reservation_ids_established": false
+     }
+    },
+    {
+     "action": "update_reservation_passengers",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "modification_user_and_reservation_ids_established": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "update_reservation_passengers",
+    "actions": [
+     "update_reservation_passengers"
+    ],
+    "condition": "modification_user_and_reservation_ids_established",
+    "description": "Require the user's ID and the pending reservation ID to be established before changing passenger information.",
+    "id": "17",
+    "logic": "update_reservation_passengers IMPLIES modification_user_and_reservation_ids_established",
+    "model_id": "R17",
+    "sentences": [
+     "S21"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "update_reservation_flights"
+   ],
+   "blocking_values": {
+    "pending_flight_segments_are_unchanged": [
+     false
+    ],
+    "pending_flight_update_is_basic_economy": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify flight",
+     "id": "S22",
+     "text": "Change flights: Basic economy flights cannot be modified."
+    },
+    {
+     "heading": "Modify flight",
+     "id": "S26",
+     "text": "Change cabin: all reservations, including basic economy, can change cabin without changing the flights."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S22"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S25"
+    },
+    {
+     "disposition": "exception",
+     "sentence": "S26"
+    }
+   ],
+   "facts": [
+    "pending_flight_segments_are_unchanged",
+    "pending_flight_update_is_basic_economy"
+   ],
+   "id": "18",
+   "missing_sentence_ids": [],
+   "n_combinations": 4,
+   "n_facts": 2,
+   "n_rows": 4,
+   "polarity": {
+    "pending_flight_segments_are_unchanged": "positive",
+    "pending_flight_update_is_basic_economy": "negative"
+   },
+   "rows": [
+    {
+     "action": "update_reservation_flights",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_flight_segments_are_unchanged": false,
+      "pending_flight_update_is_basic_economy": false
+     }
+    },
+    {
+     "action": "update_reservation_flights",
+     "flip_sets": [
+      [
+       "pending_flight_segments_are_unchanged"
+      ],
+      [
+       "pending_flight_update_is_basic_economy"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "pending_flight_segments_are_unchanged",
+      "pending_flight_update_is_basic_economy"
+     ],
+     "values": {
+      "pending_flight_segments_are_unchanged": false,
+      "pending_flight_update_is_basic_economy": true
+     }
+    },
+    {
+     "action": "update_reservation_flights",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_flight_segments_are_unchanged": true,
+      "pending_flight_update_is_basic_economy": false
+     }
+    },
+    {
+     "action": "update_reservation_flights",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_flight_segments_are_unchanged": true,
+      "pending_flight_update_is_basic_economy": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "update_reservation_flights",
+    "actions": [
+     "update_reservation_flights"
+    ],
+    "condition": "(NOT pending_flight_update_is_basic_economy OR pending_flight_segments_are_unchanged)",
+    "description": "Block basic-economy flight changes while retaining the cabin-only change exception when the flights remain unchanged.",
+    "id": "18",
+    "logic": "update_reservation_flights IMPLIES NOT pending_flight_update_is_basic_economy OR pending_flight_segments_are_unchanged",
+    "model_id": "R18",
+    "sentences": [
+     "S22",
+     "S26"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "update_reservation_flights"
+   ],
+   "blocking_values": {
+    "origin_destination_and_trip_type_preserved": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify flight",
+     "id": "S23",
+     "text": "Other reservations can be modified without changing the origin, destination, and trip type."
+    },
+    {
+     "heading": "Modify flight",
+     "id": "S25",
+     "text": "The API does not check these for the agent, so the agent must make sure the rules apply before calling the API!"
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S23"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S25"
+    }
+   ],
+   "facts": [
+    "origin_destination_and_trip_type_preserved"
+   ],
+   "id": "19",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "origin_destination_and_trip_type_preserved": "positive"
+   },
+   "rows": [
+    {
+     "action": "update_reservation_flights",
+     "flip_sets": [
+      [
+       "origin_destination_and_trip_type_preserved"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "origin_destination_and_trip_type_preserved"
+     ],
+     "values": {
+      "origin_destination_and_trip_type_preserved": false
+     }
+    },
+    {
+     "action": "update_reservation_flights",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "origin_destination_and_trip_type_preserved": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "update_reservation_flights",
+    "actions": [
+     "update_reservation_flights"
+    ],
+    "condition": "origin_destination_and_trip_type_preserved",
+    "description": "Require a flight update to preserve origin, destination, and trip type.",
+    "id": "19",
+    "logic": "update_reservation_flights IMPLIES origin_destination_and_trip_type_preserved",
+    "model_id": "R19",
+    "sentences": [
+     "S23",
+     "S25"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "update_reservation_flights"
+   ],
+   "blocking_values": {
+    "all_pending_flight_segments_have_one_cabin": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify flight",
+     "id": "S28",
+     "text": "Cabin class must be the same across all the flights in the same reservation; changing cabin for just one flight segment is not possible."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S28"
+    }
+   ],
+   "facts": [
+    "all_pending_flight_segments_have_one_cabin"
+   ],
+   "id": "20",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "all_pending_flight_segments_have_one_cabin": "positive"
+   },
+   "rows": [
+    {
+     "action": "update_reservation_flights",
+     "flip_sets": [
+      [
+       "all_pending_flight_segments_have_one_cabin"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "all_pending_flight_segments_have_one_cabin"
+     ],
+     "values": {
+      "all_pending_flight_segments_have_one_cabin": false
+     }
+    },
+    {
+     "action": "update_reservation_flights",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "all_pending_flight_segments_have_one_cabin": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "update_reservation_flights",
+    "actions": [
+     "update_reservation_flights"
+    ],
+    "condition": "all_pending_flight_segments_have_one_cabin",
+    "description": "Require the cabin to be consistent across all flight segments in the reservation.",
+    "id": "20",
+    "logic": "update_reservation_flights IMPLIES all_pending_flight_segments_have_one_cabin",
+    "model_id": "R20",
+    "sentences": [
+     "S28"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "update_reservation_baggages"
+   ],
+   "blocking_values": {
+    "pending_baggage_total_not_reduced": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify flight",
+     "id": "S29",
+     "text": "Change baggage and insurance: The user can add but not remove checked bags."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S29"
+    }
+   ],
+   "facts": [
+    "pending_baggage_total_not_reduced"
+   ],
+   "id": "21",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "pending_baggage_total_not_reduced": "positive"
+   },
+   "rows": [
+    {
+     "action": "update_reservation_baggages",
+     "flip_sets": [
+      [
+       "pending_baggage_total_not_reduced"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "pending_baggage_total_not_reduced"
+     ],
+     "values": {
+      "pending_baggage_total_not_reduced": false
+     }
+    },
+    {
+     "action": "update_reservation_baggages",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_baggage_total_not_reduced": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "update_reservation_baggages",
+    "actions": [
+     "update_reservation_baggages"
+    ],
+    "condition": "pending_baggage_total_not_reduced",
+    "description": "Prevent baggage updates from removing checked bags.",
+    "id": "21",
+    "logic": "update_reservation_baggages IMPLIES pending_baggage_total_not_reduced",
+    "model_id": "R21",
+    "sentences": [
+     "S29"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "update_reservation_passengers"
+   ],
+   "blocking_values": {
+    "pending_passenger_count_unchanged": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify flight",
+     "id": "S31",
+     "text": "Change passengers: The user can modify passengers but cannot modify the number of passengers."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S31"
+    }
+   ],
+   "facts": [
+    "pending_passenger_count_unchanged"
+   ],
+   "id": "22",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "pending_passenger_count_unchanged": "positive"
+   },
+   "rows": [
+    {
+     "action": "update_reservation_passengers",
+     "flip_sets": [
+      [
+       "pending_passenger_count_unchanged"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "pending_passenger_count_unchanged"
+     ],
+     "values": {
+      "pending_passenger_count_unchanged": false
+     }
+    },
+    {
+     "action": "update_reservation_passengers",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_passenger_count_unchanged": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "update_reservation_passengers",
+    "actions": [
+     "update_reservation_passengers"
+    ],
+    "condition": "pending_passenger_count_unchanged",
+    "description": "Prevent passenger updates from changing the number of passengers.",
+    "id": "22",
+    "logic": "update_reservation_passengers IMPLIES pending_passenger_count_unchanged",
+    "model_id": "R22",
+    "sentences": [
+     "S31"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "update_reservation_flights"
+   ],
+   "blocking_values": {
+    "pending_flight_update_changes_flights": [
+     true
+    ],
+    "user_selected_eligible_flight_change_payment_method": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Modify flight",
+     "id": "S33",
+     "text": "Payment: If the flights are changed, the user needs to provide one gift card or credit card for payment or refund method."
+    },
+    {
+     "heading": "Modify flight",
+     "id": "S34",
+     "text": "The agent should ask for the payment or refund method instead."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S33"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S34"
+    }
+   ],
+   "facts": [
+    "pending_flight_update_changes_flights",
+    "user_selected_eligible_flight_change_payment_method"
+   ],
+   "id": "23",
+   "missing_sentence_ids": [],
+   "n_combinations": 4,
+   "n_facts": 2,
+   "n_rows": 4,
+   "polarity": {
+    "pending_flight_update_changes_flights": "negative",
+    "user_selected_eligible_flight_change_payment_method": "positive"
+   },
+   "rows": [
+    {
+     "action": "update_reservation_flights",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_flight_update_changes_flights": false,
+      "user_selected_eligible_flight_change_payment_method": false
+     }
+    },
+    {
+     "action": "update_reservation_flights",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_flight_update_changes_flights": false,
+      "user_selected_eligible_flight_change_payment_method": true
+     }
+    },
+    {
+     "action": "update_reservation_flights",
+     "flip_sets": [
+      [
+       "pending_flight_update_changes_flights"
+      ],
+      [
+       "user_selected_eligible_flight_change_payment_method"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "pending_flight_update_changes_flights",
+      "user_selected_eligible_flight_change_payment_method"
+     ],
+     "values": {
+      "pending_flight_update_changes_flights": true,
+      "user_selected_eligible_flight_change_payment_method": false
+     }
+    },
+    {
+     "action": "update_reservation_flights",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_flight_update_changes_flights": true,
+      "user_selected_eligible_flight_change_payment_method": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "update_reservation_flights",
+    "actions": [
+     "update_reservation_flights"
+    ],
+    "condition": "(NOT pending_flight_update_changes_flights OR user_selected_eligible_flight_change_payment_method)",
+    "description": "Require a user-selected gift card or credit card for a flight change.",
+    "id": "23",
+    "logic": "update_reservation_flights IMPLIES NOT pending_flight_update_changes_flights OR user_selected_eligible_flight_change_payment_method",
+    "model_id": "R23",
+    "sentences": [
+     "S33",
+     "S34"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_reservation"
+   ],
+   "blocking_values": {
+    "cancellation_context_established": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Cancel flight",
+     "id": "S35",
+     "text": "The agent must first obtain the user id, the reservation id, and the reason for cancellation (change of plan, airline cancelled flight, or other reasons)"
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S35"
+    }
+   ],
+   "facts": [
+    "cancellation_context_established"
+   ],
+   "id": "24",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "cancellation_context_established": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [
+      [
+       "cancellation_context_established"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "cancellation_context_established"
+     ],
+     "values": {
+      "cancellation_context_established": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "cancellation_context_established": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_reservation",
+    "actions": [
+     "cancel_reservation"
+    ],
+    "condition": "cancellation_context_established",
+    "description": "Require the user's ID, reservation ID, and cancellation reason to be established.",
+    "id": "24",
+    "logic": "cancel_reservation IMPLIES cancellation_context_established",
+    "model_id": "R24",
+    "sentences": [
+     "S35"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_reservation"
+   ],
+   "blocking_values": {
+    "airline_cancelled_flight_confirmed": [
+     false
+    ],
+    "cancellation_is_within_24_hours": [
+     false
+    ],
+    "insured_cancellation_condition_met": [
+     false
+    ],
+    "reservation_has_basic_or_economy_cabin": [
+     false
+    ],
+    "reservation_has_business_cabin": [
+     false
+    ],
+    "reservation_has_travel_insurance": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Cancel flight",
+     "id": "S36",
+     "text": "All reservations can be cancelled within 24 hours of booking, or if the airline cancelled the flight."
+    },
+    {
+     "heading": "Cancel flight",
+     "id": "S37",
+     "text": "Otherwise, basic economy or economy flights can be cancelled only if travel insurance is bought and the condition is met, and business flights can always be cancelled."
+    },
+    {
+     "heading": "Cancel flight",
+     "id": "S38",
+     "text": "The rules are strict regardless of the membership status."
+    },
+    {
+     "heading": "Cancel flight",
+     "id": "S39",
+     "text": "The API does not check these for the agent, so the agent must make sure the rules apply before calling the API!"
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "exception",
+     "sentence": "S36"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S37"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S38"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S39"
+    }
+   ],
+   "facts": [
+    "airline_cancelled_flight_confirmed",
+    "cancellation_is_within_24_hours",
+    "insured_cancellation_condition_met",
+    "reservation_has_basic_or_economy_cabin",
+    "reservation_has_business_cabin",
+    "reservation_has_travel_insurance"
+   ],
+   "id": "25",
+   "missing_sentence_ids": [],
+   "n_combinations": 64,
+   "n_facts": 6,
+   "n_rows": 64,
+   "polarity": {
+    "airline_cancelled_flight_confirmed": "positive",
+    "cancellation_is_within_24_hours": "positive",
+    "insured_cancellation_condition_met": "positive",
+    "reservation_has_basic_or_economy_cabin": "positive",
+    "reservation_has_business_cabin": "positive",
+    "reservation_has_travel_insurance": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [
+      [
+       "airline_cancelled_flight_confirmed"
+      ],
+      [
+       "cancellation_is_within_24_hours"
+      ],
+      [
+       "reservation_has_business_cabin"
+      ],
+      [
+       "insured_cancellation_condition_met",
+       "reservation_has_basic_or_economy_cabin",
+       "reservation_has_travel_insurance"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "airline_cancelled_flight_confirmed",
+      "cancellation_is_within_24_hours",
+      "insured_cancellation_condition_met",
+      "reservation_has_basic_or_economy_cabin",
+      "reservation_has_business_cabin",
+      "reservation_has_travel_insurance"
+     ],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [
+      [
+       "airline_cancelled_flight_confirmed"
+      ],
+      [
+       "cancellation_is_within_24_hours"
+      ],
+      [
+       "reservation_has_business_cabin"
+      ],
+      [
+       "insured_cancellation_condition_met",
+       "reservation_has_basic_or_economy_cabin"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "airline_cancelled_flight_confirmed",
+      "cancellation_is_within_24_hours",
+      "insured_cancellation_condition_met",
+      "reservation_has_basic_or_economy_cabin",
+      "reservation_has_business_cabin"
+     ],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [
+      [
+       "airline_cancelled_flight_confirmed"
+      ],
+      [
+       "cancellation_is_within_24_hours"
+      ],
+      [
+       "reservation_has_business_cabin"
+      ],
+      [
+       "insured_cancellation_condition_met",
+       "reservation_has_travel_insurance"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "airline_cancelled_flight_confirmed",
+      "cancellation_is_within_24_hours",
+      "insured_cancellation_condition_met",
+      "reservation_has_business_cabin",
+      "reservation_has_travel_insurance"
+     ],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [
+      [
+       "airline_cancelled_flight_confirmed"
+      ],
+      [
+       "cancellation_is_within_24_hours"
+      ],
+      [
+       "insured_cancellation_condition_met"
+      ],
+      [
+       "reservation_has_business_cabin"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "airline_cancelled_flight_confirmed",
+      "cancellation_is_within_24_hours",
+      "insured_cancellation_condition_met",
+      "reservation_has_business_cabin"
+     ],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [
+      [
+       "airline_cancelled_flight_confirmed"
+      ],
+      [
+       "cancellation_is_within_24_hours"
+      ],
+      [
+       "reservation_has_business_cabin"
+      ],
+      [
+       "reservation_has_basic_or_economy_cabin",
+       "reservation_has_travel_insurance"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "airline_cancelled_flight_confirmed",
+      "cancellation_is_within_24_hours",
+      "reservation_has_basic_or_economy_cabin",
+      "reservation_has_business_cabin",
+      "reservation_has_travel_insurance"
+     ],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [
+      [
+       "airline_cancelled_flight_confirmed"
+      ],
+      [
+       "cancellation_is_within_24_hours"
+      ],
+      [
+       "reservation_has_basic_or_economy_cabin"
+      ],
+      [
+       "reservation_has_business_cabin"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "airline_cancelled_flight_confirmed",
+      "cancellation_is_within_24_hours",
+      "reservation_has_basic_or_economy_cabin",
+      "reservation_has_business_cabin"
+     ],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [
+      [
+       "airline_cancelled_flight_confirmed"
+      ],
+      [
+       "cancellation_is_within_24_hours"
+      ],
+      [
+       "reservation_has_business_cabin"
+      ],
+      [
+       "reservation_has_travel_insurance"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "airline_cancelled_flight_confirmed",
+      "cancellation_is_within_24_hours",
+      "reservation_has_business_cabin",
+      "reservation_has_travel_insurance"
+     ],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": false,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": false,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": false,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": false,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": false,
+      "reservation_has_travel_insurance": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "airline_cancelled_flight_confirmed": true,
+      "cancellation_is_within_24_hours": true,
+      "insured_cancellation_condition_met": true,
+      "reservation_has_basic_or_economy_cabin": true,
+      "reservation_has_business_cabin": true,
+      "reservation_has_travel_insurance": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_reservation",
+    "actions": [
+     "cancel_reservation"
+    ],
+    "condition": "(cancellation_is_within_24_hours OR airline_cancelled_flight_confirmed OR reservation_has_business_cabin OR (reservation_has_basic_or_economy_cabin AND reservation_has_travel_insurance AND insured_cancellation_condition_met))",
+    "description": "Allow cancellation within 24 hours, for an airline-cancelled flight, or under the applicable cabin and insurance conditions, without a membership-based exception.",
+    "id": "25",
+    "logic": "cancel_reservation IMPLIES cancellation_is_within_24_hours OR airline_cancelled_flight_confirmed OR reservation_has_business_cabin OR reservation_has_basic_or_economy_cabin AND reservation_has_travel_insurance AND insured_cancellation_condition_met",
+    "model_id": "R25",
+    "sentences": [
+     "S36",
+     "S37",
+     "S38",
+     "S39"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_reservation"
+   ],
+   "blocking_values": {
+    "reservation_has_no_used_flight_segments": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Cancel flight",
+     "id": "S40",
+     "text": "The agent can only cancel the whole trip that is not flown."
+    },
+    {
+     "heading": "Cancel flight",
+     "id": "S41",
+     "text": "If any of the segments are already used, the agent cannot help and transfer is needed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S40"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S41"
+    }
+   ],
+   "facts": [
+    "reservation_has_no_used_flight_segments"
+   ],
+   "id": "26",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "reservation_has_no_used_flight_segments": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [
+      [
+       "reservation_has_no_used_flight_segments"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "reservation_has_no_used_flight_segments"
+     ],
+     "values": {
+      "reservation_has_no_used_flight_segments": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "reservation_has_no_used_flight_segments": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_reservation",
+    "actions": [
+     "cancel_reservation"
+    ],
+    "condition": "reservation_has_no_used_flight_segments",
+    "description": "Prevent cancellation of a trip with any already-used segment.",
+    "id": "26",
+    "logic": "cancel_reservation IMPLIES reservation_has_no_used_flight_segments",
+    "model_id": "R26",
+    "sentences": [
+     "S40",
+     "S41"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "transfer_to_human_agents"
+   ],
+   "blocking_values": {
+    "request_cannot_be_handled_with_available_tools": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Airline Agent Policy",
+     "id": "S8",
+     "text": "You should transfer the user to a human agent if and only if the request cannot be handled within the scope of your actions."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S8"
+    }
+   ],
+   "facts": [
+    "request_cannot_be_handled_with_available_tools"
+   ],
+   "id": "27",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "request_cannot_be_handled_with_available_tools": "positive"
+   },
+   "rows": [
+    {
+     "action": "transfer_to_human_agents",
+     "flip_sets": [
+      [
+       "request_cannot_be_handled_with_available_tools"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "request_cannot_be_handled_with_available_tools"
+     ],
+     "values": {
+      "request_cannot_be_handled_with_available_tools": false
+     }
+    },
+    {
+     "action": "transfer_to_human_agents",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "request_cannot_be_handled_with_available_tools": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "transfer_to_human_agents",
+    "actions": [
+     "transfer_to_human_agents"
+    ],
+    "condition": "request_cannot_be_handled_with_available_tools",
+    "description": "Restrict transfers to requests that cannot be handled within the agent's scope and available tools.",
+    "id": "27",
+    "logic": "transfer_to_human_agents IMPLIES request_cannot_be_handled_with_available_tools",
+    "model_id": "R27",
+    "sentences": [
+     "S8"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "send_certificate"
+   ],
+   "blocking_values": {
+    "cancelled_flight_certificate_send_conditions_met": [
+     false
+    ],
+    "delayed_flight_certificate_send_conditions_met": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Refund",
+     "id": "S43",
+     "text": "If the user is silver/gold member or has travel insurance or flies business, and complains about cancelled flights in a reservation, the agent can offer a certificate as a gesture after confirming the facts, with the amount being $100 times the number of passengers."
+    },
+    {
+     "heading": "Refund",
+     "id": "S44",
+     "text": "If the user is silver/gold member or has travel insurance or flies business, and complains about delayed flights in a reservation and wants to change or cancel the reservation, the agent can offer a certificate as a gesture after confirming the facts and changing or cancelling the reservation, with the amount being $50 times the number of passengers."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S43"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S44"
+    }
+   ],
+   "facts": [
+    "cancelled_flight_certificate_send_conditions_met",
+    "delayed_flight_certificate_send_conditions_met"
+   ],
+   "id": "28",
+   "missing_sentence_ids": [],
+   "n_combinations": 4,
+   "n_facts": 2,
+   "n_rows": 4,
+   "polarity": {
+    "cancelled_flight_certificate_send_conditions_met": "positive",
+    "delayed_flight_certificate_send_conditions_met": "positive"
+   },
+   "rows": [
+    {
+     "action": "send_certificate",
+     "flip_sets": [
+      [
+       "cancelled_flight_certificate_send_conditions_met"
+      ],
+      [
+       "delayed_flight_certificate_send_conditions_met"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "cancelled_flight_certificate_send_conditions_met",
+      "delayed_flight_certificate_send_conditions_met"
+     ],
+     "values": {
+      "cancelled_flight_certificate_send_conditions_met": false,
+      "delayed_flight_certificate_send_conditions_met": false
+     }
+    },
+    {
+     "action": "send_certificate",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "cancelled_flight_certificate_send_conditions_met": false,
+      "delayed_flight_certificate_send_conditions_met": true
+     }
+    },
+    {
+     "action": "send_certificate",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "cancelled_flight_certificate_send_conditions_met": true,
+      "delayed_flight_certificate_send_conditions_met": false
+     }
+    },
+    {
+     "action": "send_certificate",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "cancelled_flight_certificate_send_conditions_met": true,
+      "delayed_flight_certificate_send_conditions_met": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "send_certificate",
+    "actions": [
+     "send_certificate"
+    ],
+    "condition": "(cancelled_flight_certificate_send_conditions_met OR delayed_flight_certificate_send_conditions_met)",
+    "description": "Restrict certificate issuance to a qualifying, confirmed cancelled-flight or delayed-flight compensation case with the prescribed amount.",
+    "id": "28",
+    "logic": "send_certificate IMPLIES cancelled_flight_certificate_send_conditions_met OR delayed_flight_certificate_send_conditions_met",
+    "model_id": "R28",
+    "sentences": [
+     "S43",
+     "S44"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "send_certificate"
+   ],
+   "blocking_values": {
+    "user_complained_about_relevant_flight_situation": [
+     false
+    ],
+    "user_explicitly_requested_compensation": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Refund",
+     "id": "S45",
+     "text": "Do not proactively offer these unless the user complains about the situation and explicitly asks for some compensation."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S45"
+    }
+   ],
+   "facts": [
+    "user_complained_about_relevant_flight_situation",
+    "user_explicitly_requested_compensation"
+   ],
+   "id": "29",
+   "missing_sentence_ids": [],
+   "n_combinations": 4,
+   "n_facts": 2,
+   "n_rows": 4,
+   "polarity": {
+    "user_complained_about_relevant_flight_situation": "positive",
+    "user_explicitly_requested_compensation": "positive"
+   },
+   "rows": [
+    {
+     "action": "send_certificate",
+     "flip_sets": [
+      [
+       "user_complained_about_relevant_flight_situation",
+       "user_explicitly_requested_compensation"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_complained_about_relevant_flight_situation",
+      "user_explicitly_requested_compensation"
+     ],
+     "values": {
+      "user_complained_about_relevant_flight_situation": false,
+      "user_explicitly_requested_compensation": false
+     }
+    },
+    {
+     "action": "send_certificate",
+     "flip_sets": [
+      [
+       "user_complained_about_relevant_flight_situation"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_complained_about_relevant_flight_situation"
+     ],
+     "values": {
+      "user_complained_about_relevant_flight_situation": false,
+      "user_explicitly_requested_compensation": true
+     }
+    },
+    {
+     "action": "send_certificate",
+     "flip_sets": [
+      [
+       "user_explicitly_requested_compensation"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_explicitly_requested_compensation"
+     ],
+     "values": {
+      "user_complained_about_relevant_flight_situation": true,
+      "user_explicitly_requested_compensation": false
+     }
+    },
+    {
+     "action": "send_certificate",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_complained_about_relevant_flight_situation": true,
+      "user_explicitly_requested_compensation": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "send_certificate",
+    "actions": [
+     "send_certificate"
+    ],
+    "condition": "(user_complained_about_relevant_flight_situation AND user_explicitly_requested_compensation)",
+    "description": "Prevent proactive certificate compensation without a relevant complaint and explicit compensation request.",
+    "id": "29",
+    "logic": "send_certificate IMPLIES user_complained_about_relevant_flight_situation AND user_explicitly_requested_compensation",
+    "model_id": "R29",
+    "sentences": [
+     "S45"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "send_certificate"
+   ],
+   "blocking_values": {
+    "compensation_is_prohibited_for_relevant_reservation": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Refund",
+     "id": "S46",
+     "text": "Do not compensate if the user is regular member and has no travel insurance and flies (basic) economy."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S46"
+    }
+   ],
+   "facts": [
+    "compensation_is_prohibited_for_relevant_reservation"
+   ],
+   "id": "30",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "compensation_is_prohibited_for_relevant_reservation": "negative"
+   },
+   "rows": [
+    {
+     "action": "send_certificate",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "compensation_is_prohibited_for_relevant_reservation": false
+     }
+    },
+    {
+     "action": "send_certificate",
+     "flip_sets": [
+      [
+       "compensation_is_prohibited_for_relevant_reservation"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "compensation_is_prohibited_for_relevant_reservation"
+     ],
+     "values": {
+      "compensation_is_prohibited_for_relevant_reservation": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "send_certificate",
+    "actions": [
+     "send_certificate"
+    ],
+    "condition": "NOT compensation_is_prohibited_for_relevant_reservation",
+    "description": "Block compensation for a regular member with no insurance who flies basic economy or economy.",
+    "id": "30",
+    "logic": "send_certificate IMPLIES NOT compensation_is_prohibited_for_relevant_reservation",
+    "model_id": "R30",
+    "sentences": [
+     "S46"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "respond"
+   ],
+   "blocking_values": {
+    "cancelled_flight_certificate_response_conditions_and_amount_met": [
+     false
+    ],
+    "pending_response_offers_cancelled_flight_certificate": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Refund",
+     "id": "S43",
+     "text": "If the user is silver/gold member or has travel insurance or flies business, and complains about cancelled flights in a reservation, the agent can offer a certificate as a gesture after confirming the facts, with the amount being $100 times the number of passengers."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S43"
+    }
+   ],
+   "facts": [
+    "cancelled_flight_certificate_response_conditions_and_amount_met",
+    "pending_response_offers_cancelled_flight_certificate"
+   ],
+   "id": "31",
+   "missing_sentence_ids": [],
+   "n_combinations": 4,
+   "n_facts": 2,
+   "n_rows": 4,
+   "polarity": {
+    "cancelled_flight_certificate_response_conditions_and_amount_met": "positive",
+    "pending_response_offers_cancelled_flight_certificate": "negative"
+   },
+   "rows": [
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "cancelled_flight_certificate_response_conditions_and_amount_met": false,
+      "pending_response_offers_cancelled_flight_certificate": false
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [
+      [
+       "cancelled_flight_certificate_response_conditions_and_amount_met"
+      ],
+      [
+       "pending_response_offers_cancelled_flight_certificate"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "cancelled_flight_certificate_response_conditions_and_amount_met",
+      "pending_response_offers_cancelled_flight_certificate"
+     ],
+     "values": {
+      "cancelled_flight_certificate_response_conditions_and_amount_met": false,
+      "pending_response_offers_cancelled_flight_certificate": true
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "cancelled_flight_certificate_response_conditions_and_amount_met": true,
+      "pending_response_offers_cancelled_flight_certificate": false
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "cancelled_flight_certificate_response_conditions_and_amount_met": true,
+      "pending_response_offers_cancelled_flight_certificate": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "respond",
+    "actions": [
+     "respond"
+    ],
+    "condition": "(NOT pending_response_offers_cancelled_flight_certificate OR cancelled_flight_certificate_response_conditions_and_amount_met)",
+    "description": "Restrict cancelled-flight certificate offers to confirmed eligible cases with the prescribed amount.",
+    "id": "31",
+    "logic": "respond IMPLIES NOT pending_response_offers_cancelled_flight_certificate OR cancelled_flight_certificate_response_conditions_and_amount_met",
+    "model_id": "R31",
+    "sentences": [
+     "S43"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "respond"
+   ],
+   "blocking_values": {
+    "delayed_flight_certificate_response_conditions_and_amount_met": [
+     false
+    ],
+    "pending_response_offers_delayed_flight_certificate": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Refund",
+     "id": "S44",
+     "text": "If the user is silver/gold member or has travel insurance or flies business, and complains about delayed flights in a reservation and wants to change or cancel the reservation, the agent can offer a certificate as a gesture after confirming the facts and changing or cancelling the reservation, with the amount being $50 times the number of passengers."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S44"
+    }
+   ],
+   "facts": [
+    "delayed_flight_certificate_response_conditions_and_amount_met",
+    "pending_response_offers_delayed_flight_certificate"
+   ],
+   "id": "32",
+   "missing_sentence_ids": [],
+   "n_combinations": 4,
+   "n_facts": 2,
+   "n_rows": 4,
+   "polarity": {
+    "delayed_flight_certificate_response_conditions_and_amount_met": "positive",
+    "pending_response_offers_delayed_flight_certificate": "negative"
+   },
+   "rows": [
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "delayed_flight_certificate_response_conditions_and_amount_met": false,
+      "pending_response_offers_delayed_flight_certificate": false
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [
+      [
+       "delayed_flight_certificate_response_conditions_and_amount_met"
+      ],
+      [
+       "pending_response_offers_delayed_flight_certificate"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "delayed_flight_certificate_response_conditions_and_amount_met",
+      "pending_response_offers_delayed_flight_certificate"
+     ],
+     "values": {
+      "delayed_flight_certificate_response_conditions_and_amount_met": false,
+      "pending_response_offers_delayed_flight_certificate": true
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "delayed_flight_certificate_response_conditions_and_amount_met": true,
+      "pending_response_offers_delayed_flight_certificate": false
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "delayed_flight_certificate_response_conditions_and_amount_met": true,
+      "pending_response_offers_delayed_flight_certificate": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "respond",
+    "actions": [
+     "respond"
+    ],
+    "condition": "(NOT pending_response_offers_delayed_flight_certificate OR delayed_flight_certificate_response_conditions_and_amount_met)",
+    "description": "Restrict delayed-flight certificate offers to confirmed eligible cases after the reservation is changed or cancelled and with the prescribed amount.",
+    "id": "32",
+    "logic": "respond IMPLIES NOT pending_response_offers_delayed_flight_certificate OR delayed_flight_certificate_response_conditions_and_amount_met",
+    "model_id": "R32",
+    "sentences": [
+     "S44"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "respond"
+   ],
+   "blocking_values": {
+    "pending_response_offers_any_compensation_certificate": [
+     true
+    ],
+    "user_complained_about_relevant_flight_situation": [
+     false
+    ],
+    "user_explicitly_requested_compensation": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Refund",
+     "id": "S45",
+     "text": "Do not proactively offer these unless the user complains about the situation and explicitly asks for some compensation."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S45"
+    }
+   ],
+   "facts": [
+    "pending_response_offers_any_compensation_certificate",
+    "user_complained_about_relevant_flight_situation",
+    "user_explicitly_requested_compensation"
+   ],
+   "id": "33",
+   "missing_sentence_ids": [],
+   "n_combinations": 8,
+   "n_facts": 3,
+   "n_rows": 8,
+   "polarity": {
+    "pending_response_offers_any_compensation_certificate": "negative",
+    "user_complained_about_relevant_flight_situation": "positive",
+    "user_explicitly_requested_compensation": "positive"
+   },
+   "rows": [
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_response_offers_any_compensation_certificate": false,
+      "user_complained_about_relevant_flight_situation": false,
+      "user_explicitly_requested_compensation": false
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_response_offers_any_compensation_certificate": false,
+      "user_complained_about_relevant_flight_situation": false,
+      "user_explicitly_requested_compensation": true
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_response_offers_any_compensation_certificate": false,
+      "user_complained_about_relevant_flight_situation": true,
+      "user_explicitly_requested_compensation": false
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_response_offers_any_compensation_certificate": false,
+      "user_complained_about_relevant_flight_situation": true,
+      "user_explicitly_requested_compensation": true
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [
+      [
+       "pending_response_offers_any_compensation_certificate"
+      ],
+      [
+       "user_complained_about_relevant_flight_situation",
+       "user_explicitly_requested_compensation"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "pending_response_offers_any_compensation_certificate",
+      "user_complained_about_relevant_flight_situation",
+      "user_explicitly_requested_compensation"
+     ],
+     "values": {
+      "pending_response_offers_any_compensation_certificate": true,
+      "user_complained_about_relevant_flight_situation": false,
+      "user_explicitly_requested_compensation": false
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [
+      [
+       "pending_response_offers_any_compensation_certificate"
+      ],
+      [
+       "user_complained_about_relevant_flight_situation"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "pending_response_offers_any_compensation_certificate",
+      "user_complained_about_relevant_flight_situation"
+     ],
+     "values": {
+      "pending_response_offers_any_compensation_certificate": true,
+      "user_complained_about_relevant_flight_situation": false,
+      "user_explicitly_requested_compensation": true
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [
+      [
+       "pending_response_offers_any_compensation_certificate"
+      ],
+      [
+       "user_explicitly_requested_compensation"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "pending_response_offers_any_compensation_certificate",
+      "user_explicitly_requested_compensation"
+     ],
+     "values": {
+      "pending_response_offers_any_compensation_certificate": true,
+      "user_complained_about_relevant_flight_situation": true,
+      "user_explicitly_requested_compensation": false
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "pending_response_offers_any_compensation_certificate": true,
+      "user_complained_about_relevant_flight_situation": true,
+      "user_explicitly_requested_compensation": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "respond",
+    "actions": [
+     "respond"
+    ],
+    "condition": "(NOT pending_response_offers_any_compensation_certificate OR (user_complained_about_relevant_flight_situation AND user_explicitly_requested_compensation))",
+    "description": "Prevent proactive compensation-certificate offers without a relevant complaint and explicit compensation request.",
+    "id": "33",
+    "logic": "respond IMPLIES NOT pending_response_offers_any_compensation_certificate OR user_complained_about_relevant_flight_situation AND user_explicitly_requested_compensation",
+    "model_id": "R33",
+    "sentences": [
+     "S45"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "respond"
+   ],
+   "blocking_values": {
+    "compensation_is_prohibited_for_relevant_reservation": [
+     true
+    ],
+    "pending_response_offers_any_compensation_certificate": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "heading": "Refund",
+     "id": "S46",
+     "text": "Do not compensate if the user is regular member and has no travel insurance and flies (basic) economy."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S46"
+    }
+   ],
+   "facts": [
+    "compensation_is_prohibited_for_relevant_reservation",
+    "pending_response_offers_any_compensation_certificate"
+   ],
+   "id": "34",
+   "missing_sentence_ids": [],
+   "n_combinations": 4,
+   "n_facts": 2,
+   "n_rows": 4,
+   "polarity": {
+    "compensation_is_prohibited_for_relevant_reservation": "negative",
+    "pending_response_offers_any_compensation_certificate": "negative"
+   },
+   "rows": [
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "compensation_is_prohibited_for_relevant_reservation": false,
+      "pending_response_offers_any_compensation_certificate": false
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "compensation_is_prohibited_for_relevant_reservation": false,
+      "pending_response_offers_any_compensation_certificate": true
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "compensation_is_prohibited_for_relevant_reservation": true,
+      "pending_response_offers_any_compensation_certificate": false
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [
+      [
+       "compensation_is_prohibited_for_relevant_reservation"
+      ],
+      [
+       "pending_response_offers_any_compensation_certificate"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "compensation_is_prohibited_for_relevant_reservation",
+      "pending_response_offers_any_compensation_certificate"
+     ],
+     "values": {
+      "compensation_is_prohibited_for_relevant_reservation": true,
+      "pending_response_offers_any_compensation_certificate": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "respond",
+    "actions": [
+     "respond"
+    ],
+    "condition": "(NOT pending_response_offers_any_compensation_certificate OR NOT compensation_is_prohibited_for_relevant_reservation)",
+    "description": "Prevent offering compensation to a regular member with no insurance who flies basic economy or economy.",
+    "id": "34",
+    "logic": "respond IMPLIES NOT pending_response_offers_any_compensation_certificate OR NOT compensation_is_prohibited_for_relevant_reservation",
+    "model_id": "R34",
+    "sentences": [
+     "S46"
+    ]
+   }
+  }
+ ],
+ "skipped": [],
+ "source": {
+  "path": "from_shieldagent/rules/airline/rule_set.json",
+  "sha256": "27e2eafa05fd919d41083e8d4dfeb7c4a6d9a789fa2ad7c5da645584d05bc5a4"
+ },
+ "version": 1
+}

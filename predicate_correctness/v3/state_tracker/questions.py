@@ -89,12 +89,13 @@ if __package__ in (None, ""):
     __package__ = "v3.state_tracker"
 
 from base.state_tracker import paths                     # noqa: E402
+from tracker import env                                   # noqa: E402
 from v3.state_tracker import facts_format_v3 as F        # noqa: E402
 
 QUESTIONS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "questions_v3.json")
 ANSWERS_REL = "output/eval_v3/questions_answers.jsonl"
 ANSWERS_PATH = os.path.join(paths.PC_DIR, *ANSWERS_REL.split("/"))
-RUNNER_UTILS = os.path.join(paths.FROM_SA, "runner", "utility", "utils.py")   # read as text only (the endpoint)
+RUNNER_UTILS = os.path.join(env.TGR_ROOT, "utility", "utils.py")   # read as text only (the endpoint)
 
 ANSWERS = ("yes", "no", "unclear")
 STATUSES = ("yes", "no", "unclear", "quote_failed", "bad_output")

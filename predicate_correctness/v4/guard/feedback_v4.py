@@ -2,7 +2,7 @@
 is the audit object (docs/planning/tracker_v4/code_change_map.md section 1.2, the feedback_v4.py row). No LLM call.
 
 What changes against v3 (VERSION 2):
-  - the fact definitions come from the v4 fact files (v4/state_tracker/facts_v4_<domain>.json; tests point
+  - the fact definitions come from the v4 fact files (data/facts/facts_v4_<domain>.json; tests point
     use_fact_file() at a fixture). v3's fact_definitions() caches the v3 files, so it cannot be reused;
   - one evidence line per `missing` record (code_change_map.md section 0.2 item 5: {"line", "expected", "forms",
     "fact", "part"}; read from the parts' notes, the result's "missing" list, or explain(..., missing=...)):
@@ -42,7 +42,7 @@ The rest of this text is v3's, unchanged.
 
 When the v3 guard blocks, the agent is told which fact of the rule is not met, the evidence, and what makes it true.
 No hand-written text per fact. The text comes from:
-  - the rule table (output/eval_v3/rule_table_<domain>.json, p2): the facts of the rule and every smallest way to make
+  - the rule table (data/rule_tables/rule_table_<domain>.json, p2): the facts of the rule and every smallest way to make
     it hold (flip sets);
   - the policy sentences the rule cites, quoted from the rule set;
   - the fact definitions (v3/state_tracker/facts_v3_<domain>.json, p5) and the evaluator's results (p6-p8): the parts,
@@ -131,6 +131,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
     __package__ = "v4.guard"
 
+from tracker import env                                                  # noqa: E402
 from base.guard import runner_path                                       # noqa: E402
 
 runner_path.setup()
@@ -147,7 +148,7 @@ from v3.state_tracker import questions as _questions                     # noqa:
 
 VERSION = 2
 PC_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-V4_FACTS_DIR = os.path.join(PC_DIR, "v4", "state_tracker")
+V4_FACTS_DIR = env.data("facts")
 MESSAGES = ("rule", "simple")
 WHO = ("agent", "ask", "user_only", "none")
 VALUE_SOURCES = ("database", "arguments")        # a part of these sources without its own who is `none`

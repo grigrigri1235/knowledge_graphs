@@ -1,7 +1,7 @@
 """Part 3, subtask 3: counts per predicate type, from the Part 2 step records.
 
 For each run and domain it counts:
-  - predicates per type (from output/predicate_types.json);
+  - predicates per type (from data/predicate_types.json);
   - judge values per type (one value = one predicate entry in a step's judge dict), split into true / false / unknown;
   - block-causing values per type: on a blocked step (action_allowed == false), a judge value whose predicate appears
     in the logic of one of the step's violated_rules;
@@ -139,7 +139,7 @@ def render(types: dict, results: Dict[tuple, dict]) -> str:
         "# Part 3: counts per predicate type",
         "",
         "Written by `base/state_tracker/type_counts.py` from the Part 2 step records (`output/steps_<run>_<domain>.jsonl`)",
-        f"and the types in `output/predicate_types.json` (sha256 `{sha256(TYPES_JSON)}`).",
+        f"and the types in `data/predicate_types.json` (sha256 `{sha256(TYPES_JSON)}`).",
         f"Status of the types: {meta.get('status', 'draft')}",
         "",
         "## Summary",

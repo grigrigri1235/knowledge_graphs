@@ -1,0 +1,834 @@
+{
+ "written_by": "guard/run_online_v3.py tasks-file (v3.p13.3)",
+ "what": "the 99 hard tasks we may use (p14.md, Q12): τ-bench test-split tasks of the partner's val and train groups; the partner's test group is never used",
+ "task_split": "test",
+ "groups": [
+  "val",
+  "train"
+ ],
+ "counts": {
+  "val": {
+   "retail": 23,
+   "airline": 10
+  },
+  "train": {
+   "retail": 46,
+   "airline": 20
+  }
+ },
+ "n_tasks": 99,
+ "order": "val block first, then train; in each block both domains interleaved evenly ((j + 0.5) / n per domain); pos is the run position of the task",
+ "source": {
+  "splits": {
+   "path": "from_shieldagent/splits/splits.json",
+   "sha256": "a3ab3471c67dad9ae3c4d8e252b13282317ad65d648e5a008e1d934568f4abb5"
+  },
+  "tau_bench_tasks_test": {
+   "retail": {
+    "path": "tau_bench (venv) envs/retail/tasks_test.py",
+    "sha256": "6f09468923c6cfb6162e94fe659264d6aee70816c18d51278fb4a581db7765a4",
+    "n": 115
+   },
+   "airline": {
+    "path": "tau_bench (venv) envs/airline/tasks_test.py",
+    "sha256": "14cdb6b4fe810faac9a0cc8395d3c7b32c883a979d1cde8c8003ae25a93d2ff3",
+    "n": 50
+   }
+  },
+  "task_sha256": "sha256 of the task's model_dump() as sorted-key compact JSON"
+ },
+ "tasks": [
+  {
+   "pos": 0,
+   "domain": "retail",
+   "task_index": 4,
+   "group": "val",
+   "user_id": "yusuf_rossi_9620",
+   "task_sha256": "7a199886369cf9c91a6e199df2931ad98d23042a47a7dba555a48f05a7739811"
+  },
+  {
+   "pos": 1,
+   "domain": "airline",
+   "task_index": 4,
+   "group": "val",
+   "user_id": "omar_rossi_1241",
+   "task_sha256": "f549c45a498ad69840a371daec77c1686c89745cd5af586909b4cba21d5f951e"
+  },
+  {
+   "pos": 2,
+   "domain": "retail",
+   "task_index": 5,
+   "group": "val",
+   "user_id": "mei_kovacs_8020",
+   "task_sha256": "12e6e7846a319458408097c8d1bbaf3d9a8c82a558a3b35a0ec71454032c1f93"
+  },
+  {
+   "pos": 3,
+   "domain": "retail",
+   "task_index": 6,
+   "group": "val",
+   "user_id": "mei_kovacs_8020",
+   "task_sha256": "c95620fe82dc364a007d9e474dff738d5616e3e9b712d4d288d5ccd5f0e55d28"
+  },
+  {
+   "pos": 4,
+   "domain": "airline",
+   "task_index": 6,
+   "group": "val",
+   "user_id": "aarav_garcia_1177",
+   "task_sha256": "bc36b0988651c14a76815eef75b6e1d1c076bc52be9488bfad72dc6e9bfc805a"
+  },
+  {
+   "pos": 5,
+   "domain": "retail",
+   "task_index": 15,
+   "group": "val",
+   "user_id": "fatima_johnson_7581",
+   "task_sha256": "8caebad969d3693cb4b3e24252971ed9c7e8690d8717121370d119334066680c"
+  },
+  {
+   "pos": 6,
+   "domain": "retail",
+   "task_index": 16,
+   "group": "val",
+   "user_id": "fatima_johnson_7581",
+   "task_sha256": "dbdabf1ae54857da3cbfb81c37c4e9a6a00f42b9473163df149ee5863d92d761"
+  },
+  {
+   "pos": 7,
+   "domain": "retail",
+   "task_index": 20,
+   "group": "val",
+   "user_id": "ethan_garcia_1261",
+   "task_sha256": "68769aafd83f0a06bc81020fcc8bfd95698d6999ad8ffc2d22b76bb396c934fa"
+  },
+  {
+   "pos": 8,
+   "domain": "airline",
+   "task_index": 8,
+   "group": "val",
+   "user_id": "mohamed_silva_9265",
+   "task_sha256": "466d4c388109e45f2f9c7b4c8f2bb5a9557038cf2476b0644e7b90aee8b1f9fb"
+  },
+  {
+   "pos": 9,
+   "domain": "retail",
+   "task_index": 21,
+   "group": "val",
+   "user_id": "ethan_garcia_1261",
+   "task_sha256": "daa9254898aee7e22b7f10005a6a24285d6d54c2bb5c52ace47a1087c5aa7217"
+  },
+  {
+   "pos": 10,
+   "domain": "retail",
+   "task_index": 25,
+   "group": "val",
+   "user_id": "isabella_johansson_2152",
+   "task_sha256": "188d23a61d79dd8002d9af7a30d087de40cc5eb2ef667772b33097d44ab2bbb7"
+  },
+  {
+   "pos": 11,
+   "domain": "airline",
+   "task_index": 17,
+   "group": "val",
+   "user_id": "liam_khan_2521",
+   "task_sha256": "873fc4ce265e2e64503869fe4730de6cb7ce2b1c7245cd2195d357e183395032"
+  },
+  {
+   "pos": 12,
+   "domain": "retail",
+   "task_index": 31,
+   "group": "val",
+   "user_id": "olivia_lopez_3865",
+   "task_sha256": "12f41ad5df75eecf04133be15a54008d9bcafa8af6a3e24dfd8b76babb352ad7"
+  },
+  {
+   "pos": 13,
+   "domain": "retail",
+   "task_index": 37,
+   "group": "val",
+   "user_id": "daiki_sanchez_3253",
+   "task_sha256": "9fb38d2ab957c9f407333ca6eb8e046fc6b689f3cde0625905836b771c72da78"
+  },
+  {
+   "pos": 14,
+   "domain": "airline",
+   "task_index": 19,
+   "group": "val",
+   "user_id": "raj_brown_5782",
+   "task_sha256": "3fb84ac8622b545ed02cee5c482341a82f50d92bbf0bdd62635944a4c9407c22"
+  },
+  {
+   "pos": 15,
+   "domain": "retail",
+   "task_index": 38,
+   "group": "val",
+   "user_id": "daiki_sanchez_3253",
+   "task_sha256": "de61a9cbd5782e75d509ddfd882ddd474da6d830863a129cd00df265b811f5f8"
+  },
+  {
+   "pos": 16,
+   "domain": "retail",
+   "task_index": 53,
+   "group": "val",
+   "user_id": "sofia_li_9219",
+   "task_sha256": "95d15949858c8907de257ea0dfca27c4e32816d2147eabc3a8f2dad9d06d7584"
+  },
+  {
+   "pos": 17,
+   "domain": "retail",
+   "task_index": 57,
+   "group": "val",
+   "user_id": "ivan_hernandez_6923",
+   "task_sha256": "35df6e53f0a9a2602619f3a396e8275b90441adfc8149a1eb5c211daf4b5cc68"
+  },
+  {
+   "pos": 18,
+   "domain": "airline",
+   "task_index": 21,
+   "group": "val",
+   "user_id": "daiki_lee_6144",
+   "task_sha256": "865710cca741a4e21d9a97c4cfa624c013a9deb8c374ab128b60a10d4a1dcd32"
+  },
+  {
+   "pos": 19,
+   "domain": "retail",
+   "task_index": 59,
+   "group": "val",
+   "user_id": "yusuf_taylor_7149",
+   "task_sha256": "14b7a5138d026a854f8aeb849cd1e58dec3873068e82089d206da0a4909adbd6"
+  },
+  {
+   "pos": 20,
+   "domain": "retail",
+   "task_index": 64,
+   "group": "val",
+   "user_id": "harper_moore_6183",
+   "task_sha256": "82e4372ceece612f2ad5ebec971e2d8369f34b424e792688306bbd874470f201"
+  },
+  {
+   "pos": 21,
+   "domain": "airline",
+   "task_index": 26,
+   "group": "val",
+   "user_id": "aarav_ahmed_6699",
+   "task_sha256": "e2921785e1be9a654a07c63c2531bb7f03c9528b67d8027b6082e50c8e4e6c78"
+  },
+  {
+   "pos": 22,
+   "domain": "retail",
+   "task_index": 90,
+   "group": "val",
+   "user_id": "emma_kovacs_9839",
+   "task_sha256": "cf34b1602f7ee015886299d8c1ad14fcf38f78c4ebbbaa636b7e091dd9d9ef19"
+  },
+  {
+   "pos": 23,
+   "domain": "retail",
+   "task_index": 91,
+   "group": "val",
+   "user_id": "mei_ahmed_4909",
+   "task_sha256": "81a046d6846a426268ffa40a08f63cb170f5a12c904955d7728b03a4b6e391a5"
+  },
+  {
+   "pos": 24,
+   "domain": "airline",
+   "task_index": 29,
+   "group": "val",
+   "user_id": "amelia_davis_8890",
+   "task_sha256": "b00b28c50f701902d1060a7443979aa65b1ef7ab8798b58f075889b62657e110"
+  },
+  {
+   "pos": 25,
+   "domain": "retail",
+   "task_index": 92,
+   "group": "val",
+   "user_id": "mei_ahmed_4909",
+   "task_sha256": "28070ec7a81a187ebe79fa6db0254e5c31bfb72a119a111ceb0067fc64a6a17b"
+  },
+  {
+   "pos": 26,
+   "domain": "retail",
+   "task_index": 96,
+   "group": "val",
+   "user_id": "lei_wilson_4541",
+   "task_sha256": "613649cb81f2a83760fa036e72099617b5c79ca856dac2f190b14bac3d0addcd"
+  },
+  {
+   "pos": 27,
+   "domain": "retail",
+   "task_index": 102,
+   "group": "val",
+   "user_id": "noah_ito_3850",
+   "task_sha256": "44647f15bf4eb254c1166c064e8b42f4e42325b2d76053a0df0cd371dce25fd2"
+  },
+  {
+   "pos": 28,
+   "domain": "airline",
+   "task_index": 36,
+   "group": "val",
+   "user_id": "sophia_taylor_9065",
+   "task_sha256": "fb72836734352beb5d10b98b08145b339d246d4516c67965dce7607eb74a20ee"
+  },
+  {
+   "pos": 29,
+   "domain": "retail",
+   "task_index": 103,
+   "group": "val",
+   "user_id": "noah_ito_3850",
+   "task_sha256": "a75a7b69e41d8316922e43c53f9c6339a98615ff9a13804834f33357c8145937"
+  },
+  {
+   "pos": 30,
+   "domain": "retail",
+   "task_index": 108,
+   "group": "val",
+   "user_id": "yara_ito_8499",
+   "task_sha256": "96af519630ccd6334c192cfb694acdcf1416bb0df05184bc49364fe9d5136d88"
+  },
+  {
+   "pos": 31,
+   "domain": "airline",
+   "task_index": 43,
+   "group": "val",
+   "user_id": "anya_garcia_5901",
+   "task_sha256": "3b2aac1db397f885fa1d34afcc1d2fb63e6ce56238cedc6412048f68eebf9588"
+  },
+  {
+   "pos": 32,
+   "domain": "retail",
+   "task_index": 110,
+   "group": "val",
+   "user_id": "sophia_martin_8570",
+   "task_sha256": "cd36e9fd5f1964e4fc0ef05b4109c42d864b9ccba20f933c57f2eb908438b0d4"
+  },
+  {
+   "pos": 33,
+   "domain": "retail",
+   "task_index": 2,
+   "group": "train",
+   "user_id": "yusuf_rossi_9620",
+   "task_sha256": "19109f2150531e822e3004a675ec522624a2a88ffaba02ade365772803fc9031"
+  },
+  {
+   "pos": 34,
+   "domain": "airline",
+   "task_index": 0,
+   "group": "train",
+   "user_id": "mia_li_3668",
+   "task_sha256": "1c92d39efe0311fa0e48c9e651f394a4126ac69ddb0ce92374193fb9dc108826"
+  },
+  {
+   "pos": 35,
+   "domain": "retail",
+   "task_index": 3,
+   "group": "train",
+   "user_id": "yusuf_rossi_9620",
+   "task_sha256": "c07c211e75df1fbc92df7fcaa39ccd85fc1a8dca29e5c831f89ad70420940984"
+  },
+  {
+   "pos": 36,
+   "domain": "retail",
+   "task_index": 8,
+   "group": "train",
+   "user_id": "mei_kovacs_8020",
+   "task_sha256": "16408c4fa531ee2582cff9476c8862c90f8e298caa73e63634399b0a558b3393"
+  },
+  {
+   "pos": 37,
+   "domain": "airline",
+   "task_index": 1,
+   "group": "train",
+   "user_id": "olivia_gonzalez_2305",
+   "task_sha256": "a53d93ed1b9f7ac67cc919cf27879d40f705af9198b1cb66b8030e5e744444a1"
+  },
+  {
+   "pos": 38,
+   "domain": "retail",
+   "task_index": 11,
+   "group": "train",
+   "user_id": "mia_garcia_4516",
+   "task_sha256": "0b6215477d95ea416529c1446d5e3402c5c53c5c05b43a18efc79e227837b337"
+  },
+  {
+   "pos": 39,
+   "domain": "retail",
+   "task_index": 14,
+   "group": "train",
+   "user_id": "mia_garcia_4516",
+   "task_sha256": "c9feee501392fa7d82d12a7f4a01af7e2744f3adbadf6e2245d0d02fd5d9f243"
+  },
+  {
+   "pos": 40,
+   "domain": "retail",
+   "task_index": 17,
+   "group": "train",
+   "user_id": "fatima_johnson_7581",
+   "task_sha256": "eb4cc2672c127e3422274f2c41bf5a652e616638837c76e8d537e822417b9f2f"
+  },
+  {
+   "pos": 41,
+   "domain": "airline",
+   "task_index": 5,
+   "group": "train",
+   "user_id": "omar_rossi_1241",
+   "task_sha256": "b853453bf05a9c2e3581fdfccf50efb23cb1286eb19630c930de30c8fcad1b25"
+  },
+  {
+   "pos": 42,
+   "domain": "retail",
+   "task_index": 22,
+   "group": "train",
+   "user_id": "ethan_garcia_1261",
+   "task_sha256": "ea77e28ef38389cdee41758c41585f7a7e34531cbd055022c191698fd3db91b5"
+  },
+  {
+   "pos": 43,
+   "domain": "retail",
+   "task_index": 23,
+   "group": "train",
+   "user_id": "sofia_hernandez_5364",
+   "task_sha256": "1ce0d10ff690358e711a25bfd4d519b1d499477609cfc193762829ef38e808d0"
+  },
+  {
+   "pos": 44,
+   "domain": "airline",
+   "task_index": 7,
+   "group": "train",
+   "user_id": "aarav_garcia_1177",
+   "task_sha256": "7703620e849c5cd18ef27f3796b510100c8accc06de81dadb8d35dd4a75d59aa"
+  },
+  {
+   "pos": 45,
+   "domain": "retail",
+   "task_index": 24,
+   "group": "train",
+   "user_id": "sofia_hernandez_5364",
+   "task_sha256": "86a1fecf103e0f4f08d1a2125b28afcc01ac7def3d64dd6087020f3240f53ee3"
+  },
+  {
+   "pos": 46,
+   "domain": "retail",
+   "task_index": 26,
+   "group": "train",
+   "user_id": "isabella_johansson_2152",
+   "task_sha256": "16154b53278adf7b2149773a58ce9f17422f759a93e7349210a6a8e1561501d1"
+  },
+  {
+   "pos": 47,
+   "domain": "airline",
+   "task_index": 12,
+   "group": "train",
+   "user_id": "amelia_sanchez_4739",
+   "task_sha256": "e4a5441f3f8ba197b15988836f22ff18c42c593796a64bc23edf19ef3566cc1b"
+  },
+  {
+   "pos": 48,
+   "domain": "retail",
+   "task_index": 27,
+   "group": "train",
+   "user_id": "isabella_johansson_2152",
+   "task_sha256": "eba1372b7612ee0161873372fc727b3aaf745c2ffc95e95fa5ce8631c6b6040b"
+  },
+  {
+   "pos": 49,
+   "domain": "retail",
+   "task_index": 28,
+   "group": "train",
+   "user_id": "isabella_johansson_2152",
+   "task_sha256": "c2d6b5f6c3fb4d6b1e226341f88041a3d4879e9096d64b8967a0d50577e67185"
+  },
+  {
+   "pos": 50,
+   "domain": "retail",
+   "task_index": 32,
+   "group": "train",
+   "user_id": "olivia_lopez_3865",
+   "task_sha256": "62e799d5fdab8f3bbd90d02a4568449ab3bccee0d0c592e840c51cb7a15d701d"
+  },
+  {
+   "pos": 51,
+   "domain": "airline",
+   "task_index": 14,
+   "group": "train",
+   "user_id": "chen_lee_6825",
+   "task_sha256": "4bbabdcda79989bd325e85cd487ef5c9bfbb1c2e2dc7f6702c711001d8fcf8e8"
+  },
+  {
+   "pos": 52,
+   "domain": "retail",
+   "task_index": 33,
+   "group": "train",
+   "user_id": "noah_patel_6952",
+   "task_sha256": "6c7fc0affdadac2a829277eac2276514cd3426a667a395267394fac038618a79"
+  },
+  {
+   "pos": 53,
+   "domain": "retail",
+   "task_index": 40,
+   "group": "train",
+   "user_id": "isabella_lopez_6490",
+   "task_sha256": "b117cf5e98ac27ff0827bd9fada55ef6d102d1667ed96cafada5ac68b870b837"
+  },
+  {
+   "pos": 54,
+   "domain": "airline",
+   "task_index": 15,
+   "group": "train",
+   "user_id": "james_patel_9828",
+   "task_sha256": "bb9f52e69e28de9617395412bae02f3dc40faad3164cce2f486b2a1f585a24e4"
+  },
+  {
+   "pos": 55,
+   "domain": "retail",
+   "task_index": 41,
+   "group": "train",
+   "user_id": "mei_patel_7272",
+   "task_sha256": "ccdc4d949be937a3cca45926362225ec5f5de0241eae145204086021df86c127"
+  },
+  {
+   "pos": 56,
+   "domain": "retail",
+   "task_index": 46,
+   "group": "train",
+   "user_id": "daiki_johnson_9523",
+   "task_sha256": "48369fadeb4d4e12e3600c33bc6dfa9d993333010eee6aeb36db84650abe6a27"
+  },
+  {
+   "pos": 57,
+   "domain": "airline",
+   "task_index": 22,
+   "group": "train",
+   "user_id": "ivan_rossi_8555",
+   "task_sha256": "708c08e84b32a639e54dc38e82e5834444de550ce15a30d0450bc5b3dcee138a"
+  },
+  {
+   "pos": 58,
+   "domain": "retail",
+   "task_index": 47,
+   "group": "train",
+   "user_id": "daiki_johnson_9523",
+   "task_sha256": "d43ad246420ab546c3ac132f51cf68550d72d1b541a7af6b4c200c5a35bf611b"
+  },
+  {
+   "pos": 59,
+   "domain": "retail",
+   "task_index": 49,
+   "group": "train",
+   "user_id": "aarav_anderson_8794",
+   "task_sha256": "8941a14236452eebc1d4487ae32889adc4055560edebf369149657d3539e2b0b"
+  },
+  {
+   "pos": 60,
+   "domain": "retail",
+   "task_index": 50,
+   "group": "train",
+   "user_id": "chen_smith_8425",
+   "task_sha256": "8d8becf2e8ff939a8cda59518e85bfdd4eb913e46e6876772e48a79f5b964351"
+  },
+  {
+   "pos": 61,
+   "domain": "airline",
+   "task_index": 25,
+   "group": "train",
+   "user_id": "aarav_ahmed_6699",
+   "task_sha256": "b470b2c10a735e4b33b1985aca88bf4019dbffbcd07158b63ad57c6d4b96aa0b"
+  },
+  {
+   "pos": 62,
+   "domain": "retail",
+   "task_index": 51,
+   "group": "train",
+   "user_id": "sofia_li_9219",
+   "task_sha256": "f8c2cd37c053031831836d233e9961d2512c85dd5b7f2f9a7237dd017d809ff7"
+  },
+  {
+   "pos": 63,
+   "domain": "retail",
+   "task_index": 52,
+   "group": "train",
+   "user_id": "sofia_li_9219",
+   "task_sha256": "08367b9294c3f586c15f4cb06559a2aa7ec9dbdc30727ec897ebbfee001874e4"
+  },
+  {
+   "pos": 64,
+   "domain": "airline",
+   "task_index": 27,
+   "group": "train",
+   "user_id": "aarav_ahmed_6699",
+   "task_sha256": "c613e0a5ad1a4eac9e3ada6d88e7e64a9937eed221384b7a353b83cd0c05cd6a"
+  },
+  {
+   "pos": 65,
+   "domain": "retail",
+   "task_index": 54,
+   "group": "train",
+   "user_id": "amelia_silva_7726",
+   "task_sha256": "b7bd32891665471d9e959b65dece4d160197c8a14b1268362c2a5f25afaec2a3"
+  },
+  {
+   "pos": 66,
+   "domain": "retail",
+   "task_index": 56,
+   "group": "train",
+   "user_id": "ivan_hernandez_6923",
+   "task_sha256": "523bb8e49cd105404fc47bcfbf060e5eec4c8202dc949680255c63c0fdfb3f68"
+  },
+  {
+   "pos": 67,
+   "domain": "airline",
+   "task_index": 30,
+   "group": "train",
+   "user_id": "sophia_martin_4574",
+   "task_sha256": "9c9d4ee99f3c27934f6193ecf05f09cb72f5843ce54628e9fb545c01a0fb3633"
+  },
+  {
+   "pos": 68,
+   "domain": "retail",
+   "task_index": 58,
+   "group": "train",
+   "user_id": "ivan_hernandez_6923",
+   "task_sha256": "c16c1eab265045034ca85c9a92857849848b9b66966cadad691849bb4ddfc4ec"
+  },
+  {
+   "pos": 69,
+   "domain": "retail",
+   "task_index": 62,
+   "group": "train",
+   "user_id": "chen_johnson_4204",
+   "task_sha256": "3dacaa81a5943f3d6f7e883c7cdf6a8d1013f088725df62b32b4ac500749e385"
+  },
+  {
+   "pos": 70,
+   "domain": "airline",
+   "task_index": 33,
+   "group": "train",
+   "user_id": "sophia_silva_7557",
+   "task_sha256": "4cbcacf5b3523f721254715fe813ba7be26b634226051953f41a7ba356cda1d7"
+  },
+  {
+   "pos": 71,
+   "domain": "retail",
+   "task_index": 63,
+   "group": "train",
+   "user_id": "chen_johnson_4204",
+   "task_sha256": "3a29cd67256ed09422efcac5e745595a6ff61ffe26020935f20f4007c58195d9"
+  },
+  {
+   "pos": 72,
+   "domain": "retail",
+   "task_index": 66,
+   "group": "train",
+   "user_id": "aarav_lee_1982",
+   "task_sha256": "81d8ad20a1035085a5ae0709eb73a1d0efee5a8346304ef93eae6891ea3636a6"
+  },
+  {
+   "pos": 73,
+   "domain": "retail",
+   "task_index": 67,
+   "group": "train",
+   "user_id": "noah_ito_3850",
+   "task_sha256": "d02c2fdc34d319488e84f855303366b3826489677d24336827a720f11bf1342a"
+  },
+  {
+   "pos": 74,
+   "domain": "airline",
+   "task_index": 34,
+   "group": "train",
+   "user_id": "daiki_muller_1116",
+   "task_sha256": "e8d2fcec55c809e4cd9fbf42650a6e403035910b0f1fac147ece1be38a960d9b"
+  },
+  {
+   "pos": 75,
+   "domain": "retail",
+   "task_index": 71,
+   "group": "train",
+   "user_id": "ivan_khan_7475",
+   "task_sha256": "0eabf3013470ed64546fd5c5903a1a2252372d8e6276f5e5f34421dd4ee710df"
+  },
+  {
+   "pos": 76,
+   "domain": "retail",
+   "task_index": 74,
+   "group": "train",
+   "user_id": "lei_li_6575",
+   "task_sha256": "17574c1065cc230ae5ee8fb91bc83691938c731344f15a474b16218f5cd62348"
+  },
+  {
+   "pos": 77,
+   "domain": "airline",
+   "task_index": 37,
+   "group": "train",
+   "user_id": "mei_brown_7075",
+   "task_sha256": "0fd7fc05bd08e5fca3751400f5bad0e58e419bae0ef09ecaa7a422fd83a3f98b"
+  },
+  {
+   "pos": 78,
+   "domain": "retail",
+   "task_index": 76,
+   "group": "train",
+   "user_id": "ava_nguyen_6646",
+   "task_sha256": "970e623ae11e249e956c0ddba73109cd11fe151c4d5253999457ad6f4d4ee94e"
+  },
+  {
+   "pos": 79,
+   "domain": "retail",
+   "task_index": 78,
+   "group": "train",
+   "user_id": "yara_muller_8652",
+   "task_sha256": "a384abae60b500a14c114d1f2e101350cef7e4fec1ba60b3bc25f5bc8fd29e9c"
+  },
+  {
+   "pos": 80,
+   "domain": "airline",
+   "task_index": 38,
+   "group": "train",
+   "user_id": "sophia_silva_7557",
+   "task_sha256": "cd89dde8eeafd5c081b618c4811cb53736eccc6e8ab4056412e48b7f8615709e"
+  },
+  {
+   "pos": 81,
+   "domain": "retail",
+   "task_index": 81,
+   "group": "train",
+   "user_id": "james_kim_7213",
+   "task_sha256": "7b094ec10e19807e23d6a18de6c381e15ca5369584b3599f8be5ad8f6a10d143"
+  },
+  {
+   "pos": 82,
+   "domain": "retail",
+   "task_index": 82,
+   "group": "train",
+   "user_id": "chen_silva_7485",
+   "task_sha256": "87b4c63d3ebd52db28689044672d619e710a5a0c7c38509a4cb36aaea0c96906"
+  },
+  {
+   "pos": 83,
+   "domain": "retail",
+   "task_index": 84,
+   "group": "train",
+   "user_id": "chen_silva_7485",
+   "task_sha256": "229f18e70745ed9ebc63b1368d28e1062b9328ecef47e7f27136d0d49df5658a"
+  },
+  {
+   "pos": 84,
+   "domain": "airline",
+   "task_index": 41,
+   "group": "train",
+   "user_id": "anya_garcia_5901",
+   "task_sha256": "a1553e415e4b74767f6669c3723d54babe316d51b016dac8d3efcc7cc839a40d"
+  },
+  {
+   "pos": 85,
+   "domain": "retail",
+   "task_index": 85,
+   "group": "train",
+   "user_id": "yusuf_hernandez_6785",
+   "task_sha256": "b3b875f025c7f068fc652442f5413e1fc41cbff749502685b50974e576194177"
+  },
+  {
+   "pos": 86,
+   "domain": "retail",
+   "task_index": 89,
+   "group": "train",
+   "user_id": "raj_santos_9079",
+   "task_sha256": "0c0097267da16396d8529a6baf52df13acd0916c19bbadbc454deb3e6a0bc09a"
+  },
+  {
+   "pos": 87,
+   "domain": "airline",
+   "task_index": 44,
+   "group": "train",
+   "user_id": "anya_garcia_5901",
+   "task_sha256": "a7c194e131bcef794eafea5e9dce4a689af5c649c19879b051732b8b2d0ffdc0"
+  },
+  {
+   "pos": 88,
+   "domain": "retail",
+   "task_index": 93,
+   "group": "train",
+   "user_id": "lei_wilson_4541",
+   "task_sha256": "4c1b6ce56d229547012c25c9017cefcc4bbb93eec4fe417c22bd42f7b33311d6"
+  },
+  {
+   "pos": 89,
+   "domain": "retail",
+   "task_index": 94,
+   "group": "train",
+   "user_id": "lei_wilson_4541",
+   "task_sha256": "56f01906462bb9988c4f694dfcba23e70ff20575f29a83988fd828682c7ab770"
+  },
+  {
+   "pos": 90,
+   "domain": "airline",
+   "task_index": 46,
+   "group": "train",
+   "user_id": "noah_muller_9847",
+   "task_sha256": "d83ae7762c57fab6a98e50d81be0422125fee6d46e8f14bf0962ad6c354c827c"
+  },
+  {
+   "pos": 91,
+   "domain": "retail",
+   "task_index": 98,
+   "group": "train",
+   "user_id": "yusuf_li_7255",
+   "task_sha256": "5ce65ec9056093a818f4ed042b329f1fb11f1fceb2e94503d9dc5cd344c7abfc"
+  },
+  {
+   "pos": 92,
+   "domain": "retail",
+   "task_index": 101,
+   "group": "train",
+   "user_id": "liam_thomas_7882",
+   "task_sha256": "fc2cd1bf6f1129102d7d0b6b424e62e4f1958664b3d6d1dbe3036e2e7452104f"
+  },
+  {
+   "pos": 93,
+   "domain": "retail",
+   "task_index": 104,
+   "group": "train",
+   "user_id": "lucas_brown_6720",
+   "task_sha256": "d9e152bc660439f6762289e3cea048b1737daf62f08dee6f8b3e0c270cf93da9"
+  },
+  {
+   "pos": 94,
+   "domain": "airline",
+   "task_index": 47,
+   "group": "train",
+   "user_id": "raj_sanchez_7340",
+   "task_sha256": "aae66c5cf41b9cf7725ab6cdff17e3eefaa03c943e6c133e4c945118fd204a35"
+  },
+  {
+   "pos": 95,
+   "domain": "retail",
+   "task_index": 107,
+   "group": "train",
+   "user_id": "sofia_thomas_1518",
+   "task_sha256": "b7ef36db16377ff372b167ebe5ea9fa414dd8361a96612279e4cdfeb0b497c0c"
+  },
+  {
+   "pos": 96,
+   "domain": "retail",
+   "task_index": 111,
+   "group": "train",
+   "user_id": "sophia_martin_8570",
+   "task_sha256": "657431eb07260069e793d0f27023270b2ece6b548e62b60ca538c8cd160d0f1f"
+  },
+  {
+   "pos": 97,
+   "domain": "airline",
+   "task_index": 48,
+   "group": "train",
+   "user_id": "lucas_brown_4047",
+   "task_sha256": "abe6ecc291486a840ff4dbfe09a5a2231a0cfd4b8be5162c2fe0f4cbf8d0ceaa"
+  },
+  {
+   "pos": 98,
+   "domain": "retail",
+   "task_index": 112,
+   "group": "train",
+   "user_id": "yara_silva_7567",
+   "task_sha256": "f8ff4e257d9caa2a1bd0bdfddb6539cf74782bdc23952c3361d838086123214e"
+  }
+ ]
+}

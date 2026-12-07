@@ -1,6 +1,6 @@
-"""Predicate types (Part 3): load and check output/predicate_types.json, and write the review table.
+"""Predicate types (Part 3): load and check data/predicate_types.json, and write the review table.
 
-The types themselves are written by hand in output/predicate_types.json (domain -> predicate -> {type, reason}, plus
+The types themselves are written by hand in data/predicate_types.json (domain -> predicate -> {type, reason}, plus
 a '_review' key with the review status). The independent agent's verdicts are in output/p3_agent_review.json.
 This module only reads them, checks them against the frozen rule sets, and renders output/predicate_types.md.
 
@@ -18,11 +18,12 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
     __package__ = "base.state_tracker"
 
+from tracker import env                                                  # noqa: E402
 from base.state_tracker.paths import DOMAINS, OUTPUT_DIR, rule_set_path
 
 TYPES = ("argument", "database fact", "event", "conversation", "mixed")
 CODE_TYPES = ("argument", "database fact", "event")          # set by code (Parts 4-5)
-TYPES_JSON = os.path.join(OUTPUT_DIR, "predicate_types.json")
+TYPES_JSON = env.data("predicate_types.json")
 TYPES_MD = os.path.join(OUTPUT_DIR, "predicate_types.md")
 AGENT_REVIEW_JSON = os.path.join(OUTPUT_DIR, "p3_agent_review.json")   # independent agent's verdicts (Part 3, subtask 2)
 META_KEY = "_review"          # review status in predicate_types.json; not a domain
@@ -136,7 +137,7 @@ def render_md(types: dict, review: dict | None = None) -> str:
         "",
         *status,
         "",
-        "Source: `output/predicate_types.json` (machine-readable). This table is written from it by",
+        "Source: `data/predicate_types.json` (machine-readable). This table is written from it by",
         "`base/state_tracker/predicate_types.py --write-md`. The column \"agent review\" comes from",
         "`output/p3_agent_review.json`.",
         "",

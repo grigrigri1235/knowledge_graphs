@@ -7,7 +7,7 @@ network, real mode, answer not saved) are v3's own code: `_v3_values`, `_answer`
 run with three names swapped (`_rebind` below: same code object, other globals), never rewritten.
 
 What v4 adds:
-  1. Facts from the v4 fact files `v4/state_tracker/facts_v4_<domain>.json` (validated with facts_format_v3.validate).
+  1. Facts from the v4 fact files `data/facts/facts_v4_<domain>.json` (validated with facts_format_v3.validate).
      The switch facts = "v4" (the only value accepted here).
   2. Hooks that accept v4's ask keywords. A v4 question helper calls `hook.ask(qid, inputs, fact=, part=, wording=2)`
      for its second wording; v3's probe and counting hook take no `wording`, so a v4 helper would get a TypeError
@@ -105,7 +105,7 @@ TRANSFER_FACTS = {"retail": "request_cannot_be_handled_within_scope",
                   "airline": "request_cannot_be_handled_with_available_tools"}
 ESCAPE_MIN_TINY = 2
 OBJECT_ID_KEYS = ("order_id", "reservation_id", "user_id")
-FACTS_V4_REL = "v4/state_tracker/facts_v4_{}.json"
+FACTS_V4_REL = "data/facts/facts_v4_{}.json"
 TEXT_HELPER_RE = re.compile(r"\b(?:listing_\w*_v4|go_ahead_\w*_v4)\s*\(")
 SECOND_QID_RE = re.compile(r"^(K[1-9][0-9]*)b$")
 ANSWER_WORDS = ("yes", "no")

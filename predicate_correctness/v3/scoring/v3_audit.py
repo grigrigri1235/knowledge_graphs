@@ -70,7 +70,7 @@ WRONG_OUT = os.path.join(OUT_DIR, "p4_wrong.jsonl")
 VARIANTS_DIR = os.path.join(OUT_DIR, "p4_variants")
 INDEX = os.path.join(OUT_DIR, "p1_check_index.jsonl")
 LABELS = os.path.join(OUT_DIR, "tool_labels.jsonl")
-TABLE = os.path.join(OUT_DIR, "rule_table_{}.json")
+TABLE = os.path.join(os.path.dirname(paths.RULES_DIR), "rule_tables", "rule_table_{}.json")   # data/rule_tables/
 FIG_DIR = os.path.normpath(os.path.join(PC, "..", "docs", "reports", "figures"))
 OWN_FILES = ("v3/scoring/v3_audit.py", "v3/tests/test_v3_audit.py")
 

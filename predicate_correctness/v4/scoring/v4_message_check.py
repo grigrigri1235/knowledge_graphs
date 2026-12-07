@@ -73,7 +73,7 @@ descriptions in a rule message (0 expected).
 Run from predicate_correctness/ (the venv Python, the hash seed fixed):
     PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 ~/venvs/tau-bench/bin/python -B -m v4.scoring.v4_message_check \\
         [--all] [--limit N] > output/logs/v4_message_check_<nn>.log 2>&1
-main() first calls v3.state_tracker.frozen.check_manifest(). Writes output/eval_v4/message_check_v4.md and
+main() first calls tracker.guard.data_manifest.check_manifest(). Writes output/eval_v4/message_check_v4.md and
 output/logs/v4_message_check_details.json. Imports no other scoring module and no gold code.
 """
 from __future__ import annotations
@@ -1526,7 +1526,7 @@ def render_md(res: Dict[str, Any], meta: Dict[str, Any]) -> str:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    from v3.state_tracker.frozen import check_manifest
+    from tracker.guard.data_manifest import check_manifest
     check_manifest()
     ap = argparse.ArgumentParser(description="v4: the block message checks on the development data.")
     ap.add_argument("--all", action="store_true", help="every development check, not only the saved blocks")

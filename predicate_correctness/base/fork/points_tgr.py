@@ -1,7 +1,7 @@
 """Eval v2 Part 3 (base/fork/points_tgr.py): frozen TGR and TGR + tracker, run offline on one saved guard check.
 
 No LLM call. The judge's values are given (saved), not asked. Everything else is the guards' own code:
-  - frozen TGR (branch A) = the copied runtime from_shieldagent/runner/method_tgr/runtime.py (class TGR), with only
+  - frozen TGR (branch A) = the copied runtime vendor/tgr/method_tgr/runtime.py (class TGR), with only
     its judge call (`_judge`) replaced by the given values;
   - TGR + tracker (branch B) = base/guard/tgr_tracker.py's TrackerTGR (version b), with the same replacement placed
     below it. So the tracker part runs exactly as online: the state is built from the executed history

@@ -1,24 +1,18 @@
-"""Make the copied runner code (from_shieldagent/runner/) importable, without editing it.
+"""Make the partner TGR code (vendor/tgr/, tracker.env.TGR_ROOT) importable, without editing it.
 
-- Puts from_shieldagent/runner/ first on sys.path and turns off bytecode writing, so no __pycache__ lands in the copy.
+- Puts vendor/tgr/ first on sys.path and turns off bytecode writing, so no __pycache__ lands in the copy.
 - Never imports anything from ~/ShieldAgent.
 
-Standard library only.
+Standard library only (+ tracker.env).
 """
 from __future__ import annotations
 
-import os
-import sys
+from tracker import env
 
-PC_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))          # predicate_correctness/
-RUNNER_DIR = os.path.join(PC_DIR, "from_shieldagent", "runner")
+PC_DIR = env.ROOT                                       # predicate_correctness/
+RUNNER_DIR = env.TGR_ROOT
 
 
 def setup() -> str:
-    """Put the runner copy on sys.path (once). Returns the runner folder."""
-    sys.dont_write_bytecode = True
-    if RUNNER_DIR not in sys.path:
-        sys.path.insert(0, RUNNER_DIR)
-    if PC_DIR not in sys.path:
-        sys.path.append(PC_DIR)
-    return RUNNER_DIR
+    """Put the partner code on sys.path (once). Returns the partner code folder."""
+    return env.setup_imports("tgr")

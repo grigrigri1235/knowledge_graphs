@@ -18,7 +18,7 @@ Saved checks (iter_conversations / iter_checks). Data sets, in this order (DATAS
     stage_a.<luna|nano>.<tgr_frozen|tgr_tracker>   output/eval_v2/stage_a/<agent>/<guard>/episodes*.jsonl
                                                    (the *.before_resume backups do not match the pattern)
     ours.<p10_luna_train|p10_nano_train|p10_luna_val>   output/online/<tag>/<domain>/tgr_tracker/episodes.jsonl
-    partner.<luna_train_v5|nano_train|luna_val>    from_shieldagent/runs/<run>/<domain>/tgr/episodes.jsonl
+    partner.<luna_train_v5|nano_train|luna_val>    data/partner_runs/<run>/<domain>/tgr/episodes.jsonl
                                                    (frozen TGR; the none/direct folders are never read)
     stage_b                                        output/eval_v2/stage_b/<fork_id>/<A|B>/<try>.json
 Line rule for episode files (as base/fork/find_points.py load_conversations): lines with an error, of another domain,
@@ -52,7 +52,7 @@ partner.luna_val) and the Stage B tries forked from one of them (fork run p10_lu
 contains "luna_val"). Development data: everything else.
 
 History length of a check: len(render_history(history)), as the judge's view measures it before its cut
-(from_shieldagent/runner/method_tgr/runtime.py lines 43 and 127; repro_core.taubench_steps.render_history of the
+(vendor/tgr/method_tgr/runtime.py lines 43 and 127; repro_core.taubench_steps.render_history of the
 runner copy, no max_chars). Bins: "<12k" (< 12,000), "12-24k" (12,000 to 24,000, not cut), ">24k" (> 24,000, cut).
 
 Standard library only (the runner copy and the τ-bench copy are imported through base/fork/points_tgr.py). Never sets an

@@ -475,9 +475,9 @@ class TestCasesWithQuestionsV4(unittest.TestCase):
     """The real QuestionsV4 hook with A3's fake backend, on the merged questions file (skipped until it exists)."""
 
     def test_expect_policy_scores_everything(self):
-        path = os.path.join(PC_DIR, "v4", "state_tracker", "questions_v4.json")
+        path = os.path.join(PC_DIR, "data", "questions", "questions_v4.json")
         if not os.path.isfile(path):
-            self.skipTest("v4/state_tracker/questions_v4.json is not merged yet")
+            self.skipTest("data/questions/questions_v4.json is missing")
         QV4 = OE._QV4()
         doc = QV4.load_questions_v4(path)
         cases, _ = C.load_cases(C.CASES_DIR)
@@ -624,7 +624,7 @@ class TestDevLedger(unittest.TestCase):
             OE.install_ledger(be, self.led, "r")
 
     def test_reserve_is_written_before_the_call(self):
-        if not os.path.isfile(os.path.join(PC_DIR, "v4", "state_tracker", "questions_v4.json")):
+        if not os.path.isfile(os.path.join(PC_DIR, "data", "questions", "questions_v4.json")):
             self.skipTest("questions_v4.json not there")
         client = FakeClient(self.led, fail_first=1)
         be = self.backend(self.flags(), "run1", client)
@@ -637,7 +637,7 @@ class TestDevLedger(unittest.TestCase):
         self.assertAlmostEqual(r["usd"], be.budget.spent, places=7)
 
     def test_limits_hold_across_runs(self):
-        if not os.path.isfile(os.path.join(PC_DIR, "v4", "state_tracker", "questions_v4.json")):
+        if not os.path.isfile(os.path.join(PC_DIR, "data", "questions", "questions_v4.json")):
             self.skipTest("questions_v4.json not there")
         _write_ledger(self.led, 5098, 0.0)                    # 2 calls left
         client = FakeClient(self.led)
@@ -654,7 +654,7 @@ class TestDevLedger(unittest.TestCase):
             self.flags()
 
     def test_ledger_write_failure_stops_before_the_call(self):
-        if not os.path.isfile(os.path.join(PC_DIR, "v4", "state_tracker", "questions_v4.json")):
+        if not os.path.isfile(os.path.join(PC_DIR, "data", "questions", "questions_v4.json")):
             self.skipTest("questions_v4.json not there")
         client = FakeClient(self.led)
         be = self.backend(self.flags(), "run3", client)

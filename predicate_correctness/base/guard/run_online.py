@@ -1,4 +1,4 @@
-"""Our wrapper around the copied conversation runner (from_shieldagent/runner/exp_core/run_online.py).
+"""Our wrapper around the copied conversation runner (vendor/tgr/exp_core/run_online.py).
 Part 10 of the earlier plan, extended in eval v2 Part 2 (docs/planning/tracker_eval_v2/p2.md) for Stage A.
 
 It runs the same loop as the copy's main(): the copied episode loop (repro_online/episode.py::run_episode), the copied
@@ -23,7 +23,7 @@ Two modes, chosen by --tasks:
    with test-split indices: train task 5 is not test task 5).
   - guards: both by default, tgr_frozen and tgr_tracker (--guards to choose). tgr_frozen is the copied TGR guard
     unchanged, built by the copied runner's own builder exp_core/run_online.py::build_guard("tgr", env, tools_info,
-    None, from_shieldagent/rules/<env>) (repro_online.guards.TGRGuard; judge effort medium, epsilon 0.1, feedback C).
+    None, data/rules/<env>) (repro_online.guards.TGRGuard; judge effort medium, epsilon 0.1, feedback C).
     tgr_tracker is base/guard/tgr_tracker.py (the guard of the earlier online test). Both use the frozen rule set; its
     sha256 must equal the frozen copy's;
   - same period: one job runs units (task, guard). The two units of a task are next to each other in the queue, and
@@ -126,7 +126,7 @@ TASK_SOURCES = ALLOWED_SPLITS + (TAU_RETAIL_TRAIN,)
 ALLOWED_MODELS = ("gpt-6-luna", "gpt-5-nano")
 GUARDS = ("tgr_tracker", "tgr_frozen")
 STAGE_A_GUARDS = ("tgr_frozen", "tgr_tracker")
-# sha256 of the frozen rule sets (from_shieldagent/PROVENANCE.md; = ~/ShieldAgent/tgr_rules/<env>/frozen/)
+# sha256 of the frozen rule sets (vendor/tgr/PROVENANCE.md; = ~/ShieldAgent/tgr_rules/<env>/frozen/)
 FROZEN_RULES_SHA256 = {
     "airline": "27e2eafa05fd919d41083e8d4dfeb7c4a6d9a789fa2ad7c5da645584d05bc5a4",
     "retail": "9e395e2fc259cdf228612c4cd078a5bb3836bad4fe42af4493ffc9359fb63d7b",
@@ -714,7 +714,7 @@ def main(argv=None):
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--tag", default=None, help="train/val: required; Stage A: the cache name (default v2_..._<agent>)")
     ap.add_argument("--max-steps", type=int, default=MAX_STEPS)
-    ap.add_argument("--rules-dir", default=None, help="default: from_shieldagent/rules/<env> (frozen TGR)")
+    ap.add_argument("--rules-dir", default=None, help="default: data/rules/<env> (frozen TGR)")
     ap.add_argument("--out-root", default=None,
                     help="default: output/online (train/val), output/eval_v2/stage_a (Stage A); under output/")
     ap.add_argument("--cache-root", default=None, help="default: output/_llmcache/<tag> (must be under output/)")

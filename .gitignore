@@ -1,8 +1,8 @@
 __pycache__/
 *.pyc
 
-# Part 10 (subtask 8): copied baseline runs are 120 MB (> 50 MB); kept on disk, not in git (sha256 in from_shieldagent/SHA256SUMS)
-predicate_correctness/from_shieldagent/runs/
+# Partner saved runs (120 MB, > 50 MB): kept on disk, not in git (backup: ~/backups/from_shieldagent_runs_2026-12-07/)
+predicate_correctness/data/partner_runs/
 
 # v4 push (2026-10-24): big run data and caches stay on disk; code, docs, reports and small results go in git
 third_party/

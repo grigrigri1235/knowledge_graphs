@@ -19,3 +19,21 @@ Branch `refactor/v4-deepening`. Gate script: `predicate_correctness/scripts/proo
 - **P3.1** skeleton + env. `tracker/` (facts view questions guard state runner scoring/{online,offline,analysis}), `data/ vendor/ tests/fixtures/` (.gitkeep), `pyproject.toml`; `pip install -e predicate_correctness --no-deps` into ~/venvs/tau-bench done.
   `tracker/env.py` (stdlib, str paths): ROOT DATA OUTPUT VENDOR, `TGR_ROOT` (one line to change in P3.2), `data()`, `out(step,..)` (steps: eval_v2/v3/v4 logs online _llmcache ...), `setup_imports("tgr"|"tau")` idempotent (tgr: runner at sys.path[0], ROOT appended, as runner_path.setup), `python(kind)` ($TRACKER_PY), `child_env()`, `tau_bench_dir()`.
   No module rewired yet. `tests/test_env.py` (15 tests) added to G3 globs (`tests/test_*.py`; G3 base counts now 680 tests/21 modules; gate light PASS). `tracker.egg-info/` gitignored.
+- **P3.2** partner + data moves. `from_shieldagent/` gone: `runner/` -> `vendor/tgr/` (unchanged; `env.TGR_ROOT`),
+  LICENSE + trimmed PROVENANCE.md -> `vendor/tgr/`, `tau_bench/` -> `vendor/tau_bench_copy/` (P5 removes it),
+  `rules/` -> `data/rules/`, `policies/` -> `data/policies/`, `splits/splits.json` -> `data/splits.json`,
+  `runs/` -> `data/partner_runs/` (plain mv, gitignored). Data out of code/output folders (basenames kept):
+  `data/facts/facts_v4_*.json`, `data/questions/questions_v4.json`, `data/lookups/lookups_*.json`,
+  `data/tool_table.json`, `data/predicate_types.json`, `data/rule_tables/rule_table_*.json`,
+  `data/tasks/{online,b3}_tasks.json` (last two groups were untracked in output/eval_v3; now in git).
+  `base/state_tracker/paths.py` and `base/guard/runner_path.py` are thin shims over `tracker.env`; other readers use
+  `env.data(...)`. `TASKS_REL`/`B3_TASKS_REL` now `data/tasks/...` (labels in new run.json). Kept on purpose: the
+  `"from_shieldagent/splits/splits.json"` label inside the tasks doc (its sha is pinned).
+  Manifest: `tracker/guard/data_manifest.py` (moved from v3 frozen.py; `v3/state_tracker/frozen.py` re-exports it),
+  `data/manifests/eval_v2_data.sha256` = old 807 lines remapped, 16 METHOD_FILES lines dropped -> 791 (eval_v2 736,
+  p10 16, partner_runs 32, rules 6, splits 1); new self-pin 8be03802. Old `output/eval_v3/manifest_eval_v2_data.sha256`
+  left as-is (output data). No legacy `resolve()` added: no live reader opens stored `from_shieldagent/...` strings.
+  No-gold test scans `data/facts data/questions tracker` too; forbids `vendor/gold`, `vendor/tgr/gold`, `data/gold`.
+  **Deferred:** `base/guard/tgr_tracker.py` check_frozen (lookups + predicate_types sha; now the only content check
+  for them) and `points_tgr` call; v3 `FROZEN_SHA256` keys repointed, not removed; v3 facts/questions stay in
+  v3/state_tracker (v3 deletion); `v3/state_tracker/rule_table.py` still writes to output/eval_v3 (generator).

@@ -229,13 +229,14 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
     __package__ = "v4.scoring"
 
+from tracker import env                                                  # noqa: E402
 from v3.state_tracker import tool_check as TC                    # noqa: E402
 
 PC_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT_ROOT = os.path.join(PC_DIR, "output")
 V3_RUN_ROOT = os.path.join(OUT_ROOT, "eval_v3")                  # refused (purity)
-SPLITS_FILE = os.path.join(PC_DIR, "from_shieldagent", "splits", "splits.json")
-PARTNER_RUNS = os.path.join(PC_DIR, "from_shieldagent", "runs")
+SPLITS_FILE = env.data("splits.json")
+PARTNER_RUNS = env.data("partner_runs")
 HOLDOUT_MARK = "luna_val"
 
 DOMAINS = ("airline", "retail")
@@ -332,7 +333,7 @@ def load_splits(path: str = SPLITS_FILE) -> Dict[Tuple[str, int], str]:
 
 def is_saved_val_path(path: str) -> bool:
     """A saved val run (v3's hold-out), by path: a part with "luna_val", or a part with "val" below
-    from_shieldagent/runs/ (as v3)."""
+    data/partner_runs/ (as v3)."""
     ap = os.path.abspath(path)
     parts = ap.replace(os.sep, "/").split("/")
     if any(HOLDOUT_MARK in p for p in parts):

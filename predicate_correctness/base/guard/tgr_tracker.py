@@ -1,14 +1,14 @@
 """Part 10: the guard "TGR + tracker" (p10.md, "The guard").
 
-Base: frozen TGR, as the copied runner runs it (from_shieldagent/runner/method_tgr/runtime.py, used unchanged): the
-frozen rule set (from_shieldagent/rules/<domain>/rule_set.json), the same judge prompt, the same decision formula
+Base: frozen TGR, as the copied runner runs it (vendor/tgr/method_tgr/runtime.py, used unchanged): the
+frozen rule set (data/rules/<domain>/rule_set.json), the same judge prompt, the same decision formula
 (ε = 0.1, all weights 1) and the same feedback (component C).
 
 The one change, version (b) of Part 8. Before the decision, for the predicates of the tool's rules:
-  1. code-type predicates (output/predicate_types.json: argument, database fact, event) get the tracker's value:
+  1. code-type predicates (data/predicate_types.json: argument, database fact, event) get the tracker's value:
      the state is built from the executed conversation (base/state_tracker/state.py build_state, as in Part 4) and the
      frozen lookup runs on it with the pending call's arguments (base/state_tracker/lookup_format.py,
-     base/state_tracker/lookups_<domain>.json);
+     data/lookups/lookups_<domain>.json);
   2. if a lookup gives unknown, or fails, the judge's value is kept (version b; a failure is logged, never raised);
   3. the judge is called exactly as TGR calls it (same prompt, all predicates of the rules), unless every predicate is
      a code type and every lookup gave true or false: then the judge is not called.

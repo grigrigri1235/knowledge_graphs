@@ -110,6 +110,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
     __package__ = "v4.state_tracker"
 
+from tracker import env                                                  # noqa: E402
 from base.state_tracker import paths                     # noqa: E402
 from v3.state_tracker import facts_format_v3 as F        # noqa: E402
 from v3.state_tracker import questions as Q              # noqa: E402
@@ -139,7 +140,7 @@ cache_key = Q.cache_key
 clean_quote = Q.clean_quote
 quote_form = Q.quote_form
 
-QUESTIONS_V4_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "questions_v4.json")
+QUESTIONS_V4_PATH = env.data("questions", "questions_v4.json")
 V4_ANSWERS_REL = "output/eval_v4/questions_answers_v4.jsonl"
 V4_ANSWERS_PATH = os.path.join(paths.PC_DIR, *V4_ANSWERS_REL.split("/"))
 V3_ANSWERS_PATH = Q.ANSWERS_PATH
@@ -380,7 +381,7 @@ def set_questions_path_v4(path: Optional[str]) -> str:
 
 
 def load_questions_v4(path: Optional[str] = None) -> dict:
-    """The v4 questions file (checked; loaded once per path). Default: v4/state_tracker/questions_v4.json (or the
+    """The v4 questions file (checked; loaded once per path). Default: data/questions/questions_v4.json (or the
     path set by set_questions_path_v4). Never v3's file. Raises QuestionsFileError."""
     path = os.path.abspath(path or _DEFAULT["path"])
     with _DOC_LOCK:
@@ -1355,7 +1356,7 @@ def sample_inputs_v4(qid: str, doc: Optional[dict] = None) -> Dict[str, Any]:
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="python -B -m v4.state_tracker.questions_v4",
                                  description="Check the v4 tiny questions file and render the questions (no LLM call).")
-    ap.add_argument("--path", default=None, help="the questions file (default v4/state_tracker/questions_v4.json)")
+    ap.add_argument("--path", default=None, help="the questions file (default data/questions/questions_v4.json)")
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--check", action="store_true", help="check the file and render every question in both wordings")
     g.add_argument("--show", metavar="K", help="print one rendered question (both wordings) with made-up inputs")

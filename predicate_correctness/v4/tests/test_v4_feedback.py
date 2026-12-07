@@ -242,7 +242,7 @@ class TestModule(unittest.TestCase):
         self.assertEqual(FB.render(p), FB3.render(p))
 
     def test_fact_file_is_v4(self):
-        self.assertTrue(FB.fact_file_path("retail").endswith(os.path.join("v4", "state_tracker",
+        self.assertTrue(FB.fact_file_path("retail").endswith(os.path.join("data", "facts",
                                                                           "facts_v4_retail.json")))
         try:
             FB.use_fact_file("retail", "/nonexistent/facts_v4_retail.json")

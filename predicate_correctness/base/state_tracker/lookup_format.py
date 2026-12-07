@@ -248,8 +248,8 @@ def validate(expr: str, kinds: Optional[Iterable[str]] = None) -> dict:
 
 
 def domain_kinds(domain: str) -> List[str]:
-    """The kinds known for a domain (base/state_tracker/tool_table.json)."""
-    with open(os.path.join(paths.STATE_TRACKER_DIR, "tool_table.json"), encoding="utf-8") as f:
+    """The kinds known for a domain (data/tool_table.json)."""
+    with open(paths.TOOL_TABLE, encoding="utf-8") as f:
         return sorted(json.load(f)["domains"][domain]["kinds"])
 
 
@@ -356,11 +356,11 @@ def evaluate(lookup: Any, state: Any, args: Optional[dict] = None, if_missing: O
 # ----------------------------------------------------------------------------------------------- lookup files
 
 def lookups_path(domain: str) -> str:
-    return os.path.join(paths.STATE_TRACKER_DIR, f"lookups_{domain}.json")
+    return os.path.join(paths.LOOKUPS_DIR, f"lookups_{domain}.json")
 
 
 def load_lookups(domain: str, path: Optional[str] = None) -> Dict[str, dict]:
-    """predicate -> {expr, uses, if_missing, plain, reason} from base/state_tracker/lookups_<domain>.json."""
+    """predicate -> {expr, uses, if_missing, plain, reason} from data/lookups/lookups_<domain>.json."""
     with open(path or lookups_path(domain), encoding="utf-8") as f:
         return json.load(f)["lookups"]
 
@@ -389,7 +389,7 @@ def check_lookup(name: str, lk: dict, kinds: Optional[Iterable[str]] = None) -> 
 
 
 def check_lookups(domain: str, lookups: Optional[Dict[str, dict]] = None) -> List[str]:
-    """Problems with a domain's lookup file: every code-type predicate (output/predicate_types.json) has exactly one
+    """Problems with a domain's lookup file: every code-type predicate (data/predicate_types.json) has exactly one
     lookup, no other predicate has one, and each lookup passes check_lookup()."""
     from base.state_tracker.predicate_types import is_code_type, load_types
     lookups = load_lookups(domain) if lookups is None else lookups
