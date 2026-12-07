@@ -604,9 +604,9 @@ def make_hook(backend_name: str, *, policy: str = "yes", real: Optional[Dict[str
 
 
 def build_guard_v4(domain: str, meaning: str, answers: Any = None) -> Any:
-    """The v4 guard of one domain (v4/guard/tgr_tracker_v4.build): messages = rule, lazy, no freeze needed offline."""
+    """The v4 guard of one domain (v4/guard/tgr_tracker_v4.build): messages = rule, lazy."""
     G4 = _G4()
-    want: Dict[str, Any] = {"meaning": meaning, "messages": "rule", "lazy": True, "require_freeze": False}
+    want: Dict[str, Any] = {"meaning": meaning, "messages": "rule", "lazy": True}
     if meaning == "tiny":
         want["answers"] = answers
     return G4.build(domain, **_accepted(G4.build, want))
@@ -1272,8 +1272,6 @@ def main(argv: Optional[List[str]] = None) -> int:
     else:
         with open(out["meta"], encoding="utf-8") as f:
             meta = json.load(f)
-    from v3.guard import tgr_tracker_v3 as G3
-    G3.check_frozen_v3()                                  # the v3 files are unchanged after the run
     if "report" in phases:
         rows = read_jsonl(out["rows"])
         summary = summarize(rows, meta)

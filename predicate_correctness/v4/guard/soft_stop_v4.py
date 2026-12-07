@@ -104,7 +104,6 @@ Standard library only. Never imports gold code, the scoring folder or the runner
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import os
@@ -231,14 +230,6 @@ def _over(x: float, limit: float) -> bool:
 
 def cap_usd() -> float:
     return V4_CAP_USD
-
-
-def file_sha256(path: str) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 # --------------------------------------------------------------------------------- the dev check: question answers
@@ -1052,10 +1043,7 @@ class SoftStopV4:
                                 if self.halfway_mark is not None else None)}
 
     def run_json(self) -> dict:
-        here = os.path.abspath(__file__)
-        v2 = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(here))), "base", "guard", "soft_stop.py")
-        return {"module": "v4/guard/soft_stop_v4.py", "module_sha256": file_sha256(here),
-                "v2_soft_stop_sha256": file_sha256(v2), "step": self.step, "cap_usd": self.cap,
+        return {"module": "v4/guard/soft_stop_v4.py", "step": self.step, "cap_usd": self.cap,
                 "hard_limit_usd": self.limit, "step_dir": self.step_dir, "root": self.root,
                 "step_limits_usd": dict(STEP_LIMITS_USD), "arm_mean_stop_usd": dict(self.thresholds),
                 "unknown_arm_stop_usd": self.unknown_arm, "halfway_stop": self.halfway_stop,

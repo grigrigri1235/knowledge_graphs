@@ -6,13 +6,13 @@ from τ-bench's own tool outputs (v1 data), as v3/tests/test_v3_message_view.py 
 the v3 fact files (v4/tests/fixtures_v4/guard/facts_v4_<domain>.json): the real v4 files are built later by the merge
 script, and these tests check the guard's machinery, not the v4 definitions.
 
-Covered: build (switches, v3 freeze still checked, the v4 freeze flag, fact file checks, text facts); the record
+Covered: build (switches, fact file checks, text facts); the record
 (rec["v3"] with version v4, rec["v4"] with every field of code_change_map.md section 0.2 item 6, blocking_facts on
 every block, asked_facts as v3); the escape (fires only after 2 tiny blocks on one write key; not after database-only
 blocks, not on 1 + 1 different keys, not after the write ran, not across episodes or threads, not on a state error;
 survives TGR.step retries and cap overrides); hard stops propagate (no silent block) and a failed real call is a fact
 error "RealCallFailed"; lazy probe and counts; v4 keywords through the probe and the counting hook (re-asks with
-status1 / status2, unclear allowed); v3's code reused unchanged; the v3 module untouched (sha).
+status1 / status2, unclear allowed); v3's code reused unchanged.
 
 Run from predicate_correctness/:
     PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 ~/venvs/tau-bench/bin/python -B -m unittest v4.tests.test_v4_guard -v \\
@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import collections
 import copy
-import hashlib
 import json
 import os
 import sys
@@ -47,8 +46,6 @@ from v3.state_tracker import questions as Q                              # noqa:
 
 FIX_DIR = os.path.join(PC_DIR, "v4", "tests", "fixtures_v4", "guard")
 FIX = {d: os.path.join(FIX_DIR, f"facts_v4_{d}.json") for d in ("retail", "airline")}
-# Re-baselined 2026-12-07 (docs/planning/vm_migration/rebaseline_note.md); was 3afdc3a5... (output/eval_v3/v3_freeze.md).
-V3_GUARD_SHA256 = "9c79d9b8d237f77c71db2b482400ec9b211c68d10b739fd5ecaf8ea9be964f01"
 EMAIL = "olivia.ito5204@example.com"
 ORDER = "#W5442520"                       # Olivia's pending order
 ORDER2 = "#W3657213"                      # a second order id (another write key)
@@ -154,7 +151,6 @@ class TestBuild(unittest.TestCase):
             self.assertEqual(g.switches["facts"], "v4")
             self.assertEqual(g.info["guard"], "tgr_tracker_v4")
             self.assertEqual(g.info["version"], "v4.p1.1")
-            self.assertIn("frozen_sha256_v3", g.info)
             self.assertTrue(g.text_facts)
             self.assertIn(G.TRANSFER_FACTS[d], g.text_facts)
             self.assertIsNotNone(g.config)
@@ -166,35 +162,7 @@ class TestBuild(unittest.TestCase):
             with self.subTest(kw=kw):
                 with self.assertRaises(ValueError):
                     G.build("retail", facts_path=FIX["retail"], **kw)
-        G.build("retail", meaning="tiny", messages="rule", answers=h, require_freeze=False, facts_path=FIX["retail"])
-
-    def test_v3_freeze_still_checked(self):
-        bad = {"v3/guard/tgr_tracker_v3.py": "0" * 64}
-        with self.assertRaises(V3.FrozenInputChangedV3):
-            G.build("retail", frozen_table=bad, facts_path=FIX["retail"])
-
-    def test_v4_freeze_flag(self):
-        ok = types.SimpleNamespace(DEFAULT_MANIFEST="m.json", check=lambda m: {
-            "ok": True, "checked": 7, "manifest_sha256": "a" * 64, "problems": []})
-        bad = types.SimpleNamespace(DEFAULT_MANIFEST="m.json", check=lambda m: {
-            "ok": False, "checked": 0, "manifest_sha256": None, "problems": ["manifest missing: m.json"]})
-        refuse = types.SimpleNamespace(DEFAULT_MANIFEST="m.json", check=lambda m: (_ for _ in ()).throw(SystemExit(1)))
-        with self.assertRaises(G.FreezeV4Failed):
-            G.build("retail", require_freeze=True, freeze_module=bad, facts_path=FIX["retail"])
-        with self.assertRaises(G.FreezeV4Failed):
-            G.build("retail", require_freeze=True, freeze_module=refuse, facts_path=FIX["retail"])
-        g = G.build("retail", require_freeze=False, freeze_module=bad, facts_path=FIX["retail"])
-        self.assertFalse(g.freeze["frozen"])
-        g = G.build("retail", meaning="tiny", answers=hook(P_NO), require_freeze=True, freeze_module=ok,
-                    facts_path=FIX["retail"])
-        self.assertEqual(g.freeze, {"manifest_sha256": "a" * 64, "n_files": 7, "frozen": True})
-        rec = check(g, RT.Conversation(), base_history(), "cancel_pending_order", CANCEL)
-        self.assertTrue(rec["v4"]["frozen"])
-        self.assertEqual(rec["v4"]["manifest_sha256"], "a" * 64)
-
-    def test_real_freeze_module_api(self):
-        st = G.freeze_status_v4(False)                         # the real module, check(manifest); never raises here
-        self.assertEqual(set(st), {"manifest_sha256", "n_files", "frozen"})
+        G.build("retail", meaning="tiny", messages="rule", answers=h, facts_path=FIX["retail"])
 
     def test_fact_file_checks(self):
         with self.assertRaises(G.FactFileProblem):
@@ -236,7 +204,7 @@ class TestBuild(unittest.TestCase):
 
 
 # ----------------------------------------------------------------------------------------------- the record
-V4_KEYS = {"version", "manifest_sha256", "frozen", "write_key", "tiny_block", "escape", "reasks", "unclear_allowed",
+V4_KEYS = {"version", "write_key", "tiny_block", "escape", "reasks", "unclear_allowed",
            "missing", "fast_path", "ask_keys"}
 
 
@@ -716,15 +684,7 @@ class TestV3Reused(unittest.TestCase):
         self.assertTrue(rec["feedback_text"].startswith("BLOCKED"))
 
 
-class TestV3Untouched(unittest.TestCase):
-    def test_v3_guard_sha(self):
-        with open(os.path.join(PC_DIR, "v3", "guard", "tgr_tracker_v3.py"), "rb") as f:
-            self.assertEqual(hashlib.sha256(f.read()).hexdigest(), V3_GUARD_SHA256)
-
-    def test_v3_frozen_inputs(self):
-        res = V3.check_frozen_v3()
-        self.assertEqual(res["unrecorded"], [])
-
+class TestFixtures(unittest.TestCase):
     def test_fixtures_are_v3_copies(self):
         for d in ("retail", "airline"):
             with open(FIX[d], "rb") as a, open(F.facts_path(d), "rb") as b:

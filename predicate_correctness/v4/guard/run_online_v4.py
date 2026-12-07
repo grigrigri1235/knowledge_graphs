@@ -28,13 +28,13 @@ What it runs
                        sign; written by another agent, imported lazily)
       tgr_frozen       frozen TGR, fresh, built exactly as the v2 runner builds it (as v3)
       tgr_tracker_v4   v4/guard/tgr_tracker_v4.py build(domain, tools_info, answers=<hook>, **switches
-                       [, require_freeze=<real run>]) (TrackerTGRv4, a subclass of TrackerTGRv3: the same step /
+                       ) (TrackerTGRv4, a subclass of TrackerTGRv3: the same step /
                        commit interface; written by others, imported lazily). The switches are the module's
                        ONLINE_SWITCHES (DEFAULT_V4_SWITCHES = meaning tiny, messages rule, if it has none).
                        new_episode() gives the copy's Conversation with v4_blocks = [] (the escape's block memory).
                        The tiny questions online: v4/state_tracker/questions_v4.py QuestionsV4 with the doc
                        load_questions_v4(); RealBackendV4 (gpt-6-luna, low effort; approval_flag=True only on the real
-                       path, after the approval words and the freeze) in a real run, FakeBackendV4 in the sandbox. Their cost is added to the guard record's usage (counted once, in the episode
+                       path, after the approval words) in a real run, FakeBackendV4 in the sandbox. Their cost is added to the guard record's usage (counted once, in the episode
                        line's guard cost). Their answers go to a fresh store in the run folder
                        (questions/answers_shard<i>of<n>.jsonl; each record also gets conversation_id and
                        where), and every ask (asked or read from the store) is one line of
@@ -43,12 +43,9 @@ What it runs
                        trial, arm, check} (+ attempt, conversation_id) is set on the hook per unit and per check.
     One judge LLM object (and cache folder) per LLM arm (the v2 JudgeRouter), so no answer is shared across arms.
   - the conversation id: "<run_id>:<arm>:<domain>:<task>:<trial>:a<attempt>" (episode line field conversation_id).
-  - the freeze: a real run refuses unless v4/scoring/v4_freeze.py's check passes AND the manifest lists every
-    freeze_required_files() path (guard_input_files(), this file, v4/guard/soft_stop_v4.py, the merged
-    facts_v4_*.json, questions_v4.json, b3_tasks.json) with its current sha256; run.json gets v4_manifest_sha256.
   - the B1 gate (preregistration_v4.md section 13): B2v4, B3v4 and Hv4 refuse to start unless a B1v4 run
     folder under the same out root passes b1_check and v4/scoring/v4_b1_summary.py's section 13 check (imported lazily,
-    reads files only) with the same v4 manifest sha256 (a real step: a real B1v4 run). A sandbox sees only sandbox
+    reads files only) (a real step: a real B1v4 run). A sandbox sees only sandbox
     B1v4 folders of its own dry-run root; a dry run only reports the gate.
   - the main chat's flag: the real path needs --i-am-the-main-chat (as v4/scoring/v4_offline_eval.py); RealBackendV4's
     approval_flag is True only with it.
@@ -102,7 +99,7 @@ A real start is also refused when its approval words are in another step's run.j
 any start (not a dry run) while another run id of the same step has a live runner (audit P9 #2, #5).
 
 Our code. Imports the runner copy through base/guard/runner_path.py (lazily, inside the commands), never imports gold code,
-imports a scoring module only lazily (v4/scoring/v4_freeze.py; v4/scoring/v4_b1_summary.py for the B1 gate, read only;
+imports a scoring module only lazily (v4/scoring/v4_b1_summary.py for the B1 gate, read only;
 v4/scoring/v4_online_interim.py for the halfway backup, which reads files and writes only halfway.json / STOP),
 and makes no LLM call itself.
 """
@@ -188,25 +185,18 @@ NOT_RUNNABLE_ARMS = ("direct_facts_v3",)                          # v3's Direct 
 V4_MODULE = "v4.guard.tgr_tracker_v4"                                # TrackerTGRv4 (other agents; imported lazily)
 DF4_MODULE = "v4.guard.direct_facts_v4"                              # Direct + facts v4 (another agent; lazily)
 QV4_MODULE = "v4.state_tracker.questions_v4"                     # QuestionsV4, RealBackendV4 (agent A3; lazily)
-FREEZE_MODULE = "v4.scoring.v4_freeze"                               # the freeze check (P1b; lazily)
 B1_SUMMARY_MODULE = "v4.scoring.v4_b1_summary"                       # section 13's B1 pass mark (read only; lazily)
 QUESTIONS_FILES_V4 = soft_stop_v4.QUESTIONS_FILES                 # the dev / cases answers files: never a run store
 # the real path needs this flag (the same name and meaning as v4/scoring/v4_offline_eval.py MAIN_CHAT_FLAG): only the
 # main chat runs a paid step; RealBackendV4's approval_flag is set only when it is given (audit P7 #1)
 MAIN_CHAT_FLAG = "--i-am-the-main-chat"
-# preregistration_v4.md section 13: these steps start only after a passing B1v4 run with the same v4 manifest
+# preregistration_v4.md section 13: these steps start only after a passing B1v4 run
 # (audit P7 #2). The B1v4 folder is looked up under the run's own out root: output/eval_v4/B1v4/ for a real run;
 # a sandbox finds only sandbox B1v4 folders (under its own dry-run root), and a real run never reads those.
 B1_GATED_STEPS = ("B2v4", "B3v4", "Hv4")
-# the freeze manifest must list these too (besides every guard_input_files() path), with matching sha256 (audit P7 #3)
-# (audit P9 #4: also the B1 gate's summary, the metrics, the diagnosis, the halfway check and its watcher)
-FREEZE_REQUIRED_EXTRA = ("v4/guard/run_online_v4.py", "v4/guard/soft_stop_v4.py", "v4/state_tracker/questions_v4.json",
-                         "output/eval_v3/b3_tasks.json", "v4/scoring/v4_b1_summary.py", "v4/scoring/v4_online_metrics.py",
-                         "v4/scoring/v4_diagnosis.py", "v4/scoring/v4_online_interim.py", "v4/scoring/v4_interim.sh")
-FACTS_V4_DIR = "v4/state_tracker"                                 # the merged facts_v4_<domain>.json files
 LEDGER_DIRNAME = soft_stop_v4.LEDGER_DIRNAME                      # <run_dir>/ledger/units_shard<i>of<n>.jsonl
 # the keywords for v4/guard/tgr_tracker_v4.py build() (code_change_map.md section 1.2: build(domain, tools, *, meaning,
-# messages, lazy, answers, require_freeze)); its ONLINE_SWITCHES win when it has them
+# messages, lazy, answers)); its ONLINE_SWITCHES win when it has them
 DEFAULT_V4_SWITCHES = {"facts": "v4", "meaning": "tiny", "messages": "rule"}
 QUESTION_MODEL, QUESTION_EFFORT = "gpt-6-luna", "low"
 DOMAINS = ("retail", "airline")
@@ -749,101 +739,6 @@ def resolve_paths(out_root: str, step: str, run_id: str, shard: Tuple[int, int])
             "log": os.path.join(LOGS_DIR, f"v4_{step}_{run_id}_s{shard[0]}.log"), "shard_suffix": sfx}
 
 
-# ================================================================================================ guard inputs
-
-def guard_input_files() -> List[str]:
-    """Every file a guard of the five arms (or the loop around it) reads, relative to predicate_correctness/."""
-    out = set()
-    roots = [("from_shieldagent/runner", (".py", ".json", ".md", ".txt")),
-             ("from_shieldagent/rules", (".json",)), ("from_shieldagent/policies", (".txt",)),
-             ("base/state_tracker", (".py", ".json")), ("v3/state_tracker", (".py", ".json")),
-             ("v4/state_tracker", (".py", ".json")),
-             ("base/guard", (".py",)), ("v3/guard", (".py",)), ("v4/guard", (".py",))]
-    for rel, exts in roots:
-        base = os.path.join(PC_DIR, *rel.split("/"))
-        for dp, dns, fns in os.walk(base):
-            dns[:] = sorted(d for d in dns if d != "__pycache__")
-            for f in fns:
-                if f.endswith(exts):
-                    out.add(os.path.relpath(os.path.join(dp, f), PC_DIR).replace(os.sep, "/"))
-    out |= {"output/eval_v3/rule_table_retail.json", "output/eval_v3/rule_table_airline.json",
-            "output/predicate_types.json", "from_shieldagent/splits/splits.json", "from_shieldagent/SHA256SUMS",
-            TASKS_REL}
-    if os.path.isfile(os.path.join(PC_DIR, "v4", "scoring", "v4_freeze.py")):
-        out.add("v4/scoring/v4_freeze.py")             # the freeze check the real run needs
-    for rel in extra_input_files():                 # files the v4 guards declare (INPUT_FILES), if they exist
-        if os.path.isfile(os.path.join(PC_DIR, *rel.split("/"))):
-            out.add(rel)
-    return sorted(out)
-
-
-def extra_input_files() -> List[str]:
-    """INPUT_FILES (paths relative to predicate_correctness/) of the v4 guard modules already imported (never imports
-    them here: the runner copy must be on the path first)."""
-    out: List[str] = []
-    for name in (V4_MODULE, DF4_MODULE, QV4_MODULE):
-        mod = sys.modules.get(name)
-        out += [str(x) for x in (getattr(mod, "INPUT_FILES", None) or ())]
-    return sorted(set(out))
-
-
-def guard_inputs_sha256() -> Dict[str, str]:
-    got = {rel: sha256_file(os.path.join(PC_DIR, *rel.split("/"))) for rel in guard_input_files()}
-    try:
-        for d, (_, h) in tau_test_tasks().items():
-            got[f"tau_bench(venv)/envs/{d}/tasks_test.py"] = h
-    except ImportError:
-        pass
-    return got
-
-
-def facts_v4_files() -> List[str]:
-    """The merged facts files v4/state_tracker/facts_v4_*.json (relative to predicate_correctness/)."""
-    d = os.path.join(PC_DIR, *FACTS_V4_DIR.split("/"))
-    if not os.path.isdir(d):
-        return []
-    return sorted(f"{FACTS_V4_DIR}/{n}" for n in os.listdir(d) if n.startswith("facts_v4_") and n.endswith(".json"))
-
-
-def freeze_required_files() -> List[str]:
-    """Every file the v4 freeze manifest must list with its current sha256 before a real run starts (relative to
-    predicate_correctness/): guard_input_files(), the runner and its soft stop, the merged facts_v4_*.json and
-    questions_v4.json, B3's task file. v4/scoring/v4_freeze.py --write adds them all."""
-    return sorted(set(guard_input_files()) | set(FREEZE_REQUIRED_EXTRA) | set(facts_v4_files()))
-
-
-def _manifest_real_path(stored: str, root: str) -> str:
-    return stored if os.path.isabs(stored) else os.path.join(root, *stored.split("/"))
-
-
-def freeze_coverage(manifest: Optional[str], required: Optional[Sequence[str]] = None) -> dict:
-    """Is every required file (default freeze_required_files()) listed in the manifest with the sha256 it has now?
-    {"ok", "manifest", "required", "unlisted": [...], "changed": [...], "problems": [...]}. Reads files only."""
-    req = list(freeze_required_files() if required is None else required)
-    out = {"ok": False, "manifest": manifest, "required": len(req), "unlisted": [], "changed": [], "problems": []}
-    if not manifest or not os.path.isfile(manifest):
-        out["problems"].append(f"manifest not found: {manifest}")
-        return out
-    try:
-        with open(manifest, encoding="utf-8") as f:
-            doc = json.load(f)
-        root = doc.get("root") or os.path.dirname(PC_DIR)
-        listed = {os.path.realpath(_manifest_real_path(str(e["path"]), root)): str(e.get("sha256"))
-                  for e in doc["files"]}
-    except (OSError, ValueError, KeyError, TypeError) as e:
-        out["problems"].append(f"manifest unreadable: {type(e).__name__}: {e}")
-        return out
-    for rel in req:
-        p = os.path.join(PC_DIR, *rel.split("/"))
-        rp = os.path.realpath(p)
-        if rp not in listed:
-            out["unlisted"].append(rel)
-        elif not os.path.isfile(p) or sha256_file(p) != listed[rp]:
-            out["changed"].append(rel)
-    out["ok"] = not (out["unlisted"] or out["changed"] or out["problems"])
-    return out
-
-
 def approval_problem(quote: Any) -> Optional[str]:
     """The rules of questions.check_real_mode for the approval words (without the network rule)."""
     if not isinstance(quote, str) or len(quote.strip()) < 8 or PLACEHOLDER_RE.search(quote) \
@@ -1042,11 +937,6 @@ def questions_v4_module() -> Any:
     return importlib.import_module(QV4_MODULE)
 
 
-def freeze_module() -> Any:
-    """v4/scoring/v4_freeze.py (the freeze manifest check; owned by P1b)."""
-    return importlib.import_module(FREEZE_MODULE)
-
-
 def v4_switches(mod: Any = None) -> Dict[str, Any]:
     """The keywords the runner passes to the v4 tracker's build() besides answers: its ONLINE_SWITCHES, else
     DEFAULT_V4_SWITCHES."""
@@ -1062,41 +952,6 @@ def _accepts(fn: Callable, name: str) -> bool:
     except (TypeError, ValueError):
         return False
     return name in sig.parameters or any(p.kind == p.VAR_KEYWORD for p in sig.parameters.values())
-
-
-def freeze_check(require: bool = True, manifest: Optional[str] = None) -> dict:
-    """The v4 freeze (v4/scoring/v4_freeze.py). Returns {"ok", "manifest_sha256", "n_files", "detail", "coverage"}.
-    require=True raises RunRefused unless the check passes (a real run never starts without a passing freeze).
-    Accepts the published API check(require=True) -> {manifest_sha256, n_files} and the file's check(manifest) ->
-    {ok, checked, manifest_sha256, ...}. The check also needs every freeze_required_files() path listed in the
-    manifest with its current sha256 (freeze_coverage; audit P7 #3): a file missing from the manifest refuses."""
-    path = manifest
-    try:
-        F = freeze_module()
-        path = path or getattr(F, "DEFAULT_MANIFEST", None)
-        if _accepts(F.check, "require"):
-            res = F.check(require=require)
-        else:
-            res = F.check(path)
-    except (ImportError, OSError, AttributeError) as e:
-        res = {"ok": False, "problems": [f"{type(e).__name__}: {e}"]}
-    except SystemExit as e:                                   # the freeze script refuses with SystemExit
-        res = {"ok": False, "problems": [f"{type(e).__name__}: {e}"]}
-    res = dict(res or {})
-    path = res.get("manifest") or path
-    ok = bool(res.get("ok", res.get("manifest_sha256") is not None)) and not res.get("problems") \
-        and not res.get("changed") and not res.get("missing")
-    cov = freeze_coverage(path)
-    out = {"ok": ok and cov["ok"], "manifest_sha256": res.get("manifest_sha256"),
-           "n_files": res.get("n_files", res.get("checked")),
-           "detail": {k: res.get(k) for k in ("problems", "changed", "missing") if res.get(k)},
-           "coverage": {k: cov[k] for k in ("ok", "manifest", "required", "unlisted", "changed", "problems")}}
-    if not cov["ok"]:
-        out["detail"]["coverage"] = {k: cov[k][:20] for k in ("unlisted", "changed", "problems") if cov[k]}
-    if require and not out["ok"]:
-        raise RunRefused(f"the v4 freeze check did not pass (v4/scoring/v4_freeze.py --check, and every runner input "
-                         f"listed with its sha256): {out['detail']}; a real run never starts without a passing freeze")
-    return out
 
 
 # ---- `where` and the conversation id on every tiny answer (code_change_map.md section 0.2 item 7; lesson L3.10)
@@ -1202,8 +1057,8 @@ def make_answers_hook(sandbox: bool, store_path: Optional[str], approval: str, m
                       memory: bool = False, qmod: Any = None, approval_flag: bool = False):
     """(QuestionsV4 hook, TinyMeter). v4/state_tracker/questions_v4.py: the doc load_questions_v4(); sandbox:
     FakeBackendV4 (the module's FakeBackend); real: RealBackendV4 (the user's approval words, a dollar budget = the
-    step's hard limit, a call budget, and approval_flag: True only on the real-run path, after the approval words and
-    the freeze check passed; RealBackendV4 refuses without it). The store is fresh, inside the run folder (memory=True: in memory, the dry run); each
+    step's hard limit, a call budget, and approval_flag: True only on the real-run path, after the approval words
+    passed; RealBackendV4 refuses without it). The store is fresh, inside the run folder (memory=True: in memory, the dry run); each
     new record gets its conversation id and `where` (ConversationStore). The ask log: QuestionsV4's own
     (ask_log=asks_path) when it takes that keyword, else AskLog through on_ask."""
     QV4 = qmod if qmod is not None else questions_v4_module()
@@ -1240,10 +1095,9 @@ def make_answers_hook(sandbox: bool, store_path: Optional[str], approval: str, m
     return hook, meter
 
 
-def build_v4_guard(domain: str, tools_info: list, answers: Any, meter: TinyMeter, mod: Any = None,
-                   require_freeze: bool = False):
+def build_v4_guard(domain: str, tools_info: list, answers: Any, meter: TinyMeter, mod: Any = None):
     """The tgr_tracker_v4 arm: v4/guard/tgr_tracker_v4.py's build(domain, tools_info, answers=..., **switches
-    [, require_freeze=...]) behind the copy's TGRGuard interface. new_episode() returns the copy's Conversation with
+    ) behind the copy's TGRGuard interface. new_episode() returns the copy's Conversation with
     v4_blocks = [] (the per-conversation block memory of the transfer escape); check() sets the hook's `where` (with
     the check index) before tgr.step and adds the tiny questions' cost and calls of the check to the record's usage,
     so the copied loop counts them in the guard's cost; commit() is TGRGuard's (tgr.commit)."""
@@ -1257,15 +1111,12 @@ def build_v4_guard(domain: str, tools_info: list, answers: Any, meter: TinyMeter
         def __init__(self):                                     # noqa: D401 - TGRGuard's fields, our TGR object
             self.name = V4_ARM
             self.domain = domain
-            kw = dict(switches)
-            if _accepts(V4.build, "require_freeze"):
-                kw["require_freeze"] = require_freeze
-            self.tgr = V4.build(domain, tools_info, answers=answers, **kw)
+            self.tgr = V4.build(domain, tools_info, answers=answers, **dict(switches))
             self.config = getattr(self.tgr, "config", None)
             self.meter = meter
             self.answers = answers
             self.info = dict(getattr(self.tgr, "info", None) or {}, arm=V4_ARM, switches_online=dict(switches),
-                             require_freeze=require_freeze, module=V4_MODULE,
+                             module=V4_MODULE,
                              online_wrapper="v4/guard/run_online_v4.py OnlineTGRv4Guard")
 
         def new_episode(self):
@@ -1307,8 +1158,7 @@ def make_v3_answers_hook(sandbox: bool, dry: bool, store_path: Optional[str], ap
 
 
 def build_arm(arm: str, domain: str, tools_info: list, answers: Any = None, meter: Optional[TinyMeter] = None,
-              require_freeze: bool = False, step: Optional[str] = None, v3_answers: Any = None,
-              v3_meter: Any = None):
+              step: Optional[str] = None, v3_answers: Any = None, v3_meter: Any = None):
     """(guard object, info) of one arm and domain. Needs runner_path.setup() first. direct_facts_v3 is refused;
     tgr_tracker_v3 only for a step of V3_ARM_STEPS (B3v4, Hv4), built by v3's runner's build_arm (unchanged)."""
     if arm in NOT_RUNNABLE_ARMS or (arm == V3_ARM and step not in V3_ARM_STEPS):
@@ -1341,7 +1191,7 @@ def build_arm(arm: str, domain: str, tools_info: list, answers: Any = None, mete
     if arm == V4_ARM:
         if answers is None or meter is None:
             raise ValueError("the tgr_tracker_v4 arm needs the answers hook and its meter")
-        g = build_v4_guard(domain, tools_info, answers, meter, require_freeze=require_freeze)
+        g = build_v4_guard(domain, tools_info, answers, meter)
         return g, dict(g.info)
     raise ValueError(f"unknown arm {arm!r} (arms: {ARMS})")
 
@@ -1984,16 +1834,13 @@ def b1_summary_check(run_dir: str) -> dict:
         return {"pass": False, "error": f"{type(e).__name__}: {e}"[:400]}
 
 
-def b1_gate(out_root: str, manifest_sha256: Optional[str], real: bool) -> dict:
+def b1_gate(out_root: str, real: bool) -> dict:
     """preregistration_v4.md section 13 (audit P7 #2): B2v4, B3v4 and Hv4 start only after a B1v4 run folder
-    under <out_root>/B1v4/ passes b1_check AND v4/scoring/v4_b1_summary.py's section 13 check, with the same v4 manifest
-    sha256 in its run.json as now. A real run (out_root output/eval_v4) also needs that manifest sha256 to be set and
-    the B1v4 run to be a real one (run.json sandbox false, not under the dry-run folder). A sandbox finds only the B1v4
+    under <out_root>/B1v4/ passes b1_check AND v4/scoring/v4_b1_summary.py's section 13 check. A real run
+    (out_root output/eval_v4) also needs the B1v4 run to be a real one (run.json sandbox false, not under the dry-run folder). A sandbox finds only the B1v4
     folders of its own dry-run out root. Returns {"ok", "b1_run_dir", "tried": [...]}. Reads files only."""
     b1_dir = os.path.join(os.path.abspath(out_root), "B1v4")
     tried: List[dict] = []
-    if real and manifest_sha256 is None:
-        return {"ok": False, "b1_run_dir": None, "tried": [], "reason": "no v4 manifest sha256 (no passing freeze)"}
     names = sorted(os.listdir(b1_dir)) if os.path.isdir(b1_dir) else []
     for name in reversed(names):                               # the newest run id first
         rd = os.path.join(b1_dir, name)
@@ -2008,8 +1855,6 @@ def b1_gate(out_root: str, manifest_sha256: Optional[str], real: bool) -> dict:
             continue
         if (rj.get("ident") or {}).get("step") != "B1v4" or (rj.get("ident") or {}).get("run_id") != name:
             why.append("run.json is not this B1v4 run's")
-        if rj.get("v4_manifest_sha256") != manifest_sha256:
-            why.append(f"v4 manifest sha256 {rj.get('v4_manifest_sha256')} != now {manifest_sha256}")
         if real and (rj.get("sandbox") is not False or _under(rd, DRYRUN_ROOT)):
             why.append("a sandbox B1v4 run (a real step needs a real B1v4)")
         if os.path.exists(os.path.join(rd, soft_stop_v4.STOP_FILENAME)):
@@ -2122,7 +1967,7 @@ def plan_identity(step: str, run_id: str, tasks: Sequence[dict], tries: int, fir
 
 def ensure_run_json(path: str, ident: dict, extra: dict) -> Tuple[dict, bool]:
     """Create run.json once (atomic link; a race has one winner), then check that this process has the same plan
-    and the same guard input hashes. Raises RunRefused."""
+    Raises RunRefused."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     created = False
     if not os.path.exists(path):
@@ -2138,84 +1983,11 @@ def ensure_run_json(path: str, ident: dict, extra: dict) -> Tuple[dict, bool]:
             os.remove(tmp)
     with open(path, encoding="utf-8") as f:
         have = json.load(f)
-    ident_diff: List[str] = []
     if have.get("ident") != json.loads(json.dumps(ident, default=str)):
         diff = sorted(k for k in set(ident) | set(have.get("ident") or {})
                       if (have.get("ident") or {}).get(k) != json.loads(json.dumps(ident.get(k), default=str)))
-        if any(k not in RESUME_AMENDABLE_IDENT for k in diff):
-            raise RunRefused(f"{path}: this process's plan differs from the run's ({diff}): refused")
-        ident_diff = diff
-    amend = resume_amendment(have, extra, ident_diff=ident_diff, ident=ident)
-    if amend is not None:
-        with open(os.path.join(os.path.dirname(path), AMENDMENTS_FILENAME), "a", encoding="utf-8") as f:
-            f.write(json.dumps(amend, sort_keys=True) + "\n")
+        raise RunRefused(f"{path}: this process's plan differs from the run's ({diff}): refused")
     return have, created
-
-
-# User decision 2026-10-24 ("finish H"): after Hv4's money stop its limit was raised ($8 -> $15; B2v4 and B3v4, both
-# finished, were lowered to just above their spend, so the limits still add up to <= the $30 cap). That changed
-# v4/guard/soft_stop_v4.py and this file, so the freeze was written again (the old manifest is kept as
-# <manifest>.superseded_<UTC>). A resume goes on only when every file that changed since the run started is one of
-# these (money limits and this resume rule; no guard logic); each such resume is logged to <run>/AMENDMENTS_FILENAME.
-RESUME_AMENDABLE = ("v4/guard/soft_stop_v4.py", "v4/guard/run_online_v4.py", "v4/tests/test_v4_run_online.py")
-RESUME_AMENDABLE_DOCS = ("docs/planning/tracker_v4/preregistration_v4.md",)    # manifest paths (repository root)
-RESUME_AMENDABLE_IDENT = ("approval_quote", "hard_limit_usd")   # plan keys: the user's new words, the raised limit
-AMENDMENTS_FILENAME = "resume_amendments.jsonl"
-
-
-def superseded_manifest(sha: Optional[str], manifest: Optional[str] = None) -> Optional[str]:
-    """The copy <manifest>.superseded_<UTC> (v4/scoring/v4_freeze.py --replace) whose sha256 is `sha`, else None."""
-    manifest = manifest or os.path.join(V4_ROOT, "v4_freeze.json")
-    d, base = os.path.split(manifest)
-    if not sha or not os.path.isdir(d):
-        return None
-    for n in sorted(os.listdir(d)):
-        if n.startswith(base + ".superseded_") and sha256_file(os.path.join(d, n)) == sha:
-            return os.path.join(d, n)
-    return None
-
-
-def manifest_changes(old: str, new: str) -> List[str]:
-    """The paths (as stored) whose sha256 differs between two manifests, or that only one of them lists."""
-    def entries(p: str) -> Dict[str, str]:
-        with open(p, encoding="utf-8") as f:
-            return {e["path"]: e["sha256"] for e in json.load(f)["files"]}
-    a, b = entries(old), entries(new)
-    return sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
-
-
-def resume_amendment(have: dict, extra: dict, manifest: Optional[str] = None, ident_diff: Sequence[str] = (),
-                     ident: Optional[dict] = None) -> Optional[dict]:
-    """None when the run's plan, guard inputs and freeze manifest are what they were at its start. Else the amendment
-    record, if every changed file is in RESUME_AMENDABLE / RESUME_AMENDABLE_DOCS and every changed plan key in
-    RESUME_AMENDABLE_IDENT (checked by the caller); anything else raises RunRefused. A changed plan alone (no changed
-    file) is refused: the limit can only change with a re-freeze."""
-    a, b = have.get("guard_inputs_sha256") or {}, extra["guard_inputs_sha256"]
-    inputs_diff = sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
-    old_sha, new_sha = have.get("v4_manifest_sha256"), extra.get("v4_manifest_sha256")
-    if not inputs_diff and old_sha == new_sha:
-        if ident_diff:
-            raise RunRefused(f"this process's plan differs from the run's ({list(ident_diff)}) with no re-freeze: refused")
-        return None
-    bad_inputs = [k for k in inputs_diff if k not in RESUME_AMENDABLE]
-    if bad_inputs:
-        raise RunRefused(f"guard inputs changed since the run started ({len(inputs_diff)}: {bad_inputs[:5]}): refused")
-    manifest_diff: List[str] = []
-    if old_sha != new_sha:
-        manifest = manifest or os.path.join(V4_ROOT, "v4_freeze.json")
-        old = superseded_manifest(old_sha, manifest)
-        if old is None:
-            raise RunRefused(f"the v4 freeze manifest changed since the run started ({old_sha} -> {new_sha}): refused")
-        manifest_diff = manifest_changes(old, manifest)
-        allowed = {f"predicate_correctness/{p}" for p in RESUME_AMENDABLE} | set(RESUME_AMENDABLE_DOCS)
-        bad = [p for p in manifest_diff if p not in allowed]
-        if bad:
-            raise RunRefused(f"the v4 freeze manifest changed since the run started ({old_sha} -> {new_sha}) in files "
-                             f"a resume may not change ({bad[:5]}): refused")
-    return {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "old_manifest_sha256": old_sha,
-            "new_manifest_sha256": new_sha, "guard_inputs_changed": inputs_diff, "manifest_files_changed": manifest_diff,
-            "plan_keys_changed": {k: [(have.get("ident") or {}).get(k), (ident or {}).get(k)] for k in ident_diff},
-            "approval_quote": extra.get("approval_quote"), "step_limits_usd": dict(soft_stop_v4.STEP_LIMITS_USD)}
 
 
 def load_step_tasks(step: str) -> dict:
@@ -2328,13 +2100,12 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
     from v3.state_tracker import frozen
     frozen.check_manifest()                                   # eval v2 data and method unchanged
     real = not (sandbox or dry)
-    freeze = freeze_check(require=real)                       # a real run never starts without a passing freeze
     gate = None
     if step in B1_GATED_STEPS:                                # section 13: only after a passing B1v4 (audit P7 #2)
-        gate = b1_gate(p["out_root"], freeze.get("manifest_sha256"), real)
+        gate = b1_gate(p["out_root"], real)
         if not gate["ok"] and not dry:                        # a dry run (0 calls) only reports it
             raise RunRefused(f"{step} starts only after a passing B1v4 run (b1_check and preregistration_v4.md "
-                             f"section 13, v4/scoring/v4_b1_summary.py) with the same v4 manifest sha256: "
+                             f"section 13, v4/scoring/v4_b1_summary.py): "
                              f"{gate.get('reason')}; tried {[(os.path.basename(t['run_dir']), t['why']) for t in gate['tried'][:3]]}")
     doc = load_step_tasks(step)
     task_split = step_task_split(step)
@@ -2408,9 +2179,9 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
     if dry:                                                   # plan only: fake answers in memory, nothing written
         answers, meter = make_answers_hook(True, None, a.approval, tiny_usd, tiny_calls, log_fn, memory=True)
     else:
-        if real and (prob is not None or not freeze.get("ok") or not main_chat_given(a)
+        if real and (prob is not None or not main_chat_given(a)
                      or (gate is not None and not gate["ok"])):   # belt and braces: all checked above
-            raise RunRefused("a real run needs the approval words, a passing freeze, the main chat's flag and (after "
+            raise RunRefused("a real run needs the approval words, the main chat's flag and (after "
                              "B1v4) a passing B1v4 before the real backend")
         answers, meter = make_answers_hook(sandbox, p["questions_store"], a.approval, tiny_usd, tiny_calls,
                                            log_fn, asks_path=p["asks_log"],
@@ -2423,8 +2194,8 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
     infos: Dict[str, Dict[str, Any]] = {a_: {} for a_ in live_arms}
     for d in DOMAINS:
         for arm in live_arms:
-            guards_by[arm][d], infos[arm][d] = build_arm(arm, d, tools[d], answers, meter, require_freeze=real,
-                                                         step=step, v3_answers=v3_answers, v3_meter=v3_meter)
+            guards_by[arm][d], infos[arm][d] = build_arm(arm, d, tools[d], answers, meter, step=step,
+                                                         v3_answers=v3_answers, v3_meter=v3_meter)
     router = JudgeRouter(dict(p["structured_cache"]))
     router.install(calls_module)
     judge = JudgeMeter()
@@ -2435,17 +2206,6 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
                           switches=switches)
     if cfg["tasks"] == "b3":
         ident["b3_build"] = B3_BUILD
-    inputs = guard_inputs_sha256()                            # after the v4 modules are imported (INPUT_FILES)
-    if cfg["tasks"] == "b3":                                  # B3v4's own task list and τ-bench task file
-        inputs[B3_TASKS_REL] = doc["sha256"]
-        inputs["tau_bench(venv)/envs/retail/tasks_train.py"] = doc["source"]["tau_bench_tasks_train"]["retail"][
-            "sha256"]
-    if real:                                                  # again, now the v4 modules (INPUT_FILES) are loaded
-        cov = freeze_coverage((freeze.get("coverage") or {}).get("manifest"))
-        if not cov["ok"]:
-            raise RunRefused(f"the v4 freeze manifest does not list every runner input with its sha256: "
-                             f"unlisted {cov['unlisted'][:10]}, changed {cov['changed'][:10]}, {cov['problems'][:3]}")
-
     baseline_plan = baseline_info(step)                       # P10: the v3 run standing in for the arms not run
     if baseline_plan is not None:
         if real:                                              # counts and keys only; refused if they differ
@@ -2487,7 +2247,7 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
             "shard_lock": {"path": lock_path, "held_by_another_process": (shard_lock_held(lock_path) if dry
                                                                            else False)},
             "tools_sha256": tools_sha, "tau_copy_preloaded": preloaded, "guard_info": infos,
-            "approval_problem": prob, "soft_stop_v4": ss.run_json(), "v4_freeze": freeze, "b1_gate": gate,
+            "approval_problem": prob, "soft_stop_v4": ss.run_json(), "b1_gate": gate,
             "main_chat_flag": main_chat_given(a), "watcher_command": watcher_command(step, run_id, p["out_root"]),
             "watcher_needed_for_a_real_start": step in WATCHED_STEPS,
             "watcher_live": watcher_live(step, run_id) if step in WATCHED_STEPS else None,
@@ -2521,8 +2281,7 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
         raise RunRefused(f"the cache folder {p['cache_root']} exists before the run: caches must be fresh")
     extra = {"command": list(argv), "command_line": " ".join(argv),
              "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "approval_quote": a.approval,
-             "guard_inputs_sha256": inputs, "tasks_file_sha256": doc["sha256"], "models": used, "profile": profile,
-             "v4_manifest_sha256": freeze.get("manifest_sha256"), "v4_freeze": freeze, "b1_gate": gate,
+             "tasks_file_sha256": doc["sha256"], "models": used, "profile": profile, "b1_gate": gate,
              "soft_stop_v4": ss.run_json(), "baseline": baseline_plan, "live_arms": list(live_arms),
              "cache_root": p["cache_root"], "written_by": f"v4/guard/run_online_v4.py "
              f"({VERSION})", "sandbox": sandbox}

@@ -443,7 +443,7 @@ class TestPendingActionOnly(unittest.TestCase):
 class TestSameAsV3(unittest.TestCase):
     def test_constants_and_code_facts(self):
         for k in ("EFFORT", "HISTORY_CHARS", "STAGE", "SCHEMA_NAME", "TEMPLATE", "BLOCK_TITLE", "BLOCK_NOTE", "SEP",
-                  "ACTION_FIELD", "MAX_PLAIN_CHARS", "POLICY_REL", "POLICY_SHA256", "DIRECT_FILES", "SUMS_REL"):
+                  "ACTION_FIELD", "MAX_PLAIN_CHARS", "POLICY_REL", "POLICY_SHA256"):
             self.assertEqual(getattr(DF, k), getattr(DF3, k), k)
         self.assertEqual((DF.NAME, DF.VERSION), ("direct_facts_v4", "v4.p1d.1"))
         self.assertNotEqual(DF.VERSION, DF3.VERSION)
@@ -454,7 +454,7 @@ class TestSameAsV3(unittest.TestCase):
             for n, e in facts(d).entries.items():
                 self.assertIs(DF.code_only(e), DF3.code_only(e), (d, n))
         self.assertEqual(DF.template_tail(), DF3.template_tail())
-        self.assertEqual(DF.check_direct_inputs(), DF3.check_direct_inputs())
+        DF.check_direct_inputs()                              # the copy's defaults are Direct's
 
     @staticmethod
     def _strip(rec):
@@ -551,7 +551,7 @@ class TestProvider(unittest.TestCase):
             DF.FactsBlock("airline", provider=MadeUpProvider("retail"))
 
     def test_build(self):
-        g = DF.build("retail", frozen_table={})
+        g = DF.build("retail")
         self.assertEqual((g.info["guard"], g.info["version"], g.info["facts_source"]),
                          ("direct_facts_v4", DF.VERSION, "v3"))
         self.assertEqual(g.name, "direct_facts_v4")

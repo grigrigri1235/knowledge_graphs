@@ -53,12 +53,16 @@ declare -A G4_WANT=([B1v4]=4 [B2v4]=594 [B3v4]=188 [Hv4]=594)
 G4_CHANGED_STEPS=""                                   # e.g. "B3v4 Hv4" (space separated): unit total checked, log diff skipped
 G4_EXTRA_SED=${G4_EXTRA_SED:-}                        # optional extra sed expression for known path remaps, e.g. 's#old/path#new/path#g'
 G4_STAMP_RE='[0-9]{8}T[0-9]{6}Z'                      # run-id timestamps replaced by STAMP
+# JSON keys (whole value, nested dict/list included) removed from BOTH the baseline log and the new log before comparing:
+# the code-hash / freeze records deleted in P1.1 (the baseline logs are not re-made).
+G4_DROP_KEYS=(direct_sha256 frozen_sha256 unrecorded template_sha256 frozen_sha256_v2 frozen_sha256_v3 unrecorded_v3
+              v4_freeze require_freeze module_sha256 v2_soft_stop_sha256)
 # Baseline numbers for G3 (informational except skips, which must not exceed the baseline)
 G3_BASE_TESTS=722; G3_BASE_MODULES=23; G3_BASE_SKIPS=0
 # ---- what the normalizers drop (single place) ----
 # Rows (G1): json paths set to null / removed before hashing. Syntax: key.key[] (all list items) [N] (index).
-#   asks[][4] = asks[].cached (shard race); v3.v4.frozen / v3.v4.manifest_sha256 = freeze machinery (deleted in P1.1)
-ROW_DROP_PATHS=('v3.asks[][4]' 'v3sj.asks[][4]' 'v3.v4.frozen' 'v3.v4.manifest_sha256')
+#   asks[][4] = asks[].cached (shard race); v{3,3sj}.v4.frozen / .manifest_sha256 = freeze machinery (deleted in P1.1)
+ROW_DROP_PATHS=('v3.asks[][4]' 'v3sj.asks[][4]' 'v3.v4.frozen' 'v3.v4.manifest_sha256' 'v3sj.v4.frozen' 'v3sj.v4.manifest_sha256')
 # G1b details JSON: json paths dropped (seconds, meta.when = volatile, meta.sha256 = hashes of source files that move)
 G1B_JSON_DROP=('seconds' 'meta.when' 'meta.sha256')
 # G1b md / G2 md / report md: lines matching any of these regexes are removed before comparing
@@ -306,6 +310,26 @@ g_g2() {
 
 # ---------------------------------------------- G4 ----------------------------------------------
 g4_norm() { local e=(-e "s/$G4_STAMP_RE/STAMP/g"); [ -n "$G4_EXTRA_SED" ] && e+=(-e "$G4_EXTRA_SED"); sed -E "${e[@]}" "$1"; }
+# drop the G4_DROP_KEYS entries of an (indent=1) json dump inside a log, and trailing commas (a dropped last key moves them)
+g4_dropkeys() {
+  G4_KEYS="${G4_DROP_KEYS[*]}" "$PY" -c '
+import os, re, sys
+keys = set(os.environ["G4_KEYS"].split())
+out, skip = [], None
+for ln in open(sys.argv[1], encoding="utf-8").read().split("\n"):
+    if skip is not None:
+        if re.match(r"^" + skip + r"[\]}],?$", ln):
+            skip = None
+        continue
+    m = re.match(r"^(\s*)\"([^\"]+)\": (.*)$", ln)
+    if m and m.group(2) in keys:
+        if m.group(3).rstrip(",") in ("{", "["):
+            skip = m.group(1)
+        continue
+    out.append(re.sub(r",$", "", ln))
+sys.stdout.write("\n".join(out))
+' "$1"
+}
 g_g4() {
   local o=$RUN/g4; mkdir -p "$o"
   local stamp outroot jobs=() spec step n i
@@ -335,7 +359,8 @@ g_g4() {
       [ $ok = 1 ] || fail "$step shard $i/$n not ok"
       g4_norm "$log" > "$log.norm"
       if [[ " $G4_CHANGED_STEPS " == *" $step "* ]]; then continue; fi
-      if cmp -s "$BL/g4/$(basename "$log")" "$log.norm"; then nd=$((nd+1)); else fail "$step shard $i/$n log differs from baseline"; fi
+      g4_dropkeys "$log.norm" > "$log.cmp"
+      if cmp -s <(g4_dropkeys "$BL/g4/$(basename "$log")") "$log.cmp"; then nd=$((nd+1)); else fail "$step shard $i/$n log differs from baseline"; fi
     done
     [ "$total" -eq "${G4_WANT[$step]}" ] || fail "$step units $total != planned ${G4_WANT[$step]}"
   done

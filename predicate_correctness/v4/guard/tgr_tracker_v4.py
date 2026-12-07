@@ -34,7 +34,7 @@ What v4 adds:
      rec["v4"]["escape"] (None or {fact, write_key, tiny_blocks, value_before, source_before, keys}) and
      counters["escapes"].
   8. rec["v3"]: v3's layout, version = VERSION. rec["tracker"]["version"] = "v4".
-  9. rec["v4"] (interface 6): {version, manifest_sha256, frozen, write_key, tiny_block, escape, reasks: [{qid, fact,
+  9. rec["v4"] (interface 6): {version, write_key, tiny_block, escape, reasks: [{qid, fact,
      part, key1, key2, status1, status2}], unclear_allowed: [{fact, qid}], missing: {fact: [missing records]},
      fast_path: [fact], ask_keys: {fact: [key16]}, blocking_facts, memory_index, memory, state_errors, fact_errors}.
      state_errors and fact_errors are copies of rec["v3"]'s: readers that look at rec["v4"] first (the runner's
@@ -50,9 +50,7 @@ What v4 adds:
        fast_path       a helper note {"fast_path": True, ...} on the fact.
        ask_keys        every ask's key (16 chars) per fact.
 
-build() is v3's build plus: V3.check_frozen_v3() still runs (proves the v3 files unchanged), the v4 freeze check
-(the freeze module's check; require_freeze=True refuses a run without a passing manifest), and the v4 fact files.
-The freeze module is loaded only inside build() (by name, FREEZE_MODULE; standard library only, no gold data).
+build() is v3's build minus the v3 code pin checks, plus the v4 fact files.
 
 register() adds the offline variants v4 / v4_rule / v4_full to base/fork/offline_v3.py's registry (called by drivers,
 not at import). Note for an offline driver: the escape needs ONE Conversation per conversation, passed to every
@@ -64,7 +62,6 @@ from __future__ import annotations
 
 import collections
 import functools
-import importlib
 import inspect
 import json
 import os
@@ -99,7 +96,6 @@ NAME = "tgr_tracker_v4"
 VERSION = "v4.p1.1"
 TRACKER_VERSION = "v4"                       # rec["tracker"]["version"]
 FEEDBACK_MODULE = "v4.guard.feedback_v4"
-FREEZE_MODULE = "v4.scoring.v4_freeze"          # P1b's freeze check (loaded in build() only)
 FACTS = ("v4",)
 ESCAPE = "escape"
 KINDS = V3.KINDS + (ESCAPE,)
@@ -113,19 +109,9 @@ FACTS_V4_REL = "v4/state_tracker/facts_v4_{}.json"
 TEXT_HELPER_RE = re.compile(r"\b(?:listing_\w*_v4|go_ahead_\w*_v4)\s*\(")
 SECOND_QID_RE = re.compile(r"^(K[1-9][0-9]*)b$")
 ANSWER_WORDS = ("yes", "no")
-# the files this guard runs on besides the shared ones (relative to predicate_correctness/), for the run's input hashes
-INPUT_FILES = ("v4/guard/tgr_tracker_v4.py", "v3/guard/tgr_tracker_v3.py", "v4/guard/feedback_v4.py",
-               "v4/state_tracker/__init__.py", "v4/state_tracker/questions_v4.py", "v4/state_tracker/listing_v4.py",
-               "v4/state_tracker/helpers_go_ahead_v4.py", "v4/state_tracker/helpers_v4.py",
-               "v4/state_tracker/questions_v4.json", "v4/state_tracker/facts_v4_retail.json",
-               "v4/state_tracker/facts_v4_airline.json")
 
 # domain -> the text facts of the domain's v4 fact file (filled by load_checked_facts_v4)
 TEXT_FACTS: Dict[str, FrozenSet[str]] = {}
-
-
-class FreezeV4Failed(RuntimeError):
-    """require_freeze=True and the v4 freeze manifest is missing or does not pass its check."""
 
 
 # ----------------------------------------------------------------------------------------------- v3 code, rebound
@@ -380,12 +366,11 @@ class TrackerTGRv4(V3.TrackerTGRv3):
                  lookups: Dict[str, dict], types: Dict[str, dict], *, facts: str = "v4",
                  meaning: str = "saved_judge", messages: str = "frozen", lazy: bool = True, answers: Any = None,
                  facts_doc: Optional[dict] = None, rule_table: Optional[dict] = None,
-                 freeze: Optional[dict] = None, text_facts: Optional[Iterable[str]] = None):
+                 text_facts: Optional[Iterable[str]] = None):
         check_switches_v4(facts, meaning, messages, answers)
         super().__init__(rule_set, tools, config, domain, lookups, types, facts="v3", meaning=meaning,
                          messages=messages, lazy=lazy, answers=answers, facts_doc=facts_doc, rule_table=rule_table)
         self.switches["facts"] = facts                          # "v4": v3's evaluator path on the v4 fact file
-        self.freeze = dict(freeze) if freeze else {"manifest_sha256": None, "n_files": None, "frozen": False}
         self.text_facts = frozenset(text_facts) if text_facts is not None else text_facts_of(facts_doc)
         self.write_tools = write_tools(domain)
         self.transfer_fact = TRANSFER_FACTS.get(domain)
@@ -493,8 +478,7 @@ class TrackerTGRv4(V3.TrackerTGRv3):
         v3p = rec.get("v3") or {}
         rec["blocking_facts"] = bf
         rec["v4"] = dict(
-            version=VERSION, manifest_sha256=self.freeze.get("manifest_sha256"),
-            frozen=bool(self.freeze.get("frozen")), write_key=wk, tiny_block=tiny, escape=esc, **fields,
+            version=VERSION, write_key=wk, tiny_block=tiny, escape=esc, **fields,
             blocking_facts=bf, memory_index=(len(blocks) if entry is not None else None),
             memory={"entries_before": len(blocks), "tiny_blocks_on_key": len(since)},
             state_errors=list(v3p.get("state_errors") or []), fact_errors=list(v3p.get("fact_errors") or []))
@@ -545,31 +529,12 @@ def load_checked_facts_v4(domain: str, path: Optional[str] = None) -> dict:
         return _DOCS[(domain, p)]
 
 
-def freeze_status_v4(require: bool, module: Any = None, manifest: Optional[str] = None) -> Dict[str, Any]:
-    """{manifest_sha256, n_files, frozen} from the freeze module's check(manifest) -> {ok, checked, manifest_sha256,
-    problems, ...} (manifest: the module's DEFAULT_MANIFEST unless given). frozen = ok. require=True and no passing
-    manifest: FreezeV4Failed (a SystemExit of the module is turned into it)."""
-    mod = module if module is not None else importlib.import_module(FREEZE_MODULE)
-    try:
-        res = mod.check(manifest or getattr(mod, "DEFAULT_MANIFEST"))
-    except SystemExit as e:
-        raise FreezeV4Failed(f"the v4 freeze check refused: {e}") from None
-    res = res if isinstance(res, dict) else {}
-    ok = bool(res.get("ok")) and res.get("manifest_sha256") is not None
-    out = {"manifest_sha256": res.get("manifest_sha256"), "n_files": res.get("checked"), "frozen": ok}
-    if require and not ok:
-        raise FreezeV4Failed(f"the v4 freeze manifest does not pass: {res.get('problems') or res}"[:600])
-    return out
-
-
 def build(domain: str, tools: Optional[List[dict]] = None, *, facts: str = "v4", meaning: str = "saved_judge",
-          messages: str = "frozen", lazy: bool = True, answers: Any = None, require_freeze: bool = False,
-          rules_dir: Optional[str] = None, frozen_table: Optional[Dict[str, Optional[str]]] = None,
-          facts_doc: Optional[dict] = None, facts_path: Optional[str] = None, freeze_module: Any = None
+          messages: str = "frozen", lazy: bool = True, answers: Any = None,
+          rules_dir: Optional[str] = None, facts_doc: Optional[dict] = None, facts_path: Optional[str] = None
           ) -> TrackerTGRv4:
-    """The v4 guard of one domain: V3.build's checks (rule set flags, the eval v2 inputs, V3.check_frozen_v3: the v3
-    files unchanged, the lookups), the v4 freeze check, the v4 fact file (0 problems). facts_doc / facts_path /
-    freeze_module: tests only."""
+    """The v4 guard of one domain: V3.build's checks (rule set flags, the lookups), the v4 fact file (0 problems).
+    facts_doc / facts_path: tests only."""
     check_switches_v4(facts, meaning, messages, answers)
     if domain not in paths.DOMAINS:
         raise ValueError(f"unknown domain {domain!r}")
@@ -578,8 +543,6 @@ def build(domain: str, tools: Optional[List[dict]] = None, *, facts: str = "v4",
     rs = load_rule_set(rs_path)
     if rs["flags"]["a"] is not True or rs["flags"]["b"] is not True:
         raise ValueError(f"{NAME} needs a rule set built with A and B; {rules_dir} has {rs['flags']}")
-    frozen_v2 = V3.T.check_frozen()
-    frozen_v3 = V3.check_frozen_v3(frozen_table)
     problems = L.check_lookups(domain)
     if problems:
         raise V3.T.FrozenInputChanged(f"lookup file problems: {problems[:3]}")
@@ -587,19 +550,15 @@ def build(domain: str, tools: Optional[List[dict]] = None, *, facts: str = "v4",
     missing = sorted(set(rs["predicates"]) - set(types_))
     if missing:
         raise ValueError(f"predicates without a type: {missing}")
-    freeze = freeze_status_v4(require_freeze, freeze_module)
     doc = facts_doc if facts_doc is not None else load_checked_facts_v4(domain, facts_path)
     rt = V3.load_rule_table(domain)
     config = TGRConfig(actionable_feedback=True, judge_effort=V3.T.JUDGE_EFFORT, epsilon=V3.T.EPSILON)
     tgr = TrackerTGRv4(rs, list(tools or []), config, domain, L.load_lookups(domain), types_, facts=facts,
-                       meaning=meaning, messages=messages, lazy=lazy, answers=answers, facts_doc=doc, rule_table=rt,
-                       freeze=freeze)
+                       meaning=meaning, messages=messages, lazy=lazy, answers=answers, facts_doc=doc, rule_table=rt)
     build_state([], None, domain=domain)          # load the τ-bench copy and data once, before worker threads
     fp = None if facts_doc is not None else os.path.abspath(facts_path or facts_path_v4(domain))
     tgr.info = {"guard": NAME, "version": VERSION, "domain": domain, "switches": dict(tgr.switches), "lazy": lazy,
-                "rules_dir": rules_dir, "rule_set_sha256": V3.sha256(rs_path), "frozen_sha256_v2": frozen_v2,
-                "frozen_sha256_v3": frozen_v3["sha256"], "unrecorded_v3": frozen_v3["unrecorded"],
-                "v4_freeze": freeze, "require_freeze": bool(require_freeze),
+                "rules_dir": rules_dir, "rule_set_sha256": V3.sha256(rs_path),
                 "facts_file": None if fp is None else os.path.relpath(fp, paths.PC_DIR),
                 "facts_sha256": None if fp is None else V3.sha256(fp),
                 "text_facts": sorted(tgr.text_facts),

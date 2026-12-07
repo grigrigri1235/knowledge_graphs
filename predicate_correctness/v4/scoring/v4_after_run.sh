@@ -8,9 +8,7 @@
 #
 # 1. Waits until every given PID has ended. Explicit PIDs only (never pgrep -f: it matches its own shell). A PID
 #    counts as ended when /proc/<pid> is gone or its command line differs from the one seen at start (PID reuse).
-# 2. Freeze check (if output/eval_v4/v4_freeze.json exists): v4/scoring/v4_freeze.py --check
-#    -> output/logs/v4_<step>_<tag>_freeze_check.txt; a failed check is a progress line (the chain goes on).
-#    Then metrics: v4/scoring/v4_online_metrics.py run [--baseline <run.json baseline>] -> output/logs/v4_<step>_<tag>_metrics.{json,md,log}.
+# 2. Metrics: v4/scoring/v4_online_metrics.py run [--baseline <run.json baseline>] -> output/logs/v4_<step>_<tag>_metrics.{json,md,log}.
 # 3. Independent recompute, if v4/tests/audit_v4_online_recompute.py exists (another agent writes it):
 #      python -B v4/tests/audit_v4_online_recompute.py --run-dir <dir> [...] --out <json>
 #    -> output/logs/v4_<step>_<tag>_recompute.{json,log}; then the point estimates are compared
@@ -117,18 +115,7 @@ say "all pids ended"
 
 cd "$PC_DIR" || exit 1
 
-# 2. freeze check, then metrics
-MANIFEST="$PC_DIR/output/eval_v4/v4_freeze.json"
-if [ -f "$MANIFEST" ]; then
-  if "$PY" -B -m v4.scoring.v4_freeze --check --manifest "$MANIFEST" > "${BASE}_freeze_check.txt" 2>&1; then
-    say "freeze check ok"; progress "after-run $STEP ($TAG): freeze check ok"
-  else
-    say "freeze check FAILED (see ${BASE}_freeze_check.txt)"
-    progress "after-run $STEP ($TAG): freeze check FAILED (\`${BASE#$REPO/}_freeze_check.txt\`)"
-  fi
-else
-  say "freeze manifest absent ($MANIFEST)"; progress "after-run $STEP ($TAG): freeze manifest absent"
-fi
+# 2. metrics
 METRICS_OK=0
 if "$PY" -B -m v4.scoring.v4_online_metrics run "${RUN_ARGS[@]}" "${BASE_ARGS[@]}" --out "${BASE}_metrics.json" \
      --out-md "${BASE}_metrics.md" > "${BASE}_metrics.log" 2>&1; then

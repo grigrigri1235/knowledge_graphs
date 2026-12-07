@@ -3,8 +3,8 @@ is the audit object (docs/planning/tracker_v4/code_change_map.md section 1.3, th
 call, no network.
 
 What changes against v3:
-  - the guard is v4/guard/tgr_tracker_v4.py (TrackerTGRv4, built with meaning = saved_judge, messages = rule,
-    require_freeze = False) and the builder is v4/guard/feedback_v4.py; the fact definitions are the v4 fact files;
+  - the guard is v4/guard/tgr_tracker_v4.py (TrackerTGRv4, built with meaning = saved_judge, messages = rule)
+    and the builder is v4/guard/feedback_v4.py; the fact definitions are the v4 fact files;
   - P10.1 also parses the v4 lines: the missing lines ("Not stated in your listing: the order id #W2806889.",
     "Not stated: the card. The call uses <id> (<brand>, last four <n>; ...).", "Your listing says '<words>' but
     ...") and the v4 advice (K1 go-ahead ask, payment ask, listing, clash, K3 reminder, K6 / K7 ask why, K13 / K16
@@ -443,16 +443,14 @@ def guard_module():
     return _G
 
 
-# v4: no pinned table. The v4 guard runs V3.check_frozen_v3() itself (the v3 files are frozen) and its own freeze
-# check (require_freeze = False here: the message check runs before the freeze).
 OVERRIDES: Dict[str, Dict[str, str]] = {}
 
 
 def build_guard(domain: str) -> Any:
     """The v4 guard of a domain as the message check runs it: meaning = saved_judge (the offline stand-in), messages =
-    rule, lazy (as the live guard), require_freeze = False."""
+    rule, lazy (as the live guard)."""
     G = guard_module()
-    return G.build(domain, meaning="saved_judge", messages="rule", require_freeze=False)
+    return G.build(domain, meaning="saved_judge", messages="rule")
 
 
 def capture_class():

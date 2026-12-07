@@ -5,10 +5,10 @@ task lists and unit counts of every step (P10 arm plan: B1v4 4, B2v4 594, B3v4 1
 cover every unit once, run ids and paths (output/eval_v4), the refusal of the partner's test 66, the refusals before
 any runner import (the dropped DEV20v4 and its old flag, shards, workers, --tries / --task-ids, out root), the approval words (--approval and
 --approved), `where` and the conversation id on every tiny answer (ConversationStore, AskLog, make_answers_hook with
-a QuestionsV4 stand-in), the freeze check adapter, the real backend's approval flag, the soft stop's limits, cap, thresholds, reserve, the per-unit
+a QuestionsV4 stand-in), the real backend's approval flag, the soft stop's limits, cap, thresholds, reserve, the per-unit
 check and the halfway rule, resume backups (cp counts once, mv refused), B1v4's check, the group pool.
 Audit P7 fixes: the main chat's flag on the real path (TestRefusalsBeforeTheRunner), the B1 gate (TestB1Gate,
-TestB1GateInASandbox), the freeze manifest's coverage of every runner input (TestFreezeCheck), the step flock, the
+TestB1GateInASandbox), the step flock, the
 units in flight and the split tiny budget (TestGroupPoolShardRace), other live steps against the cap
 (TestCapWithLiveSteps), killed shards' units (TestKilledShardSpend).
 DEV20v4 dropped (user decision; TestDroppedDev20) and the halfway watcher v4/scoring/v4_interim.sh with fake pids and a
@@ -278,20 +278,6 @@ class TestIdsAndPaths(unittest.TestCase):
             with self.assertRaises(R.RunRefused):
                 R.parse_shard(bad)
 
-    def test_guard_inputs(self):
-        files = set(R.guard_input_files())
-        for rel in ("v4/guard/run_online_v4.py", "v4/guard/soft_stop_v4.py", "base/guard/run_online.py",
-                    "v3/guard/tgr_tracker_v3.py", "from_shieldagent/runner/repro_online/episode.py",
-                    "from_shieldagent/rules/retail/rule_set.json", R.TASKS_REL):
-            self.assertIn(rel, files)
-        sv4 = os.path.join(PC_DIR, "v4", "state_tracker")
-        if os.path.isdir(sv4):                                     # the state_tracker walk covers v4/state_tracker
-            for fn in os.listdir(sv4):
-                if fn.endswith((".py", ".json")):
-                    self.assertIn(f"v4/state_tracker/{fn}", files)
-        if os.path.exists(os.path.join(PC_DIR, "v4", "scoring", "v4_freeze.py")):
-            self.assertIn("v4/scoring/v4_freeze.py", files)
-
     def test_approval_words(self):
         for bad in (None, "", "yes", "ok", "<the user's words>", "short"):
             self.assertIsNotNone(R.approval_problem(bad), bad)
@@ -513,122 +499,6 @@ class TestWhereAndConversationId(unittest.TestCase):
         self.assertTrue(R._accepts(Q4.RealBackendV4.__init__, "approval_flag"))
 
 
-# ================================================================================================ freeze
-
-def full_manifest(path, drop=(), wrong=()):
-    """A temp manifest in v4_freeze's layout listing every freeze_required_files() path with its sha256 (minus
-    `drop`; `wrong` with a bad sha256)."""
-    files = []
-    for rel in R.freeze_required_files():
-        if rel in drop:
-            continue
-        sha = "0" * 64 if rel in wrong else R.sha256_file(os.path.join(PC_DIR, *rel.split("/")))
-        files.append({"path": f"predicate_correctness/{rel}", "role": "method", "sha256": sha, "bytes": 1})
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump({"root": os.path.dirname(PC_DIR), "files": files}, f)
-    return path
-
-
-class TestFreezeCheck(unittest.TestCase):
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.man = full_manifest(os.path.join(self.tmp.name, "v4_freeze.json"))
-
-    def tearDown(self):
-        self.tmp.cleanup()
-
-    def with_module(self, mod, fn):
-        old = sys.modules.get(R.FREEZE_MODULE)
-        sys.modules[R.FREEZE_MODULE] = mod
-        try:
-            return fn()
-        finally:
-            if old is None:
-                sys.modules.pop(R.FREEZE_MODULE, None)
-            else:
-                sys.modules[R.FREEZE_MODULE] = old
-
-    def test_published_api(self):
-        m = types.ModuleType("f")
-        m.DEFAULT_MANIFEST = self.man
-        m.check = lambda require=True: {"manifest_sha256": "a" * 64, "n_files": 40}
-        res = self.with_module(m, lambda: R.freeze_check(require=True))
-        self.assertEqual({k: res[k] for k in ("ok", "manifest_sha256", "n_files", "detail")},
-                         {"ok": True, "manifest_sha256": "a" * 64, "n_files": 40, "detail": {}})
-        self.assertTrue(res["coverage"]["ok"])
-
-        def failing(require=True):
-            raise SystemExit("manifest missing")
-        m2 = types.ModuleType("f")
-        m2.check = failing
-        with self.assertRaises(R.RunRefused):
-            self.with_module(m2, lambda: R.freeze_check(require=True))
-        self.assertFalse(self.with_module(m2, lambda: R.freeze_check(require=False))["ok"])
-
-    def test_file_api(self):
-        m = types.ModuleType("f")
-        m.DEFAULT_MANIFEST = self.man
-        m.check = lambda manifest: {"ok": manifest == self.man, "checked": 12, "changed": [],
-                                    "missing": [], "problems": [], "manifest_sha256": "b" * 64}
-        res = self.with_module(m, lambda: R.freeze_check(require=True))
-        self.assertTrue(res["ok"])
-        self.assertEqual(res["n_files"], 12)
-        m.check = lambda manifest: {"ok": False, "checked": 12, "changed": [{"path": "v4/guard/x_v4.py"}],
-                                    "missing": [], "problems": [], "manifest_sha256": "b" * 64}
-        with self.assertRaises(R.RunRefused) as cm:
-            self.with_module(m, lambda: R.freeze_check(require=True))
-        self.assertIn("x_v4.py", str(cm.exception))
-
-    def test_required_files(self):
-        req = set(R.freeze_required_files())
-        self.assertTrue(set(R.guard_input_files()) <= req)
-        for rel in ("v4/guard/run_online_v4.py", "v4/guard/soft_stop_v4.py", "v4/state_tracker/questions_v4.json",
-                    "v4/state_tracker/facts_v4_retail.json", "v4/state_tracker/facts_v4_airline.json",
-                    "output/eval_v3/b3_tasks.json", R.TASKS_REL,
-                    "v4/scoring/v4_b1_summary.py", "v4/scoring/v4_online_metrics.py", "v4/scoring/v4_diagnosis.py",
-                    "v4/scoring/v4_online_interim.py", "v4/scoring/v4_interim.sh"):          # (the last 5: audit P9 #4)
-            self.assertIn(rel, req)
-        self.assertEqual(set(R.facts_v4_files()), {"v4/state_tracker/facts_v4_retail.json",
-                                                   "v4/state_tracker/facts_v4_airline.json"})
-
-    def test_coverage_refuses_a_missing_or_changed_file(self):
-        """audit P7 #3: a manifest that passes its own check but leaves out a runner file (or has an old sha256 for
-        it) refuses the real run."""
-        self.assertTrue(R.freeze_coverage(self.man)["ok"])
-        m = types.ModuleType("f")
-        m.check = lambda manifest: {"ok": True, "checked": 3, "changed": [], "missing": [], "problems": [],
-                                    "manifest_sha256": "c" * 64}
-        for rel, kw, key in (("v4/guard/soft_stop_v4.py", {"drop": ("v4/guard/soft_stop_v4.py",)}, "unlisted"),
-                             ("v4/guard/run_online_v4.py", {"drop": ("v4/guard/run_online_v4.py",)}, "unlisted"),
-                             ("v4/state_tracker/facts_v4_retail.json",
-                              {"drop": ("v4/state_tracker/facts_v4_retail.json",)}, "unlisted"),
-                             ("v4/state_tracker/questions_v4.json",
-                              {"wrong": ("v4/state_tracker/questions_v4.json",)}, "changed"),
-                             ("v4/guard/tgr_tracker_v4.py", {"wrong": ("v4/guard/tgr_tracker_v4.py",)}, "changed")):
-            bad = full_manifest(os.path.join(self.tmp.name, f"bad_{key}_{os.path.basename(rel)}.json"), **kw)
-            cov = R.freeze_coverage(bad)
-            self.assertFalse(cov["ok"], rel)
-            self.assertEqual(cov[key], [rel])
-            m.DEFAULT_MANIFEST = bad
-            with self.assertRaises(R.RunRefused) as cm:
-                self.with_module(m, lambda: R.freeze_check(require=True))
-            self.assertIn(rel, str(cm.exception))
-            self.assertFalse(self.with_module(m, lambda: R.freeze_check(require=False))["ok"])
-        self.assertFalse(R.freeze_coverage(os.path.join(self.tmp.name, "nope.json"))["ok"])
-        self.assertFalse(R.freeze_coverage(None)["ok"])
-
-    def test_real_freeze_script_without_manifest(self):
-        if not os.path.exists(os.path.join(PC_DIR, "v4", "scoring", "v4_freeze.py")):
-            self.skipTest("v4/scoring/v4_freeze.py not written yet")
-        res = R.freeze_check(require=False)
-        if not os.path.exists(os.path.join(R.V4_ROOT, "v4_freeze.json")):
-            self.assertFalse(res["ok"])
-            with self.assertRaises(R.RunRefused):
-                R.freeze_check(require=True)
-
-
 # ================================================================================================ the soft stop
 
 def line(arm, task=0, trial=0, cost=0.01, error=None, reward=1.0, env="retail"):
@@ -642,67 +512,25 @@ def write_lines(path, recs, mode="w"):
         f.write("".join(json.dumps(r) + "\n" for r in recs))
 
 
-class TestResumeAmendment(unittest.TestCase):
-    """The resume after the limit change (user decision "finish H"): only RESUME_AMENDABLE files may differ."""
+class TestResumePlan(unittest.TestCase):
+    """A resume goes on only with the plan the run started with (run.json's ident)."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.manifest = os.path.join(self.tmp.name, "v4_freeze.json")
 
     def tearDown(self):
         self.tmp.cleanup()
 
-    def _manifest(self, path, files):
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump({"files": [{"path": p, "sha256": h} for p, h in sorted(files.items())]}, f)
-        return R.sha256_file(path)
-
-    def _case(self, changed):
-        base = {"predicate_correctness/v4/guard/soft_stop_v4.py": "a", "predicate_correctness/v4/guard/tgr_tracker_v4.py": "b",
-                "docs/planning/tracker_v4/preregistration_v4.md": "c"}
-        old_sha = self._manifest(self.manifest + ".superseded_20261024T000000Z", base)
-        new_sha = self._manifest(self.manifest, dict(base, **{p: "z" for p in changed}))
-        return {"guard_inputs_sha256": {"v4/guard/soft_stop_v4.py": "1"}, "v4_manifest_sha256": old_sha}, new_sha
-
-    def test_unchanged_is_none(self):
-        have = {"guard_inputs_sha256": {"x": "1"}, "v4_manifest_sha256": "m"}
-        self.assertIsNone(R.resume_amendment(have, {"guard_inputs_sha256": {"x": "1"}, "v4_manifest_sha256": "m"},
-                                             self.manifest))
-
-    def test_limit_change_is_allowed_and_recorded(self):
-        have, new_sha = self._case(["predicate_correctness/v4/guard/soft_stop_v4.py",
-                                    "docs/planning/tracker_v4/preregistration_v4.md"])
-        rec = R.resume_amendment(have, {"guard_inputs_sha256": {"v4/guard/soft_stop_v4.py": "2"},
-                                        "v4_manifest_sha256": new_sha, "approval_quote": "q"}, self.manifest)
-        self.assertEqual(rec["guard_inputs_changed"], ["v4/guard/soft_stop_v4.py"])
-        self.assertEqual(rec["manifest_files_changed"], ["docs/planning/tracker_v4/preregistration_v4.md",
-                                                          "predicate_correctness/v4/guard/soft_stop_v4.py"])
-        self.assertEqual(rec["approval_quote"], "q")
-
-    def test_guard_logic_change_is_refused(self):
-        have, new_sha = self._case(["predicate_correctness/v4/guard/tgr_tracker_v4.py"])
-        with self.assertRaises(R.RunRefused):
-            R.resume_amendment(have, {"guard_inputs_sha256": {"v4/guard/soft_stop_v4.py": "1"},
-                                      "v4_manifest_sha256": new_sha}, self.manifest)
-        with self.assertRaises(R.RunRefused):                     # a guard input outside the list
-            R.resume_amendment({"guard_inputs_sha256": {"v4/guard/tgr_tracker_v4.py": "1"}, "v4_manifest_sha256": "m"},
-                               {"guard_inputs_sha256": {"v4/guard/tgr_tracker_v4.py": "2"}, "v4_manifest_sha256": "m"},
-                               self.manifest)
-
-    def test_plan_keys(self):
+    def test_same_plan_resumes_and_another_is_refused(self):
         path = os.path.join(self.tmp.name, "run", "run.json")
-        extra = {"guard_inputs_sha256": {"x": "1"}, "v4_manifest_sha256": "m"}
-        R.ensure_run_json(path, {"step": "Hv4", "approval_quote": "a", "hard_limit_usd": 8.0}, extra)
-        with self.assertRaises(R.RunRefused):          # new words and limit, but no re-freeze: refused
-            R.ensure_run_json(path, {"step": "Hv4", "approval_quote": "b", "hard_limit_usd": 15.0}, extra)
-        with self.assertRaises(R.RunRefused):          # another plan key: always refused
-            R.ensure_run_json(path, {"step": "B2v4", "approval_quote": "a", "hard_limit_usd": 8.0}, extra)
-        self.assertFalse(os.path.exists(os.path.join(os.path.dirname(path), R.AMENDMENTS_FILENAME)))
-
-    def test_no_superseded_copy_is_refused(self):
-        with self.assertRaises(R.RunRefused):
-            R.resume_amendment({"guard_inputs_sha256": {}, "v4_manifest_sha256": "old"},
-                               {"guard_inputs_sha256": {}, "v4_manifest_sha256": "new"}, self.manifest)
+        _, created = R.ensure_run_json(path, {"step": "Hv4", "approval_quote": "a", "hard_limit_usd": 8.0}, {})
+        self.assertTrue(created)
+        _, created = R.ensure_run_json(path, {"step": "Hv4", "approval_quote": "a", "hard_limit_usd": 8.0}, {})
+        self.assertFalse(created)
+        with self.assertRaises(R.RunRefused):          # new words and limit: refused
+            R.ensure_run_json(path, {"step": "Hv4", "approval_quote": "b", "hard_limit_usd": 15.0}, {})
+        with self.assertRaises(R.RunRefused):          # another plan key: refused
+            R.ensure_run_json(path, {"step": "B2v4", "approval_quote": "a", "hard_limit_usd": 8.0}, {})
 
 
 class TestSoftStop(unittest.TestCase):
@@ -1054,7 +882,7 @@ class TestGroupPoolShardRace(unittest.TestCase):
             self.assertEqual(ss6.run_json()["n_shards"], 6)
 
 
-def fake_b1_run(out_root, manifest_sha=None, sandbox=True, cost=0.01, rid=None, error=None):
+def fake_b1_run(out_root, sandbox=True, cost=0.01, rid=None, error=None):
     """A made-up B1v4 run folder (10 lines, retail:4 + airline:4 x 5 arms, try 0) as the runner writes it."""
     rid = rid or R.new_run_id("B1v4")
     rd = os.path.join(out_root, "B1v4", rid)
@@ -1072,13 +900,12 @@ def fake_b1_run(out_root, manifest_sha=None, sandbox=True, cost=0.01, rid=None, 
                          "conversation_id": f"{rid}:{a}:{d}:4:0:a1"})
         write_lines(os.path.join(rd, a, "episodes_shard0of1.jsonl"), recs)
     with open(os.path.join(rd, "run.json"), "w", encoding="utf-8") as f:
-        json.dump({"ident": {"step": "B1v4", "run_id": rid}, "v4_manifest_sha256": manifest_sha, "sandbox": sandbox}, f)
+        json.dump({"ident": {"step": "B1v4", "run_id": rid}, "sandbox": sandbox}, f)
     return rd
 
 
 class TestB1Gate(unittest.TestCase):
-    """audit P7 #2: B2v4 / B3v4 / Hv4 start only after a passing B1v4 (b1_check and section 13) with the same
-    v4 manifest sha256."""
+    """audit P7 #2: B2v4 / B3v4 / Hv4 start only after a passing B1v4 (b1_check and section 13)."""
 
     def with_summary(self, passing, fn):
         m = types.ModuleType("b1s")
@@ -1096,36 +923,32 @@ class TestB1Gate(unittest.TestCase):
 
     def test_gate_rules(self):
         self.assertEqual(R.B1_GATED_STEPS, ("B2v4", "B3v4", "Hv4"))
-        sha = "d" * 64
         with tempfile.TemporaryDirectory() as d:
             yes = lambda rd: True                                            # noqa: E731
-            self.assertFalse(self.with_summary(yes, lambda: R.b1_gate(d, sha, real=False))["ok"])   # no B1 folder
-            bad = fake_b1_run(d, sha, cost=0.033)                            # mean cost > $0.032
-            g = self.with_summary(yes, lambda: R.b1_gate(d, sha, real=False))
+            self.assertFalse(self.with_summary(yes, lambda: R.b1_gate(d, real=False))["ok"])   # no B1 folder
+            bad = fake_b1_run(d, cost=0.033)                            # mean cost > $0.032
+            g = self.with_summary(yes, lambda: R.b1_gate(d, real=False))
             self.assertFalse(g["ok"])
             self.assertTrue(any("b1_check" in w for t in g["tried"] for w in t["why"]))
             shutil.rmtree(bad)
-            fake_b1_run(d, "e" * 64)                                         # another manifest
-            self.assertFalse(self.with_summary(yes, lambda: R.b1_gate(d, sha, real=False))["ok"])
-            rd = fake_b1_run(d, sha)
-            g = self.with_summary(yes, lambda: R.b1_gate(d, sha, real=False))
+            rd = fake_b1_run(d)
+            g = self.with_summary(yes, lambda: R.b1_gate(d, real=False))
             self.assertTrue(g["ok"], g)
             self.assertEqual(g["b1_run_dir"], rd)
-            g = self.with_summary(lambda r: False, lambda: R.b1_gate(d, sha, real=False))   # section 13 fails
+            g = self.with_summary(lambda r: False, lambda: R.b1_gate(d, real=False))   # section 13 fails
             self.assertFalse(g["ok"])
             self.assertTrue(any("section 13" in w for t in g["tried"] for w in t["why"]))
-            self.assertFalse(self.with_summary(yes, lambda: R.b1_gate(d, sha, real=True))["ok"])    # a sandbox B1
-            self.assertFalse(self.with_summary(yes, lambda: R.b1_gate(d, None, real=True))["ok"])   # no freeze
-            real_rd = fake_b1_run(d, sha, sandbox=False)
-            g = self.with_summary(yes, lambda: R.b1_gate(d, sha, real=True))
+            self.assertFalse(self.with_summary(yes, lambda: R.b1_gate(d, real=True))["ok"])    # a sandbox B1
+            real_rd = fake_b1_run(d, sandbox=False)
+            g = self.with_summary(yes, lambda: R.b1_gate(d, real=True))
             self.assertTrue(g["ok"], g)
             self.assertEqual(g["b1_run_dir"], real_rd)
             with open(os.path.join(real_rd, "STOP"), "w") as f:
                 f.write("x")
-            self.assertFalse(self.with_summary(yes, lambda: R.b1_gate(d, sha, real=True))["ok"])
+            self.assertFalse(self.with_summary(yes, lambda: R.b1_gate(d, real=True))["ok"])
             errs = os.path.join(d, "errs")                                   # two error lines: b1_check fails
-            fake_b1_run(errs, sha, error="APIError")
-            self.assertFalse(self.with_summary(yes, lambda: R.b1_gate(errs, sha, real=False))["ok"])
+            fake_b1_run(errs, error="APIError")
+            self.assertFalse(self.with_summary(yes, lambda: R.b1_gate(errs, real=False))["ok"])
 
     def test_real_section_13_check_on_a_sandbox_b1_folder(self):
         """The real v4/scoring/v4_b1_summary.py check on a made-up sandbox B1v4 folder (the sandbox's only way past the
@@ -1136,13 +959,13 @@ class TestB1Gate(unittest.TestCase):
                           f"conversations (5 arms); the P10 arm plan has {R.B1_CONVERSATIONS}: its owner updates it")
         out = _unique("p7_gate_fast")
         try:
-            rd = fake_b1_run(out, None)
+            rd = fake_b1_run(out)
             sc = R.b1_summary_check(rd)
             self.assertTrue(sc["pass"], sc)
-            g = R.b1_gate(out, None, real=False)
+            g = R.b1_gate(out, real=False)
             self.assertTrue(g["ok"], g)
-            self.assertFalse(R.b1_gate(out, None, real=True)["ok"])
-            hi = fake_b1_run(os.path.join(out, "hi"), None, cost=0.04)
+            self.assertFalse(R.b1_gate(out, real=True)["ok"])
+            hi = fake_b1_run(os.path.join(out, "hi"), cost=0.04)
             self.assertFalse(R.b1_summary_check(hi)["pass"])
         finally:
             if os.path.exists(out):
@@ -1233,13 +1056,10 @@ class TestKilledShardSpend(unittest.TestCase):
             self.assertAlmostEqual(ss.report()["step_orphans_usd"], 0.26)
 
 
-class TestV3Untouched(unittest.TestCase):
+class TestTaskFileShas(unittest.TestCase):
 
-    def test_v3_files_unchanged(self):
-        # Re-baselined 2026-12-07 (docs/planning/vm_migration/rebaseline_note.md); was 0daab01d... and f83a04b4....
-        want = {"v3/guard/run_online_v3.py": "27a22cc4a481cba0cfaa9d07a57312c528c95fb7991220b3dd6571cc64fff027",
-                "v3/guard/soft_stop_v3.py": "233e69814b7463f3786c5387cbb7238a5d6669abda7970b0ca5292a5d2079ed2",
-                "output/eval_v3/online_tasks.json": R.TASKS_FILE_SHA256,
+    def test_task_files_unchanged(self):
+        want = {"output/eval_v3/online_tasks.json": R.TASKS_FILE_SHA256,
                 "output/eval_v3/b3_tasks.json": R.B3_TASKS_FILE_SHA256}
         for rel, sha in want.items():
             self.assertEqual(R.sha256_file(os.path.join(PC_DIR, *rel.split("/"))), sha, rel)
@@ -1872,7 +1692,7 @@ def install_standins(real_v3_tracker=False):
     from v4.guard import tgr_tracker_v4 as T4
     from v4.guard import direct_facts_v4 as DF4  # noqa: F401
     from v4.state_tracker import questions_v4 as Q4  # noqa: F401
-    T4.SEEN = {"builds": 0, "where": [], "v4_blocks": [], "require_freeze": []}
+    T4.SEEN = {"builds": 0, "where": [], "v4_blocks": []}
     real_build = T4.build
     class Spy:
         def __init__(self, inner, answers):
@@ -1886,7 +1706,6 @@ def install_standins(real_v3_tracker=False):
             self.inner.commit(conv, rec)
     def build(domain, tools=None, **kw):
         T4.SEEN["builds"] += 1
-        T4.SEEN["require_freeze"].append(kw.get("require_freeze"))
         return Spy(real_build(domain, tools, **kw), kw.get("answers"))
     T4.build = build
     return T4
@@ -1917,7 +1736,7 @@ for step, n in (("B1v4", 1), ("B2v4", 6), ("B3v4", 6), ("Hv4", 6)):
                  "cover": plan["shards_cover_every_unit_once"], "llm_calls": plan["llm_calls"],
                  "profile": plan["profile"], "models": plan["models"], "run_dir_exists": os.path.exists(
                      plan["paths"]["run_dir"]), "domains": plan["domains_in_shard"],
-                 "freeze_ok": plan["v4_freeze"]["ok"], "switches": plan["ident"]["v4_switches"],
+                 "switches": plan["ident"]["v4_switches"],
                  "b1_gate_ok": (plan.get("b1_gate") or {}).get("ok"), "b1_gate": plan.get("b1_gate") is not None,
                  "main_chat_flag": plan["main_chat_flag"], "tiny_budget": plan["tiny_budget_shard"],
                  "watcher_command": plan["watcher_command"], "run_dir": plan["paths"]["run_dir"],
@@ -2031,9 +1850,8 @@ res = {"run_id": rid, "lines": len(lines), "errors": [l.get("error") for l in li
        "v4_blocks_first": sorted({json.dumps(b) for i, (b, w) in enumerate(zip(T.SEEN["v4_blocks"], T.SEEN["where"])) if all(x.get("conversation_id") != w.get("conversation_id") for x in T.SEEN["where"][:i])}),
        "tracker_checks": len(T.SEEN["where"]),
        "v4_blocks_missing": sum(1 for b in T.SEEN["v4_blocks"] if b == ["MISSING"]),
-       "require_freeze": sorted(set(map(str, T.SEEN["require_freeze"]))),
        "answers_with_where_first": sum(1 for a in answers if isinstance(a.get("where_first"), dict)),
-       "run_json_has_manifest_key": "v4_manifest_sha256" in rj, "calls": LOG,
+       "calls": LOG,
        "run_json_live_arms": rj.get("live_arms"), "run_json_baseline": rj.get("baseline", "MISSING"),
        "ledger_events": sorted(x["event"] for x in jl(os.path.join(run_dir, "ledger", "units_shard0of1.jsonl"))),
        "ledger_cids": len({x["conversation_id"] for x in jl(os.path.join(run_dir, "ledger", "units_shard0of1.jsonl"))}),
@@ -2142,9 +1960,7 @@ class TestSandboxB1(unittest.TestCase):
             self.assertIn(k, res["standin_where_keys"])
         self.assertEqual(res["v4_blocks_first"], ["[]"])         # Conversation.v4_blocks = [] at the first check
         self.assertEqual(res["v4_blocks_missing"], 0)
-        self.assertEqual(res["require_freeze"], ["False"])                       # a sandbox never requires it
         self.assertEqual(res["answers_with_where_first"], res["answers"])
-        self.assertTrue(res["run_json_has_manifest_key"])
         self.assertEqual(res["calls"]["other"], 0)
         self.assertGreater(res["calls"]["direct"], 0)
         self.assertLessEqual(set(res["network_events"]), {"socket.__new__"})
