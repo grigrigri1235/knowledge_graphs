@@ -16,3 +16,6 @@ Branch `refactor/v4-deepening`. Gate script: `predicate_correctness/scripts/proo
   the old arm sets, so NEW runs would never reach "complete group". Fix: readers take the arm set from each run's
   own run.json / plan. Old runs must still give identical numbers (G2).
 - **P2** (running, worktree) delete dead code.
+- **P3.1** skeleton + env. `tracker/` (facts view questions guard state runner scoring/{online,offline,analysis}), `data/ vendor/ tests/fixtures/` (.gitkeep), `pyproject.toml`; `pip install -e predicate_correctness --no-deps` into ~/venvs/tau-bench done.
+  `tracker/env.py` (stdlib, str paths): ROOT DATA OUTPUT VENDOR, `TGR_ROOT` (one line to change in P3.2), `data()`, `out(step,..)` (steps: eval_v2/v3/v4 logs online _llmcache ...), `setup_imports("tgr"|"tau")` idempotent (tgr: runner at sys.path[0], ROOT appended, as runner_path.setup), `python(kind)` ($TRACKER_PY), `child_env()`, `tau_bench_dir()`.
+  No module rewired yet. `tests/test_env.py` (15 tests) added to G3 globs (`tests/test_*.py`; G3 base counts now 680 tests/21 modules; gate light PASS). `tracker.egg-info/` gitignored.

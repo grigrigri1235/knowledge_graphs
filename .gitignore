@@ -28,3 +28,6 @@ predicate_correctness/output/logs/*
 !predicate_correctness/output/logs/v4_B3v4_B3v4_20261024T084809Z_7a13130e_diagnosis.json
 !predicate_correctness/output/logs/v4_Hv4_Hv4_20261024T084820Z_e597371c_final_metrics.*
 !predicate_correctness/output/logs/v4_Hv4_Hv4_20261024T084820Z_e597371c_final_diagnosis.json
+
+# P3.1: editable-install metadata
+predicate_correctness/tracker.egg-info/

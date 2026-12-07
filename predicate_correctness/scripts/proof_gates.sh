@@ -33,7 +33,7 @@ MOD_RECOMPUTE=v4.tests.audit_v4_online_recompute     # G2: independent recompute
 MOD_REPORT=v4.scoring.v4_report                      # G2: report
 MOD_RUN_ONLINE=v4.guard.run_online_v4                # G4: `run --dry-run`
 # Test discovery (G3): globs relative to $PC (unquoted, word-split) and extra modules (dotted names).
-TEST_GLOBS="v4/tests/test_v4_*.py v3/tests/test_v3_*.py"
+TEST_GLOBS="v4/tests/test_v4_*.py v3/tests/test_v3_*.py tests/test_*.py"
 TEST_EXTRA_MODULES="v3.tests.test_no_gold_import"
 ANSWERS_STORE=output/eval_v4/questions_answers_v4.jsonl
 ANSWERS_SHA=a945fecafb1eb3eaf296cf6891b89c0ed458b798e49139d002c54a12fb737958
@@ -59,7 +59,7 @@ G4_STAMP_RE='[0-9]{8}T[0-9]{6}Z'                      # run-id timestamps replac
 G4_DROP_KEYS=(direct_sha256 frozen_sha256 unrecorded template_sha256 frozen_sha256_v2 frozen_sha256_v3 unrecorded_v3
               v4_freeze require_freeze module_sha256 v2_soft_stop_sha256)
 # Baseline numbers for G3 (informational except skips, which must not exceed the baseline)
-G3_BASE_TESTS=722; G3_BASE_MODULES=23; G3_BASE_SKIPS=0
+G3_BASE_TESTS=680; G3_BASE_MODULES=21; G3_BASE_SKIPS=0
 # ---- what the normalizers drop (single place) ----
 # Rows (G1): json paths set to null / removed before hashing. Syntax: key.key[] (all list items) [N] (index).
 #   asks[][4] = asks[].cached (shard race); v{3,3sj}.v4.frozen / .manifest_sha256 = freeze machinery (deleted in P1.1)
