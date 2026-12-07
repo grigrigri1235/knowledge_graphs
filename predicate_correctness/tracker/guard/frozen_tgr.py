@@ -1,26 +1,26 @@
-"""Eval v2 Part 3 (tracker/guard/points_tgr.py): frozen TGR and TGR + tracker, run offline on one saved guard check.
+"""The frozen TGR baseline: everything about it in one module, online and offline.
 
-No LLM call. The judge's values are given (saved), not asked. Everything else is the guards' own code:
-  - frozen TGR (branch A) = the copied runtime vendor/tgr/method_tgr/runtime.py (class TGR), with only
-    its judge call (`_judge`) replaced by the given values;
-  - TGR + tracker (branch B) = tracker/guard/tgr_tracker.py's TrackerTGR (version b), with the same replacement placed
-    below it. So the tracker part runs exactly as online: the state is built from the executed history
-    (tracker/state/state.py build_state), the frozen lookups run, the values are merged (merge), and the judge is
-    skipped when every predicate is a code type with a known value.
-  - circuit, decision (repro_runtime mln.decide, epsilon 0.1), violated rules and the block message (method_tgr
-    feedback.py, component C) are the runtime's own `_step` code.
+The frozen TGR is the partner's TGR guard, unchanged (vendor/tgr/method_tgr/runtime.py, class TGR): the frozen rule
+set (data/rules/<domain>/rule_set.json), its judge prompt, its decision (repro_runtime mln.decide, epsilon 0.1, all
+weights 1) and its block message (method_tgr feedback.py, component C).
 
-Main API:
-    off = OfflineGuards("retail")
-    rec = off.check("A", history, msg, n_exec, past, judged)   # frozen TGR; judged = {name: {value, evidence}}
-    rec = off.check("B", history, msg, n_exec, past, judged)   # TGR + tracker (judged = the judge's own values)
-  rec is the guard record the online guard would write (action_allowed, margin, violated_rules, feedback_text,
-  judge, trace_position, ...; B also has `tracker`).
-    judge_prompt(...), judge_cache_key(...), judge_evidence_from_cache(...): find the judge's own evidence of a
-  tgr_tracker run in that run's judge cache (the online guard keeps only the judge's values when the tracker changed
-  one; the cache file of the same judge call has the evidence too).
+Online (the `tgr_frozen` arm):
+    g, info = build_online(domain, tools_info)
+  the partner runner's own builder, exp_core/run_online.py::build_guard("tgr", domain, tools_info, None, rules_dir)
+  (imported lazily: exp_core pulls the model setup). info = the guard info written to run.json.
+    tools_sha256(tools_info): the hash of the tool schemas the rule sets record (manifest input.tools_sha256).
 
-Never sets any global LLM client: importing this module changes nothing. Never imports gold code.
+Offline (no LLM call; the judge's values are given, not asked):
+    tgr = build_offline(domain)            # GivenJudgeTGR: TGR with only its judge call (`_judge`) replaced
+    tgr.set_given(judged)                  # {name: {value, evidence}}; then tgr._step(conv, step)
+  With no values given, GivenJudgeTGR._judge raises RuntimeError (the v3/v4 tracker's own given-judge mixin raises its
+  own exception; each caller keeps its behaviour).
+    judge_names, judge_prompt, judge_cache_key, judge_evidence_from_cache: find the judge's own evidence of a saved
+  eval-v2 tgr_tracker record in its run's judge cache; own_judge_answer / saved_judge_answer: the judge's answer of a
+  saved record; feedback_of(rec): the block message the episode loop sends.
+
+Never sets any global LLM client and never imports gold code. Importing this module puts the runner copy on sys.path
+(tracker/env.py setup_imports("tgr")); some offline modules import it for that.
 """
 from __future__ import annotations
 
@@ -30,22 +30,56 @@ import os
 import threading
 from typing import Any, Dict, List, Optional, Tuple
 
-from tracker.guard import tgr_tracker                                       # sets up the runner path (runner_path)
+from tracker import env
+
+env.setup_imports("tgr")
+
 from method_tgr import prompts as tgr_prompts                            # noqa: E402  (runner copy)
-from method_tgr.runtime import JUDGE_SCHEMA, TGR, Conversation, TGRConfig, load_rule_set   # noqa: E402
+from method_tgr.runtime import JUDGE_SCHEMA, TGR, TGRConfig, load_rule_set   # noqa: E402
 from repro_core.llm import llm_config                                    # noqa: E402  (runner copy; reads config.json)
 from repro_core.taubench_steps import render_history                     # noqa: E402
-from repro_online.guards import make_step                                # noqa: E402
-
-from tracker.facts import expr as L                        # noqa: E402
-from tracker import env                                     # noqa: E402
-from tracker.facts.predicate_types import load_types                     # noqa: E402
+from repro_online.guards import make_step  # noqa: E402,F401  (runner copy; loaded as before, offline callers use it)
 
 NOT_RETURNED = "(not returned by the judge)"       # what TGR writes when the judge skipped a predicate
 DEFAULT_FEEDBACK = "BLOCKED by policy guardrail."   # what the episode loop sends when a block has no text
 JUDGE_STAGE, JUDGE_SCHEMA_NAME = "tgr_judge", "predicate_values"
+JUDGE_EFFORT = "medium"                             # as repro_online/guards.py::TGRGuard
+EPSILON = 0.1
 
 
+# ----------------------------------------------------------------------------------------------- online
+def tools_sha256(tools_info: list) -> str:
+    return hashlib.sha256(json.dumps(tools_info, sort_keys=True).encode()).hexdigest()
+
+
+def sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def rules_dir_of(domain: str) -> str:
+    return os.path.join(env.data("rules"), domain)
+
+
+def build_online(domain: str, tools_info: list, rules_dir: Optional[str] = None):
+    """(guard object, info) of the online frozen TGR: the copied TGR guard unchanged, built by the copied runner's
+    own builder, exp_core/run_online.py::build_guard("tgr", domain, tools_info, None, rules_dir)."""
+    rules_dir = rules_dir or rules_dir_of(domain)
+    from exp_core.run_online import build_guard as copied_build_guard
+    g = copied_build_guard("tgr", domain, tools_info, None, rules_dir)
+    cfg = g.config
+    return g, {"guard": "tgr_frozen", "built_by": "exp_core/run_online.py::build_guard('tgr', env, tools_info, None, "
+                                                  "rules_dir) (copied runner, unchanged)",
+               "class": f"{type(g).__module__}.{type(g).__qualname__}", "copy_name": g.name, "domain": domain,
+               "rules_dir": rules_dir, "rule_set_sha256": sha256_file(os.path.join(rules_dir, "rule_set.json")),
+               "judge_effort": cfg.judge_effort, "epsilon": cfg.epsilon,
+               "actionable_feedback": cfg.actionable_feedback, "history_chars": cfg.history_chars}
+
+
+# ----------------------------------------------------------------------------------------------- offline
 class GivenJudgeTGR(TGR):
     """The copied TGR with its judge call replaced by given values (set with set_given before each check)."""
 
@@ -75,48 +109,20 @@ class GivenJudgeTGR(TGR):
         return getattr(self._given_store(), "asked", None)
 
 
-class OfflineTrackerTGR(tgr_tracker.TrackerTGR, GivenJudgeTGR):
-    """tracker/guard/tgr_tracker.py's TrackerTGR; its call to the judge (super()._judge) reaches GivenJudgeTGR._judge."""
+def config() -> TGRConfig:
+    """The frozen TGR's config (as the online TGRGuard: actionable feedback, judge effort medium, epsilon 0.1)."""
+    return TGRConfig(actionable_feedback=True, judge_effort=JUDGE_EFFORT, epsilon=EPSILON)
 
 
-class OfflineGuards:
-    """Both guards of one domain, built as tracker/guard/tgr_tracker.py builds them (frozen rules, frozen inputs checked)."""
-
-    def __init__(self, domain: str, rules_dir: Optional[str] = None):
-        if domain not in env.DOMAINS:
-            raise ValueError(f"unknown domain {domain!r}")
-        rules_dir = rules_dir or os.path.join(env.data("rules"), domain)
-        rs = load_rule_set(os.path.join(rules_dir, "rule_set.json"))
-        if rs["flags"]["a"] is not True or rs["flags"]["b"] is not True:
-            raise ValueError(f"the rule set in {rules_dir} is not built with A and B")
-        tgr_tracker.check_frozen()
-        problems = L.check_lookups(domain)
-        if problems:
-            raise tgr_tracker.FrozenInputChanged(f"lookup file problems: {problems[:3]}")
-        config = TGRConfig(actionable_feedback=True, judge_effort=tgr_tracker.JUDGE_EFFORT,
-                           epsilon=tgr_tracker.EPSILON)
-        self.domain = domain
-        self.rule_set = rs
-        self.frozen = GivenJudgeTGR(rs, [], config)
-        self.tracker = OfflineTrackerTGR(rs, [], config, domain, L.load_lookups(domain), load_types()[domain])
-
-    def guard(self, which: str) -> GivenJudgeTGR:
-        if which == "A":
-            return self.frozen
-        if which == "B":
-            return self.tracker
-        raise ValueError(f"which must be 'A' (frozen TGR) or 'B' (TGR + tracker), not {which!r}")
-
-    def check(self, which: str, history: List[dict], msg: dict, n_exec: int, past: List[Any],
-              judged: Dict[str, dict]) -> dict:
-        """The guard record of one check: history = executed messages before the attempt, msg = the agent's
-        message (one tool call or a text), n_exec = executed steps before, past = the guard's trace."""
-        tgr = self.guard(which)
-        tgr.set_given(judged)
-        step = make_step(list(history), msg, n_exec)
-        rec = tgr._step(Conversation(trace=list(past)), step)
-        rec["trace_len_before"] = len(past)
-        return rec
+def build_offline(domain: str, rules_dir: Optional[str] = None) -> GivenJudgeTGR:
+    """The offline frozen TGR of one domain (the frozen rule set, built with flags A and B)."""
+    if domain not in env.DOMAINS:
+        raise ValueError(f"unknown domain {domain!r}")
+    rules_dir = rules_dir or rules_dir_of(domain)
+    rs = load_rule_set(os.path.join(rules_dir, "rule_set.json"))
+    if rs["flags"]["a"] is not True or rs["flags"]["b"] is not True:
+        raise ValueError(f"the rule set in {rules_dir} is not built with A and B")
+    return GivenJudgeTGR(rs, [], config())
 
 
 # ----------------------------------------------------------------------------------------------- the judge's own values

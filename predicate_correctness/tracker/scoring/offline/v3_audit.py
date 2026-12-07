@@ -1047,11 +1047,9 @@ def _write_json(path: str, doc: Any) -> None:
 
 
 def _rule_guard(path: str):
-    from tracker.guard import points_tgr as PT
-    from tracker.guard import tgr_tracker
-    from method_tgr.runtime import TGRConfig, load_rule_set
-    config = TGRConfig(actionable_feedback=True, judge_effort=tgr_tracker.JUDGE_EFFORT, epsilon=tgr_tracker.EPSILON)
-    return PT.GivenJudgeTGR(load_rule_set(path), [], config)
+    from tracker.guard import frozen_tgr as PT
+    from method_tgr.runtime import load_rule_set
+    return PT.GivenJudgeTGR(load_rule_set(path), [], PT.config())
 
 
 def run_variants(variants: List[dict], rows: Dict[str, dict], log=say) -> Dict[str, List[Tuple[str, str, str]]]:

@@ -14,7 +14,7 @@
   - /dev/null and the other /dev/ files are allowed.
 Every refused access is also counted in `REFUSED` (for the run's log).
 
-Standard library only. Used by tracker/runner/run_online.py; never imports gold code.
+Standard library only. Used by tracker/runner/run_online_v4.py; never imports gold code.
 """
 from __future__ import annotations
 

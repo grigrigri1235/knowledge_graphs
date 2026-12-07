@@ -306,7 +306,7 @@ def safety() -> None:
     """Network refused (audit hook and questions.block_network), writes only under output/ and the figure folder,
     every judge / user-simulator / runner LLM call refused, TGR's LLM judge and the structured call counted and
     refused."""
-    from tracker.guard import points_tgr  # noqa: F401  (runner path)
+    from tracker.guard import frozen_tgr  # noqa: F401  (runner path)
     from tracker.scoring.offline import rebuild_check as RC
     from tracker.runner import write_guard
     sys.addaudithook(RC._no_network)

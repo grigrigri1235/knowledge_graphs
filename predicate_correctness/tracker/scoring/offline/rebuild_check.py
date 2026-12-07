@@ -7,7 +7,7 @@ import os
 import sys
 from typing import List, Optional
 
-from tracker.guard import points_tgr as PT                                # noqa: E402,F401  (sets up the runner path)
+from tracker.guard import frozen_tgr as PT                                # noqa: E402,F401  (sets up the runner path)
 from tracker import env                                  # noqa: E402
 
 _VENV: Optional[bool] = None
@@ -40,7 +40,7 @@ def safety_setup() -> None:
     sys.addaudithook(_no_network)
     from tracker.runner import write_guard
     write_guard.install([env.OUTPUT])
-    from repro_runtime import calls                     # runner copy (path set by tracker.guard.points_tgr)
+    from repro_runtime import calls                     # runner copy (path set by tracker.guard.frozen_tgr)
     calls._llm = _NoLLM()
     if venv_available():
         import tau_bench.envs.user as user_mod
