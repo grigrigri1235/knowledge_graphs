@@ -53,7 +53,7 @@ G4_SPECS=(B1v4:1 B2v4:4 B3v4:1 Hv4:1)
 declare -A G4_WANT=([B1v4]=2 [B2v4]=297 [B3v4]=109 [Hv4]=396)
 G4_CHANGED_STEPS=""                # e.g. "B3v4 Hv4" (space separated): unit total checked, log diff skipped
 # G4 baseline refreshed at c1f749e (end of P4a, all gates green); pre-P1.2 logs kept in baseline/g4_pre_P1.2.
-G4_EXTRA_SED=${G4_EXTRA_SED:-'s#tracker\.guard\.tgr_tracker_v4#tracker.guard.tracker#g'}                        # optional extra sed expression for known path remaps, e.g. 's#old/path#new/path#g'
+G4_EXTRA_SED=${G4_EXTRA_SED:-}                        # optional extra sed expression for known path remaps, e.g. 's#old/path#new/path#g'
 G4_STAMP_RE='[0-9]{8}T[0-9]{6}Z'                      # run-id timestamps replaced by STAMP
 # JSON keys (whole value, nested dict/list included) removed from BOTH the baseline log and the new log before comparing:
 # the code-hash / freeze records deleted in P1.1 (the baseline logs are not re-made).
