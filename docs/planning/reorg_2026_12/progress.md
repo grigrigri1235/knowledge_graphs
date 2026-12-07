@@ -81,3 +81,15 @@ Branch `refactor/v4-deepening`. Gate script: `predicate_correctness/scripts/proo
   `register_helpers()`). Registry after register_all identical to before (90 names). Test count unchanged.
   **Left:** ChainStore v3 fallback (skipped; offline_eval + runner); `Q._qkey` reach-ins in v3_p8/v3_p12 scoring;
   fact_file CLI `main` still validates without `register_all()` (as before).
+- **P4a.3** (c1f749e) see entry above. Full gate green at end of P4a. G4 baseline refreshed (log diffs on again).
+- **P4b.1+P4b.2** (merged 8cc0c99, light + G1b + G4 green; 679 tests: `_rebind` test deleted).
+  guard/: `tracker.py` one class `Tracker(TGR)` (aliases TrackerTGRv4, check_switches_v4; entry points build,
+  register, register_tiny, `_step`, `_feedback`, `_message_data`, `_v3tls`, set_given, commit), `fact_pass.py`
+  (Probe, CountingHook, Deferred), `block_memory.py`, `record.py`, `block_message.py` (was feedback_v4),
+  `frozen_tgr.py` (build_online, build_offline, GivenJudgeTGR, tools_sha256, feedback_of), `direct.py`
+  (direct_guard, load_policy). runner/: `judge_router.py` (JudgeRouter, CallCounter). Deleted: tgr_tracker_v4,
+  points_tgr, direct_facts_v3, runner/run_online.py, OfflineTrackerTGR, offline "v2" guard registration.
+  **Still present, to delete once unused:** guard/tgr_tracker.py, tgr_tracker_v3.py (v3 scoring modules use it),
+  feedback_v3.py (test_v4_feedback). Stored `built_by` strings still name old files (kept byte-identical).
+  Arm factories for the registry: `direct`, `frozen_tgr.build_online`, `"none"`, tracker `build`.
+  Worktree trap: a symlinked `output/eval_v4/dryrun` trips run_online_v4's realpath check — use a real dir.
