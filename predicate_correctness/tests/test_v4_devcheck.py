@@ -181,7 +181,7 @@ class TestRunGuard(unittest.TestCase):
         self.assertEqual(OE.tag_of("saved", "yes"), "saved")
 
     def test_conv_rows_refuses_holdout(self):
-        from tracker.scoring.offline import v3_labels as L
+        from tracker.scoring.offline import labels as L
 
         class C_:
             side, conv_key = "holdout", "ours.p10_luna_val|retail/1/0"

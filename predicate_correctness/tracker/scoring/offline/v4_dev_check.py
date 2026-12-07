@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import itertools
 import json
 import os
 import sys
@@ -104,9 +105,55 @@ def mark_unclear(rows: Sequence[dict], missing_keys: Sequence[str] = ()) -> Dict
             "pass": unclear <= UNCLEAR_MAX * n, "note": "no tiny call" if not n else None}
 
 
+# The two keys (moved verbatim from v3_p12_offline.py, reorg P4c).
+def _exists(tree: Any, fixed: Dict[str, bool], free: Sequence[str], want: bool) -> bool:
+    from tracker.facts import fact_eval as F
+    from tracker.facts import fact_file as FF
+    for bits in itertools.product((True, False), repeat=len(free)):
+        if F.combine_value(tree, dict(fixed, **dict(zip(free, bits)))) is want:
+            return True
+    return False
+
+
+def two_keys(an: Any, docs: Dict[str, dict]) -> Dict[str, Any]:
+    """Per asked fact: do the question parts allow while the code parts block (the two keys disagree)? Also counted:
+    facts the question alone closed (code open, the answers block) and facts both keys open."""
+    from tracker.facts import fact_eval as F
+    from tracker.facts import fact_file as FF
+    c: collections.Counter = collections.Counter()
+    items: List[dict] = []
+    for r in an.rows:
+        for f, parts in ((r.get("v3") or {}).get("parts") or {}).items():
+            e = docs[r["dom"]]["facts"].get(f)
+            if e is None:
+                continue
+            tree = F.parse_combine(e["combine"])
+            ids = F.combine_ids(tree)
+            allow = not e["blocking_value"]
+            qv = {p: v[0] for p, v in parts.items() if e["parts"].get(p, {}).get("source") == "question"
+                  and isinstance(v[0], bool)}
+            cv = {p: v[0] for p, v in parts.items() if e["parts"].get(p, {}).get("source") != "question"
+                  and isinstance(v[0], bool)}
+            if not qv:
+                c["asked facts with no answered question part (a problem or not needed)"] += 1
+                continue
+            c["asked facts with an answered question part"] += 1
+            q_allow = _exists(tree, qv, [p for p in ids if p not in qv], allow)
+            c_allow = _exists(tree, cv, [p for p in ids if p not in cv], allow)
+            if q_allow and not c_allow:
+                c["two-key disagreement: the answers allow, a code part blocks"] += 1
+                items.append({"ck": r["ck"], "fact": f, "parts": parts})
+            elif c_allow and not q_allow:
+                c["the answers block, code open (a question decided the block)"] += 1
+            elif c_allow and q_allow:
+                c["both keys open"] += 1
+            else:
+                c["both keys block"] += 1
+    return {"counts": dict(c), "items": items[:200]}
+
+
 def mark_two_keys(rows: Sequence[dict], docs: Dict[str, dict]) -> Dict[str, Any]:
-    from tracker.scoring.offline import v3_p12_offline as P12
-    res = P12.two_keys(SimpleNamespace(rows=list(rows)), docs)
+    res = two_keys(SimpleNamespace(rows=list(rows)), docs)
     n = res["counts"].get("two-key disagreement: the answers allow, a code part blocks", 0)
     by_fact = collections.Counter(it["fact"] for it in res["items"])
     return {"disagreements": n, "counts": res["counts"], "by_fact": dict(by_fact.most_common()), "pass": n == 0}
@@ -329,7 +376,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     rows = OE.read_jsonl(rows_path)
     with open(meta_path, encoding="utf-8") as f:
         meta = json.load(f)
-    from tracker.scoring.offline import v3_labels as L
+    from tracker.scoring.offline import labels as L
     if any(L.is_holdout_ckey(r["ck"]) for r in rows):
         raise L.HoldOutData("a hold-out check in the rows: refused")
     docs = OE.load_v4_docs()

@@ -432,7 +432,8 @@ class TestNoGoldInTrackerOrGuard(unittest.TestCase):
         for rel in ("tracker/guard/tracker.py", "tracker/runner/run_online_v4.py",
                     "data/facts/facts_v4_retail.json"):
             self.assertIn(rel, strict)
-        for rel in ("tracker/scoring/online/v4_online_metrics.py", "tests/test_v4_guard.py", "scripts/v4_dry_all.sh"):
+        for rel in ("tracker/scoring/online/v4_online_metrics.py", "tracker/scoring/offline/labels.py",
+                    "tests/test_v4_guard.py", "scripts/v4_dry_all.sh"):
             self.assertIn(rel, extra)
         self.assertEqual(strict & extra, set())
 
@@ -442,8 +443,7 @@ class TestNoGoldInTrackerOrGuard(unittest.TestCase):
         v3 = {_rel(p) for p in walk_files(env.ROOT, ("tracker", "tests", "scripts", "data/facts", "data/questions"),
                                           SKIP_FILES)
               if any(m in os.path.basename(p) for m in V3_NAME_MARKS)}
-        for rel in ("tracker/guard/tgr_tracker_v3.py", "tracker/guard/offline_v3.py",
-                    "tracker/scoring/offline/v3_audit.py", "tests/test_v3_message_view.py",
+        for rel in ("tracker/guard/offline_v3.py", "tests/test_v3_message_view.py",
                     "data/facts/facts_v3_retail.json", "data/questions/questions_v3.json"):
             self.assertIn(rel, v3)
         self.assertEqual(v3 - scanned, set())
@@ -509,7 +509,8 @@ class TestNoGoldInTrackerOrGuard(unittest.TestCase):
         rep = json.loads(r.stdout.strip().splitlines()[-1])
         self.assertEqual(sorted(rep["modules"]), module_names(extra_files()))
         self.assertIn("tests.test_v4_guard", rep["modules"])
-        self.assertIn("tracker.scoring.offline.v3_audit", rep["modules"])
+        self.assertIn("tracker.scoring.offline.labels", rep["modules"])
+        self.assertIn("tracker.scoring.offline.decision_audit", rep["modules"])
         self.assertEqual(rep["errors"], {})
         self.assertEqual(rep["bad_modules"], [])
         self.assertEqual(rep["bad_open"], [])

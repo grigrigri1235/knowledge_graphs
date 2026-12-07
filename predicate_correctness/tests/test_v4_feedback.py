@@ -18,7 +18,6 @@ Run from predicate_correctness/:
 from __future__ import annotations
 
 import copy
-import inspect
 import json
 import os
 import re
@@ -27,7 +26,6 @@ import unittest
 
 sys.dont_write_bytecode = True
 
-from tracker.guard import feedback_v3 as FB3                                 # noqa: E402
 from tracker.guard import block_message as FB                                 # noqa: E402
 from method_tgr import feedback as TGR_FB                               # noqa: E402  (runner copy, via FB)
 from tracker import env                                     # noqa: E402
@@ -236,11 +234,8 @@ def offer_reply(complaint="yes", request="no"):
 
 # ================================================================================================ v4: module
 class TestModule(unittest.TestCase):
-    def test_version_and_render_unchanged(self):
+    def test_version(self):                  # (the render-equals-v3 checks went with tracker/guard/feedback_v3.py, P4c)
         self.assertEqual(FB.VERSION, 2)
-        self.assertEqual(inspect.getsource(FB.render), inspect.getsource(FB3.render))
-        p = plan(cancel(v4={CONFIRMED: {"b": False}}))
-        self.assertEqual(FB.render(p), FB3.render(p))
 
     def test_fact_file_is_v4(self):
         self.assertTrue(FB.fact_file_path("retail").endswith(os.path.join("data", "facts",
@@ -254,7 +249,6 @@ class TestModule(unittest.TestCase):
         finally:
             use_fixture()
         self.assertIs(FB.fact_definitions("retail"), DEFS["retail"])
-        self.assertIsNot(FB.fact_definitions("retail"), FB3.fact_definitions("retail"))
 
     def test_part_kinds(self):
         k = lambda e: FB.part_kind(e)["kind"]                      # noqa: E731
@@ -753,8 +747,6 @@ class TestPortSimpleAndPure(unittest.TestCase):
         c = gift_card_payment()
         simple = msg(c, "simple")
         self.assertNotIn("are violated as things stand", simple)
-        d, tool, args, facts, viol, st, view, _ = c
-        self.assertEqual(simple, FB3.build("simple", d, tool, args, viol, facts, st, view, TABLE[d], RULE_SET[d]))
 
     def test_inputs_unchanged_and_same_twice(self):
         rec = {"line": "order id", "expected": ORDER}

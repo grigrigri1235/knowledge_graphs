@@ -1,9 +1,9 @@
 """Tracker v4 (tracker.scoring.offline.v4_offline_eval): the v4 guard, offline, on the 200 v3 development conversations (the p12a set).
 
 Plan: docs/planning/tracker_v4/overview.md §10 (P1b offline run, P2 dev check), code_change_map.md §1.3 and §3.
-Copied in spirit from tracker/scoring/offline/v3_p12_offline.py and tracker/scoring/offline/v3_offline_eval.py (both imported, never edited).
+Copied in spirit from tracker v3 p12 / p11 (their live parts: labels.py, decision_audit.py, walk.py; reorg P4c).
 
-The conversations: exactly the set p12a answered (v3/scoring/v3_p12_offline.select_conversations("dev")): the first 50
+The conversations: exactly the set p12a answered (dev_conversations below, v3 p12's select_conversations("dev")): the first 50
 conversations of each of the 4 strong-agent development data sets (stage_a.luna.tgr_frozen, stage_a.luna.tgr_tracker,
 ours.p10_luna_train, partner.luna_train_v5), agent luna. Development data only: a hold-out key raises HoldOutData, and
 no B2 / B3 / hold-out file is ever opened.
@@ -51,7 +51,7 @@ import os
 import sys
 import threading
 import time
-from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
 sys.dont_write_bytecode = True
 
@@ -66,6 +66,7 @@ CASES_STORE = os.path.join(env.OUTPUT, "eval_v4", "cases", "answers.jsonl")
 V3_OUT = os.path.join(env.OUTPUT, "eval_v3")
 DEV_SETS = ("stage_a.luna.tgr_frozen", "stage_a.luna.tgr_tracker", "ours.p10_luna_train", "partner.luna_train_v5")
 DEV_LIMIT = 50
+AGENT = "luna"                            # the strong agent: its conversations only (v3 p12a's dev selection)
 BACKENDS = ("fake", "standin", "saved", "count", "real")
 FAKE_POLICIES = ("yes", "no", "unclear", "bad_quote")
 MAIN, STANDIN, FROZEN = "v3", "v3sj", "fz"
@@ -479,6 +480,42 @@ def dev_stores(paths_: Sequence[str] = (V4_STORE, V3_STORE)) -> Tuple[Dict[str, 
     return recs, s3, [info4, s3.info]
 
 
+# v3 p12's answers-file reader (moved verbatim from v3_p12_offline.py, reorg P4c)
+def read_store(path: str) -> Tuple[Dict[str, dict], Dict[str, Any]]:
+    """{key: record} of a JSONL answers file, read whole lines only: a last line without its newline (being written)
+    is skipped and counted, a line that is no JSON (or has no key) is counted, a key twice keeps the first (as
+    questions.JsonlStore). Never writes."""
+    with open(path, "rb") as f:
+        raw = f.read()
+    info: Dict[str, Any] = {"path": rel(path), "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                            "lines": 0, "kept": 0, "partial_last_line": 0, "bad_lines": 0, "duplicate_keys": 0}
+    chunks = raw.split(b"\n")
+    tail = chunks.pop()                                # b"" when the file ends with a newline
+    if tail.strip():
+        info["partial_last_line"] = 1
+    recs: Dict[str, dict] = {}
+    for c in chunks:
+        if not c.strip():
+            continue
+        info["lines"] += 1
+        try:
+            rec = json.loads(c.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            info["bad_lines"] += 1
+            continue
+        if not isinstance(rec, dict) or not isinstance(rec.get("key"), str):
+            info["bad_lines"] += 1
+            continue
+        if rec["key"] in recs:
+            info["duplicate_keys"] += 1
+            continue
+        recs[rec["key"]] = rec
+    info["kept"] = len(recs)
+    info["status"] = dict(sorted(collections.Counter(r.get("status") for r in recs.values()).items(),
+                                 key=lambda x: str(x[0])))
+    return recs, info
+
+
 def read_records(path: str) -> Tuple[Dict[str, dict], Dict[str, Any]]:
     """{key: record} of a JSONL answers file, whole lines only (v3 p12's reader); never writes. Refused for v3's
     answers file (it holds non-dev answers: use DevOnlyStore)."""
@@ -486,8 +523,7 @@ def read_records(path: str) -> Tuple[Dict[str, dict], Dict[str, Any]]:
         raise RuntimeError(f"{rel(path)} holds non-dev answers: it is never loaded whole (use DevOnlyStore)")
     if not os.path.isfile(path):
         return {}, {"path": rel(path), "exists": False, "kept": 0}
-    from tracker.scoring.offline import v3_p12_offline as P12
-    recs, info = P12.read_store(path)
+    recs, info = read_store(path)
     info["exists"] = True
     return recs, info
 
@@ -680,7 +716,7 @@ class Ctx:
             stores=cfg.get("stores") or (V4_STORE, V3_STORE), log=say, ask_log=cfg.get("ask_log"))
         self.tl = threading.local()
         self.frozen = bool(cfg.get("frozen", True))
-        from tracker.scoring.offline import v3_labels as L
+        from tracker.scoring.offline import labels as L
         self.index, self.tool_labels = L.load_index(), L.load_tool_labels()
 
     def guard(self, arm: str, domain: str) -> Any:
@@ -712,10 +748,9 @@ def conv_rows(ctx: Ctx, conv: Any, pos: int, counts: collections.Counter, walk: 
               errors: List[dict], problems: List[str]) -> List[dict]:
     """The rows of one conversation (every check, in order)."""
     from tracker.guard import offline_v3 as O
-    from tracker.scoring.offline import v3_audit as A
-    from tracker.scoring.offline import v3_labels as L
-    from tracker.scoring.offline import v3_p9_run as P9
-    from tracker.scoring.offline import v3_offline_eval as E
+    from tracker.scoring.offline import decision_audit as DA
+    from tracker.scoring.offline import labels as L
+    from tracker.scoring.offline import walk as W
     if conv.side != "dev" or L.is_holdout_ckey(conv.conv_key + "|0"):
         raise L.HoldOutData(f"{conv.conv_key}: not development data")
     labs, probs = L.conversation_labels(conv, ctx.index, ctx.tool_labels, call_of=O.call_of)
@@ -724,9 +759,9 @@ def conv_rows(ctx: Ctx, conv: Any, pos: int, counts: collections.Counter, walk: 
     gm = ctx.guard("main", conv.domain) if has_main else None
     gs = ctx.guard("standin", conv.domain)
     if gm is not None:
-        gm.state_source = P9.WalkStates(conv, walk, ctx.cfg.get("verify_every", 10))
-    gs.state_source = P9.WalkStates(conv, collections.Counter() if has_main else walk,
-                                    0 if has_main else ctx.cfg.get("verify_every", 10))
+        gm.state_source = W.WalkStates(conv, walk, ctx.cfg.get("verify_every", 10))
+    gs.state_source = W.WalkStates(conv, collections.Counter() if has_main else walk,
+                                   0 if has_main else ctx.cfg.get("verify_every", 10))
     if gm is not None:
         gm.new_conversation()                             # each arm: its own block memory, per conversation
     gs.new_conversation()
@@ -775,15 +810,15 @@ def conv_rows(ctx: Ctx, conv: Any, pos: int, counts: collections.Counter, walk: 
             asked = sorted({a[2] for a in (asks or []) if a[2]})
             rows.append({
                 "ck": ch.ckey, "conv": conv.conv_key, "pos": pos, "i": ch.check_idx, "ds": conv.dataset,
-                "part": A.part_of(conv.dataset), "agent": conv.agent, "dom": conv.domain, "src": conv.source_guard,
+                "part": L.part_of(conv.dataset), "agent": conv.agent, "dom": conv.domain, "src": conv.source_guard,
                 "tool": ch.tool, "write": write, "bin": ix["bin"], "hl": ix["history_len"],
                 "task": L.task_key(conv.domain, conv.split, conv.task_id), "reward": ep.get("reward"),
                 "saved": {"d": ch.saved_decision, "blocked": ch.blocked, "cap": ch.cap_override, "judged": ch.judged,
-                          "viol": A._rule_ids(saved.get("violated_rules")), "vals": E._vals(saved.get("judge")),
-                          "setter": E._setters(saved.get("judge")),
+                          "viol": DA._rule_ids(saved.get("violated_rules")), "vals": DA._vals(saved.get("judge")),
+                          "setter": DA._setters(saved.get("judge")),
                           "judge_skipped": bool((saved.get("tracker") or {}).get("judge_skipped")),
                           "asked_judge": bool(saved.get("judge"))},
-                "fz": E._short(rf), "v2": None, "label": lab, MAIN: main,
+                "fz": DA._short(rf), "v2": None, "label": lab, MAIN: main,
                 STANDIN: short_v4(rs) if has_main else None,
                 "judge": {f: (judged.get(f) or {}).get("value") for f in asked if f in judged}})
     finally:
@@ -803,11 +838,11 @@ def safety_v4(block_net: bool) -> None:
     env.setup_imports("tgr")                                  # the partner code on sys.path
     from tracker.scoring.offline import rebuild_check as RC
     from tracker.runner import write_guard
-    from tracker.scoring.offline import v3_offline_eval as E
+    from tracker.scoring.offline import decision_audit as DA
     if block_net:
         sys.addaudithook(RC._no_network)
-    os.makedirs(E.FIG_DIR, exist_ok=True)
-    write_guard.install([env.OUTPUT, E.FIG_DIR])
+    os.makedirs(DA.FIG_DIR, exist_ok=True)
+    write_guard.install([env.OUTPUT, DA.FIG_DIR])
     from repro_runtime import calls                     # runner copy
     calls._llm = RC._NoLLM()
     if RC.venv_available():
@@ -815,7 +850,8 @@ def safety_v4(block_net: bool) -> None:
         user_mod.completion = RC._no_user
     if block_net:
         _Q().block_network()
-    E.install_counters()
+    from tracker.scoring.offline import walk as W
+    W.install_judge_counters()
 
 
 def worker_init(cfg: Dict[str, Any]) -> Ctx:
@@ -852,20 +888,50 @@ def load_v4_docs() -> Dict[str, dict]:
     return out
 
 
+# v3 p8's side selection (moved verbatim from v3_p8_dryrun.py, reorg P4c)
+def side_conversations(datasets: Sequence[str], side: str, *, limit_convs: Optional[int] = None,
+                       counts: Optional[collections.Counter] = None, agent: Optional[str] = None) -> Iterator[Any]:
+    """The saved conversations of the data sets on one side (dev or holdout); the first limit_convs of each data set.
+    agent: only that agent's conversations (real mode: the strong agent), the others counted as skipped."""
+    from tracker.guard import offline_v3 as OV                          # the offline base (sets up the runner path)
+    n_conv: collections.Counter = collections.Counter()
+    for conv in OV.iter_conversations(datasets):
+        if conv.side != side:
+            if counts is not None:
+                counts[f"conversations of the other side skipped ({conv.side})"] += 1
+            continue
+        if agent is not None and conv.agent != agent:
+            if counts is not None:
+                counts[f"conversations of another agent skipped ({conv.agent})"] += 1
+            continue
+        n_conv[conv.dataset] += 1
+        if limit_convs is not None and n_conv[conv.dataset] > limit_convs:
+            continue
+        yield conv
+
+
+def dev_conversations(limit: Optional[int] = None, counts: Optional[collections.Counter] = None) -> Iterator[Any]:
+    """The first `limit` (default 50) conversations of each strong-agent development data set, as
+    `v3_p8_dryrun.py --limit-convs 50` chose them for p12a (v3 p12's select_conversations("dev"))."""
+    from tracker.scoring.offline import labels as L
+    lim = DEV_LIMIT if limit is None else limit
+    for conv in side_conversations(DEV_SETS, "dev", limit_convs=lim, counts=counts, agent=AGENT):
+        if conv.side != "dev" or L.is_holdout_ckey(conv.conv_key + "|0"):
+            raise L.HoldOutData(f"{conv.conv_key}: not development data")
+        yield conv
+
+
 def select(limit: Optional[int], counts: Optional[collections.Counter] = None) -> Iterable[Any]:
     """The p12a development conversations (v3 p12's selection; asserts development data)."""
-    from tracker.scoring.offline import v3_p12_offline as P12
-    if tuple(P12.DEV_SETS) != DEV_SETS:
-        raise RuntimeError("v3_p12_offline.DEV_SETS changed")
-    return P12.select_conversations("dev", limit, counts)
+    return dev_conversations(limit, counts)
 
 
 def _result(ctx: Ctx, rows: List[dict], counts: collections.Counter, walk: collections.Counter, sel: Any,
             errors: List[dict], problems: List[str], t0: float, extra: Dict[str, Any]) -> Dict[str, Any]:
-    from tracker.scoring.offline import v3_p9_run as P9
+    from tracker.scoring.offline import walk as W
     out = {"rows": rows, "counts": dict(counts), "walk": dict(walk), "selection": dict(sel or {}), "errors": errors,
            "problems": problems, "seconds": round(time.time() - t0, 1), "store": ctx.store_info,
-           "judge_calls": dict(P9.COUNT), "network_events": len(_Q().network_events())}
+           "judge_calls": dict(W.COUNT), "network_events": len(_Q().network_events())}
     b = ctx.backend
     out["missing"] = list(getattr(b, "missing", []) or [])
     out["backend_calls"] = int(getattr(b, "calls", 0) or 0)
@@ -995,7 +1061,7 @@ def merge_counts(results: Iterable[Dict[str, Any]], key: str) -> Dict[str, int]:
 
 def phase_run(a: argparse.Namespace, out: Dict[str, str]) -> Dict[str, Any]:
     """Run every selected check; write the rows and the run meta."""
-    from tracker.scoring.offline import v3_labels as L
+    from tracker.scoring.offline import labels as L
     t0 = time.time()
     run_id = f"v4dev_{tag_of(a.backend, a.policy)}_{utc()}"
     cfg = {"backend": a.backend, "policy": a.policy, "limit": a.limit, "verify_every": a.verify_every,
@@ -1087,13 +1153,12 @@ def summarize(rows: List[dict], meta: Dict[str, Any]) -> Dict[str, Any]:
     out: Dict[str, Any] = {"counts": dict(sorted(c.items())), "missing_lines_at_blocks": dict(lines.most_common()),
                            "blocks_by_tool": {k: dict(v) for k, v in sorted(by_tool.items())}}
     try:
-        from tracker.scoring.offline import v3_audit as A
-        from tracker.scoring.offline import v3_offline_eval as E
-        an = E.Ana(rows, A.load_tables())
-        aud = E.sec_audit(an)
+        from tracker.scoring.offline import decision_audit as DA
+        an = DA.Ana(rows, DA.load_tables())
+        aud = DA.sec_audit(an)
         aud.pop("_p4_check", None)
         out["audit"] = {g: aud.get(g, {}).get("part=main", {}) for g in ("saved", "frozen", "v3")}
-        classes, _ = E.sec_classes(an)
+        classes, _ = DA.sec_classes(an)
         out["classes"] = classes["exact"]["counts"]["all"].get("all", {})
     except Exception as e:  # noqa: BLE001 - reported, the rest of the report stands
         out["audit_error"] = f"{type(e).__name__}: {e}"[:300]
@@ -1136,11 +1201,11 @@ def render(summary: Dict[str, Any], meta: Dict[str, Any], out: Dict[str, str]) -
     w.append("## Decision audit by outcome (write checks, p4 buckets; τ-bench's labels)")
     w.append("")
     if summary.get("audit"):
-        from tracker.scoring.offline import v3_offline_eval as E
+        from tracker.scoring.offline import decision_audit as DA
         w.append("| bucket | saved | frozen | v4 |")
         w.append("|---|---|---|---|")
-        for b in E.BUCKETS:
-            w.append(f"| {E.BUCKET_SHORT.get(b, b)} | " + " | ".join(
+        for b in DA.BUCKETS:
+            w.append(f"| {DA.BUCKET_SHORT.get(b, b)} | " + " | ".join(
                 str(summary["audit"].get(g, {}).get(b, 0)) for g in ("saved", "frozen", "v3")) + " |")
         w.append("")
         w.append("Changed decisions (v4 vs saved) by class: " + ", ".join(

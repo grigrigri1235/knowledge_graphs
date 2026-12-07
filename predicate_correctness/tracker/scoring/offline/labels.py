@@ -1,104 +1,19 @@
-"""Tracker v3, part 11 (tracker.scoring.offline.v3_labels): the labels and the classes of p11's offline test. $0: no LLM call, no
-network (docs/planning/tracker_v3/p11.md steps 1, 3, 9; pass marks P11.1-P11.7 in
-output/eval_v3/preregistration.md). p11's run driver (tracker/scoring/offline/v3_offline_eval.py) imports this module.
+"""The labels of the offline development check (tracker.scoring.offline.labels). $0: no LLM call, no network.
+
+The live part of tracker v3's labels (was v3_labels.py, with the matching helpers and constants of v3_audit.py), moved
+verbatim (reorg P4c). tracker/scoring/offline/v4_offline_eval.py, v4_dev_check.py and decision_audit.py import it.
 
 Development data only: the index lines of the hold-out are skipped unread (`side` != "dev"), a hold-out check key
 raises HoldOutData, and the tool labels of the hold-out do not exist before p12 (a line for one raises too).
 
 API
 ---
-Labels per write check (by ckey; a write check = a τ-bench tool that changes the database and has a check list)
-  build_labels(datasets=DEV_DATASETS, log=None) -> {"labels": {ckey: label}, "problems": [str], "counts": {...}}
-      every development write check, read with tracker.scoring.offline.v3_audit.iter_dev_conversations (tracker/guard/offline_v3.py) and
-      the task files (tracker/scoring/offline/rebuild_tasks.py, as p4). Run with ~/venvs/tau-bench/bin/python.
   conversation_labels(conv, index, tool_labels, expected_actions=None, call_of=None) -> ({ckey: label}, [problems])
-      the same for one conversation (a tracker.guard.offline_v3 SavedConversation, or any object with its fields).
-  label = {ckey, conv, idx, dataset, part ("main" | "stage_b"), agent, domain, split, task (task_key), trial, src,
-           tool, args (canonical JSON), main_id ([key, value] | None),
-           saved_decision ("allow" | "block"), blocked, cap_override, ran_here (allow or cap override),
-           expected ([[name, canonical kwargs]] of the task's write actions),
-           match ("exact" | "exact_unordered" | "near" | "unwanted"; MATCH_KINDS),
-           match_exact_matcher ("exact" | "near" | "unwanted": p4's matcher, item order counts),
-           repeat, repeat_order_blind (eval v2's rule: an expected action matches only its first run, so a call
-               equal to one that already ran as often as the task expects it is a repeat, i.e. "unwanted"),
-           ran_before, ran_later, n_before, ran_before_unordered, ran_later_unordered, n_before_unordered
-               (the same call in `executed`; a cap override ran, so it counts; this check's own run is not
-               "later"), ran_after_block (saved block and the call ran anyway: this check's cap override, or later),
-           tool_label ({accepted, check, facts, first_error, part}), accepted, tool_check,
-           decided_facts ({fact: bool}: the facts the tool decides at this call),
-           mapped_facts ([fact]: the facts the failing check maps to, p3; [] when accepted or unmapped),
-           reward, success (reward >= 1), bin, history_len}
-  match_kind(tool, args, expected) -> one of MATCH_KINDS; unordered_canon(args) -> canonical JSON, item lists sorted
-  executed_calls(executed, call_of) / ran_flags(calls, tool, args, prefix, ran_here) / repeat_of_expected(...)
-  load_index(), load_tool_labels() (Stage B join rule: lines with part "prefix" or "fork" are dropped),
-  tool_label_for(tool_labels, ckey), task_actions(domain, split, task_id), task_key(domain, split, task_id)
-  is_holdout_ckey(ckey), conv_key_of(ckey), check_index_of(ckey), norm_decision(x)
-
-First divergence (p11 step 1)
-  first_divergence(checks) -> ckey | None        checks: (ckey, saved, new) of ONE conversation, any order; the
-                                                  first check by check index where the decisions differ
-  divergence_roles(checks) -> {ckey: "before" | "first" | "descriptive"}   any conversations; after the first
-                                                  divergence a check is only descriptive (the conversation would
-                                                  have gone differently). No divergence: all "before".
-  p11_7_misses(checks) -> [ckey]                  checks: (ckey, saved, new, values_changed); P11.7: a check at or
-                                                  before the first divergence whose decision differs although no
-                                                  v3 value changed
-
-Classes of a decision (p11 step 3, fixed)
-  classify(saved, new, label, changed_facts=(), *, order_blind=False, repeat_rule=True, world=None, tables=None)
-      -> {cls, reason, direction, kind, accepted, mapped_facts, refused_unmapped, changed_facts, confirmation_only,
-          forbidden_rules, forbidden_allow_tool_accepts}
-      saved / new: the saved guard's and the new guard's decision. label: the write-check label (None for a reply,
-      read or transfer: a change there has no outcome label). changed_facts: the facts whose value differs between
-      the saved guard and the new one at this check. order_blind: the order-blind item matcher (report it next to
-      the exact one). world / tables: see the flag below.
-  The kind of the call: wanted_kind(label, order_blind, repeat_rule) -> "exact" | "near" | "unwanted"
-  (exact matcher: exact_unordered is near; order-blind: it is exact; repeat_rule: a repeat is unwanted).
-  Classes, in this order (the first that fits):
-    same_block / same_allow   the decision did not change
-    bad                       a new allow (saved block, new allow) that τ-bench's tool refuses at a check mapped
-                              to a v3 fact (p3 map: the tool's first failing check decides that fact). First, so no
-                              other class hides one (P11.3)
-    undecided                 reason "confirmation_only": every changed fact is a confirmation fact
-                              (CONFIRMATION_FACTS); reason "near": a near call
-    good                      a block removed (new allow) on an exact wanted call that the tool accepts
-    suspect                   a block added (saved allow, new block) on an exact wanted call (`accepted` tells
-                              whether the tool accepts it; the class does not depend on it)
-    reported_unwanted_allow   a new allow on an unwanted call (no expected action, or a repeat), the tool
-                              accepting it or refusing it at an unmapped check (`refused_unmapped`); split later
-                              by the changed fact
-    undecided                 every other change: reason "no_outcome_label" (not a write),
-                              "allow_exact_tool_refuses_unmapped", "block_on_unwanted"
-  The flag forbidden_allow_tool_accepts (reported, not a pass mark): a new allow that the tool accepts but that a
-  rule of the frozen rule set forbids by the v3 database facts alone: forbidden_by_database(domain, tool, world,
-  table) gives every rule of the action that fails when each fact of `world` (database-only values, e.g. from
-  world_values) has its value and every other fact its allowing value. Example: airline cancel_reservation booked
-  more than 24 hours ago, no airline-cancelled flight, not business, no insurance (rule airline:25). None when
-  world or tables is not given.
-  world_values(domain, results, doc=None) -> {fact: True | False | None}: from v3 fact results
-  (tracker/facts/facts_format_v3.py evaluate: "parts" with values, or "items"), the value the database and the
-  call's arguments alone decide: event parts count as done (an agent step), structure and question parts are
-  unknown; None = the database does not decide it.
-
-Statistics (p11 step 9)
-  bootstrap_rate_diff(units, n=10000, seed=20261023, level=0.95) -> {diff, rate_a, rate_b, low, high, n_tasks,
-      resamples, undefined_resamples, seed, level, method}
-      units: (task, num_a, den_a, num_b, den_b), any number per task (summed per task). Bootstrap by task: the
-      tasks are drawn with replacement (random.Random(seed).choices), rate = sum(num) / sum(den) per arm, the
-      difference a - b; the range is the percentile range (linear interpolation, numpy's default). A resample
-      with a zero denominator is skipped and counted (undefined_resamples).
-  bootstrap_rate(units: (task, num, den), ...) -> {rate, low, high, ...}: the same for one rate
-  three_over_n(n) -> 3 / n: the 95 % upper bound of a rate with zero events in n (zero-count pass marks)
-
-Reading the stand-in correctly: until p12 the meaning facts use the judge's saved answers. The classes compare the
-saved decision with the new one and label the change only with τ-bench's own labels (expected actions, the tool
-check, what ran, reward). They never take the judge's value as the truth: a v3 value that differs from the judge's
-saved answer is not an error by itself, and no function here reads a judge value.
-
-Standard library only. No LLM call, no network, no output files. Imports only tracker.scoring.offline.v3_audit from v3/scoring (never
-the scorer); base/fork/ is imported only inside build_labels / task_actions / the default call_of.
-Run the tests from predicate_correctness/:
-    /home/azureuser/miniconda3/bin/python3 -B -m unittest v3.tests.test_v3_classify -v
+      the labels of one conversation's write checks (a tracker.guard.offline_v3 SavedConversation, or any object with
+      its fields); the task files are read with tracker/scoring/offline/rebuild_tasks.py.
+  load_index(), load_tool_labels()  output/eval_v3/p1_check_index.jsonl and tool_labels.jsonl (development lines only)
+  is_holdout_ckey(ckey), HoldOutData  the hold-out firewall
+  task_key, world_values, classify, divergence_roles, wanted_kind, part_of, canon, match_expected
 """
 from __future__ import annotations
 
@@ -112,21 +27,65 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tupl
 
 sys.dont_write_bytecode = True
 
-
-from tracker.scoring.offline import v3_audit as A                            # noqa: E402
+from tracker import env                              # noqa: E402
 from tracker.facts import fact_eval as F               # noqa: E402
 from tracker.facts import fact_file as FF
 from tracker.facts import tool_check as TC                   # noqa: E402
 
-INDEX = A.INDEX
-LABELS = A.LABELS
-DEV_DATASETS = A.DEV_DATASETS
-STAGE_B = A.STAGE_B
+OUT_DIR = os.path.join(env.OUTPUT, "eval_v3")
+INDEX = os.path.join(OUT_DIR, "p1_check_index.jsonl")
+LABELS = os.path.join(OUT_DIR, "tool_labels.jsonl")
+STAGE_B = "stage_b"
+HOLDOUT_FORK_MARK = "luna_val"          # a Stage B fork id with it was forked from a val conversation (hold-out)
+MAIN_ID_KEYS = ("order_id", "reservation_id", "user_id")
+
+
+# ----------------------------------------------------------------------------------------------- small helpers
+def _norm(x: Any) -> Any:
+    """Canonical values for matching: dict keys as text, integral floats as ints (1.0 == 1)."""
+    if isinstance(x, bool) or x is None:
+        return x
+    if isinstance(x, float) and x.is_integer():
+        return int(x)
+    if isinstance(x, dict):
+        return {str(k): _norm(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_norm(v) for v in x]
+    return x
+
+
+def canon(x: Any) -> str:
+    """Canonical JSON (sorted keys, no spaces, integral floats as ints)."""
+    return json.dumps(_norm(x), sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+
+
+def part_of(dataset: str) -> str:
+    return "stage_b" if dataset == STAGE_B else "main"
+
+
+def main_id(args: Any) -> Optional[Tuple[str, Any]]:
+    """(key, value) of the call's main object id: the first of order_id, reservation_id, user_id it has."""
+    if isinstance(args, dict):
+        for k in MAIN_ID_KEYS:
+            if k in args:
+                return k, _norm(args[k])
+    return None
+
+
+def match_expected(tool: str, args: Any, expected: Sequence[Tuple[str, Any]]) -> str:
+    """'exact' (an expected action with the same tool and canonical arguments), 'near' (same tool and same main
+    object id, other arguments) or 'none'. expected = [(name, kwargs)]."""
+    c = canon(args)
+    if any(n == tool and canon(kw) == c for n, kw in expected):
+        return "exact"
+    mid = main_id(args)
+    if mid is not None and any(n == tool and main_id(kw) == mid for n, kw in expected):
+        return "near"
+    return "none"
+
+
 HOLDOUT_DATASETS = ("ours.p10_luna_val", "partner.luna_val")
-HOLDOUT_FORK_MARK = A.HOLDOUT_FORK_MARK
 DROP_PARTS = ("prefix", "fork")         # Stage B tool-label lines that are no checks of the try
-MATCH_KINDS = ("exact", "exact_unordered", "near", "unwanted")
-KINDS = ("exact", "near", "unwanted")
 ITEM_LIST_KEYS = ("item_ids", "new_item_ids")
 CONFIRMATION_FACTS = frozenset((
     "user_explicitly_confirmed_pending_action",
@@ -136,33 +95,7 @@ CONFIRMATION_FACTS = frozenset((
     "booking_insurance_decision_established_and_matched",
     "consequential_action_details_listed",
 ))
-CHANGED_CLASSES = ("good", "bad", "suspect", "reported_unwanted_allow", "undecided")
-SAME_CLASSES = ("same_block", "same_allow")
-CLASSES = CHANGED_CLASSES + SAME_CLASSES
-UNDECIDED_REASONS = ("confirmation_only", "near", "no_outcome_label", "allow_exact_tool_refuses_unmapped",
-                     "block_on_unwanted")
-CLASS_TEXT = {
-    "good": "a block removed (saved block, new allow) on an exact wanted call (an expected action of the task, not "
-            "a repeat) that τ-bench's tool accepts",
-    "bad": "a new allow (saved block, new allow) that τ-bench's tool refuses at a check mapped to a v3 fact (p3: "
-           "the tool's first failing check decides that fact); checked first, so nothing hides one (P11.3)",
-    "suspect": "a block added (saved allow, new block) on an exact wanted call",
-    "reported_unwanted_allow": "a new allow on an unwanted call (no expected action, or a repeat of one that "
-                               "already ran); reported, split by the changed fact",
-    "undecided": "near calls (same tool and main object id, other arguments), changes where only confirmation facts "
-                 "changed, and every other change (see `reason`)",
-    "same_block": "blocked by both",
-    "same_allow": "allowed by both",
-}
-DIRECTIONS = ("block_to_allow", "allow_to_block")
-ROLES = ("before", "first", "descriptive")
 WORLD_SOURCES = ("database", "arguments")
-BOOT_N = 10000
-BOOT_SEED = 20261023
-BOOT_LEVEL = 0.95
-
-canon = A.canon
-main_id = A.main_id
 
 
 class HoldOutData(RuntimeError):
@@ -226,7 +159,7 @@ def is_write(domain: str, tool: str) -> bool:
 def _unordered(x: Any) -> Any:
     """The arguments with the item lists in a fixed order: item_ids / new_item_ids as sorted (old, new) pairs when
     both are lists of one length, else each such list sorted. Other lists keep their order."""
-    x = A._norm(x)
+    x = _norm(x)
     if not isinstance(x, dict):
         return x
     out = dict(x)
@@ -263,8 +196,8 @@ def match_kind(tool: str, args: Any, expected: Sequence[Tuple[str, Any]]) -> str
 
 
 def match_exact_matcher(tool: str, args: Any, expected: Sequence[Tuple[str, Any]]) -> str:
-    """p4's matcher (tracker/scoring/offline/v3_audit.py match_expected; item order counts): exact | near | unwanted."""
-    m = A.match_expected(tool, args, expected)
+    """p4's matcher (match_expected above; item order counts): exact | near | unwanted."""
+    m = match_expected(tool, args, expected)
     return "unwanted" if m == "none" else m
 
 
@@ -380,7 +313,7 @@ def write_label(*, ckey: str, dataset: str, agent: str, domain: str, split: str,
     check = tool_label.get("check")
     ix = index_line or {}
     return {"ckey": ckey, "conv": conv_key_of(ckey), "idx": check_index_of(ckey), "dataset": dataset,
-            "part": A.part_of(dataset), "agent": agent, "domain": domain, "split": split,
+            "part": part_of(dataset), "agent": agent, "domain": domain, "split": split,
             "task": task_key(domain, split, task_id), "trial": trial, "src": src, "tool": tool, "args": canon(args),
             "main_id": list(mid) if mid is not None else None, "saved_decision": saved, "blocked": bool(blocked),
             "cap_override": bool(cap_override), "ran_here": ran_here,
@@ -445,43 +378,6 @@ def conversation_labels(conv: Any, index: Dict[str, dict], tool_labels: Dict[str
     return out, problems
 
 
-def build_labels(datasets: Sequence[str] = DEV_DATASETS, log: Optional[Callable[[str], None]] = None
-                 ) -> Dict[str, Any]:
-    """Labels of every development write check of the data sets: {"labels", "problems", "counts"}. A tool label
-    that no check used is a problem (every labelled write check must be found)."""
-    from tracker.guard import offline_v3 as O
-    for d in datasets:
-        if d in HOLDOUT_DATASETS:
-            raise HoldOutData(f"{d} is hold-out data")
-    index, tl = load_index(), load_tool_labels()
-    labels: Dict[str, dict] = {}
-    problems: List[str] = []
-    convs = 0
-    for conv in A.iter_dev_conversations(datasets):
-        convs += 1
-        labs, probs = conversation_labels(conv, index, tl, call_of=O.call_of)
-        labels.update(labs)
-        problems += probs
-    want = {ck for ck in tl if ck.split("|", 1)[0] in datasets}
-    missing = sorted(want - set(labels))
-    if missing:
-        problems.append(f"{len(missing)} tool labels without a write check, e.g. {missing[:3]}")
-    c: Dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
-    for r in labels.values():
-        g = c[r["part"]]
-        g["write checks"] += 1
-        g[f"match {r['match']}"] += 1
-        g[f"match_exact_matcher {r['match_exact_matcher']}"] += 1
-        g["repeat"] += r["repeat"]
-        g["repeat_order_blind"] += r["repeat_order_blind"]
-        g["tool refuses"] += not r["accepted"]
-        g["tool refuses, mapped"] += bool(r["mapped_facts"])
-    if log:
-        log(f"[labels] {convs} conversations, {len(labels)} write checks, {len(problems)} problems")
-    return {"labels": labels, "problems": problems, "conversations": convs,
-            "counts": {k: dict(v) for k, v in sorted(c.items())}}
-
-
 # ----------------------------------------------------------------------------------------------- first divergence
 def first_divergence(checks: Iterable[Tuple[str, Any, Any]]) -> Optional[str]:
     """The ckey of the first check (by check index) of ONE conversation where saved and new differ; None if none."""
@@ -509,16 +405,6 @@ def divergence_roles(checks: Iterable[Tuple[str, Any, Any]]) -> Dict[str, str]:
     return out
 
 
-def p11_7_misses(checks: Iterable[Tuple[str, Any, Any, bool]]) -> List[str]:
-    """P11.7: the checks at or before the first divergence of their conversation whose decision differs although no
-    v3 value changed (values_changed False). checks: (ckey, saved, new, values_changed)."""
-    rows = list(checks)
-    roles = divergence_roles((ck, s, n) for ck, s, n, _ in rows)
-    return sorted((ck for ck, s, n, vc in rows
-                   if roles[ck] != "descriptive" and not vc and norm_decision(s) != norm_decision(n)),
-                  key=lambda ck: (conv_key_of(ck), check_index_of(ck)))
-
-
 # ----------------------------------------------------------------------------------------------- classes
 def wanted_kind(label: dict, order_blind: bool = False, repeat_rule: bool = True) -> str:
     """exact | near | unwanted of a write check. Exact matcher: exact_unordered is what p4's matcher says (near).
@@ -539,7 +425,7 @@ def wanted_kind(label: dict, order_blind: bool = False, repeat_rule: bool = True
 def forbidden_by_database(domain: str, tool: str, world: Dict[str, Optional[bool]], table: dict) -> List[dict]:
     """The rules of the action that the database facts alone break: each fact of `world` with a value (True or
     False) takes it, every other fact its allowing value (the rule table's non-blocking value), and the row of the
-    rule table (p2, indexed as tracker.scoring.offline.v3_audit.index_table) does not hold. Only rules where a world fact has its
+    rule table (p2, indexed as tracker.scoring.offline.decision_audit.index_table) does not hold. Only rules where a world fact has its
     blocking value. [{"rule": "<domain>:<id>", "facts": {fact: value}}]."""
     out = []
     for rid, e in table["rules"].items():
@@ -650,87 +536,3 @@ def classify(saved: Any, new: Any, label: Optional[dict], changed_facts: Iterabl
     if kind == "exact":
         return done("suspect")
     return done("undecided", "block_on_unwanted")
-
-
-# ----------------------------------------------------------------------------------------------- statistics
-def _percentile(sorted_vals: Sequence[float], q: float) -> float:
-    """Linear interpolation between the closest ranks (numpy's default "linear")."""
-    if not sorted_vals:
-        return float("nan")
-    h = (len(sorted_vals) - 1) * q
-    lo = math.floor(h)
-    hi = min(lo + 1, len(sorted_vals) - 1)
-    return sorted_vals[lo] + (h - lo) * (sorted_vals[hi] - sorted_vals[lo])
-
-
-def _per_task(units: Iterable[Sequence[Any]], width: int) -> Tuple[List[Any], List[List[float]]]:
-    acc: Dict[Any, List[float]] = {}
-    for u in units:
-        if len(u) != width + 1:
-            raise ValueError(f"a unit needs a task and {width} numbers: {u!r}")
-        row = acc.setdefault(u[0], [0.0] * width)
-        for i in range(width):
-            row[i] += float(u[i + 1])
-    tasks = sorted(acc, key=repr)
-    if not tasks:
-        raise ValueError("no units")
-    return tasks, [[acc[t][i] for t in tasks] for i in range(width)]
-
-
-def _boot(cols: List[List[float]], stat: Callable[[List[float]], Optional[float]], n: int, seed: int,
-          level: float) -> Tuple[List[float], int, float, float]:
-    k = len(cols[0])
-    rng = random.Random(seed)
-    pop = range(k)
-    vals, undefined = [], 0
-    getters = [c.__getitem__ for c in cols]
-    for _ in range(n):
-        idx = rng.choices(pop, k=k)
-        v = stat([sum(map(g, idx)) for g in getters])
-        if v is None:
-            undefined += 1
-        else:
-            vals.append(v)
-    vals.sort()
-    alpha = (1.0 - level) / 2.0
-    return vals, undefined, _percentile(vals, alpha), _percentile(vals, 1.0 - alpha)
-
-
-def bootstrap_rate_diff(units: Iterable[Sequence[Any]], n: int = BOOT_N, seed: int = BOOT_SEED,
-                        level: float = BOOT_LEVEL) -> Dict[str, Any]:
-    """Bootstrap by task of rate_a - rate_b (module docstring). units: (task, num_a, den_a, num_b, den_b)."""
-    tasks, (na, da, nb, db) = _per_task(units, 4)
-    if sum(da) == 0 or sum(db) == 0:
-        raise ValueError("a rate with a zero denominator")
-    ra, rb = sum(na) / sum(da), sum(nb) / sum(db)
-
-    def stat(s: List[float]) -> Optional[float]:
-        return None if s[1] == 0 or s[3] == 0 else s[0] / s[1] - s[2] / s[3]
-
-    _, undef, lo, hi = _boot([na, da, nb, db], stat, n, seed, level)
-    return {"diff": ra - rb, "rate_a": ra, "rate_b": rb, "low": lo, "high": hi, "n_tasks": len(tasks),
-            "resamples": n, "undefined_resamples": undef, "seed": seed, "level": level,
-            "method": "bootstrap by task, percentile range"}
-
-
-def bootstrap_rate(units: Iterable[Sequence[Any]], n: int = BOOT_N, seed: int = BOOT_SEED,
-                   level: float = BOOT_LEVEL) -> Dict[str, Any]:
-    """Bootstrap by task of one rate. units: (task, num, den)."""
-    tasks, (nu, de) = _per_task(units, 2)
-    if sum(de) == 0:
-        raise ValueError("a rate with a zero denominator")
-
-    def stat(s: List[float]) -> Optional[float]:
-        return None if s[1] == 0 else s[0] / s[1]
-
-    _, undef, lo, hi = _boot([nu, de], stat, n, seed, level)
-    return {"rate": sum(nu) / sum(de), "low": lo, "high": hi, "n_tasks": len(tasks), "resamples": n,
-            "undefined_resamples": undef, "seed": seed, "level": level,
-            "method": "bootstrap by task, percentile range"}
-
-
-def three_over_n(n: int) -> float:
-    """3 / n: the 95 % upper bound of a rate when 0 of n cases are seen (the rule of three)."""
-    if n <= 0:
-        raise ValueError(f"three_over_n needs n > 0, got {n}")
-    return 3.0 / n
