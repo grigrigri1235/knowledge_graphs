@@ -35,9 +35,9 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 from tracker import env
 
-PC_DIR = env.ROOT                                                                        # predicate_correctness/
+env.ROOT = env.ROOT                                                                        # predicate_correctness/
 MANIFEST_REL = "data/manifests/eval_v2_data.sha256"
-MANIFEST_PATH = os.path.join(PC_DIR, *MANIFEST_REL.split("/"))
+MANIFEST_PATH = os.path.join(env.ROOT, *MANIFEST_REL.split("/"))
 
 # sha256 of the manifest file itself (P3.2 rebuild, data groups only).
 MANIFEST_SHA256: Optional[str] = "8be038020bffab286b28f334f7c492a15cc1904f3b21fe9430fdbcb0feecdb40"
@@ -171,7 +171,7 @@ def check_manifest(manifest_path: Optional[str] = None, root: Optional[str] = No
     default to the real manifest and predicate_correctness/; expected_sha256 defaults to MANIFEST_SHA256 for the real
     manifest and to None (not checked) for another one."""
     path = manifest_path or MANIFEST_PATH
-    root = root or PC_DIR
+    root = root or env.ROOT
     if expected_sha256 is _DEFAULT:
         expected_sha256 = MANIFEST_SHA256 if os.path.abspath(path) == os.path.abspath(MANIFEST_PATH) else None
     entries = read_manifest(path)
@@ -201,7 +201,7 @@ def check_manifest(manifest_path: Optional[str] = None, root: Optional[str] = No
 # ------------------------------------------------------------------------------------------------ build
 def load_splits(root: Optional[str] = None) -> Dict[str, Dict[str, str]]:
     """{domain: {task index (str): 'train' | 'val' | 'test'}} from splits.json."""
-    with open(os.path.join(root or PC_DIR, *SPLITS_REL.split("/")), encoding="utf-8") as f:
+    with open(os.path.join(root or env.ROOT, *SPLITS_REL.split("/")), encoding="utf-8") as f:
         data = json.load(f)
     return {d: dict(v["split"]) for d, v in data.items()}
 
@@ -243,7 +243,7 @@ def run_file_ok(rel: str, groups: collections.Counter) -> bool:
 
 def build_entries(root: Optional[str] = None) -> Tuple[Dict[str, str], List[str], Dict[str, dict]]:
     """(entries {relpath: sha256}, excluded relpaths, task-group report {relpath: counts}) for the manifest."""
-    root = root or PC_DIR
+    root = root or env.ROOT
     splits = load_splits(root)
     files = _walk_files(EVAL_V2_DIR, root) + _walk_files(P10_GLOB, root) + _walk_files(SA_RULES_DIR, root)
     files += [SPLITS_REL]
@@ -269,7 +269,7 @@ def build_entries(root: Optional[str] = None) -> Tuple[Dict[str, str], List[str]
 
 def group_stats(entries: Dict[str, str], root: Optional[str] = None) -> Dict[str, Tuple[int, int]]:
     """{group: (files, bytes)}."""
-    root = root or PC_DIR
+    root = root or env.ROOT
     out: Dict[str, List[int]] = collections.defaultdict(lambda: [0, 0])
     for rel in entries:
         g = out[group_of(rel)]

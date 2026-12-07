@@ -121,3 +121,22 @@ def child_env(**extra: str) -> dict:
     env.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
     env.update(extra)
     return env
+
+
+# ---- data layout (moved verbatim from base/state_tracker/paths.py, P3.3). DOMAINS order sets the row order.
+DOMAINS = ("airline", "retail")
+RUNS = ("luna_train_v5", "nano_train")
+RUN_DOMAINS = tuple((r, d) for r in RUNS for d in DOMAINS)   # the 4 saved train runs (used by the frozen replay.py)
+
+
+def rule_set_path(domain: str) -> str:
+    return os.path.join(DATA, "rules", domain, "rule_set.json")
+
+
+def episodes_path(run: str, domain: str) -> str:
+    return os.path.join(DATA, "partner_runs", run, domain, "tgr", "episodes.jsonl")
+
+
+def steps_path(run: str, domain: str) -> str:
+    """Step records of one run and domain (Part 2, tracker/state/load_steps.py read_steps)."""
+    return os.path.join(OUTPUT, f"steps_{run}_{domain}.jsonl")

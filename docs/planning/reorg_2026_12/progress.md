@@ -37,3 +37,20 @@ Branch `refactor/v4-deepening`. Gate script: `predicate_correctness/scripts/proo
   **Deferred:** `base/guard/tgr_tracker.py` check_frozen (lookups + predicate_types sha; now the only content check
   for them) and `points_tgr` call; v3 `FROZEN_SHA256` keys repointed, not removed; v3 facts/questions stay in
   v3/state_tracker (v3 deletion); `v3/state_tracker/rule_table.py` still writes to output/eval_v3 (generator).
+- **P3.3** move base+v3+v4+tests, done by script (`git mv` plus import rewrite; basenames kept). Map: `findings/H_move_map.md`.
+  `tracker/facts` gets lookup_format, predicate_types, facts_format_v3, code_helpers, info_classes, tool_check, rule_table, helpers_v4 and helpers_go_ahead_v4.
+  `view` gets message_view and listing_v4. `questions` gets questions and questions_v4.
+  `guard` gets tgr_tracker(_v3/_v4), feedback_v3/_v4, direct_facts_v3, offline_v3, points_tgr and schema.
+  `state` gets state, replay, tau_copy, load_steps and type_counts. `runner` gets run_online(_v4), soft_stop(_v4) and write_guard.
+  `scoring/online` gets metrics, interim, diagnosis, report and b1_summary.
+  `scoring/offline` gets v4 offline_eval, dev_check, cases and message_check, the v3_* scoring modules, and rebuild_check/rebuild_tasks.
+  `scoring/analysis` gets form_check, dev_answers and audit_v4_online_recompute. Tests go flat into `tests/`, fixtures into `tests/fixtures/`, `.sh` into `scripts/`.
+  v3 facts/questions JSON go to `data/facts`, `data/questions`.
+  Deleted: `paths.py`, `runner_path.py`, `v3/state_tracker/frozen.py` (users import `tracker.guard.data_manifest`) and the dead `run_online_v3.py` / `soft_stop_v3.py`.
+  `env.py` gained DOMAINS, RUNS, RUN_DOMAINS, rule_set_path, episodes_path and steps_path, copied verbatim from paths.py.
+  Files that have a local `env` variable import `from tracker import env as tenv`: run_online, run_online_v4, soft_stop_v4, facts_format_v3, test_v4_run_online.
+  No `if __package__` / sys.path blocks are left. Package imports need the editable install, or cwd=ROOT.
+  `.sh` use `${TRACKER_PY:-~/venvs/tau-bench/bin/python}`; v4_interim and after_run no longer use miniconda.
+  No-gold tests scan explicit folders. Strict: tracker minus scoring, data/facts, data/questions. Extra: tracker/scoring, tests, scripts. Floors: >33 / >39 files.
+  Gate: TEST_GLOBS=`tests/test_*.py`. New `PATH_REMAP` rewrites old source-file paths in the BASELINE before the G1b md and G2 compares; the only output diffs were report `written_by` path labels.
+  Process mark `run_online_v4` unchanged.

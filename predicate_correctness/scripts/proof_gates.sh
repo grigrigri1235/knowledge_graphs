@@ -21,20 +21,20 @@ PC=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 PY=${TRACKER_PY:-$HOME/venvs/tau-bench/bin/python}
 
 # ============================ EDIT HERE WHEN MODULES MOVE (single place) ============================
-MOD_OFFLINE_EVAL=v4.scoring.v4_offline_eval          # G1: python -m MOD --backend B [--policy P] --workers 4 --out-dir D
-MOD_MESSAGE_CHECK=v4.scoring.v4_message_check        # G1b: its main(argv) is called with OUT_MD / OUT_JSON redirected
+MOD_OFFLINE_EVAL=tracker.scoring.offline.v4_offline_eval          # G1: python -m MOD --backend B [--policy P] --workers 4 --out-dir D
+MOD_MESSAGE_CHECK=tracker.scoring.offline.v4_message_check        # G1b: its main(argv) is called with OUT_MD / OUT_JSON redirected
 MC_OUT_MD_ATTR=OUT_MD                                #   module attribute holding the .md output path
 MC_OUT_JSON_ATTR=OUT_JSON                            #   module attribute holding the details .json path
 MC_ARGS="--all"                                      #   args for main(); if the CLI gains --out-dir, switch to it
 MC_JSON_NAME=v4_message_check_details.json           #   file names written into the out dir
 MC_MD_NAME=message_check_v4.md
-MOD_ONLINE_METRICS=v4.scoring.v4_online_metrics      # G2: run / compare-points subcommands
-MOD_RECOMPUTE=v4.tests.audit_v4_online_recompute     # G2: independent recompute
-MOD_REPORT=v4.scoring.v4_report                      # G2: report
-MOD_RUN_ONLINE=v4.guard.run_online_v4                # G4: `run --dry-run`
+MOD_ONLINE_METRICS=tracker.scoring.online.v4_online_metrics      # G2: run / compare-points subcommands
+MOD_RECOMPUTE=tracker.scoring.analysis.audit_v4_online_recompute     # G2: independent recompute
+MOD_REPORT=tracker.scoring.online.v4_report                      # G2: report
+MOD_RUN_ONLINE=tracker.runner.run_online_v4                # G4: `run --dry-run`
 # Test discovery (G3): globs relative to $PC (unquoted, word-split) and extra modules (dotted names).
-TEST_GLOBS="v4/tests/test_v4_*.py v3/tests/test_v3_*.py tests/test_*.py"
-TEST_EXTRA_MODULES="v3.tests.test_no_gold_import"
+TEST_GLOBS="tests/test_*.py"
+TEST_EXTRA_MODULES=""
 ANSWERS_STORE=output/eval_v4/questions_answers_v4.jsonl
 ANSWERS_SHA=a945fecafb1eb3eaf296cf6891b89c0ed458b798e49139d002c54a12fb737958
 # G1 backends: name|backend|policy   (name is the file stem offline_<name>_rows.jsonl and the key in baseline/g1_hashes.txt)
@@ -68,6 +68,12 @@ ROW_DROP_PATHS=('v3.asks[][4]' 'v3sj.asks[][4]' 'v3.v4.frozen' 'v3.v4.manifest_s
 G1B_JSON_DROP=('seconds' 'meta.when' 'meta.sha256')
 # G1b md / G2 md / report md: lines matching any of these regexes are removed before comparing
 G1B_MD_DROP=('^Written by ' '[0-9a-f]{64}' 'wrote ')
+# P3.3 moved the code (findings/H_move_map.md). Report text names source files by path; these old -> new pairs are
+# applied to the BASELINE text before G1b md / G2 json+md compares (exact strings; numbers are never remapped).
+PATH_REMAP=('v4/tests/audit_v4_online_recompute.py=tracker/scoring/analysis/audit_v4_online_recompute.py'
+            'v4/scoring/v4_online_metrics.py=tracker/scoring/online/v4_online_metrics.py'
+            'v4/guard/tgr_tracker_v4.py=tracker/guard/tgr_tracker_v4.py' 'v4/guard/feedback_v4.py=tracker/guard/feedback_v4.py'
+            'base/fork/offline_v3.py=tracker/guard/offline_v3.py')
 G2_MD_DROP=('^Made ' '^Script:' 'output/refactor_baseline/' '[0-9a-f]{64}' 'sha256' '^Code sha256' '^Rebuild:')
 # =====================================================================================================
 
@@ -142,8 +148,19 @@ def first_diff(a, b, path=""):
         return None
     return None if a == b else path
 
+def remap(text):
+    for pair in env_list("PG_PATH_REMAP"):
+        old, new = pair.split("=", 1)
+        text = re.sub(r"(?<![\w/.])" + re.escape(old), new, text)
+    return text
+
+def bytecmp(a, b):
+    """Byte compare after the baseline path remap (PATH_REMAP)."""
+    A, B = remap(open(a, encoding="utf-8").read()), open(b, encoding="utf-8").read()
+    return 0 if A == B else 1
+
 def jsoncmp(a, b):
-    A, B = json.load(open(a, encoding="utf-8")), json.load(open(b, encoding="utf-8"))
+    A, B = json.loads(remap(open(a, encoding="utf-8").read())), json.load(open(b, encoding="utf-8"))
     for k in env_list("PG_JSON_DROP"):
         for o in (A, B):
             drop(o, _parse(k))
@@ -155,8 +172,8 @@ def jsoncmp(a, b):
 
 def mdcmp(a, b):
     rx = [re.compile(x) for x in env_list("PG_MD_DROP")]
-    f = lambda p: [l for l in open(p, encoding="utf-8").read().splitlines() if not any(r.search(l) for r in rx)]
-    A, B = f(a), f(b)
+    f = lambda t: [l for l in t.splitlines() if not any(r.search(l) for r in rx)]
+    A, B = f(remap(open(a, encoding="utf-8").read())), f(open(b, encoding="utf-8").read())
     if A == B:
         return 0
     for j in range(max(len(A), len(B))):
@@ -171,6 +188,8 @@ if __name__ == "__main__":
     c = sys.argv[1]
     if c == "normhash":
         print(row_hash(sys.argv[2]))
+    elif c == "bytecmp":
+        sys.exit(bytecmp(sys.argv[2], sys.argv[3]))
     elif c == "jsoncmp":
         sys.exit(jsoncmp(sys.argv[2], sys.argv[3]))
     elif c == "mdcmp":
@@ -178,6 +197,7 @@ if __name__ == "__main__":
 PYEOF
 export PG_ROW_DROP; PG_ROW_DROP=$(printf '%s\n' "${ROW_DROP_PATHS[@]}")
 export PG_JSON_DROP PG_MD_DROP
+export PG_PATH_REMAP; PG_PATH_REMAP=$(printf '%s\n' "${PATH_REMAP[@]}")
 pyt() { "$PY" -B -c "$PYTOOL" "$@"; }
 
 # ---------------------------------------------- args ----------------------------------------------
@@ -268,7 +288,6 @@ g_g1b() {
   PG_MC_MD=$PC/$out/$MC_MD_NAME PG_MC_JSON=$PC/$out/$MC_JSON_NAME \
   "$PY" -B - $MC_ARGS > "$out/stdout.log" 2>&1 <<'PYEOF'
 import importlib, os, sys
-sys.path.insert(0, os.getcwd())
 M = importlib.import_module(os.environ["PG_MC_MODULE"])
 setattr(M, os.environ["PG_MC_MD_ATTR"], os.environ["PG_MC_MD"])
 setattr(M, os.environ["PG_MC_JSON_ATTR"], os.environ["PG_MC_JSON"])
@@ -301,7 +320,7 @@ g_g2() {
   for s in "${G2_STEPS[@]}"; do
     for f in metrics recompute points; do
       nj=$((nj+1))
-      cmp -s "$BL/g2/${s}_$f.json" "$o/${s}_$f.json" || fail "${s}_$f.json differs"
+      pyt bytecmp "$BL/g2/${s}_$f.json" "$o/${s}_$f.json" || fail "${s}_$f.json differs"
     done
     PG_MD_DROP=$(printf '%s\n' "${G2_MD_DROP[@]}") d=$(pyt mdcmp "$BL/g2/${s}_metrics.md" "$o/${s}_metrics.md") || fail "${s}_metrics.md $d"
   done
