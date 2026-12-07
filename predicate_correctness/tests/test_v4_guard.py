@@ -1,4 +1,4 @@
-"""Tracker v4: tests of the v4 guard (tracker/guard/tgr_tracker_v4.py, build agent A6).
+"""Tracker v4: tests of the v4 guard (tracker/guard/tracker.py, build agent A6).
 
 $0: no LLM call and no network. TGR's own judge and the runner's LLM call raise if reached; tiny questions get fake
 answers only (v3's FakeBackend, or small doubles). No saved conversation is read: every conversation is made up here
@@ -33,8 +33,7 @@ from unittest import mock
 sys.dont_write_bytecode = True
 
 from tracker import env
-from tracker.guard import tgr_tracker_v3 as V3                                # noqa: E402
-from tracker.guard import tgr_tracker_v4 as G                                 # noqa: E402
+from tracker.guard import tracker as G                                        # noqa: E402
 from method_tgr import llm as tgr_llm                                    # noqa: E402  (runner copy)
 from method_tgr import runtime as RT                                     # noqa: E402  (runner copy)
 from repro_online.guards import make_step                                # noqa: E402  (runner copy)
@@ -146,7 +145,7 @@ class TestBuild(unittest.TestCase):
         for d in ("retail", "airline"):
             g = G.build(d, facts_path=FIX[d])
             self.assertIsInstance(g, G.TrackerTGRv4)
-            self.assertIsInstance(g, V3.TrackerTGRv3)
+            self.assertIsInstance(g, RT.TGR)
             self.assertEqual(g.switches["facts"], "v4")
             self.assertEqual(g.info["guard"], "tgr_tracker_v4")
             self.assertEqual(g.info["version"], "v4.p1.1")
@@ -168,7 +167,6 @@ class TestBuild(unittest.TestCase):
             G.load_checked_facts_v4("retail", os.path.join(FIX_DIR, "no_such_file.json"))
         doc = G.load_checked_facts_v4("retail", FIX["retail"])
         self.assertEqual(sorted(doc["facts"]), sorted(FF.load_facts("retail")["facts"]))
-        self.assertIs(G.FactFileProblem, V3.FactFileProblem)
 
     def test_text_facts_of(self):
         doc = {"facts": {
@@ -488,7 +486,6 @@ class TestHardStops(unittest.TestCase):
                 self.assertIn("in a test", str(cm.exception))
                 self.assertEqual(conv.v4_blocks, [])
                 self.assertEqual(conv.trace, [])
-        self.assertEqual(G.HARD_STOPS, V3.HARD_STOPS)
 
     def test_failed_real_call_is_a_fact_error(self):
         g = guard(answers=_Raising(Q.RealCallFailed, hook(P_NO)))
@@ -603,24 +600,23 @@ class TestHooksAndLazy(unittest.TestCase):
         self.assertEqual(rec["v4"]["unclear_allowed"], [])
 
     def test_probe_takes_v4_keywords(self):
-        p = G._ProbeV4(standin=False)
-        with self.assertRaises(V3._Deferred):
+        p = G.Probe(standin=False)
+        with self.assertRaises(G.Deferred):
             p.ask("K1", {}, fact="f", part="b", wording=2)
-        with self.assertRaises(V3._Deferred):
+        with self.assertRaises(G.Deferred):
             p.value_for("f")
 
     def test_counting_hook(self):
         h = _V4Hook({("K1", 2): "yes"})
-        c = G._CountingHookV4(h)
+        log = []
+        c = G.CountingHook(h, log)
         self.assertEqual(c.doc, {"double": True})                               # doc is forwarded
-        G._SINK.asks = []
         self.assertEqual(c.ask("K1", {}, fact="f", part="b", wording=2)["status"], "yes")
         self.assertEqual(h.calls, [("K1", "f", "b", 2)])
         self.assertEqual(c.asked["K1"], 1)
-        self.assertEqual(G._SINK.asks[0]["wording"], 2)
-        s = G._CountingHookV4(Q.StandInAnswers({"f": True}))                   # no wording keyword: dropped
+        self.assertEqual(log[0]["wording"], 2)
+        s = G.CountingHook(Q.StandInAnswers({"f": True}))                      # no wording keyword: dropped
         self.assertEqual(s.ask("K1", {}, fact="f", part="b", wording=2)["status"], "yes")
-        G._SINK.asks = None
 
     def test_lazy_counts_and_decisions(self):
         cases = [(P_NO, CANCEL), (P_DB, CANCEL), (P_DB, BAD_REASON), (P_NO, BAD_REASON), (P_NO, None), (P_DB, None)]
@@ -646,18 +642,8 @@ class TestHooksAndLazy(unittest.TestCase):
         self.assertLess(n_lazy, n_full)                                         # lazy skips some questions
 
 
-# ----------------------------------------------------------------------------------------------- v3 reused
-class TestV3Reused(unittest.TestCase):
-    def test_same_code_objects(self):
-        self.assertIs(G.TrackerTGRv4._answer.__code__, V3.TrackerTGRv3._answer.__code__)
-        self.assertIs(G._V3_VALUES.__code__, V3.TrackerTGRv3._v3_values.__code__)
-        self.assertIs(G.TrackerTGRv4._feedback.__code__, V3.TrackerTGRv3._feedback.__code__)
-        self.assertIs(G._V3_VALUES.__globals__["_Probe"], G._ProbeV4)
-        self.assertIs(G.TrackerTGRv4._answer.__globals__["_CountingHook"], G._CountingHookV4)
-        self.assertEqual(G.TrackerTGRv4._feedback.__globals__["FEEDBACK_MODULE"], "tracker.guard.feedback_v4")
-        self.assertEqual(V3.FEEDBACK_MODULE, "tracker.guard.feedback_v3")             # v3's module is not changed
-        self.assertIs(V3._Probe.ask, V3.__dict__["_Probe"].ask)
-
+# ----------------------------------------------------------------------------------------------- rule message
+class TestRuleMessage(unittest.TestCase):
     def test_rule_message_uses_feedback_v4(self):
         got = []
 
@@ -665,9 +651,9 @@ class TestV3Reused(unittest.TestCase):
             got.append((domain, tool, [v["rule_id"] for v in violated], sorted(results)))
             return "BLOCKED by policy guardrail. stub v4 message"
 
-        stub = types.ModuleType("tracker.guard.feedback_v4")
+        stub = types.ModuleType("tracker.guard.block_message")
         stub.build_message = build_message
-        with mock.patch.dict(sys.modules, {"tracker.guard.feedback_v4": stub}):
+        with mock.patch.dict(sys.modules, {"tracker.guard.block_message": stub}):
             g = guard(P_NO, messages="rule")
             rec = check(g, RT.Conversation(), base_history(), "cancel_pending_order", CANCEL)
         self.assertEqual(rec["feedback_text"], "BLOCKED by policy guardrail. stub v4 message")
@@ -675,7 +661,7 @@ class TestV3Reused(unittest.TestCase):
         self.assertEqual(rec["v3"]["message"], {"mode": "rule", "built": "rule", "fallback": False})
 
     @unittest.skipUnless(os.path.isfile(G.facts_path_v4("retail")),
-                         "the real v4 fact file is not merged yet (tracker/guard/feedback_v4.py reads it)")
+                         "the real v4 fact file is not merged yet (tracker/guard/block_message.py reads it)")
     def test_rule_message_with_the_real_feedback_v4(self):
         g = guard(P_NO, messages="rule")
         rec = check(g, RT.Conversation(), base_history(), "cancel_pending_order", CANCEL)

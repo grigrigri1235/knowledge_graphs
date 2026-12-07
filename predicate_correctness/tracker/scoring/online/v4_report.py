@@ -94,7 +94,7 @@ LLM_SHARE_GAP = 0.20             # guide 8: "well below" = at least 0.20 below f
 MOST = 0.5                       # "mostly" / "many" / "most" / "dominates" = more than half
 CODE_FILES = ("tracker/scoring/online/v4_online_metrics.py", "tracker/scoring/online/v4_online_interim.py", "tracker/scoring/online/v4_diagnosis.py",
               "tracker/scoring/online/v4_report.py", "tracker/runner/run_online_v4.py", "tracker/runner/soft_stop_v4.py",
-              "tracker/guard/tgr_tracker_v4.py", "tracker/guard/feedback_v4.py", "data/questions/questions_v4.json")
+              "tracker/guard/tracker.py", "tracker/guard/block_message.py", "data/questions/questions_v4.json")
 
 
 # ----------------------------------------------------------------------------------------------- small helpers

@@ -60,7 +60,7 @@ G4_STAMP_RE='[0-9]{8}T[0-9]{6}Z'                      # run-id timestamps replac
 G4_DROP_KEYS=(direct_sha256 frozen_sha256 unrecorded template_sha256 frozen_sha256_v2 frozen_sha256_v3 unrecorded_v3
               v4_freeze require_freeze module_sha256 v2_soft_stop_sha256)
 # Baseline numbers for G3 (informational except skips, which must not exceed the baseline)
-G3_BASE_TESTS=680; G3_BASE_MODULES=21; G3_BASE_SKIPS=0
+G3_BASE_TESTS=679; G3_BASE_MODULES=21; G3_BASE_SKIPS=0
 # ---- what the normalizers drop (single place) ----
 # Rows (G1): json paths set to null / removed before hashing. Syntax: key.key[] (all list items) [N] (index).
 #   asks[][4] = asks[].cached (shard race); v{3,3sj}.v4.frozen / .manifest_sha256 = freeze machinery (deleted in P1.1)
@@ -73,7 +73,7 @@ G1B_MD_DROP=('^Written by ' '[0-9a-f]{64}' 'wrote ')
 # applied to the BASELINE text before G1b md / G2 json+md compares (exact strings; numbers are never remapped).
 PATH_REMAP=('v4/tests/audit_v4_online_recompute.py=tracker/scoring/analysis/audit_v4_online_recompute.py'
             'v4/scoring/v4_online_metrics.py=tracker/scoring/online/v4_online_metrics.py'
-            'v4/guard/tgr_tracker_v4.py=tracker/guard/tgr_tracker_v4.py' 'v4/guard/feedback_v4.py=tracker/guard/feedback_v4.py'
+            'v4/guard/tgr_tracker_v4.py=tracker/guard/tracker.py' 'v4/guard/feedback_v4.py=tracker/guard/block_message.py'
             'base/fork/offline_v3.py=tracker/guard/offline_v3.py')
 G2_MD_DROP=('^Made ' '^Script:' 'output/refactor_baseline/' '[0-9a-f]{64}' 'sha256' '^Code sha256' '^Rebuild:')
 # =====================================================================================================

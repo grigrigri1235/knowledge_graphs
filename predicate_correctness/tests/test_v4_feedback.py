@@ -1,4 +1,4 @@
-"""Tracker v4: the block messages (tracker/guard/feedback_v4.py) and the two new message checks (tracker/scoring/offline/v4_message_check.py).
+"""Tracker v4: the block messages (tracker/guard/block_message.py) and the two new message checks (tracker/scoring/offline/v4_message_check.py).
 
 Made-up states only: tiny conversations built with τ-bench's own tool outputs (tests/test_v3_message_view.py build), on
 a made-up v4 fact file = the v3 fact file plus tests/fixtures/feedback/facts_patch_v4.json (the section 1.1 change
@@ -28,7 +28,7 @@ import unittest
 sys.dont_write_bytecode = True
 
 from tracker.guard import feedback_v3 as FB3                                 # noqa: E402
-from tracker.guard import feedback_v4 as FB                                  # noqa: E402
+from tracker.guard import block_message as FB                                 # noqa: E402
 from method_tgr import feedback as TGR_FB                               # noqa: E402  (runner copy, via FB)
 from tracker import env                                     # noqa: E402
 from tracker.state import state as S                                # noqa: E402

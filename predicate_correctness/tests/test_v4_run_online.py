@@ -14,7 +14,7 @@ units in flight and the split tiny budget (TestGroupPoolShardRace), other live s
 DEV20v4 dropped (user decision; TestDroppedDev20) and the halfway watcher scripts/v4_interim.sh with fake pids and a
 fake check command (TestHalfwayWatcher, $0, no venv needed).
 
-Slow tests (a fresh venv process each, network blocked, the REAL v4 modules tracker/guard/tgr_tracker_v4.py,
+Slow tests (a fresh venv process each, network blocked, the REAL v4 modules tracker/guard/tracker.py,
 tracker/questions/questions_v4.py (FakeBackendV4), with a spy around the tracker's build):
   - the dry run of every step (0 LLM calls, nothing written, get_env only with user_strategy="human"): the unit counts
     and the shard cover;
@@ -1680,11 +1680,11 @@ import json, os, sys, types
 from tracker.questions import questions as Q3
 
 def install_standins(real_v3_tracker=False):
-    """The REAL v4 modules (tracker/guard/tgr_tracker_v4.py, tracker/questions/questions_v4.py),
+    """The REAL v4 modules (tracker/guard/tracker.py, tracker/questions/questions_v4.py),
     with a spy around the tracker's build: it records conv.v4_blocks and the hook's `where` at every check."""
     from tracker import env as tenv
     tenv.setup_imports("tgr")
-    from tracker.guard import tgr_tracker_v4 as T4
+    from tracker.guard import tracker as T4
     from tracker.questions import questions as Q4  # noqa: F401
     T4.SEEN = {"builds": 0, "where": [], "v4_blocks": []}
     real_build = T4.build

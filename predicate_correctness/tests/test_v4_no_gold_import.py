@@ -445,7 +445,7 @@ class TestNoGoldInV4(unittest.TestCase):
         extra = {_rel(p) for p in extra_files()}
         self.assertGreater(len(strict), MIN_STRICT_FILES, "the strict scan is (almost) empty")
         self.assertGreater(len(extra), MIN_EXTRA_FILES, "the extra scan is (almost) empty")
-        for rel in ("tracker/guard/tgr_tracker_v4.py", "tracker/guard/tgr_tracker_v3.py", "tracker/guard/tgr_tracker.py",
+        for rel in ("tracker/guard/tracker.py", "tracker/guard/tgr_tracker_v3.py", "tracker/guard/tgr_tracker.py",
                     "tracker/runner/run_online_v4.py", "tracker/env.py", "data/facts/facts_v4_retail.json",
                     "data/questions/questions_v4.json"):
             self.assertIn(rel, strict)
@@ -511,7 +511,7 @@ class TestNoGoldInV4(unittest.TestCase):
         rep = json.loads(r.stdout.strip().splitlines()[-1])
         self.assertEqual(sorted(rep["modules"]), module_names(strict_files()))
         self.assertIn("tracker.runner.run_online_v4", rep["modules"])
-        self.assertIn("tracker.guard.tgr_tracker_v4", rep["modules"])
+        self.assertIn("tracker.guard.tracker", rep["modules"])
         self.assertEqual(rep["errors"], {})
         self.assertEqual(rep["bad_modules"], [])
         self.assertEqual(rep["bad_open"], [])

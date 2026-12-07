@@ -3,8 +3,8 @@ is the audit object (docs/planning/tracker_v4/code_change_map.md section 1.3, th
 call, no network.
 
 What changes against v3:
-  - the guard is tracker/guard/tgr_tracker_v4.py (TrackerTGRv4, built with meaning = saved_judge, messages = rule)
-    and the builder is tracker/guard/feedback_v4.py; the fact definitions are the v4 fact files;
+  - the guard is tracker/guard/tracker.py (TrackerTGRv4, built with meaning = saved_judge, messages = rule)
+    and the builder is tracker/guard/block_message.py; the fact definitions are the v4 fact files;
   - P10.1 also parses the v4 lines: the missing lines ("Not stated in your listing: the order id #W2806889.",
     "Not stated: the card. The call uses <id> (<brand>, last four <n>; ...).", "Your listing says '<words>' but
     ...") and the v4 advice (K1 go-ahead ask, payment ask, listing, clash, K3 reminder, K6 / K7 ask why, K13 / K16
@@ -107,7 +107,7 @@ HOLDOUT_DATASETS = ("ours.p10_luna_val", "partner.luna_val")
 # runs, all of each set, and stage_b, whose try files include forks of hold-out conversations) is refused.
 DEV_DATASETS = ("stage_a.luna.tgr_frozen", "stage_a.luna.tgr_tracker", "ours.p10_luna_train", "partner.luna_train_v5")
 DEV_LIMIT = 50
-OWN_FILES = ("tracker/guard/feedback_v4.py", "tests/test_v4_feedback.py", "tracker/scoring/offline/v4_message_check.py")
+OWN_FILES = ("tracker/guard/block_message.py", "tests/test_v4_feedback.py", "tracker/scoring/offline/v4_message_check.py")
 K_P109 = "P10.9 blocks that do not name a line the agent can fix in one turn"
 K_P1010 = "P10.10 blocks with an expected value that leaks"
 MODES = ("frozen", "rule", "simple")
@@ -435,7 +435,7 @@ _G = None
 def guard_module():
     global _G
     if _G is None:
-        from tracker.guard import tgr_tracker_v4 as G
+        from tracker.guard import tracker as G
         _G = G
     return _G
 
@@ -783,7 +783,7 @@ def user_only_not_given(entry: dict, res: dict) -> bool:
 # ----------------------------------------------------------------------------------------------- one block
 class Checker:
     def __init__(self) -> None:
-        from tracker.guard import feedback_v4 as FB
+        from tracker.guard import block_message as FB
         from tracker.facts import fact_eval as F
         from tracker.facts import fact_file as FF
         from tracker.view import message_view as MV
@@ -1426,9 +1426,9 @@ def render_md(res: Dict[str, Any], meta: Dict[str, Any]) -> str:
       f"{res['total'].get('hold-out Stage B tries skipped (not read)', 0)} hold-out Stage B tries skipped before any "
       "check was read.")
     w("")
-    w("**Facts at each block:** the v4 guard (`tracker/guard/tgr_tracker_v4.py`, facts = v4, meaning = saved_judge, lazy) "
+    w("**Facts at each block:** the v4 guard (`tracker/guard/tracker.py`, facts = v4, meaning = saved_judge, lazy) "
       "through the offline base (`tracker/guard/offline_v3.py` run_guard) with the check's saved judge values; the message is "
-      "the one the v4 guard sends with messages = rule (it calls `tracker/guard/feedback_v4.py` build_message). At every v4 "
+      "the one the v4 guard sends with messages = rule (it calls `tracker/guard/block_message.py` build_message). At every v4 "
       "block the guard also ran with messages = frozen and simple.")
     w("")
     t = res["total"]

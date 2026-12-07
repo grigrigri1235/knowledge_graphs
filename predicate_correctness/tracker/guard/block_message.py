@@ -1,4 +1,4 @@
-"""Tracker v4: the block message built from the rule. A COPY of tracker/guard/feedback_v3.py (tracker v3, part 10); the diff
+"""The block message built from the rule (was feedback_v4.py). A COPY of tracker/guard/feedback_v3.py (tracker v3, part 10); the diff
 is the audit object (docs/planning/tracker_v4/code_change_map.md section 1.2, the feedback_v4.py row). No LLM call.
 
 What changes against v3 (VERSION 2):

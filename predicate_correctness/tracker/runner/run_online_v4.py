@@ -24,7 +24,7 @@ What it runs
       none             the copy's own: repro_online.guards.build("none", domain, tools_info)
       direct           the copy's DirectGuard with the policy loader of tracker/guard/direct.py direct_guard (as v3)
       tgr_frozen       frozen TGR, fresh, built by tracker/guard/frozen_tgr.py build_online (as the v2 runner, as v3)
-      tgr_tracker_v4   tracker/guard/tgr_tracker_v4.py build(domain, tools_info, answers=<hook>, **switches
+      tgr_tracker_v4   tracker/guard/tracker.py build(domain, tools_info, answers=<hook>, **switches
                        ) (TrackerTGRv4, a subclass of TrackerTGRv3: the same step /
                        commit interface; written by others, imported lazily). The switches are the module's
                        ONLINE_SWITCHES (DEFAULT_V4_SWITCHES = meaning tiny, messages rule, if it has none).
@@ -173,7 +173,7 @@ LLM_ARMS = ("direct", "tgr_frozen")                               # structured c
 V4_ARM = "tgr_tracker_v4"
 # arms old runs hold but this runner no longer builds (reorg Q12/Q22): read only (b1_check sees their folders)
 DROPPED_ARMS = ("tgr_tracker_v3", "direct_facts_v4")
-V4_MODULE = "tracker.guard.tgr_tracker_v4"                                # TrackerTGRv4 (other agents; imported lazily)
+V4_MODULE = "tracker.guard.tracker"                                # TrackerTGRv4 (other agents; imported lazily)
 QV4_MODULE = "tracker.questions.questions"                     # QuestionsV4, RealBackendV4 (agent A3; lazily)
 B1_SUMMARY_MODULE = "tracker.scoring.online.v4_b1_summary"                       # section 13's B1 pass mark (read only; lazily)
 QUESTIONS_FILES_V4 = soft_stop_v4.QUESTIONS_FILES                 # the dev / cases answers files: never a run store
@@ -185,7 +185,7 @@ MAIN_CHAT_FLAG = "--i-am-the-main-chat"
 # a sandbox finds only sandbox B1v4 folders (under its own dry-run root), and a real run never reads those.
 B1_GATED_STEPS = ("B2v4", "B3v4", "Hv4")
 LEDGER_DIRNAME = soft_stop_v4.LEDGER_DIRNAME                      # <run_dir>/ledger/units_shard<i>of<n>.jsonl
-# the keywords for tracker/guard/tgr_tracker_v4.py build() (code_change_map.md section 1.2: build(domain, tools, *, meaning,
+# the keywords for tracker/guard/tracker.py build() (code_change_map.md section 1.2: build(domain, tools, *, meaning,
 # messages, lazy, answers)); its ONLINE_SWITCHES win when it has them
 DEFAULT_V4_SWITCHES = {"facts": "v4", "meaning": "tiny", "messages": "rule"}
 QUESTION_MODEL, QUESTION_EFFORT = "gpt-6-luna", "low"
@@ -912,7 +912,7 @@ class JudgeMeter:
 # ---- the v4 modules (written by other agents; imported lazily, after tenv.setup_imports("tgr"))
 
 def v4_module() -> Any:
-    """tracker/guard/tgr_tracker_v4.py (TrackerTGRv4). A test may put a stand-in into sys.modules first."""
+    """tracker/guard/tracker.py (TrackerTGRv4). A test may put a stand-in into sys.modules first."""
     return importlib.import_module(V4_MODULE)
 
 
@@ -1081,7 +1081,7 @@ def make_answers_hook(sandbox: bool, store_path: Optional[str], approval: str, m
 
 
 def build_v4_guard(domain: str, tools_info: list, answers: Any, meter: TinyMeter, mod: Any = None):
-    """The tgr_tracker_v4 arm: tracker/guard/tgr_tracker_v4.py's build(domain, tools_info, answers=..., **switches
+    """The tgr_tracker_v4 arm: tracker/guard/tracker.py's build(domain, tools_info, answers=..., **switches
     ) behind the copy's TGRGuard interface. new_episode() returns the copy's Conversation with
     v4_blocks = [] (the per-conversation block memory of the transfer escape); check() sets the hook's `where` (with
     the check index) before tgr.step and adds the tiny questions' cost and calls of the check to the record's usage,
