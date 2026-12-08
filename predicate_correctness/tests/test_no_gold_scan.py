@@ -451,7 +451,7 @@ class TestNoGoldInV4(unittest.TestCase):
                     "data/questions/questions.json"):
             self.assertIn(rel, strict)
         for rel in ("tracker/scoring/online/metrics.py", "tests/test_guard.py",
-                    "tests/fixtures/guard/facts_retail.json", "scripts/dry_all.sh"):
+                    "tests/fixtures/feedback/facts_patch.json", "scripts/dry_all.sh"):
             self.assertIn(rel, extra)
         self.assertEqual(strict & extra, set())
         self.assertFalse(any(r.startswith("tracker/scoring/") for r in strict))

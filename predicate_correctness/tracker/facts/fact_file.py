@@ -1,7 +1,7 @@
 """Fact files: load and validate them (the evaluator is tracker/facts/fact_eval.py).
 
     from tracker.facts import fact_file as FF
-    doc = FF.load_facts("airline", path)                    # path None: data/facts/facts_v3_<domain>.json
+    doc = FF.load_facts("airline", path)                    # path None: data/facts/facts_<domain>.json
     problems = FF.validate(doc, "airline")                  # [] when the file is fine (register the helpers first:
                                                             # fact_eval.register_all())
 The schema is described in tracker/facts/fact_eval.py's module text.
@@ -48,7 +48,7 @@ _ARG_PATH = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$")
 
 
 def facts_path(domain: str) -> str:
-    return os.path.join(FACTS_DIR, f"facts_v3_{domain}.json")
+    return os.path.join(FACTS_DIR, f"facts_{domain}.json")
 
 
 def rule_table_path(domain: str) -> str:
@@ -354,7 +354,7 @@ def summary(doc: dict) -> dict:
 
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="python -B -m tracker.facts.fact_file",
-                                 description="Check the v3 fact files (v3/state_tracker/facts_v3_<domain>.json).")
+                                 description="Check the fact files (data/facts/facts_<domain>.json).")
     ap.add_argument("--check", nargs="+", required=True, choices=tenv.DOMAINS, metavar="DOMAIN")
     ap.add_argument("--file", help="check this file instead of the domain's fact file (one domain only)")
     ap.add_argument("--partial", action="store_true", help="not every fact must be there (a part of a split file)")

@@ -22,8 +22,7 @@ Repo map: [../codebase_structure.md](../codebase_structure.md). Method and resul
 | `scripts/` | `proof_gates.sh`, `run_tests_parallel.sh`, `dry_all.sh`, `after_run.sh`, `v4_interim.sh` |
 | `output/` | results and inputs of the runs (folder names `eval_v2`, `eval_v3`, `eval_v4` stay) |
 
-The v3 half of some modules is still live: old runs and the offline scorers read v3 data (`data/facts/facts_v3_*.json`,
-`questions_v3.json`). Code names have no version suffix, but strings in data keep them (arm ids, `B2v4`, row keys).
+Code names have no version suffix, but strings in data keep them (arm ids, `B2v4`, row keys).
 
 ## Set up (once)
 ```bash

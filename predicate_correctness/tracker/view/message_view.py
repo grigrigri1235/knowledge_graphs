@@ -1325,11 +1325,6 @@ def _names_airport(ctx: Any, ref: int, code: Any) -> bool:
     return bool(city) and has_form(v.norm(ref), normalize(city))
 
 
-def user_named_airport(ctx: Any, code: Any) -> bool:
-    """A user message names the airport: its IATA code (upper case in the text) or its city (list_all_airports)."""
-    return any(_names_airport(ctx, r, code) for r in ctx.view().user_refs())
-
-
 def route_user_messages(ctx: Any, origin: Any, destination: Any) -> List[int]:
     """The latest user message naming origin or destination, plus the latest naming the other when it is a
     different message (newest first, at most two)."""
@@ -1505,7 +1500,6 @@ HELPERS: Dict[str, tuple] = {
     "n_passengers": (n_passengers, 1, 1, (), SOURCE),
     "compensation_users": (compensation_users, 0, 0, (), SOURCE),
     "prohibited_case": (prohibited_case, 1, 1, (), SOURCE),
-    "user_named_airport": (user_named_airport, 1, 1, (), SOURCE),
     "route_user_messages": (route_user_messages, 2, 2, (), SOURCE),
     "route_listing_pairs": (route_listing_pairs, 2, 2, (), SOURCE),
     "insurance_pick": (insurance_pick, 0, 0, (), SOURCE),

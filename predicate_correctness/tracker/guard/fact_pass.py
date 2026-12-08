@@ -50,9 +50,8 @@ class Probe:
     keyword (v4's wording=...)."""
     exhaustive = False
 
-    def __init__(self, standin: bool, doc: Optional[dict] = None):
+    def __init__(self, standin: bool):
         self.standin = bool(standin)
-        self.doc = doc                           # the questions doc of the hook it stands for (None: the v4 file)
         self.stats = Q.Stats()
         self.where: Any = None
 

@@ -1,5 +1,5 @@
 {
-  "_about": "Test fixture of agent A7 (tests/test_feedback.py). A made-up v4 fact file = the v3 fact file (state_tracker/v3/facts_v3_<domain>.json) with these entries changed, in the overlay form of code_change_map.md section 0.3 ({fact: {combine?, sources?, who?, parts: {pid: part | null}}}; a part replaces the v3 part of that id, null removes it). Written from code_change_map.md section 1.1 (the fact-file change list), not from the merged v4 files. The v4 helper names are only text here: the tests never evaluate these parts (their results are made up).",
+  "_about": "Test fixture of agent A7 (tests/test_feedback.py). A made-up fact file = the v4 fact file (data/facts/facts_<domain>.json) with these entries changed, in the overlay form of code_change_map.md section 0.3 ({fact: {combine?, sources?, who?, parts: {pid: part | null}}}; a part replaces the part of that id, null removes it). Written from code_change_map.md section 1.1 (the fact-file change list), not from the merged v4 files. The v4 helper names are only text here: the tests never evaluate these parts (their results are made up).",
   "retail": {
     "consequential_action_details_listed": {
       "combine": "a AND b", "sources": ["structure"],

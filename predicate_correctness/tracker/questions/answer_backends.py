@@ -29,7 +29,7 @@ def _Q():
 # ----------------------------------------------------------------------------------------------- errors
 
 class QuestionsFileError(ValueError):
-    """questions_v3.json is not well formed (or a text changed without a new version / hash)."""
+    """The questions file is not well formed (or a text changed without a new version / hash)."""
 
 
 class NetworkBlocked(RuntimeError):

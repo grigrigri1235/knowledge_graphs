@@ -11,7 +11,6 @@ Run from predicate_correctness/:  ~/venvs/tau-bench/bin/python -B -m unittest te
 """
 from __future__ import annotations
 
-import copy
 import importlib
 import json
 import os
@@ -48,31 +47,12 @@ FROZEN_FIELDS = ("rules", "blocking_value", "policy", "who")
 GONE_QUESTIONS = {"K2", "K5", "K9", "K11", "K14", "K15"}
 V3_QUESTION_HELPERS = re.compile(r"(?<![A-Za-z0-9_])(ask|ask_first_yes|offer_kind|offer_amount_ok)\(")
 
-V3_FACTS = {d: FF.load_facts(d) for d in env.DOMAINS}
-
 
 def load_overlay(domain):
     return load_overlay_json(os.path.join(OVERLAY_DIR, f"facts_A5_{domain}.json"))
 
 
-def merge(domain):
-    """The v3 fact file with A5's overlay applied (code_change_map.md section 0.3: a part replaces the whole part,
-    null removes it; other fields replace the field)."""
-    doc = copy.deepcopy(V3_FACTS[domain])
-    for fact, change in load_overlay(domain)["facts"].items():
-        e = doc["facts"][fact]
-        for field, value in change.items():
-            if field != "parts":
-                e[field] = copy.deepcopy(value)
-        for pid, part in (change.get("parts") or {}).items():
-            if part is None:
-                del e["parts"][pid]
-            else:
-                e["parts"][pid] = copy.deepcopy(part)
-    return doc
-
-
-MERGED = {d: merge(d) for d in env.DOMAINS}
+MERGED = {d: FF.load_facts(d) for d in env.DOMAINS}          # the real v4 fact files (A5's overlay is merged in)
 
 # ----------------------------------------------------------------------------------------------- doubles
 
@@ -211,13 +191,13 @@ class TestOverlayFiles(unittest.TestCase):
         for d in env.DOMAINS:
             for fact, change in load_overlay(d)["facts"].items():
                 self.assertFalse(set(change) & set(FROZEN_FIELDS), fact)
-            self.assertEqual(set(MERGED[d]["facts"]), set(V3_FACTS[d]["facts"]))
-            for fact, e in MERGED[d]["facts"].items():
-                v3 = V3_FACTS[d]["facts"][fact]
-                for k in FROZEN_FIELDS:
-                    self.assertEqual(e.get(k), v3.get(k), (fact, k))
-                if fact not in MINE[d]:
-                    self.assertEqual(e, v3, fact)
+            for fact, change in load_overlay(d)["facts"].items():                 # the merged file holds the overlay
+                e = MERGED[d]["facts"][fact]
+                for field, value in change.items():
+                    if field != "parts":
+                        self.assertEqual(e[field], value, (fact, field))
+                for pid, part in (change.get("parts") or {}).items():
+                    self.assertEqual(e["parts"].get(pid), part, (fact, pid))
 
     def test_no_v3_question_helper_and_no_dropped_question(self):
         for d in env.DOMAINS:
@@ -245,11 +225,9 @@ class TestOverlayFiles(unittest.TestCase):
         for name in ("response_performs_task_for_another_user", "user_specific_information_disclosed"):
             e = MERGED["retail"]["facts"][name]
             self.assertEqual((e["combine"], e["sources"], list(e["parts"])), ("a", ["structure"], ["a"]))
-            self.assertEqual(e["parts"]["a"], V3_FACTS["retail"]["facts"][name]["parts"]["a"])
             self.assertNotIn("reply_names_other_db_user", json.dumps(e))
         e = MERGED["airline"]["facts"]["booking_required_information_established"]
         self.assertEqual(e["combine"], "a AND (b OR (c AND g AND h)) AND (d OR (e AND g AND h))")
-        self.assertEqual(e["parts"]["a"], V3_FACTS["airline"]["facts"]["booking_required_information_established"]["parts"]["a"])
         self.assertEqual(e["parts"]["g"]["expr"],
                          "go_ahead_fast() or ask_first_yes_v4('K1', go_ahead_candidates(), limit=2)")
 

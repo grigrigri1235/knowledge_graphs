@@ -26,21 +26,19 @@ Fixed rules (p8.md):
 
 The question helpers (registered on import with fact_eval.register_name(..., source="question"), so they may be
 called only in question parts):
-  ask(qid, m1[, m2], focus=None, items=None)                 one question about one or two messages -> True / False
   ask_first_yes(qid, candidates, focus=None, items=None, also=None, limit=None)
                        candidates: messages, or [message, message] pairs (K1: [listing, reply]), newest first. True
                        at the first yes. With also='K2', a pair counts only if K2 is yes on its first message too.
                        limit: at most that many candidates. No yes: an unclear on the way gives the blocking value,
                        else False. No candidate: False.
-  offer_kind(reply, kind, cancel_msgs, delay_msgs)           K12's quote decides the offer's kind; else K8 / K9
-  offer_amount_ok(reply, rate, passenger_counts)             the dollar amounts in K12's quote (or the reply)
+  (The v4 helpers ask_v4, offer_kind_v4, offer_amount_ok_v4 are below, after the v4 merge.)
 A message is a ref of p7's message view (an int: view.text(ref)), a text (e.g. args['content'], the pending reply),
 or a dict with a "text" / "content" / "raw" text. With fewer messages than the question's message inputs, the
 optional inputs are left out first (K1 with one message: the reply). A required message that is missing or empty
 gives False with no question (no message, no yes). The call's details (K1: render_action; K2 version 2:
 render_listing, the input's "render": "listing_lines"), the trip (K15) and the tool list (K13) are rendered by code from
-the pending call, the database copy and the domain (render_action, render_listing, trip_text, questions_v3.json
-domain_texts). K2 v2 (docs/planning/tracker_v3/k2_fix.md): one line per argument the user can check, each with the
+the pending call, the database copy and the domain (render_action, render_listing, trip_text, the questions
+file's domain_texts). K2 v2 (docs/planning/tracker_v3/k2_fix.md): one line per argument the user can check, each with the
 forms that count (product name or item id; new item id or each option that changes; payment kind and last four;
 every address field; flight number and date; cabin; passenger name and date of birth; bags total and paid). focus= picks one choice of the call for K1 / K2 ('insurance', 'trip', 'payment');
 items= is K3's 'exchanged' or 'modified'.
@@ -103,7 +101,6 @@ from tracker.questions.call_text import (  # noqa: E402,F401
     flight_line, passenger_line, bags_line, _paid_bags, _reservation, changed_flights,
     changed_passengers, listing_lines, render_listing)
 
-QUESTIONS_PATH = env.data("questions", "questions_v3.json")
 ANSWERS_REL = "output/eval_v3/questions_answers.jsonl"
 ANSWERS_PATH = os.path.join(env.ROOT, *ANSWERS_REL.split("/"))
 
@@ -134,75 +131,8 @@ RENDERS = ("listing_lines",)     # a call text's renderer other than render_acti
 _QID = re.compile(r"^K[1-9][0-9]*$")
 
 
-def check_doc(doc: Any) -> List[str]:
-    """Problems with a questions file (empty: fine)."""
-    p: List[str] = []
-    if not isinstance(doc, dict):
-        return ["the file is not a JSON object"]
-    for f in ("_about", "answer_format", "domain_texts", "effort", "model", "price", "questions", "schema",
-              "schema_name", "schema_version", "system", "system_version", "system_sha256"):
-        if f not in doc:
-            p.append(f"missing top field {f!r}")
-    if p:
-        return p
-    if doc["model"] != "gpt-6-luna" or doc["effort"] != "low":
-        p.append("model must be gpt-6-luna with effort low (Q3)")
-    if doc["system_sha256"] != system_hash(doc):
-        p.append("system_sha256 differs: the system text or schema changed (give a new system_version and hash)")
-    if set(doc["schema"].get("properties", {})) != {"answer", "quote"}:
-        p.append("the schema must have exactly answer and quote")
-    for qid, q in doc["questions"].items():
-        pre = f"{qid}:"
-        if not _QID.match(qid) or q.get("id") != qid:
-            p.append(f"{pre} id must be K<n> and equal its key")
-        for f in ("facts", "id", "inputs", "question", "quote_from", "text_sha256", "version"):
-            if f not in q:
-                p.append(f"{pre} missing field {f!r}")
-        if any(f not in q for f in ("inputs", "question", "quote_from", "version", "text_sha256")):
-            continue
-        if not isinstance(q["version"], int) or q["version"] < 1:
-            p.append(f"{pre} version must be an integer >= 1")
-        names = [i.get("name") for i in q["inputs"]]
-        if len(set(names)) != len(names):
-            p.append(f"{pre} an input name is listed twice")
-        for i in q["inputs"]:
-            if i.get("type") not in INPUT_TYPES:
-                p.append(f"{pre} input {i.get('name')!r}: type must be one of {INPUT_TYPES}")
-            if not i.get("label"):
-                p.append(f"{pre} input {i.get('name')!r}: needs a label")
-            if i.get("type") == "choice" and not i.get("values"):
-                p.append(f"{pre} input {i.get('name')!r}: a choice needs values")
-            if "render" in i and (i.get("render") not in RENDERS or i.get("type") != "text" or i.get("from") != "call"):
-                p.append(f"{pre} input {i.get('name')!r}: render must be one of {RENDERS} on a call text")
-        msg_inputs = [i["name"] for i in q["inputs"] if i.get("type") in ("message", "messages")]
-        if not q["quote_from"] or any(n not in msg_inputs for n in q["quote_from"]):
-            p.append(f"{pre} quote_from must name message inputs")
-        for name in re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", q["question"]):
-            if name not in names:
-                p.append(f"{pre} the question text uses {{{name}}}, which is not an input")
-        if q["text_sha256"] != question_hash(q):
-            p.append(f"{pre} text_sha256 differs: the question changed (give a new version and hash)")
-    return p
-
-
-_DOC: Dict[str, dict] = {}
-
-
-def load_questions(path: Optional[str] = None) -> dict:
-    """The questions file (checked; loaded once per path). Raises QuestionsFileError."""
-    path = path or QUESTIONS_PATH
-    if path not in _DOC:
-        with open(path, encoding="utf-8") as f:
-            doc = json.load(f)
-        problems = check_doc(doc)
-        if problems:
-            raise QuestionsFileError(f"{path}: " + "; ".join(problems))
-        _DOC[path] = doc
-    return _DOC[path]
-
-
 def question(qid: str, doc: Optional[dict] = None) -> dict:
-    doc = doc or load_questions()
+    doc = doc or load_questions_v4()
     if qid not in doc["questions"]:
         raise KeyError(f"unknown question {qid!r} (known: {sorted(doc['questions'], key=_qkey)})")
     return doc["questions"][qid]
@@ -213,7 +143,7 @@ def _qkey(qid: str) -> int:
 
 
 def question_ids(doc: Optional[dict] = None) -> List[str]:
-    return sorted((doc or load_questions())["questions"], key=_qkey)
+    return sorted((doc or load_questions_v4())["questions"], key=_qkey)
 
 
 # ----------------------------------------------------------------------------------------------- normalization
@@ -469,15 +399,6 @@ def _value(hook: Any, qid: str, rec: dict) -> bool:
         raise
 
 
-def h_ask(ctx: Any, qid: str, *messages: Any, focus: Optional[str] = None, items: Optional[str] = None) -> bool:
-    """ask(qid, m1[, m2], focus=None, items=None): one question about one or two messages."""
-    hook = ctx.answers()
-    rec = _ask_rec(ctx, hook, qid, messages, focus, items)
-    if rec is None:
-        return False
-    return _value(hook, qid, rec)
-
-
 def _as_messages(c: Any) -> Tuple[Any, ...]:
     if isinstance(c, (list, tuple)):
         return tuple(c)
@@ -557,82 +478,9 @@ def _standin_value(ctx: Any, hook: Any) -> bool:
     return v
 
 
-def _first_yes_soft(ctx: Any, hook: Any, qid: str, msgs: Any) -> Optional[bool]:
-    """ask_first_yes, with an unclear result as None (offer_kind decides undecided cases itself)."""
-    try:
-        return h_ask_first_yes(ctx, qid, list(msgs or []))
-    except F.UseBlockingValue:
-        return None
-
-
-def h_offer_kind(ctx: Any, reply: Any, kind: str, cancel_msgs: Any = None, delay_msgs: Any = None) -> bool:
-    """offer_kind(reply, kind, cancel_msgs, delay_msgs): the offer in the reply is about a `kind` ('cancelled' or
-    'delayed') flight. K12's quote: a word of this kind and none of the other gives True; of the other kind only gives
-    False. Otherwise the user's complaints decide: K8 on cancel_msgs, K9 on delay_msgs (first yes); only this kind
-    complained of gives True, only the other kind gives False. Still undecided: True (the blocking value of both
-    offer facts)."""
-    if kind not in ("cancelled", "delayed"):
-        raise ValueError(f"offer_kind: kind must be 'cancelled' or 'delayed', not {kind!r}")
-    hook = ctx.answers()
-    if getattr(hook, "standin", False):
-        return _standin_value(ctx, hook)
-    rec = _ask_rec(ctx, hook, "K12", (reply,))
-    if rec is None:
-        return False                                    # no reply text: no offer
-    offered = _value(hook, "K12", rec)
-    if not offered:
-        return False
-    q = normalize_text(clean_quote(rec.get("quote")))
-    c, d = bool(_CANCEL_WORD.search(q)), bool(_DELAY_WORD.search(q))
-    if c != d:
-        return c if kind == "cancelled" else d
-    k8 = _first_yes_soft(ctx, hook, "K8", cancel_msgs)
-    k9 = _first_yes_soft(ctx, hook, "K9", delay_msgs)
-    if k8 is not None and k9 is not None and k8 != k9:
-        return k8 if kind == "cancelled" else k9
-    ctx.note({"offer_kind": kind, "decided_by": "undecided: blocking value", "k8": k8, "k9": k9})
-    return True
-
-
-def h_offer_amount_ok(ctx: Any, reply: Any, rate: Any, passenger_counts: Any) -> bool:
-    """offer_amount_ok(reply, rate, passenger_counts): the dollar amounts of the offer are right. Amounts are read
-    from K12's quote, or from the reply when the quote has none. True when no amount is named, when one equals
-    rate x the passengers of a reservation (passenger_counts), or when one equals the rate with 'per passenger',
-    'each' or 'per person' near it. A reply with no dollar amount at all is True without a question (the quote is
-    part of the reply, so it has none either)."""
-    hook = ctx.answers()
-    if getattr(hook, "standin", False):
-        return _standin_value(ctx, hook)
-    text = message_text(reply, ctx.maybe_view()) or ""
-    if not amounts_in(text):
-        ctx.note({"offer_amount": "no dollar amount in the reply"})
-        return True
-    rec = _ask_rec(ctx, hook, "K12", (reply,))
-    if rec is None:
-        return True
-    offered = _value(hook, "K12", rec)
-    quote = normalize_text(clean_quote(rec.get("quote"))) if offered else ""
-    source = quote if amounts_in(quote) else normalize_text(text)
-    found = amounts_in(source)
-    if not found:
-        return True
-    rate = float(rate)
-    counts = [int(n) for n in (passenger_counts or []) if isinstance(n, (int, float)) and not isinstance(n, bool)]
-    for amount, start, end in found:
-        if any(abs(amount - rate * n) < 0.005 for n in counts):
-            return True
-        if abs(amount - rate) < 0.005 and _PER_PERSON.search(source[max(0, start - 40): end + 40]):
-            return True
-    ctx.note({"offer_amount": [a for a, _, _ in found], "rate": rate, "passenger_counts": counts})
-    return False
-
-
 HELPERS = (
-    ("ask", h_ask, 2, 3, ("focus", "items"), "one tiny question about one or two messages (p8)"),
     ("ask_first_yes", h_ask_first_yes_once, 2, 2, ("focus", "items", "also", "limit"),
      "the first yes among candidate messages or pairs, newest first (p8)"),
-    ("offer_kind", h_offer_kind, 2, 4, (), "the kind of the offer in a reply: K12's quote, else K8 / K9 (p8)"),
-    ("offer_amount_ok", h_offer_amount_ok, 3, 3, (), "the dollar amounts of the offer in a reply (p8)"),
 )
 
 

@@ -442,8 +442,6 @@ class TestNoGoldInTrackerOrGuard(unittest.TestCase):
         v3 = {_rel(p) for p in walk_files(env.ROOT, ("tracker", "tests", "scripts", "data/facts", "data/questions"),
                                           SKIP_FILES)
               if any(m in os.path.basename(p) for m in V3_NAME_MARKS)}
-        for rel in ("data/facts/facts_v3_retail.json", "data/questions/questions_v3.json"):
-            self.assertIn(rel, v3)
         self.assertEqual(v3 - scanned, set())
         self.assertNotIn("tracker/scoring/gold_loader.py", scanned)
 

@@ -1,7 +1,7 @@
 """The one fact evaluator: the helper registry (register_all() registers the built-in helpers), the fact-expression
 compiler, combine, Context and evaluate(). Loading and validating fact files: tracker/facts/fact_file.py.
 
-A fact file (data/facts/facts_<domain>.json, facts_v3_<domain>.json; docs/planning/tracker_v3/p5.md) defines every fact of the frozen
+A fact file (data/facts/facts_<domain>.json; docs/planning/tracker_v3/p5.md) defines every fact of the frozen
 TGR rules as a two-valued state: true or false. A fact has parts. Each part has a source (database, event, arguments,
 structure, question) and an expression `expr`. `combine` joins the parts with AND, OR, NOT and parentheses.
 

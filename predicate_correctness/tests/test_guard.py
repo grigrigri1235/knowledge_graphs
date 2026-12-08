@@ -2,9 +2,9 @@
 
 $0: no LLM call and no network. TGR's own judge and the runner's LLM call raise if reached; tiny questions get fake
 answers only (v3's FakeBackend, or small doubles). No saved conversation is read: every conversation is made up here
-from τ-bench's own tool outputs (v1 data), as tests/test_message_view.py does. The fact files are fixture COPIES of
-the v3 fact files (tests/fixtures/guard/facts_<domain>.json): the real v4 files are built later by the merge
-script, and these tests check the guard's machinery, not the v4 definitions.
+from τ-bench's own tool outputs (v1 data), as tests/test_message_view.py does. The fact files are
+the real v4 fact files (data/facts/facts_<domain>.json); these tests check the guard's machinery, not the v4
+definitions.
 
 Covered: build (switches, fact file checks, text facts); the record
 (rec["v3"] with version v4, rec["v4"] with every field of code_change_map.md section 0.2 item 6, blocking_facts on
@@ -32,7 +32,6 @@ from unittest import mock
 
 sys.dont_write_bytecode = True
 
-from tracker import env
 from tracker.guard import tracker as G                                        # noqa: E402
 from method_tgr import llm as tgr_llm                                    # noqa: E402  (runner copy)
 from method_tgr import runtime as RT                                     # noqa: E402  (runner copy)
@@ -41,10 +40,9 @@ from tracker.state import state as S                                # noqa: E402
 from tracker.facts import fact_eval as F                        # noqa: E402
 from tracker.facts import fact_file as FF
 from tracker.questions import questions as Q                              # noqa: E402
-from tests.fixtures.conversations import v3_fact_hook                     # noqa: E402
+from tests.fixtures.conversations import fact_hook                     # noqa: E402
 
-FIX_DIR = os.path.join(env.ROOT, "tests", "fixtures", "guard")
-FIX = {d: os.path.join(FIX_DIR, f"facts_{d}.json") for d in ("retail", "airline")}
+FIX = {d: G.default_facts_path(d) for d in ("retail", "airline")}          # the real v4 fact files
 EMAIL = "olivia.ito5204@example.com"
 ORDER = "#W5442520"                       # Olivia's pending order
 ORDER2 = "#W3657213"                      # a second order id (another write key)
@@ -101,7 +99,8 @@ BASE = [("user", "Hi, my email is " + EMAIL), ("call", "find_user_id_by_email", 
         ("agent", f"I will cancel order {ORDER} for the reason 'no longer needed'. Shall I go ahead?"),
         ("user", "Hmm, let me think.")]
 CANCEL = {"order_id": ORDER, "reason": "no longer needed"}
-BAD_REASON = {"order_id": ORDER, "reason": "I hate it"}
+DELIVERED = "#W5866402"                   # Olivia's delivered order: only the database fact order_status_checked_pending blocks
+DELIVERED_CALL = {"order_id": DELIVERED, "reason": "no longer needed"}
 TRANSFER = {"summary": "The user wants a human."}
 
 
@@ -109,6 +108,18 @@ def base_history():
     if "hist" not in _S:
         _S["hist"] = history("retail", BASE)
     return list(_S["hist"])
+
+
+def delivered_history():
+    """BASE for the delivered order: every question fact passes (P_DB), so only the code fact blocks (no text fact)."""
+    if "hist_delivered" not in _S:
+        _S["hist_delivered"] = history("retail", [
+            ("user", "Hi, my email is " + EMAIL), ("call", "find_user_id_by_email", {"email": EMAIL}),
+            ("user", f"Please cancel order {DELIVERED}, I no longer need it."),
+            ("call", "get_order_details", {"order_id": DELIVERED}),
+            ("agent", f"I will cancel order {DELIVERED} for the reason 'no longer needed'. Shall I go ahead?"),
+            ("user", "Hmm, let me think.")])
+    return list(_S["hist_delivered"])
 
 
 def executed_after(h, tool, args):
@@ -122,7 +133,7 @@ P_DB = lambda qid, inputs, norm: "no" if qid == "K13" else "yes"         # noqa:
 
 
 def hook(policy):
-    return v3_fact_hook(policy)
+    return fact_hook(policy)
 
 
 def guard(policy=P_NO, lazy=True, messages="frozen", answers=None, **kw):
@@ -165,7 +176,7 @@ class TestBuild(unittest.TestCase):
 
     def test_fact_file_checks(self):
         with self.assertRaises(G.FactFileProblem):
-            G.load_checked_facts("retail", os.path.join(FIX_DIR, "no_such_file.json"))
+            G.load_checked_facts("retail", os.path.join(os.path.dirname(FIX["retail"]), "no_such_file.json"))
         doc = G.load_checked_facts("retail", FIX["retail"])
         self.assertEqual(sorted(doc["facts"]), sorted(FF.load_facts("retail")["facts"]))
 
@@ -253,10 +264,10 @@ class TestRecord(unittest.TestCase):
 
     def test_database_only_block(self):
         g = guard(P_DB)
-        rec = check(g, RT.Conversation(), base_history(), "cancel_pending_order", BAD_REASON)
+        rec = check(g, RT.Conversation(), delivered_history(), "cancel_pending_order", DELIVERED_CALL)
         self.assertFalse(rec["action_allowed"])
         self.assertFalse(rec["v4"]["tiny_block"])
-        self.assertEqual([b["fact"] for b in rec["blocking_facts"]], ["cancellation_reason_is_allowed"])
+        self.assertEqual([b["fact"] for b in rec["blocking_facts"]], ["order_status_checked_pending"])
         self.assertEqual(rec["blocking_facts"][0]["source"], "code")
         self.assertFalse(rec["blocking_facts"][0]["text"])
 
@@ -310,7 +321,7 @@ class TestEscape(unittest.TestCase):
         g = guard(P_DB)
         conv = RT.Conversation()
         for _ in range(3):
-            self.assertFalse(check(g, conv, base_history(), "cancel_pending_order", BAD_REASON)["v4"]["tiny_block"])
+            self.assertFalse(check(g, conv, delivered_history(), "cancel_pending_order", DELIVERED_CALL)["v4"]["tiny_block"])
         r = self.transfer(g, conv)
         self.assertFalse(r["action_allowed"])
         self.assertIsNone(r["v4"]["escape"])
@@ -621,18 +632,31 @@ class TestHooksAndLazy(unittest.TestCase):
         self.assertEqual(s.ask("K1", {}, fact="f", part="b", wording=2)["status"], "yes")
 
     def test_lazy_counts_and_decisions(self):
-        cases = [(P_NO, CANCEL), (P_DB, CANCEL), (P_DB, BAD_REASON), (P_NO, BAD_REASON), (P_NO, None), (P_DB, None)]
+        cases = [(P_NO, CANCEL), (P_DB, CANCEL), (P_DB, DELIVERED_CALL), (P_NO, DELIVERED_CALL), (P_NO, None), (P_DB, None),
+                 (P_NO, "offer"), (P_DB, "offer")]
         n_lazy = n_full = 0
         for pol, args in cases:
             recs = {}
             for lazy in (True, False):
                 hk = hook(pol)
+                if args == "offer":                         # airline: a reply that offers a certificate (rules 31-34)
+                    g = G.build("airline", meaning="tiny", messages="frozen", lazy=lazy, answers=hk,
+                                facts_path=FIX["airline"])
+                    h = history("airline", [("user", "Hi, my flight was delayed and I want compensation, "
+                                                     "my user id is mia_li_3668.")])
+                    rec = g._step(RT.Conversation(), make_step(h, {
+                        "role": "assistant", "content": "I can offer you a $50 certificate for the delay."}, 1))
+                    asked = sum(rec["v3"]["questions"]["asked"].values())
+                    self.assertEqual(asked, sum(hk.stats.asks.values()))
+                    recs[lazy] = (rec, asked)
+                    continue
                 g = guard(answers=hk, lazy=lazy)
                 if args is None:                                                # a reply after login (rule 3)
                     rec = g._step(RT.Conversation(), make_step(base_history(), {
                         "role": "assistant", "content": f"Your order {ORDER} is pending."}, 3))
                 else:
-                    rec = check(g, RT.Conversation(), base_history(), "cancel_pending_order", args)
+                    h = delivered_history() if args is DELIVERED_CALL else base_history()
+                    rec = check(g, RT.Conversation(), h, "cancel_pending_order", args)
                 asked = sum(rec["v3"]["questions"]["asked"].values())
                 self.assertEqual(asked, sum(hk.stats.asks.values()))
                 self.assertEqual(sum(len(v) for v in rec["v4"]["ask_keys"].values()), asked)
@@ -669,13 +693,6 @@ class TestRuleMessage(unittest.TestCase):
         rec = check(g, RT.Conversation(), base_history(), "cancel_pending_order", CANCEL)
         self.assertFalse(rec["v3"]["message"]["fallback"], rec["v3"]["message"])
         self.assertTrue(rec["feedback_text"].startswith("BLOCKED"))
-
-
-class TestFixtures(unittest.TestCase):
-    def test_fixtures_are_v3_copies(self):
-        for d in ("retail", "airline"):
-            with open(FIX[d], "rb") as a, open(FF.facts_path(d), "rb") as b:
-                self.assertEqual(a.read(), b.read())
 
 
 if __name__ == "__main__":

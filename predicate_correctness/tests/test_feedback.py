@@ -1,8 +1,8 @@
 """Tracker v4: the block messages (tracker/guard/block_message.py) and the two new message checks (tracker/scoring/offline/message_check.py).
 
 Made-up states only: tiny conversations built with τ-bench's own tool outputs (tests/test_message_view.py build), on
-a made-up v4 fact file = the v3 fact file plus tests/fixtures/feedback/facts_patch.json (the section 1.1 change
-list of code_change_map.md). Unchanged facts are evaluated by the v3 evaluator with fake tiny answers (no LLM call);
+a made-up fact file = the v4 fact file plus tests/fixtures/feedback/facts_patch.json (the section 1.1 change
+list of code_change_map.md). Unchanged facts are evaluated by the evaluator with fake tiny answers (no LLM call);
 the changed facts get made-up results (their v4 helpers are never run here), with made-up notes in the formats of
 listing_v4 ({"missing": [records]}, {"option_clash": [...]}) and helpers_go_ahead_v4 ({"clash", "named", "call"}).
 
@@ -33,7 +33,7 @@ from tracker.state import state as S                                # noqa: E402
 from tracker.facts import fact_eval as F                       # noqa: E402
 from tracker.facts import fact_file as FF
 from tracker.questions import questions as Q                             # noqa: E402
-from tests.fixtures.conversations import MIA, OLIVIA, OLIVIA_EMAIL, ORDER, build, v3_fact_hook   # noqa: E402
+from tests.fixtures.conversations import MIA, OLIVIA, OLIVIA_EMAIL, ORDER, build, fact_hook   # noqa: E402
 
 HERE = os.path.join(env.ROOT, "tests")
 PATCH_PATH = os.path.join(HERE, "fixtures", "feedback", "facts_patch.json")
@@ -44,7 +44,7 @@ LOGIN = [("user", "Hi, my email is " + OLIVIA_EMAIL), ("call", "find_user_id_by_
 
 
 def fixture_doc(domain):
-    """The made-up v4 fact file of a domain: v3's file plus the patch (overlay form, code_change_map.md 0.3)."""
+    """The made-up fact file of a domain: the v4 file plus the patch (overlay form, code_change_map.md 0.3)."""
     doc = copy.deepcopy(FF.load_facts(domain))
     patch = json.load(open(PATCH_PATH, encoding="utf-8"))[domain]
     for name, ch in patch.items():
@@ -81,7 +81,7 @@ def tearDownModule():
 
 def answers(table=None, default="no"):
     table = table or {}
-    return v3_fact_hook(lambda qid, inputs, norm: table.get(qid, default))
+    return fact_hook(lambda qid, inputs, norm: table.get(qid, default))
 
 
 def made_up(entry, name, spec):
@@ -436,7 +436,7 @@ class TestAdvice(unittest.TestCase):
         note = {"question": "K13", "quote": "cancel my order", "missing": "cancel_pending_order can do it; JUDGE"}
         steps = LOGIN + [("user", f"I want to cancel order {ORDER}, get me a human.")]
         c = case("retail", steps, "transfer_to_human_agents", {"summary": "user wants a human"},
-                 v4={"request_cannot_be_handled_within_scope": {"b": (False, [note])}})
+                 v4={"request_cannot_be_handled_within_scope": {"b": (False, [note]), "d": False}})
         text = msg(c)
         quote = f"I want to cancel order {ORDER}, get me a human."
         self.assertIn(f"Do not transfer yet: the user's request (\"{quote}\") can be done with cancel_pending_order. "
@@ -446,7 +446,7 @@ class TestAdvice(unittest.TestCase):
         self.assertTrue(text.endswith("Do not repeat the same call as it stands."))     # no step makes it true
         # no tool in the notes: the tool comes from the user's own words (code), never the generic line
         c = case("retail", steps, "transfer_to_human_agents", {"summary": "x"},
-                 v4={"request_cannot_be_handled_within_scope": {"b": False}})
+                 v4={"request_cannot_be_handled_within_scope": {"b": False, "d": False}})
         text = msg(c)
         self.assertIn(f"Do not transfer yet: the user's request (\"{quote}\") can be done with cancel_pending_order.",
                       text)
@@ -459,7 +459,7 @@ class TestAdvice(unittest.TestCase):
         steps = [("user", f"Hi, I am {r['user_id']}. I want a human.")]
         c = case("airline", steps, "transfer_to_human_agents", {"summary": "x"},
                  v4={"request_cannot_be_handled_with_available_tools": {
-                     "a": (False, [{"question": "K13", "missing": "update_reservation_flights"}]), "c": False}})
+                     "a": (False, [{"question": "K13", "missing": "update_reservation_flights"}]), "c": False, "d": False}})
         self.assertIn(f"Do not transfer yet: the user's request (\"Hi, I am {r['user_id']}. I want a human.\") can be "
                       f"done with update_reservation_flights. Do it, or deny it if the policy forbids it.", msg(c))
 

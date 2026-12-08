@@ -2,16 +2,14 @@
 
 The authority is docs/planning/tracker_v4/predicate_table.md: section 3 (texts, second wordings, windows, few-shot,
 answers), section 0 D10 (unclear policy) and section 2 (which predicates use which question). The test parses that
-file, so a text typed wrong in the overlay fails here. It also runs v3's own validator (tracker.questions.questions
-.check_doc) on the v3 file with its questions replaced by the overlay's, and checks that no few-shot example uses a
-real id of the v1 data. No LLM call, no network; the v3 files are only read.
+file, so a text typed wrong in the overlay fails here. It also checks the overlay's hashes and that no few-shot
+example uses a real id of the v1 data. No LLM call, no network.
 
 Run from predicate_correctness/:
     PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 ~/venvs/tau-bench/bin/python -B -m unittest tests.test_question_texts -v
 """
 from __future__ import annotations
 
-import copy
 import json
 import os
 import re
@@ -24,7 +22,6 @@ from tracker.questions import questions as Q                        # noqa: E402
 
 OVERLAY = os.path.join(env.ROOT, "output", "eval_v4", "overlays", "questions_A4.json")
 TABLE = os.path.join(os.path.dirname(env.ROOT), "docs", "planning", "tracker_v4", "predicate_table.md")
-V3_FILE = os.path.join(env.ROOT, "data", "questions", "questions_v3.json")
 ENVS = os.path.join(env.tau_bench_dir() or "", "envs")                 # the venv-installed tau_bench
 
 
@@ -187,7 +184,7 @@ class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.doc = _load(OVERLAY)
-        cls.v3 = _load(V3_FILE)
+        cls.system_1 = Q.load_questions_v4()["systems"]["1"]["system"]      # the system text of system 1
         t = _table_text()
         cls.table = parse_section3(t)
         cls.intro = parse_intro(t)
@@ -212,14 +209,8 @@ class TestShape(Base):
         removed = {k for k, v in self.doc["questions"].items() if v is None}
         self.assertEqual(removed, self.counts["removed"])
         self.assertEqual(set(self.doc["removed"]), removed)
-        self.assertTrue(removed <= set(self.v3["questions"]))
-        self.assertEqual(set(self.v3["questions"]), removed | (set(self.kept) - {"K17", "K18"}))
 
-    def test_v3_validator_accepts_the_merged_questions(self):
-        doc = copy.deepcopy(self.v3)
-        doc["questions"] = copy.deepcopy(self.kept)
-        doc["domain_texts"] = copy.deepcopy(self.doc["domain_texts"])
-        self.assertEqual(Q.check_doc(doc), [])
+    def test_hashes_of_the_merged_questions(self):
         for qid, q in self.kept.items():
             self.assertRegex(qid, r"^K[1-9][0-9]*$")
             self.assertEqual(q["text_sha256"], Q.question_hash(q), qid)
@@ -238,11 +229,10 @@ class TestShape(Base):
 
     def test_versions_are_new(self):
         for qid, q in self.kept.items():
-            if qid in self.v3["questions"]:
-                self.assertGreater(q["version"], self.v3["questions"][qid]["version"], qid)
-                self.assertNotEqual(q["question"], self.v3["questions"][qid]["question"], qid)
-            else:
+            if qid in ("K17", "K18"):                  # the questions new in v4
                 self.assertEqual(q["version"], 1, qid)
+            else:
+                self.assertGreater(q["version"], 1, qid)
 
 
 class TestTexts(Base):
@@ -285,9 +275,9 @@ class TestTexts(Base):
     def test_system_version_2(self):
         sv = self.doc["system_v2"]
         self.assertEqual(sv["added_line"], self.intro["added_line"])
-        self.assertEqual(sv["system"], self.v3["system"] + " " + self.intro["added_line"])
+        self.assertEqual(sv["system"], self.system_1 + " " + self.intro["added_line"])
         self.assertEqual(sv["system_version"], 2)
-        self.assertEqual(sv["based_on_v3_system_sha256"], Q.sha256_text(self.v3["system"]))
+        self.assertEqual(sv["based_on_v3_system_sha256"], Q.sha256_text(self.system_1))
         for qid, q in self.kept.items():
             self.assertEqual(q["system_version"], 2, qid)
 
@@ -299,7 +289,7 @@ class TestTexts(Base):
 
     def test_facts_match_section2(self):
         self.assertEqual(set(self.facts), set(self.kept))
-        frozen = {d: set(_load(env.data("facts", f"facts_v3_{d}.json"))["facts"])
+        frozen = {d: set(_load(env.data("facts", f"facts_{d}.json"))["facts"])
                   for d in ("airline", "retail")}
         for qid, q in self.kept.items():
             self.assertEqual({d: sorted(v) for d, v in q["facts"].items()}, self.facts[qid], qid)

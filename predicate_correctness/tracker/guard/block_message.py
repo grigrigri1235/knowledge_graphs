@@ -46,7 +46,7 @@ No hand-written text per fact. The text comes from:
   - the rule table (data/rule_tables/rule_table_<domain>.json, p2): the facts of the rule and every smallest way to make
     it hold (flip sets);
   - the policy sentences the rule cites, quoted from the rule set;
-  - the fact definitions (data/facts/facts_v3_<domain>.json, p5) and the evaluator's results (p6-p8): the parts,
+  - the fact definitions (data/facts/facts_<domain>.json, p5) and the evaluator's results (p6-p8): the parts,
     their sources, values and `who`, the database values the parts read, the missing events.
 Never from the rule set's predicate descriptions (the old "an earlier tool output shows ..." framing), never from a
 judge's text.

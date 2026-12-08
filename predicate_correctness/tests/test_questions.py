@@ -77,8 +77,9 @@ class TestReuse(unittest.TestCase):
             self.assertIn(name, reg)
             self.assertEqual(reg[name].source, src)
         self.assertEqual(reg["ask_first_yes_v4"].keywords, ("focus", "items", "limit", "on_unclear"))
-        for name in ("ask", "ask_first_yes", "offer_kind", "offer_amount_ok"):
-            self.assertEqual(reg[name].func.__module__, Q.__name__)
+        self.assertEqual(reg["ask_first_yes"].func.__module__, Q.__name__)          # K6 / K7 (Q25): no re-ask
+        for name in ("ask", "offer_kind", "offer_amount_ok", "user_named_airport"):      # the v3 twins are gone
+            self.assertNotIn(name, reg)
         self.assertEqual(Q4.register_helpers_v4(), [h[0] for h in Q4.HELPERS_V4])     # again: no change
 
 
