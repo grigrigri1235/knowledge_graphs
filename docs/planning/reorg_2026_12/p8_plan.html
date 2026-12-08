@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><title>P8: finish the reorg</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";mermaid.initialize({startOnLoad:true,theme:"neutral"});</script>
+</head><body class="bg-stone-50 text-slate-900"><main class="max-w-5xl mx-auto px-6 py-10 space-y-8">
+<header><div class="text-xs font-bold text-amber-600 uppercase">Draft · waiting for approval</div>
+<h1 class="text-3xl font-bold">P8: remove the last v3 code</h1>
+<p class="text-slate-500">Expected: offline rows, message check and metrics stay <b>identical</b>. Only labels change.</p></header>
+<section class="grid md:grid-cols-2 gap-6">
+ <div class="rounded-xl border bg-white p-5"><div class="text-xs uppercase text-slate-500 mb-2">Before</div>
+  <div class="space-y-2 text-sm font-mono">
+   <div class="rounded bg-red-100 text-red-800 p-2">questions.py: v3 classes + V4 subclasses</div>
+   <div class="rounded bg-red-100 text-red-800 p-2">V3_STORE + ChainStore fallback (never hit)</div>
+   <div class="rounded bg-red-100 text-red-800 p-2">facts_v3_*.json, questions_v3.json (hidden fallback read)</div>
+   <div class="rounded bg-red-100 text-red-800 p-2">4 helpers named *_v4 (v3 twins)</div>
+   <div class="rounded bg-red-100 text-red-800 p-2">13 v3-only helpers in message_view</div></div></div>
+ <div class="rounded-xl border bg-white p-5"><div class="text-xs uppercase text-slate-500 mb-2">After</div>
+  <div class="rounded-lg p-4 text-white" style="background:linear-gradient(135deg,#0f172a,#1e293b)">
+   <div class="font-mono font-bold">tracker/ — v4 only</div>
+   <div class="text-xs mt-2 font-mono">Questions · Stats · FakeBackend · RealBackend<br>facts_&lt;d&gt;.json · questions.json<br>ask · offer_kind · offer_amount_ok · user_named_airport</div></div>
+  <div class="text-xs text-slate-500 mt-2">Kept: K6/K7 behaviour, stored names (V3_RUN_ROOT, row keys, arm ids)</div></div>
+</section>
+<section class="rounded-xl border bg-white p-5"><h2 class="font-bold mb-2">Steps (light gate after each, full gate at end)</h2>
+<pre class="mermaid">flowchart LR
+ S1["1 fallback fix<br/>(required first)"]-->S2["2 drop V3_STORE"]-->S3["3 merge v3 classes<br/>into Questions"]-->S4["4 delete v3 data files<br/>tests → v4 facts"]-->S5["5 drop _v4 on<br/>4 helpers"]-->S6["6 v3-only view<br/>helpers + docstrings"]
+ classDef req fill:#fef2f2,stroke:#dc2626; class S1 req</pre></section>
+<section class="grid md:grid-cols-4 gap-3 text-sm">
+ <div class="rounded-lg border-t-4 border-emerald-500 bg-white p-3"><b>G1 rows</b><br>identical (5 backends)</div>
+ <div class="rounded-lg border-t-4 border-emerald-500 bg-white p-3"><b>G1b message check</b><br>identical</div>
+ <div class="rounded-lg border-t-4 border-emerald-500 bg-white p-3"><b>G2 metrics</b><br>identical</div>
+ <div class="rounded-lg border-t-4 border-amber-500 bg-white p-3"><b>G4 dry runs</b><br>facts sha label only (sed)</div></section>
+<section class="rounded-xl border bg-white p-5 text-sm"><h2 class="font-bold mb-2">Your decisions</h2>
+<ol class="list-decimal ml-5 space-y-1"><li>K6/K7: keep registry name <code>ask_first_yes</code>, rename Python only → <b>yes</b></li>
+<li>Drop <code>_v4</code> from the other 4 helpers → <b>yes</b></li>
+<li>Offline meta (not gated) loses the v3 store entry → <b>yes</b></li></ol></section>
+</main></body></html>
