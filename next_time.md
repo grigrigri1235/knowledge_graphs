@@ -44,8 +44,15 @@ Start from the paper's arm list: PolicyGuard, LeanGuard, ToolGuard, FORGE, plus 
 - **Before any paid run:** rerun B1v4 first (2 conversations). The runner refuses the old B1v4 run, because it holds
   arms that were dropped. Then read `docs/planning/reorg_2026_12/findings/J_behaviour_changes.md`: 15 runner and gate
   changes from the reorg.
-- **Paper:** the plan is not yet approved by Omer (company contact; he approves models and money). The reply email
-  is in `docs/planning/paper/email_omer_reply.txt` and hasn't been sent.
+- **Paper:** the company contact (who approves models and money) hasn't approved the plan yet. The reply email
+  hasn't been sent: `docs/planning/paper/`.
+
+## Suggested skills (call with the Skill tool)
+- Finishing the restructuring: `codebase-design` (module, seam, depth vocabulary), `grilling` (settle the open
+  decisions with the user before editing).
+- Literature review: `deep-research` (many sources, one synthesized report), `research` (focused questions against
+  primary sources, saved as markdown in the repo).
+- Before any commit of code: `code-review`.
 
 ## How to work with the code
 - Install once: `~/venvs/tau-bench/bin/python -m pip install -e predicate_correctness --no-deps`.
