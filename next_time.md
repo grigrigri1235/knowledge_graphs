@@ -16,12 +16,14 @@ Handoff written 2026-12-08.
   `docs/planning/paper/brainstorm.md` (§14 open items, §15 decision log: the newest row wins).
 
 ## Where we are
-1. **Codebase restructuring: almost done.** It's on branch `refactor/v4-deepening`, not pushed.
+1. **Codebase restructuring: done.** It's on branch `refactor/v4-deepening`, not pushed and not merged into `main`.
    - `base/`, `v3/`, `v4/` and `from_shieldagent/` became one package, `predicate_correctness/tracker/`, plus
      `data/`, `vendor/tgr/`, `tests/` and `scripts/`.
    - Every proof check passes: offline rows, metrics, message check and dry runs all equal the old code.
-     703 tests pass.
-   - Last open part: the v3 leftovers (see "Open" below). Its plan is waiting for approval.
+     694 tests pass. No v3 code is left; `v3`/`v4` stay only in names of stored data (arm ids such as
+     `tgr_tracker_v4`, steps such as `B2v4`, row keys, `output/eval_v*`, the process mark `run_online_v4`).
+   - Minor: 4 class names still carry v4 (`V4SpendScanner`, `build_v4_guard`, `OnlineTGRv4Guard`, `_V4Hook`).
+     Rename them only if they aren't written into run records.
 2. **Next big task: literature review of deterministic guards.** See the next section.
 
 ## Next focus: literature review (for a future agent)
@@ -38,9 +40,7 @@ Start from the paper's arm list: PolicyGuard, LeanGuard, ToolGuard, FORGE, plus 
 `docs/planning/lit_review/` with one comparison table plus one section per guard. Only cite sources you actually read.
 
 ## Open
-- **Reorg, v3 leftovers:** the v3 half of `tracker/questions/questions.py` (V3_STORE, ChainStore's v3 fallback,
-  the v3 render path), the v3 facts/questions files in `data/`, and 5 helpers that keep `_v4`. The offline dev
-  check still uses them, so removing them can change its rows. Findings: `docs/planning/reorg_2026_12/findings/K_v3_leftovers.md`.
+- **Reorg branch:** decide whether to merge `refactor/v4-deepening` into `main` and push it.
 - **Before any paid run:** rerun B1v4 first (2 conversations). The runner refuses the old B1v4 run, because it holds
   arms that were dropped. Then read `docs/planning/reorg_2026_12/findings/J_behaviour_changes.md`: 15 runner and gate
   changes from the reorg.
