@@ -611,60 +611,34 @@ class TestDevLedger(unittest.TestCase):
         self.assertEqual(client.seen_reserves, [])
 
 
-# ----------------------------------------------------------------------------------------------- v3's store: dev keys
-class TestDevOnlyStore(unittest.TestCase):
-    """v3's answers file is read line by line; only records of keys asked (dev keys) are ever kept."""
+# ----------------------------------------------------------------------------------------------- the one answers store
+class TestV4StoreOnly(unittest.TestCase):
+    """The offline hooks read the v4 store alone; v3's answers are never read."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.p3 = os.path.join(self.tmp.name, "v3.jsonl")
         self.p4 = os.path.join(self.tmp.name, "v4.jsonl")
-        with open(self.p3, "w") as f:
-            f.write(json.dumps({"key": "kdev", "status": "yes", "input": {"m": "dev text"}}) + "\n")
-            f.write(json.dumps({"key": "khold", "status": "no", "input": {"m": "HOLDOUT SECRET"}}) + "\n")
-            f.write(json.dumps({"key": "kdev", "status": "no"}) + "\n")
-            f.write("not json\n")
-            f.write('{"key": "kcut", "input": "HOLDOUT')
         with open(self.p4, "w") as f:
             f.write(json.dumps({"key": "k4", "status": "yes"}) + "\n")
 
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_nothing_kept_until_asked(self):
-        s = OE.DevOnlyStore(self.p3)
-        self.assertEqual(s.keys(), [])
-        self.assertNotIn("SECRET", repr(vars(s)))
-        self.assertEqual(s.get("kdev")["status"], "yes")      # the first line wins
-        self.assertEqual(s.keys(), ["kdev"])
-        self.assertNotIn("SECRET", repr(vars(s)))
-        self.assertIsNone(s.get("kcut"))
-        i = s.info
-        self.assertEqual((i["lines"], i["indexed"], i["duplicate_keys"], i["bad_lines"], i["partial_last_line"]),
-                         (4, 2, 1, 1, 1))
-        self.assertNotIn("status", i)                          # no counts over non-dev answers
+    def test_v3_output_never_read(self):
         with self.assertRaises(RuntimeError):
-            s.put("x", {})
+            OE.read_records(os.path.join(OE.V3_OUT, "questions_answers.jsonl"))   # refused before the file is opened
 
-    def test_keep_set_filters_while_reading(self):
-        s = OE.DevOnlyStore(self.p3, keep={"kdev"})
-        self.assertIn("kdev", s)
-        self.assertNotIn("khold", s)
-        self.assertIsNone(s.get("khold"))
-        self.assertEqual((s.info["not_kept"], s.info["indexed"]), (1, 1))
-
-    def test_v3_file_never_loaded_whole(self):
-        with self.assertRaises(RuntimeError):
-            OE.read_records(OE.V3_STORE)                       # refused before the file is opened
-
-    def test_count_hook_reads_v3_lazily(self):
-        hook, _, info = OE.make_hook("count", policy="no", stores=(self.p4, self.p3))
-        self.assertEqual(info["stores"][1]["read"], "lazy: dev keys only")
+    def test_count_hook_reads_the_v4_store_only(self):
+        hook, _, info = OE.make_hook("count", policy="no", stores=(self.p4,))
+        self.assertEqual(len(info["stores"]), 1)
         self.assertEqual(hook.store.get("k4")["status"], "yes")
-        self.assertEqual(hook.store.get("kdev")["status"], "yes")
-        self.assertEqual(hook.store.second.keys(), ["kdev"])
-        stored = OE.StoredKeys({"k4": {}}, hook.store.second)
-        self.assertTrue("k4" in stored and "khold" in stored and "zz" not in stored)
+        self.assertIsNone(hook.store.get("kdev"))
+
+    def test_dev_stores_takes_one_path(self):
+        recs, infos = OE.dev_stores((self.p4,))
+        self.assertEqual((sorted(recs), len(infos)), (["k4"], 1))
+        with self.assertRaises(ValueError):
+            OE.dev_stores((self.p4, self.p4))
 
 
 if __name__ == "__main__":

@@ -465,18 +465,14 @@ class TestWhereAndConversationId(unittest.TestCase):
             self.assertEqual([x["cached"] for x in lines], [False, True])
             self.assertTrue(all(x["where"]["task"] == 5 and x["where"]["check"] == 2 for x in lines))
             self.assertEqual(meter.total["calls"], 1)
-            # memory store (the dry run); ChainStore (v4 store, then a read-only second store) behind the wrapper
+            # memory store (the dry run) behind the wrapper
             hook2, _ = R.make_answers_hook(True, None, "x", 1.0, 10, lambda s: None, memory=True, qmod=Q4)
             self.assertIsInstance(hook2.store.inner, Q3.MemoryStore)
-            v3mem = Q3.MemoryStore()
-            v3mem.put("k3", {"key": "k3", "answer": "yes"})
-            cs = R.ConversationStore(Q4.ChainStore(Q3.MemoryStore(), v3mem))
-            self.assertEqual(cs.store_of("k3"), "v3")
-            self.assertEqual(cs.get("k3")["answer"], "yes")
+            cs = R.ConversationStore(Q3.MemoryStore())
+            self.assertIsNone(cs.store_of("k4"))
             cs.put("k4", {"key": "k4"})
             self.assertEqual(cs.store_of("k4"), "v4")
-            with self.assertRaises(RuntimeError):                                 # never written to the v3 store
-                cs.put("k3", {"key": "k3"})
+            self.assertEqual(cs.get("k4")["key"], "k4")
             # the project answers files are refused before they are opened
             for bad in (Q3.ANSWERS_PATH,) + tuple(S.QUESTIONS_FILES):
                 with self.assertRaises(R.RunRefused):

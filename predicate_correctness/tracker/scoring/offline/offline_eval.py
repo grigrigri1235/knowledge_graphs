@@ -16,17 +16,16 @@ The answer backend (--backend):
   fake      fake answers (--policy yes | no | unclear | bad_quote), in memory: the code paths, $0
   standin   the judge stand-in only (meaning = saved_judge: the judge's saved value of the fact stands in for the
             answer), $0
-  saved     the stored answers only (output/eval_v4/questions_answers_v4.jsonl first, then v3's store read-only
-            where the v4 key equals the v3 key); a key not stored is counted as missing, never asked. $0
-  count     as fake, with the stored answers preloaded (v4 store, then v3's): every key not stored is one call a real
+  saved     the stored answers only (output/eval_v4/questions_answers_v4.jsonl); a key not stored is counted as missing, never asked. $0
+  count     as fake, with the stored answers preloaded (the v4 store): every key not stored is one call a real
             run would make (tracker/scoring/analysis/dev_answers.py reads these rows). $0
   real      real answers (main chat only): --i-am-the-main-chat, --approved "<the user's words>", --max-usd (<= $2, the
-            dev limit) and --max-calls (<= 5,100); questions_v4.RealBackendV4 over ChainStore(v4 store, v3 store
-            read-only, dev keys only). Refused otherwise (tracker.questions.questions.RealModeRefused). Threads in one
+            dev limit) and --max-calls (<= 5,100); questions_v4.RealBackendV4 over the v4 store
+            (JsonlStore, writable). Refused otherwise (tracker.questions.questions.RealModeRefused). Threads in one
             process (one budget). The $2 / 5,100-call limits are for ALL v4 dev runs together (cases, this run, any
             re-ask): the shared dev ledger (DEV_LEDGER) is read first and this run gets min(asked, what is left);
             every call is written to the ledger before it starts.
-v3's answers file is never loaded whole (it also holds non-dev answers): DevOnlyStore keeps only the dev keys.
+v3's answers are never read (read_records refuses v3's output folder).
 Every backend but standin also runs the stand-in arm on the same check (row key "v3sj"), for the dev check's ratio.
 
 Rows (one per check; the layout of v3 p11/p12 rows, so v3's analysis code reads them):
@@ -60,7 +59,6 @@ from tracker import env                              # noqa: E402
 
 OUT_DIR = os.path.join(env.OUTPUT, "eval_v4", "dev")
 LOGS = os.path.join(env.OUTPUT, "logs")
-V3_STORE = os.path.join(env.OUTPUT, "eval_v3", "questions_answers.jsonl")
 V4_STORE = os.path.join(env.OUTPUT, "eval_v4", "questions_answers_v4.jsonl")
 CASES_STORE = os.path.join(env.OUTPUT, "eval_v4", "cases", "answers.jsonl")
 V3_OUT = os.path.join(env.OUTPUT, "eval_v3")
@@ -374,110 +372,13 @@ class StoreOnly:
 
 
 # ----------------------------------------------------------------------------------------------- stores
-class DevOnlyStore:
-    """v3's answers file, read-only, kept to the dev keys. v3's file also holds answers of non-dev runs (hold-out),
-    so it is never loaded whole: it is read once, line by line, keeping only (key -> byte offset, length) of each
-    whole line (the parsed line is dropped at once). A record is read from disk only when get(key) asks for it,
-    and get() is called only for a key the v4 guard asks on one of the 200 dev conversations: so the records kept
-    are exactly the dev keys. keep: an optional set of allowed keys (a key outside it is not even indexed).
-    put() is refused; keys() and len() give only the records read so far."""
-    path: Optional[str] = None
-    writable = False
-
-    def __init__(self, path: str, keep: Optional[Iterable[str]] = None):
-        self.path = os.path.abspath(path)
-        self._keep = None if keep is None else set(keep)
-        self._index: Dict[str, Tuple[int, int]] = {}
-        self._recs: Dict[str, dict] = {}
-        self._lock = threading.Lock()
-        h = hashlib.sha256()
-        info: Dict[str, Any] = {"path": rel(self.path), "exists": os.path.isfile(self.path), "bytes": 0,
-                                "lines": 0, "indexed": 0, "partial_last_line": 0, "bad_lines": 0,
-                                "duplicate_keys": 0, "not_kept": 0, "read": "lazy: dev keys only"}
-        if info["exists"]:
-            off = 0
-            with open(self.path, "rb") as f:
-                for raw in f:                                      # line by line
-                    h.update(raw)
-                    n = len(raw)
-                    start, off = off, off + n
-                    if not raw.endswith(b"\n"):
-                        if raw.strip():
-                            info["partial_last_line"] = 1         # being written: skipped (as v3's reader)
-                        continue
-                    if not raw.strip():
-                        continue
-                    info["lines"] += 1
-                    try:
-                        key = json.loads(raw.decode("utf-8")).get("key")
-                    except (ValueError, UnicodeDecodeError, AttributeError):
-                        key = None
-                    if not isinstance(key, str):
-                        info["bad_lines"] += 1
-                        continue
-                    if self._keep is not None and key not in self._keep:
-                        info["not_kept"] += 1
-                        continue
-                    if key in self._index:
-                        info["duplicate_keys"] += 1                # the first line wins (as JsonlStore)
-                        continue
-                    self._index[key] = (start, n)
-            info["bytes"] = off
-            info["sha256"] = h.hexdigest()
-        info["indexed"] = len(self._index)
-        self.info = info
-
-    def __contains__(self, key: object) -> bool:
-        return key in self._index
-
-    def get(self, key: str) -> Optional[dict]:
-        with self._lock:
-            if key in self._recs:
-                return self._recs[key]
-            at = self._index.get(key)
-            if at is None:
-                return None
-            fd = os.open(self.path, os.O_RDONLY)
-            try:
-                raw = os.pread(fd, at[1], at[0])
-            finally:
-                os.close(fd)
-            rec = json.loads(raw.decode("utf-8"))
-            if not isinstance(rec, dict) or rec.get("key") != key:
-                raise RuntimeError(f"{rel(self.path)} changed while it was read (key {key[:12]})")
-            self._recs[key] = rec
-            return rec
-
-    def put(self, key: str, rec: dict) -> None:
-        raise RuntimeError(f"{rel(self.path)}: the store is read-only")
-
-    def keys(self) -> List[str]:
-        with self._lock:
-            return list(self._recs)
-
-    def __len__(self) -> int:
-        return len(self._recs)
-
-
-class StoredKeys:
-    """`key in stored` over the v4 records and the dev-only v3 store (tracker/scoring/analysis/dev_answers.py's reuse test)."""
-
-    def __init__(self, first: Iterable[str], second: DevOnlyStore):
-        self.first, self.second = set(first), second
-
-    def __contains__(self, key: object) -> bool:
-        return key in self.first or key in self.second
-
-
-def dev_stores(paths_: Sequence[str] = (V4_STORE, V3_STORE)) -> Tuple[Dict[str, dict], DevOnlyStore,
-                                                                         List[Dict[str, Any]]]:
-    """(the v4 store's records, v3's store as a DevOnlyStore, infos). The v4 store holds only v4 dev answers (the
-    online runs keep theirs in their run folders), so it is read whole; v3's is read lazily (dev keys only)."""
-    if len(paths_) != 2:
-        raise ValueError("dev_stores needs (the v4 store, v3's store)")
+def dev_stores(paths_: Sequence[str] = (V4_STORE,)) -> Tuple[Dict[str, dict], List[Dict[str, Any]]]:
+    """(the v4 store's records, infos). The v4 store holds only v4 dev answers (the online runs keep theirs in their
+    run folders), so it is read whole."""
+    if len(paths_) != 1:
+        raise ValueError("dev_stores needs (the v4 store,)")
     recs, info4 = read_records(paths_[0])
-    s3 = DevOnlyStore(paths_[1])
-    return recs, s3, [info4, s3.info]
+    return recs, [info4]
 
 
 # v3 p12's answers-file reader (moved verbatim from v3_p12_offline.py, reorg P4c)
@@ -518,9 +419,9 @@ def read_store(path: str) -> Tuple[Dict[str, dict], Dict[str, Any]]:
 
 def read_records(path: str) -> Tuple[Dict[str, dict], Dict[str, Any]]:
     """{key: record} of a JSONL answers file, whole lines only (v3 p12's reader); never writes. Refused for v3's
-    answers file (it holds non-dev answers: use DevOnlyStore)."""
-    if os.path.abspath(path) == os.path.abspath(V3_STORE):
-        raise RuntimeError(f"{rel(path)} holds non-dev answers: it is never loaded whole (use DevOnlyStore)")
+    output (it holds non-dev answers)."""
+    if os.path.abspath(path).startswith(os.path.abspath(V3_OUT) + os.sep):
+        raise RuntimeError(f"{rel(path)} is in v3's output: v3's answers are never read (they hold non-dev answers)")
     if not os.path.isfile(path):
         return {}, {"path": rel(path), "exists": False, "kept": 0}
     recs, info = read_store(path)
@@ -529,7 +430,7 @@ def read_records(path: str) -> Tuple[Dict[str, dict], Dict[str, Any]]:
 
 
 def merged_records(paths_: Sequence[str]) -> Tuple[Dict[str, dict], List[Dict[str, Any]], Dict[str, str]]:
-    """The records of several stores, the first store winning on a key (ChainStore's read order: v4, then v3).
+    """The records of several stores, the first store winning on a key.
     Returns (records, infos, {key: the store it came from})."""
     out: Dict[str, dict] = {}
     origin: Dict[str, str] = {}
@@ -585,7 +486,7 @@ def make_questions(backend: Any, store: Any, **extra: Any) -> Any:
 
 
 def make_hook(backend_name: str, *, policy: str = "yes", real: Optional[Dict[str, Any]] = None,
-              stores: Sequence[str] = (V4_STORE, V3_STORE), log: Optional[Callable[[str], None]] = None,
+              stores: Sequence[str] = (V4_STORE,), log: Optional[Callable[[str], None]] = None,
               ask_log: Optional[str] = None) -> Tuple[Any, Any, Dict[str, Any]]:
     """(hook, backend, store info) of a backend; (None, None, {}) for standin."""
     if backend_name == "standin":
@@ -596,24 +497,23 @@ def make_hook(backend_name: str, *, policy: str = "yes", real: Optional[Dict[str
         backend = fake_backend(policy, exhaustive=(policy == "yes"))
         store = Q.MemoryStore()
     elif backend_name in ("count", "saved"):
-        recs, s3, infos = dev_stores(stores)
+        recs, infos = dev_stores(stores)
         info = {"stores": infos, "v4_records": len(recs), "v4_keys_sha256": hashlib.sha256(
             "\n".join(sorted(recs)).encode()).hexdigest()}
         backend = fake_backend(policy, exhaustive=(policy == "yes"), counting=True) if backend_name == "count" \
             else StoreOnly()
-        store = _QV4().ChainStore(memory_store(recs), s3)        # v4 first, then v3's dev keys (read-only)
+        store = memory_store(recs)
     elif backend_name == "real":
         if not real or not real.get("ledger") or not real.get("run_id"):
             raise Q.RealModeRefused("the real backend needs the checked real-mode flags and the dev ledger")
         if not ledger_locked(real["ledger"]):
             raise Q.RealModeRefused("the real backend needs the dev ledger lock (check_real_flags takes it)")
         QV4 = _QV4()
-        s3 = DevOnlyStore(V3_STORE)
-        store = QV4.ChainStore(Q.JsonlStore(V4_STORE, writable=True), s3)
+        store = Q.JsonlStore(V4_STORE, writable=True)
         backend = QV4.RealBackendV4(real["approved"], real["max_usd"], real["max_calls"], approval_flag=True,
                                     log=log)
         install_ledger(backend, real["ledger"], real["run_id"])          # before the first call
-        info = {"stores": [rel(V4_STORE) + " (writable)", s3.info], "ledger": rel(real["ledger"]),
+        info = {"stores": [rel(V4_STORE) + " (writable)"], "ledger": rel(real["ledger"]),
                 "ask_log": rel(ask_log) if ask_log else None}
     else:
         raise ValueError(f"unknown backend {backend_name!r}")
@@ -713,7 +613,7 @@ class Ctx:
         self.backend_name = cfg["backend"]
         self.hook, self.backend, self.store_info = make_hook(
             cfg["backend"], policy=cfg.get("policy") or "yes", real=cfg.get("real"),
-            stores=cfg.get("stores") or (V4_STORE, V3_STORE), log=say, ask_log=cfg.get("ask_log"))
+            stores=cfg.get("stores") or (V4_STORE,), log=say, ask_log=cfg.get("ask_log"))
         self.tl = threading.local()
         self.frozen = bool(cfg.get("frozen", True))
         from tracker.scoring.offline import labels as L
@@ -1028,7 +928,7 @@ def outputs(tag: str, out_dir: Optional[str] = None) -> Dict[str, str]:
     for p in out.values():
         ap = os.path.abspath(p)
         if ap.startswith(os.path.abspath(V3_OUT) + os.sep) or ap in {os.path.abspath(x) for x in
-                                                                    (V3_STORE, V4_STORE, CASES_STORE)}:
+                                                                    (V4_STORE, CASES_STORE)}:
             raise RuntimeError(f"refused: {rel(ap)} must never be written by this script")
     return out
 
@@ -1239,7 +1139,7 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         ap.error(f"--workers must be 1 to {MAX_WORKERS}")
     if a.limit is not None and not 1 <= a.limit <= DEV_LIMIT:
         ap.error(f"--limit must be 1 to {DEV_LIMIT} (the p12a set; never more)")
-    a.stores = (V4_STORE, V3_STORE)
+    a.stores = (V4_STORE,)
     return a
 
 

@@ -2,8 +2,7 @@
 conversations would make, and what they cost. $0: fake answers, no call, no network.
 
 How (code_change_map §1.3, §3 "p8 dry run"): tracker/scoring/offline/offline_eval.py runs the v4 guard with the `count` backend:
-the stored answers are preloaded (output/eval_v4/questions_answers_v4.jsonl, then v3's store read-only: ChainStore's
-read order), so a key whose v4 key equals the v3 key (unchanged questions, system v1) is reused, not called. Every
+the stored answers are preloaded (output/eval_v4/questions_answers_v4.jsonl), so a key already stored is reused, not called. Every
 other key the guard asks is one call. The calls depend on the answers (lazy rules, first yes, re-ask on unclear), so
 three fake passes run: yes (every candidate asked), no, unclear (every first wording unclear: the second wordings).
   point estimate   the largest single pass
@@ -107,7 +106,7 @@ def render(res: Dict[str, Any]) -> str:
     w: List[str] = ["# Tracker v4: tiny-question calls of the real dev run (count only, $0)", "",
                     f"Written by `tracker/scoring/analysis/dev_answers.py` on {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}. "
                     "Fake answers, no call, no network. The 200 development conversations of p12a. Stored answers "
-                    "preloaded (v4 store, then v3's read-only): a key equal to a stored key is reused, not called.", ""]
+                    "preloaded (the v4 store): a key equal to a stored key is reused, not called.", ""]
     w += ["| pass | keys asked | reused | **new calls** | max per conversation | mean per conversation |",
           "|---|---|---|---|---|---|"]
     for n, p in res["passes"].items():
@@ -154,8 +153,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--out-dir", default=None)
     ap.add_argument("--reuse-rows", action="store_true", help="read the passes' rows files, do not run them again")
     a = ap.parse_args(argv)
-    recs, s3, infos = OE.dev_stores((OE.V4_STORE, OE.V3_STORE))       # v3's store: dev keys only, never whole
-    stored = OE.StoredKeys(recs, s3)
+    recs, infos = OE.dev_stores((OE.V4_STORE,))
+    stored = set(recs)
     del recs
     doc = None
     try:

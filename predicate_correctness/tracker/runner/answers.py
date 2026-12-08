@@ -94,10 +94,7 @@ class ConversationStore:
         return self.inner.keys()
 
     def store_of(self, key: str) -> Optional[str]:
-        """The inner store's store_of (questions_v4.ChainStore: "v4" / "v3"); "v4" / None for a plain store."""
-        f = getattr(self.inner, "store_of", None)
-        if callable(f):
-            return f(key)
+        """The store label of a key: "v4" when stored, else None."""
         return "v4" if self.inner.get(key) is not None else None
 
 

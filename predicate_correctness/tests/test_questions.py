@@ -305,31 +305,25 @@ class TestHook(unittest.TestCase):
         self.assertEqual(sum(not x["cached"] for x in h.ask_lines), 1)
         self.assertEqual(len({r["key"] for r in out.values()}), 1)
 
-    def test_chain_store_reads_v3_writes_v4(self):
-        v3store, v4store = Q4.MemoryStore(), Q4.MemoryStore()
-        h3 = Q.Questions(Q.FakeBackend("no"), v3store, doc=v3())
+    def test_store_reads_and_writes_v4(self):
+        v4store = Q4.MemoryStore()
         inp = {"message": "Is my order shipped?"}
-        h3.ask("K4", inp)
-        fake = Q4.FakeBackendV4("yes")
-        h = Q4.QuestionsV4(fake, Q4.ChainStore(v4store, v3store), doc=fx())
-        rec = h.ask("K4", inp)                                  # unchanged key: v3's saved answer
-        self.assertEqual((rec["status"], fake.calls), ("no", 0))
-        self.assertEqual(h.ask_lines[-1]["store"], "v3")
-        h.ask("K16", inp)                                       # changed question: asked, saved in v4 only
-        self.assertEqual(fake.calls, 1)
-        self.assertEqual((len(v3store), len(v4store)), (1, 1))
-        self.assertEqual(h.ask_lines[-1]["store"], "v4")
+        fake = Q4.FakeBackendV4("no")
+        h = Q4.QuestionsV4(fake, v4store, doc=fx())
+        h.ask("K4", inp)                                        # asked, saved in the v4 store
+        self.assertEqual((fake.calls, len(v4store)), (1, 1))
+        fake2 = Q4.FakeBackendV4("yes")
+        h2 = Q4.QuestionsV4(fake2, v4store, doc=fx())
+        rec = h2.ask("K4", inp)                                 # the saved answer, no call
+        self.assertEqual((rec["status"], fake2.calls), ("no", 0))
+        self.assertTrue(h2.ask_lines[-1]["cached"])
 
     def test_refuses_project_answer_files(self):
         with self.assertRaises(Q.RealModeRefused):
             Q4.QuestionsV4(Q4.FakeBackendV4("yes"), StoreAt(Q4.V3_ANSWERS_PATH), doc=fx())
         with self.assertRaises(Q.RealModeRefused):
             Q4.QuestionsV4(Q4.FakeBackendV4("yes"), StoreAt(Q4.V4_ANSWERS_PATH), doc=fx())
-        with self.assertRaises(Q.RealModeRefused):              # v3's file as the v4 (written) part of a chain
-            Q4.QuestionsV4(Q4.FakeBackendV4("yes"), Q4.ChainStore(StoreAt(Q4.V3_ANSWERS_PATH), Q4.MemoryStore()),
-                           doc=fx())
-        Q4.QuestionsV4(Q4.FakeBackendV4("yes"), Q4.ChainStore(Q4.MemoryStore(), StoreAt(Q4.V3_ANSWERS_PATH)),
-                       doc=fx())                                # read-only second part: fine
+        Q4.QuestionsV4(Q4.FakeBackendV4("yes"), StoreAt(Q4.V3_ANSWERS_PATH, writable=False), doc=fx())   # read-only: fine
         Q4.QuestionsV4(Q4.FakeBackendV4("yes"), StoreAt(Q4.V4_ANSWERS_PATH, writable=False), doc=fx())
 
     def test_check_inputs(self):

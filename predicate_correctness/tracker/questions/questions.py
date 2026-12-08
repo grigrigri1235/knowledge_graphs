@@ -94,7 +94,7 @@ from tracker.questions.answer_backends import (  # noqa: E402,F401
     block_network, network_blocked, network_events, _first_words, FakeBackend, SavedBackend,
     check_real_mode, Budget, runner_endpoint, make_client, parse_answer, RealBackend)
 from tracker.questions.answer_stores import (  # noqa: E402,F401
-    MemoryStore, JsonlStore, ChainStore)
+    MemoryStore, JsonlStore)
 from tracker.questions.call_text import (  # noqa: E402,F401
     FOCUS, RETAIL_PHRASE, AIRLINE_PHRASE, ADDRESS_KEYS, _safe, _options, _payment_text, _retail_item,
     _address, _airports, _place, trip_text, _flights, _passengers, _generic, render_action,
@@ -1440,15 +1440,6 @@ def saved_status_v4(rec: dict, sources: Optional[Sequence[Any]] = None, doc: Opt
     return answer_status_v4(ans, quote, bad, sources, q)
 
 
-# ----------------------------------------------------------------------------------------------- stores
-
-def _stores(store: Any) -> List[Tuple[Any, bool]]:
-    """(store, may be written) of a store and, for a ChainStore, of its parts."""
-    if isinstance(store, ChainStore):
-        return _stores(store.first) + [(s, False) for s, _ in _stores(store.second)]
-    return [(store, True)]
-
-
 # ----------------------------------------------------------------------------------------------- backends
 
 class FakeBackendV4(FakeBackend):
@@ -1602,14 +1593,12 @@ class QuestionsV4(Questions):
         doc = normalize_doc_v4(doc or load_questions_v4())
         store = store if store is not None else MemoryStore()
         real = getattr(backend, "name", "") == "real"
-        for s, may_write in _stores(store):
-            p = getattr(s, "path", None)
-            writes = may_write and getattr(s, "writable", True)
-            if p and os.path.abspath(p) == V3_ANSWERS_PATH and writes:
-                raise RealModeRefused(f"{ANSWERS_REL} is v3's answers file: v4 never writes it (open it "
-                                      f"read-only, as the second store of a ChainStore)")
-            if p and os.path.abspath(p) == V4_ANSWERS_PATH and writes and not real:
-                raise RealModeRefused(f"{V4_ANSWERS_REL} is written only in real mode (backend {backend!r})")
+        p = getattr(store, "path", None)
+        writes = getattr(store, "writable", True)
+        if p and os.path.abspath(p) == V3_ANSWERS_PATH and writes:
+            raise RealModeRefused(f"{ANSWERS_REL} is v3's answers file: v4 never writes it")
+        if p and os.path.abspath(p) == V4_ANSWERS_PATH and writes and not real:
+            raise RealModeRefused(f"{V4_ANSWERS_REL} is written only in real mode (backend {backend!r})")
         super().__init__(backend, store, doc=doc, keep_log=keep_log)
         self.stats = StatsV4()
         self.ask_log_path = os.path.abspath(ask_log) if ask_log else None

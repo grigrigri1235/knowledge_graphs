@@ -1,5 +1,5 @@
-"""Answer stores: MemoryStore, JsonlStore (one JSON line per answer) and ChainStore (a writable store, then a
-read-only one). Moved verbatim from questions.py / questions_v4.py (P4a.2; both merged in questions.py)."""
+"""Answer stores: MemoryStore and JsonlStore (one JSON line per answer). Moved verbatim from questions.py /
+questions_v4.py (P4a.2; both merged in questions.py)."""
 from __future__ import annotations
 
 import collections
@@ -69,34 +69,3 @@ class JsonlStore(MemoryStore):
             f.write(json.dumps(rec, sort_keys=True, ensure_ascii=False) + "\n")
             f.flush()
             os.fsync(f.fileno())
-
-
-class ChainStore:
-    """Read the v4 store first, then the v3 store (read-only: never written); write the v4 store only. So a question
-    whose key equals v3's is answered from v3's saved answer, and only changed keys are asked."""
-
-    def __init__(self, v4_store: Any, v3_store: Any):
-        self.first = v4_store
-        self.second = v3_store
-        self.path = getattr(v4_store, "path", None)
-        self.writable = getattr(v4_store, "writable", True)
-
-    def get(self, key: str) -> Optional[dict]:
-        rec = self.first.get(key)
-        return rec if rec is not None else self.second.get(key)
-
-    def store_of(self, key: str) -> Optional[str]:
-        if self.first.get(key) is not None:
-            return "v4"
-        return "v3" if self.second.get(key) is not None else None
-
-    def put(self, key: str, rec: dict) -> None:
-        if self.second.get(key) is not None:
-            raise RuntimeError(f"answer {key[:12]} is already saved in the v3 store (an answer is never repeated)")
-        self.first.put(key, rec)
-
-    def __len__(self) -> int:
-        return len(set(self.first.keys()) | set(self.second.keys()))
-
-    def keys(self) -> List[str]:
-        return list(dict.fromkeys(list(self.first.keys()) + list(self.second.keys())))
