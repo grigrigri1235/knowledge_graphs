@@ -59,7 +59,7 @@ def by_text(table, default="no"):
 
 
 def hook_of(first, second=None, **kw):
-    return Q4.QuestionsV4(Q4.FakeBackendV4(first, second=second, **kw), doc=Q4.load_questions_v4(FIXTURE))
+    return Q4.Questions(Q4.FakeBackend(first, second=second, **kw), doc=Q4.load_questions_v4(FIXTURE))
 
 
 class TestReask(unittest.TestCase):

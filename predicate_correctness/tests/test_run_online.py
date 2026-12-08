@@ -5,7 +5,7 @@ task lists and unit counts of every step (P10 arm plan: B1v4 4, B2v4 594, B3v4 1
 cover every unit once, run ids and paths (output/eval_v4), the refusal of the partner's test 66, the refusals before
 any runner import (the dropped DEV20v4 and its old flag, shards, workers, --tries / --task-ids, out root), the approval words (--approval and
 --approved), `where` and the conversation id on every tiny answer (ConversationStore, AskLog, make_answers_hook with
-a QuestionsV4 stand-in), the real backend's approval flag, the soft stop's limits, cap, thresholds, reserve, the per-unit
+a Questions stand-in), the real backend's approval flag, the soft stop's limits, cap, thresholds, reserve, the per-unit
 check and the halfway rule, resume backups (cp counts once, mv refused), B1v4's check, the group pool.
 Audit P7 fixes: the main chat's flag on the real path (TestRefusalsBeforeTheRunner), the B1 gate (TestB1Gate,
 TestB1GateInASandbox), the step flock, the
@@ -15,7 +15,7 @@ DEV20v4 dropped (user decision; TestDroppedDev20) and the halfway watcher script
 fake check command (TestHalfwayWatcher, $0, no venv needed).
 
 Slow tests (a fresh venv process each, network blocked, the REAL v4 modules tracker/guard/tracker.py,
-tracker/questions/questions_v4.py (FakeBackendV4), with a spy around the tracker's build):
+tracker/questions/questions_v4.py (FakeBackend), with a spy around the tracker's build):
   - the dry run of every step (0 LLM calls, nothing written, get_env only with user_strategy="human"): the unit counts
     and the shard cover;
   - a sandbox B1v4 run with a fake Azure client behind every LLM seam (as v3's equality check): 2 lines, 0 errors,
@@ -439,12 +439,12 @@ class TestWhereAndConversationId(unittest.TestCase):
             store = os.path.join(d, "questions", "answers_shard0of1.jsonl")
             asks = os.path.join(d, "questions", "asks_shard0of1.jsonl")
             hook, meter = R.make_answers_hook(True, store, "x", 1.0, 10, lambda s: None, asks_path=asks, qmod=Q4)
-            self.assertIsInstance(hook, Q4.QuestionsV4)
-            self.assertIsInstance(hook.backend, Q4.FakeBackendV4)
+            self.assertIsInstance(hook, Q4.Questions)
+            self.assertIsInstance(hook.backend, Q4.FakeBackend)
             self.assertIsInstance(hook.store, R.ConversationStore)
             self.assertIsInstance(hook.store.inner, Q3.JsonlStore)
             self.assertEqual(hook.store.path, os.path.abspath(store))
-            self.assertEqual(hook.ask_log_path, os.path.abspath(asks))           # QuestionsV4's own ask log
+            self.assertEqual(hook.ask_log_path, os.path.abspath(asks))           # Questions's own ask log
             self.assertEqual(hook.doc["model"], "gpt-6-luna")
             # one real ask through the hook: the record and the ask line carry the conversation id and `where`
             qid = Q4.question_ids_v4(hook.doc)[0]
@@ -489,7 +489,7 @@ class TestWhereAndConversationId(unittest.TestCase):
             with self.assertRaises(R.RunRefused):                                 # never the flag in a sandbox
                 R.make_answers_hook(True, store, "x", 1.0, 10, lambda s: None, qmod=Q4, approval_flag=True)
         import inspect
-        self.assertIn("approval_flag", inspect.signature(Q4.RealBackendV4.__init__).parameters)
+        self.assertIn("approval_flag", inspect.signature(Q4.RealBackend.__init__).parameters)
 
 
 # ================================================================================================ the soft stop
@@ -1961,7 +1961,7 @@ class TestSandboxB1(unittest.TestCase):
         self.assertEqual(len(set(res["conv_ids"])), 2)
         self.assertTrue(all(c.startswith(res["run_id"] + ":") and c.endswith(":a1") for c in res["conv_ids"]))
         # the fake conversations may need no tiny question (the real v4 tracker decides by code first); the store and
-        # ask-log path with the real QuestionsV4 is pinned by test_make_answers_hook_real_questions_v4
+        # ask-log path with the real Questions is pinned by test_make_answers_hook_real_questions_v4
         self.assertGreater(res["tracker_checks"], 0)
         self.assertEqual(res["answers_with_cid"], res["answers"])                # every tiny answer record
         self.assertEqual(res["answers_with_check"], res["answers"])

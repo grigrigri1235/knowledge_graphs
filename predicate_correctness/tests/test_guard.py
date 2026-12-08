@@ -41,6 +41,7 @@ from tracker.state import state as S                                # noqa: E402
 from tracker.facts import fact_eval as F                        # noqa: E402
 from tracker.facts import fact_file as FF
 from tracker.questions import questions as Q                              # noqa: E402
+from tests.fixtures.conversations import v3_fact_hook                     # noqa: E402
 
 FIX_DIR = os.path.join(env.ROOT, "tests", "fixtures", "guard")
 FIX = {d: os.path.join(FIX_DIR, f"facts_{d}.json") for d in ("retail", "airline")}
@@ -121,7 +122,7 @@ P_DB = lambda qid, inputs, norm: "no" if qid == "K13" else "yes"         # noqa:
 
 
 def hook(policy):
-    return Q.Questions(Q.FakeBackend(policy))
+    return v3_fact_hook(policy)
 
 
 def guard(policy=P_NO, lazy=True, messages="frozen", answers=None, **kw):
@@ -508,7 +509,7 @@ class TestHardStops(unittest.TestCase):
 
 # ----------------------------------------------------------------------------------------------- lazy and hooks
 class _V4Hook:
-    """A QuestionsV4-shaped double: ask(..., wording=1), doc, stats, answers by (qid, wording)."""
+    """A Questions-shaped double: ask(..., wording=1), doc, stats, answers by (qid, wording)."""
     standin = False
 
     def __init__(self, answers):

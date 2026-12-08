@@ -27,6 +27,7 @@ from method_tgr import llm as tgr_llm                                    # noqa:
 from method_tgr import runtime as RT                                     # noqa: E402  (runner copy)
 from tracker.state import state as S                                     # noqa: E402
 from tracker.questions import questions as Q                             # noqa: E402
+from tests.fixtures.conversations import v3_fact_hook                     # noqa: E402
 
 FIX = os.path.join(env.ROOT, "tests", "fixtures", "guard", "facts_retail.json")
 EMAIL = "olivia.ito5204@example.com"
@@ -84,7 +85,7 @@ def call(tool, args):
 
 
 def hook(policy="no"):
-    return Q.Questions(Q.FakeBackend(policy))                 # every answer no: the cancel blocks are tiny
+    return v3_fact_hook(policy)                               # every answer no: the cancel blocks are tiny
 
 
 def session(mode, answers=None, **kw):

@@ -1,8 +1,8 @@
 """Builds tests/fixtures/questions_fixture.json: a small v4 questions file for the v4 question tests only.
 
-It is NOT the real questions_v4.json (the main chat builds that from overlays). Texts here are short made-up
-stand-ins written from the predicate table's shapes; K4, K10 and K12 are copied unchanged from questions_v3.json
-(system 1) so the tests can prove that unchanged questions keep v3's keys and prompts.
+It is NOT the real questions file (data/questions/questions.json). Texts here are short made-up stand-ins written
+from the predicate table's shapes; K4, K10 and K12 are copied unchanged from the real file (system 2). Every
+question is system 2 (system 1, v3's prompt, is no longer rendered).
 
     cd predicate_correctness && ~/venvs/tau-bench/bin/python -B -m tests.fixtures.build_questions_fixture
 """
@@ -30,21 +30,16 @@ def _seal(q: dict) -> dict:
 
 
 def build() -> dict:
-    v3 = Q.load_questions()
-    s1 = {"system": v3["system"], "schema": v3["schema"], "schema_name": v3["schema_name"],
-          "system_sha256": v3["system_sha256"]}
-    schema2 = copy.deepcopy(v3["schema"])
+    real = Q.load_questions_v4(Q.QUESTIONS_V4_PATH)
+    s1 = real["systems"]["1"]                     # v3's system text and schema: the base of the fixture's system 2
+    schema2 = copy.deepcopy(s1["schema"])
     schema2["properties"]["missing"] = {"type": "string"}
     schema2["required"] = ["answer", "quote", "missing"]
-    s2 = {"system": v3["system"] + SYSTEM_2_EXTRA, "schema": schema2, "schema_name": "tiny_answer_v2"}
+    s2 = {"system": s1["system"] + SYSTEM_2_EXTRA, "schema": schema2, "schema_name": "tiny_answer_v2"}
     s2["system_sha256"] = Q.system_hash(dict(s2, system_version=2))
     qs = {}
-    for qid, mode in (("K4", "allow"), ("K10", "block"), ("K12", "block")):
-        q = copy.deepcopy(v3["questions"][qid])
-        q.update(system_version=1, on_unclear=mode,
-                 second=_seal({"id": qid + "b", "version": 1,
-                               "question": f"Second wording of {qid}: is it so in message A?"}))
-        qs[qid] = _seal(q)
+    for qid in ("K4", "K10", "K12"):
+        qs[qid] = copy.deepcopy(real["questions"][qid])
     user = {"label": "Message A, from the user", "name": "message", "type": "message", "who": "user"}
     qs["K1"] = _seal({
         "id": "K1", "version": 4, "system_version": 2, "on_unclear": "block",
@@ -134,15 +129,14 @@ def build() -> dict:
         "quote_from": ["message"],
         "second": {"version": 1, "question": "Is the reason for cancelling in message A '{reason}' in meaning?"}})
     return {"_about": "TEST FIXTURE ONLY (tests/fixtures): not the real questions_v4.json.",
-            "domain_texts": copy.deepcopy(v3["domain_texts"]), "effort": v3["effort"], "model": v3["model"],
-            "price": copy.deepcopy(v3["price"]), "schema_version": 2, "systems": {"1": s1, "2": s2},
+            "domain_texts": copy.deepcopy(real["domain_texts"]), "effort": real["effort"], "model": real["model"],
+            "price": copy.deepcopy(real["price"]), "schema_version": 2, "systems": {"2": s2},
             "questions": qs}
 
 
 def main() -> int:
     doc = build()
-    from tracker.questions import questions as Q4
-    problems = Q4.check_doc_v4(doc) + Q4.v3_identity_problems_v4(doc, Q.load_questions())
+    problems = Q.check_doc_v4(doc)
     if problems:
         print("\n".join(problems))
         return 1

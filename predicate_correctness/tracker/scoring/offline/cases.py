@@ -17,10 +17,10 @@ Unclear (D10): an unclear first answer (unclear, failed quote, bad output) is as
 wording; the second answer counts. Both are reported.
 
 Backends:
-  fake   questions_v4.FakeBackendV4, in memory, $0 (--policy yes | no | unclear | expect: `expect` answers each case's
+  fake   questions_v4.FakeBackend, in memory, $0 (--policy yes | no | unclear | expect: `expect` answers each case's
          label, so the scoring path must give 100 %): shape checks only
   real   main chat only: --i-am-the-main-chat --approved "<the user's words>" --max-usd (<= $2, inside the dev limit)
-         --max-calls (<= 5,100); questions_v4.RealBackendV4 (approval_flag=True), store
+         --max-calls (<= 5,100); questions_v4.RealBackend (approval_flag=True), store
          output/eval_v4/cases/answers.jsonl. The limits are shared by all v4 dev runs (offline_eval's dev ledger:
          this run gets min(asked, what is left); every call is written there before it starts). Refused otherwise.
 Outputs: output/eval_v4/cases_check_<backend>.md, .json and _results.jsonl (one line per case).
@@ -283,22 +283,22 @@ def make_case_hook(backend: str, policy: str, doc: dict, real: Optional[Dict[str
     if backend == "fake":
         if policy == "expect":
             exp = _Expect()
-            be = QV4.FakeBackendV4(exp, doc=doc)
+            be = QV4.FakeBackend(exp, doc=doc)
         else:
-            be = QV4.FakeBackendV4(OE.fake_policy(policy), doc=doc)
+            be = QV4.FakeBackend(OE.fake_policy(policy), doc=doc)
         store = Q.MemoryStore()
     elif backend == "real":
         if not real:
             raise Q.RealModeRefused("the real backend needs the checked real-mode flags")
         if not real.get("ledger") or not real.get("run_id") or not OE.ledger_locked(real["ledger"]):
             raise Q.RealModeRefused("the real backend needs the dev ledger (lock held, run id)")
-        be = QV4.RealBackendV4(real["approved"], real["max_usd"], real["max_calls"], approval_flag=True, doc=doc,
+        be = QV4.RealBackend(real["approved"], real["max_usd"], real["max_calls"], approval_flag=True, doc=doc,
                                log=OE.say)
         OE.install_ledger(be, real["ledger"], real["run_id"])             # before the first call
         store = Q.JsonlStore(store_path, writable=True)
     else:
         raise ValueError(f"unknown backend {backend!r}")
-    hook = QV4.QuestionsV4(be, store, doc=doc)
+    hook = QV4.Questions(be, store, doc=doc)
     return hook, be, exp
 
 

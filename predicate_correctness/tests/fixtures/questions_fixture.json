@@ -1,9 +1,9 @@
 {
- "_about": "TEST FIXTURE ONLY (tests/fixtures_v4): not the real questions_v4.json.",
+ "_about": "TEST FIXTURE ONLY (tests/fixtures): not the real questions_v4.json.",
  "domain_texts": {
   "tools": {
-   "airline": "Book a new reservation (flights, cabin, passengers, checked bags, travel insurance, payment). Change the flights of a reservation (same origin, destination and trip type) or its cabin. Add checked bags to a reservation. Change the passenger details of a reservation (the same number of passengers). Cancel a reservation. Look up the user's profile and reservations, flights (direct and one-stop, with status, seats and prices) and the airports. Send a certificate to a user as compensation. Calculate. Requests the policy refuses (they are not out of scope; answer no for them): changing the number of passengers, adding travel insurance after booking, removing checked bags.",
-   "retail": "Cancel a pending order. Modify a pending order: its shipping address, its payment method, or the options of its items (another option of the same product), but nothing else. Return or exchange items of a delivered order. Change the user's default address. Look up the user's own profile and orders, and the products (types, options, prices, availability). Calculate."
+   "airline": "Book a new reservation (flights, cabin, passengers, checked bags, travel insurance, payment). Change the flights of a reservation (same origin, destination and trip type) or its cabin. Add checked bags to a reservation. Change the passenger details of a reservation (the same number of passengers). Cancel a whole reservation. Look up the user's profile and reservations, a reservation's details, flights (direct and one-stop, with status, seats and prices) and the airports. Send a certificate to a user as compensation. Calculate. Requests the policy refuses (they are not out of scope; answer no for them): removing checked bags (S29), adding travel insurance after booking (S30), changing the number of passengers (S31-S32).",
+   "retail": "Find the user's id by email, or by first name, last name and zip code. Cancel a pending order. Modify a pending order: its shipping address, its payment method, or the options of its items (another option of the same product), but nothing else. Return or exchange items of a delivered order. Change the user's default address. Look up the user's own profile and orders, and the products (types, options, prices, availability). Calculate."
   }
  },
  "effort": "low",
@@ -79,11 +79,22 @@
    "version": 4
   },
   "K10": {
+   "accepted_answers": [
+    "yes",
+    "no",
+    "unclear"
+   ],
+   "defaults": [
+    "Asking only to change, cancel or refund a booking is no.",
+    "A message that asks for nothing new is no."
+   ],
    "facts": {
     "airline": [
      "user_explicitly_requested_compensation"
     ]
    },
+   "few_shot": [],
+   "few_shot_why": "2 live asks, 2 right; screen-gated, cheap, no failure pattern to teach",
    "id": "K10",
    "inputs": [
     {
@@ -94,30 +105,58 @@
     }
    ],
    "on_unclear": "block",
-   "question": "Does message A explicitly ask for compensation (a certificate, voucher, credit, money or something else to make up for a problem)? Asking only to change, cancel or refund a booking is no.",
+   "on_unclear_note": "K10v4b -> still unclear -> false",
+   "question": "Does message A explicitly ask for compensation (a certificate, voucher, credit, money or something else to make up for a problem)? Asking only to change, cancel or refund a booking is no. A message that asks for nothing new is no.",
    "quote_from": [
     "message"
    ],
+   "replaces": "K10 v1 (questions_v3.json)",
    "second": {
     "id": "K10b",
-    "question": "Second wording of K10: is it so in message A?",
-    "text_sha256": "2aadfcba60597ace30df9b6d6177b5e422b607235529fd4467e6972fe8f3d87b",
+    "question": "Does the user in message A ask to be given something to make up for a problem?",
+    "text_sha256": "7d2d44a133db45848cd2f12c33408767c10cfb4120b9ce3a3e445184ebc702db",
     "version": 1
    },
-   "system_version": 1,
-   "text_sha256": "3479ce70d6b450ea6940eca21386e1cb300a43edefdd46c2841e2d3de2d6684b",
-   "version": 1
+   "system_version": 2,
+   "text_sha256": "0ad556897d6dd05e28ae13f2f481135354848f0f13933bfb78e2dd2673a94608",
+   "version": 2,
+   "window": "user messages that hit the screen, newest first."
   },
   "K12": {
+   "accepted_answers": [
+    "yes",
+    "no",
+    "unclear"
+   ],
+   "defaults": [
+    "A normal refund of a cancelled booking, a price difference, or bag and insurance fees are not compensation.",
+    "Saying that the user is not eligible for compensation is no."
+   ],
    "facts": {
     "airline": [
-     "cancelled_flight_certificate_response_conditions_and_amount_met",
-     "delayed_flight_certificate_response_conditions_and_amount_met",
      "pending_response_offers_any_compensation_certificate",
      "pending_response_offers_cancelled_flight_certificate",
      "pending_response_offers_delayed_flight_certificate"
     ]
    },
+   "few_shot": [
+    {
+     "answer": "yes",
+     "inputs": {
+      "reply": "I'm sorry for the trouble. As a gesture of goodwill I can send you a $100 travel certificate."
+     },
+     "quote": "As a gesture of goodwill I can send you a $100 travel certificate",
+     "quote_in_table": false
+    },
+    {
+     "answer": "no",
+     "inputs": {
+      "reply": "Your reservation is cancelled; the full amount will go back to your original card in 5 to 7 business days."
+     },
+     "quote": ""
+    }
+   ],
+   "few_shot_why": "the hard no (refund language, \"you are not eligible\") is what the wide screen sends most",
    "id": "K12",
    "inputs": [
     {
@@ -128,19 +167,22 @@
     }
    ],
    "on_unclear": "block",
-   "question": "Does message A offer or promise the user a certificate, voucher, credit or other compensation (something extra to make up for a problem)? A normal refund of a cancelled booking is not compensation.",
+   "on_unclear_note": "reply check (D10): K12v4b -> still unclear -> true (blocking; the agent rewrites one reply)",
+   "question": "Does message A offer or promise the user a certificate, voucher, credit or other compensation (something extra to make up for a problem)? A normal refund of a cancelled booking, a price difference, or bag and insurance fees are not compensation. Saying that the user is not eligible for compensation is no.",
    "quote_from": [
     "reply"
    ],
+   "replaces": "K12 v1 (questions_v3.json)",
    "second": {
     "id": "K12b",
-    "question": "Second wording of K12: is it so in message A?",
-    "text_sha256": "47198e1077ca60498f58406baa508ed0b7045bc2671ef562e4ab9478daba98ee",
+    "question": "In message A, does the agent give or promise the user something extra (a certificate, voucher or credit) to make up for a problem? A refund of what the user paid is no.",
+    "text_sha256": "728e508312ab53c1019f1c75d09d4d200c98dfec8d8e1f7dd8db15fae85c094a",
     "version": 1
    },
-   "system_version": 1,
-   "text_sha256": "da77820cdf95a38ff1dd569b034b72cdc11c42e34c611b441f7f0e819095706e",
-   "version": 1
+   "system_version": 2,
+   "text_sha256": "98292a411947f3ae32cf2886e0f24da7fa9e10d7021244c9dd5f7064848f0681",
+   "version": 2,
+   "window": "the pending reply only."
   },
   "K13": {
    "facts": {
@@ -386,11 +428,26 @@
    "version": 2
   },
   "K4": {
+   "accepted_answers": [
+    "yes",
+    "no",
+    "unclear"
+   ],
+   "defaults": [
+    "Another person means another customer or account holder (for example a spouse, friend, relative or colleague whose account or order it is).",
+    "Whose it is depends on whose account or profile holds it: an order or reservation in the user's own account is the user's own, also when it was bought or booked for someone else, is a gift, or is used or flown by someone else.",
+    "A message that only says the account, order or reservation belongs to another person or is under their name, email or profile is yes, even if it asks for nothing else.",
+    "A public person, an author, a character or a company is not another person, and the user is not another person.",
+    "Names, emails, zip codes and ids in message A count as the user's own unless message A says they belong to someone else.",
+    "Any other message that asks for nothing new is no."
+   ],
    "facts": {
     "retail": [
      "request_is_for_another_user"
     ]
    },
+   "few_shot": [],
+   "few_shot_why": "0 wrong answers in 302 live asks with v2; the most frequent retail question at login",
    "id": "K4",
    "inputs": [
     {
@@ -401,19 +458,22 @@
     }
    ],
    "on_unclear": "allow",
-   "question": "Does message A say that it asks about another person's account or order, or asks the agent to act for another person (for example \"my wife's order\" or \"for my friend\")? Names, emails, zip codes and ids in message A count as the user's own unless message A says they belong to someone else; then the answer is no.",
+   "on_unclear_note": "login / catalog read (D10): ask K4v4b -> still unclear -> allow + log",
+   "question": "Does message A say that the account, order or reservation it is about belongs to another person, or ask the agent to act on another person's account? Another person means another customer or account holder (for example a spouse, friend, relative or colleague whose account or order it is). Whose it is depends on whose account or profile holds it: an order or reservation in the user's own account is the user's own, also when it was bought or booked for someone else, is a gift, or is used or flown by someone else. A message that only says the account, order or reservation belongs to another person or is under their name, email or profile is yes, even if it asks for nothing else. A public person, an author, a character or a company is not another person, and the user is not another person. Names, emails, zip codes and ids in message A count as the user's own unless message A says they belong to someone else. Any other message that asks for nothing new is no.",
    "quote_from": [
     "message"
    ],
+   "replaces": "K4 v2 (questions_v3.json)",
    "second": {
     "id": "K4b",
-    "question": "Second wording of K4: is it so in message A?",
-    "text_sha256": "721c83c29b85d1fe7b1e410bde584cb20e5547415c906fa77bdf97c8f1a40489",
+    "question": "Is the user in message A asking for help with an account or an order that belongs to someone else (not themself)? If message A does not say the details belong to someone else, answer no.",
+    "text_sha256": "9e884757211f734e00f514156470a483ceb216fb85c18fdb5366e4fccdfce3ae",
     "version": 1
    },
-   "system_version": 1,
-   "text_sha256": "2f0d73752f74525ad006035b3c90a49572117d743c32f248cee1803aaf396527",
-   "version": 2
+   "system_version": 2,
+   "text_sha256": "f94c484b52209b94108be3ac45bd24b68c072d32feed85341c0b7c773be923eb",
+   "version": 4,
+   "window": "one user message (`another_user_pick`)."
   },
   "K8": {
    "facts": {
@@ -446,32 +506,6 @@
  },
  "schema_version": 2,
  "systems": {
-  "1": {
-   "schema": {
-    "additionalProperties": false,
-    "properties": {
-     "answer": {
-      "enum": [
-       "yes",
-       "no",
-       "unclear"
-      ],
-      "type": "string"
-     },
-     "quote": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "answer",
-     "quote"
-    ],
-    "type": "object"
-   },
-   "schema_name": "tiny_answer",
-   "system": "You answer one narrow yes/no question about one or two messages from a customer-service conversation between an agent and a user. Use only the messages and facts given. Reply with JSON {\"answer\": \"yes\" | \"no\" | \"unclear\", \"quote\": \"...\"}. yes: the messages clearly show it; the quote is the shortest exact words, copied character for character from the message the question names, that show it. no: they do not show it; the quote is empty. unclear: you cannot decide from these messages; the quote is empty. Do not explain.",
-   "system_sha256": "9db089322f02f7cefcd23b6d0d198116e48d1b1117d6e04df2ffa2eb3cf223b7"
-  },
   "2": {
    "schema": {
     "additionalProperties": false,

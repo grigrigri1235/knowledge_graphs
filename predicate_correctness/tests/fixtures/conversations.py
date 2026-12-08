@@ -23,6 +23,23 @@ def register_helpers() -> None:
     F.register_all()
 
 
+_V3_DOC = {}
+
+
+def v3_fact_hook(policy="no"):
+    """questions.Questions with FakeBackend(policy) over the v3 questions file, for the tests whose fact files are
+    still v3 fact files (they ask K2, K5, K9, ... with v3's inputs; the v4 file has not all of them). Each question is
+    marked system 1 (v3's system text and schema); the hook renders it the v4 way, which a fake backend ignores.
+    Goes when those fixtures move to the v4 facts (P8 step 4)."""
+    from tracker.questions import questions as Q
+    if "doc" not in _V3_DOC:
+        doc = copy.deepcopy(Q.load_questions())
+        for q in doc["questions"].values():
+            q["system_version"] = 1
+        _V3_DOC["doc"] = Q.normalize_doc_v4(doc)
+    return Q.Questions(Q.FakeBackend(policy), doc=_V3_DOC["doc"])
+
+
 def build(domain, steps, pending=None):
     """(history, state, view) of a tiny conversation. steps: ("user", text) | ("agent", text) |
     ("call", tool, args); a call's output comes from τ-bench's own tool code."""

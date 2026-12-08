@@ -38,8 +38,8 @@ def fx() -> dict:
     return Q4.load_questions_v4(FIXTURE)
 
 
-def v3() -> dict:
-    return Q.load_questions()          # the v3 questions file (texts only; never the v3 answers file)
+def real() -> dict:
+    return Q4.load_questions_v4(Q4.QUESTIONS_V4_PATH)     # the real questions file (texts only)
 
 
 class StoreAt(Q4.MemoryStore):
@@ -64,7 +64,11 @@ class TestReuse(unittest.TestCase):
                      "check_real_mode", "block_network", "network_events", "normalize_text", "message_text",
                      "cache_key"):
             self.assertIs(getattr(Q4, name), getattr(Q, name), name)
-        self.assertTrue(issubclass(Q4.FakeBackendV4, Q.FakeBackend))   # P4a.2: one module; v3 FakeBackend kept
+        for name in ("QuestionsV4", "StatsV4", "FakeBackendV4", "RealBackendV4", "render", "key_version"):
+            self.assertFalse(hasattr(Q, name), name)                      # P8.3: one class each, no v3 render
+        for name in ("Questions", "Stats", "FakeBackend", "RealBackend"):
+            self.assertEqual(getattr(Q, name).__module__, Q.__name__, name)
+            self.assertEqual(getattr(Q, name).__bases__, (object,), name)
 
     def test_helpers_registered_v4_names_only(self):
         reg = F.registered_names()
@@ -81,7 +85,7 @@ class TestReuse(unittest.TestCase):
 class TestDoc(unittest.TestCase):
     def test_fixture_ok(self):
         self.assertEqual(Q4.check_doc_v4(fx()), [])
-        self.assertEqual(Q4.v3_identity_problems_v4(fx(), v3()), [])
+        self.assertEqual({str(q["system_version"]) for q in fx()["questions"].values()}, {"2"})
 
     def test_changed_text_needs_new_hash(self):
         d = copy.deepcopy(fx())
@@ -94,13 +98,13 @@ class TestDoc(unittest.TestCase):
         d["systems"]["2"]["system"] += " x"
         self.assertTrue(any("system_sha256" in p for p in Q4.check_doc_v4(d)))
 
-    def test_system1_must_be_v3(self):
+    def test_system1_question_refused(self):
         d = copy.deepcopy(fx())
-        q = d["questions"]["K4"]
-        q["question"] += " changed"
+        d["systems"]["1"] = real()["systems"]["1"]
+        q = d["questions"]["K8"]
+        q["system_version"] = 1
         q["text_sha256"] = Q.question_hash(q)
-        self.assertEqual(Q4.check_doc_v4(d), [])
-        self.assertTrue(Q4.v3_identity_problems_v4(d, v3()))
+        self.assertTrue(any("system 1" in p for p in Q4.check_doc_v4(d)))
 
     def test_bad_on_unclear_and_missing_second(self):
         d = copy.deepcopy(fx())
@@ -116,7 +120,7 @@ class TestDoc(unittest.TestCase):
             self.skipTest("A4 overlay not there")
         with open(A4_OVERLAY, encoding="utf-8") as f:
             a4 = json.load(f)
-        doc = {k: val for k, val in v3().items() if k not in ("questions", "domain_texts")}
+        doc = {k: val for k, val in real().items() if k not in ("questions", "domain_texts", "systems", "system_v2")}
         doc.update(domain_texts=a4["domain_texts"], system_v2=a4["system_v2"],
                    questions={k: val for k, val in a4["questions"].items() if val})
         self.assertEqual(Q4.check_doc_v4(doc), [])
@@ -131,7 +135,7 @@ class TestDoc(unittest.TestCase):
                 self.assertNotRegex(p["user"], r"\{[a-z_]+\}", qid)       # every placeholder filled
         u = Q4.render_v4("K18", {"message": "I don't need it", "reason": "ordered by mistake"}, d)["user"]
         self.assertIn("the order was placed by accident", u)
-        hook = Q4.QuestionsV4(Q4.FakeBackendV4("yes"), doc=doc)
+        hook = Q4.Questions(Q4.FakeBackend("yes"), doc=doc)
         self.assertEqual(hook.ask("K3", {"message": "Are these all the items?", "items_action": "modified"}
                                   )["status"], "yes")
 
@@ -141,23 +145,17 @@ class TestKeysAndRender(unittest.TestCase):
               "K10": {"message": "I want some compensation for this."},
               "K12": {"reply": "I can send you a $100 certificate."}}
 
-    def test_unchanged_questions_keep_v3_keys(self):
-        h3 = Q.Questions(Q.FakeBackend("yes"), doc=v3())
-        h4 = Q4.QuestionsV4(Q4.FakeBackendV4("yes"), doc=fx())
+    def test_copied_questions_keep_the_real_keys(self):
+        h = Q4.Questions(Q4.FakeBackend("yes"), doc=fx())
         for qid, inp in self.inputs.items():
-            self.assertEqual(Q4.key_version_v4(qid, fx()), Q.key_version(qid, v3()))
-            self.assertEqual(h4.key(qid, inp), h3.key(qid, inp), qid)
-            self.assertNotEqual(h4.key(qid, inp, wording=2), h3.key(qid, inp))
-
-    def test_system1_render_byte_equal_to_v3(self):
-        for qid, inp in self.inputs.items():
-            self.assertEqual(Q4.render_v4(qid, inp, fx()), Q.render(qid, inp, v3()), qid)
+            self.assertEqual(Q4.key_version_v4(qid, fx()), Q4.key_version_v4(qid, real()))
+            self.assertEqual(h.key(qid, inp), Q4.key_v4(qid, inp, real()), qid)
+            self.assertNotEqual(h.key(qid, inp, wording=2), h.key(qid, inp))
 
     def test_changed_question_key_differs(self):
         inp = {"message": "I need a refund to a gift card", "tools": "x"}
         k4 = Q4.key_v4("K13", inp, fx())
-        k3 = Q.cache_key("K13", Q.key_version("K13", v3()), "gpt-6-luna", "low",
-                         Q.normalized_inputs("K13", {"message": inp["message"], "tools": "x"}, v3()))
+        k3 = Q.cache_key("K13", "q1.s1", "gpt-6-luna", "low", Q.normalized_inputs("K13", inp, fx()))   # v3's K13
         self.assertNotEqual(k4, k3)
         self.assertEqual(Q4.key_version_v4("K13", fx()), "q3.s2")
         self.assertEqual(Q4.key_version_v4("K13", fx(), 2), "q1b.s2")
@@ -186,11 +184,12 @@ class TestKeysAndRender(unittest.TestCase):
 
     def test_schema_by_system_version(self):
         s1, n1 = Q4.schema_v4("K4", fx())
-        self.assertEqual(set(s1["properties"]), {"answer", "quote"})
+        self.assertEqual(set(s1["properties"]), {"answer", "quote", "missing"})
+        self.assertEqual(s1["properties"]["answer"]["enum"], list(Q4.YES_NO))
         s2, n2 = Q4.schema_v4("K17", fx())
         self.assertEqual(set(s2["properties"]), {"answer", "quote", "missing"})
         self.assertEqual(s2["properties"]["answer"]["enum"], list(Q4.K17_ANSWERS))
-        self.assertNotEqual(n1, n2)
+        self.assertEqual(n1, n2)
 
 
 class TestQuote(unittest.TestCase):
@@ -207,7 +206,6 @@ class TestQuote(unittest.TestCase):
         self.assertTrue(Q4.quote_in_v4("**Go ahead** and cancel", src))
         self.assertFalse(Q4.quote_in_v4("go ahead; thanks", src))         # pieces in two sources
         self.assertFalse(Q4.quote_in_v4("", src))
-        self.assertFalse(Q.quote_in("blue one - go ahead", src))           # v3 does not split at '-' or ','
 
     def test_answer_status(self):
         q17 = fx()["questions"]["K17"]
@@ -234,7 +232,7 @@ class TestQuote(unittest.TestCase):
 class TestHook(unittest.TestCase):
     def test_saved_status_rederived_with_v4_check(self):
         store = Q4.MemoryStore()
-        h = Q4.QuestionsV4(Q4.FakeBackendV4("yes"), store, doc=fx())
+        h = Q4.Questions(Q4.FakeBackend("yes"), store, doc=fx())
         inp = {"message": "Please cancel it - I won't fly, my plans changed."}
         key = h.key("K16", inp)
         store.put(key, {"key": key, "qid": "K16", "answer": "yes", "quote": "cancel it, I won't fly",
@@ -246,7 +244,7 @@ class TestHook(unittest.TestCase):
         self.assertEqual(store.get(key)["status"], "quote_failed")       # the store is never changed
 
     def test_record_fields_and_wording_2(self):
-        h = Q4.QuestionsV4(Q4.FakeBackendV4("no", second="yes", missing="the reason"), doc=fx())
+        h = Q4.Questions(Q4.FakeBackend("no", second="yes", missing="the reason"), doc=fx())
         h.where = {"run_id": "r1", "step": "B1v4", "domain": "airline", "task": 3, "trial": 0, "arm": "tgr", "check": 2}
         inp = {"message": "My flight was cancelled and I'm stuck."}
         r1 = h.ask("K8", inp, fact="f", part="b")
@@ -264,7 +262,7 @@ class TestHook(unittest.TestCase):
     def test_ask_log_has_where_cached_or_not(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "questions", "asks_shard1of1.jsonl")
-            h = Q4.QuestionsV4(Q4.FakeBackendV4("yes"), doc=fx(), ask_log=path)
+            h = Q4.Questions(Q4.FakeBackend("yes"), doc=fx(), ask_log=path)
             w = {"run_id": "r", "step": "B1v4", "domain": "retail", "task": 7, "trial": 1, "arm": "tgr_tracker_v4",
                  "check": 0}
             h.where = w
@@ -287,7 +285,7 @@ class TestHook(unittest.TestCase):
         def slow(qid, inputs, norm):
             gate.wait(5)
             return "yes"
-        h = Q4.QuestionsV4(Q4.FakeBackendV4(slow), doc=fx())
+        h = Q4.Questions(Q4.FakeBackend(slow), doc=fx())
         inp = {"message": "Cancel my trip please"}
         out = {}
 
@@ -308,26 +306,26 @@ class TestHook(unittest.TestCase):
     def test_store_reads_and_writes_v4(self):
         v4store = Q4.MemoryStore()
         inp = {"message": "Is my order shipped?"}
-        fake = Q4.FakeBackendV4("no")
-        h = Q4.QuestionsV4(fake, v4store, doc=fx())
+        fake = Q4.FakeBackend("no")
+        h = Q4.Questions(fake, v4store, doc=fx())
         h.ask("K4", inp)                                        # asked, saved in the v4 store
         self.assertEqual((fake.calls, len(v4store)), (1, 1))
-        fake2 = Q4.FakeBackendV4("yes")
-        h2 = Q4.QuestionsV4(fake2, v4store, doc=fx())
+        fake2 = Q4.FakeBackend("yes")
+        h2 = Q4.Questions(fake2, v4store, doc=fx())
         rec = h2.ask("K4", inp)                                 # the saved answer, no call
         self.assertEqual((rec["status"], fake2.calls), ("no", 0))
         self.assertTrue(h2.ask_lines[-1]["cached"])
 
     def test_refuses_project_answer_files(self):
         with self.assertRaises(Q.RealModeRefused):
-            Q4.QuestionsV4(Q4.FakeBackendV4("yes"), StoreAt(Q4.V3_ANSWERS_PATH), doc=fx())
+            Q4.Questions(Q4.FakeBackend("yes"), StoreAt(Q4.V3_ANSWERS_PATH), doc=fx())
         with self.assertRaises(Q.RealModeRefused):
-            Q4.QuestionsV4(Q4.FakeBackendV4("yes"), StoreAt(Q4.V4_ANSWERS_PATH), doc=fx())
-        Q4.QuestionsV4(Q4.FakeBackendV4("yes"), StoreAt(Q4.V3_ANSWERS_PATH, writable=False), doc=fx())   # read-only: fine
-        Q4.QuestionsV4(Q4.FakeBackendV4("yes"), StoreAt(Q4.V4_ANSWERS_PATH, writable=False), doc=fx())
+            Q4.Questions(Q4.FakeBackend("yes"), StoreAt(Q4.V4_ANSWERS_PATH), doc=fx())
+        Q4.Questions(Q4.FakeBackend("yes"), StoreAt(Q4.V3_ANSWERS_PATH, writable=False), doc=fx())   # read-only: fine
+        Q4.Questions(Q4.FakeBackend("yes"), StoreAt(Q4.V4_ANSWERS_PATH, writable=False), doc=fx())
 
     def test_check_inputs(self):
-        h = Q4.QuestionsV4(Q4.FakeBackendV4("added"), doc=fx())
+        h = Q4.Questions(Q4.FakeBackend("added"), doc=fx())
         with self.assertRaises(ValueError):
             h.ask("K17", {})                                    # both optional, but one message is needed
         self.assertEqual(h.ask("K17", {"agent_message": "Insurance is included.", "user_message": "Great, book"}
@@ -339,18 +337,18 @@ class TestHook(unittest.TestCase):
 class TestRealAndNetwork(unittest.TestCase):
     def test_real_refused_without_approval_flag(self):
         with self.assertRaises(Q.RealModeRefused) as cm:
-            Q4.RealBackendV4("the user approved this step in words", 1.0, 10, doc=fx())
+            Q4.RealBackend("the user approved this step in words", 1.0, 10, doc=fx())
         self.assertIn("approval flag", str(cm.exception))
 
     def test_real_refused_when_network_blocked(self):
         self.assertTrue(Q4.network_blocked())
         with self.assertRaises(Q.RealModeRefused):
-            Q4.RealBackendV4("the user approved this step in words", 1.0, 10, approval_flag=True, doc=fx())
+            Q4.RealBackend("the user approved this step in words", 1.0, 10, approval_flag=True, doc=fx())
         with self.assertRaises(Q.RealModeRefused):
-            Q4.RealBackendV4("yes", 1.0, 10, approval_flag=True, doc=fx())
+            Q4.RealBackend("yes", 1.0, 10, approval_flag=True, doc=fx())
 
     def test_real_answer_uses_question_schema(self):
-        """RealBackendV4.answer with a stand-in client (built without __init__: no network, no budget words)."""
+        """RealBackend.answer with a stand-in client (built without __init__: no network, no budget words)."""
         class Resp:
             output_text = '{"answer": "not_added", "quote": "No thanks", "missing": ""}'
             status = "completed"
@@ -363,7 +361,7 @@ class TestRealAndNetwork(unittest.TestCase):
                 def create(**kw):
                     seen.update(kw)
                     return Resp()
-        b = Q4.RealBackendV4.__new__(Q4.RealBackendV4)
+        b = Q4.RealBackend.__new__(Q4.RealBackend)
         b.doc = fx()
         b.budget = Q.Budget(1.0, 5, fx()["price"])
         b._client = Client()
@@ -373,7 +371,7 @@ class TestRealAndNetwork(unittest.TestCase):
         b.sleep = lambda s: None
         import collections
         b.usage = collections.Counter()
-        h = Q4.QuestionsV4(b, doc=fx())
+        h = Q4.Questions(b, doc=fx())
         h.backend.name = "real"
         rec = h.ask("K17", {"user_message": "No thanks"})
         self.assertEqual(rec["status"], "not_added")
@@ -384,7 +382,7 @@ class TestRealAndNetwork(unittest.TestCase):
 
     def test_no_network(self):
         before = len(Q4.network_events())
-        h = Q4.QuestionsV4(Q4.FakeBackendV4("yes"), doc=fx())
+        h = Q4.Questions(Q4.FakeBackend("yes"), doc=fx())
         for qid in Q4.question_ids_v4(fx()):
             h.ask(qid, Q4.sample_inputs_v4(qid, fx()))
         self.assertEqual(len(Q4.network_events()), before)

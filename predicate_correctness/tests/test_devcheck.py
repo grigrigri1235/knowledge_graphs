@@ -416,7 +416,7 @@ class TestCases(unittest.TestCase):
 
 
 class TestCasesWithQuestionsV4(unittest.TestCase):
-    """The real QuestionsV4 hook with A3's fake backend, on the merged questions file (skipped until it exists)."""
+    """The real Questions hook with A3's fake backend, on the merged questions file (skipped until it exists)."""
 
     def test_expect_policy_scores_everything(self):
         path = os.path.join(env.ROOT, "data", "questions", "questions.json")
@@ -500,7 +500,7 @@ class TestDevLedger(unittest.TestCase):
 
     def backend(self, got, run_id, client):
         QV4 = OE._QV4()
-        be = QV4.RealBackendV4(got[0], got[1], got[2], approval_flag=True, client=client, sleep=lambda s: None)
+        be = QV4.RealBackend(got[0], got[1], got[2], approval_flag=True, client=client, sleep=lambda s: None)
         return OE.install_ledger(be, self.led, run_id)
 
     def ask(self, be):
@@ -563,7 +563,7 @@ class TestDevLedger(unittest.TestCase):
 
     def test_install_needs_the_lock(self):
         QV4 = OE._QV4()
-        be = QV4.RealBackendV4(WORDS, 1.0, 5, approval_flag=True, client=FakeClient(self.led))
+        be = QV4.RealBackend(WORDS, 1.0, 5, approval_flag=True, client=FakeClient(self.led))
         with self.assertRaises(Q.RealModeRefused):
             OE.install_ledger(be, self.led, "r")
 

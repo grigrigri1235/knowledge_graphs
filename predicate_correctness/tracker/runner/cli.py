@@ -29,13 +29,13 @@ What it runs
                        tools_info, answers=<hook>, **LIVE_SWITCHES), meaning tiny, messages rule; imported lazily).
                        All four arms come from the arm registry tracker/guard/arms.py.
                        new_episode() gives the copy's Conversation with v4_blocks = [] (the escape's block memory).
-                       The tiny questions online: tracker/questions/questions.py QuestionsV4 with the doc
-                       load_questions_v4(); RealBackendV4 (gpt-6-luna, low effort; approval_flag=True only on the real
-                       path, after the approval words) in a real run, FakeBackendV4 in the sandbox. Their cost is added to the guard record's usage (counted once, in the episode
+                       The tiny questions online: tracker/questions/questions.py Questions with the doc
+                       load_questions_v4(); RealBackend (gpt-6-luna, low effort; approval_flag=True only on the real
+                       path, after the approval words) in a real run, FakeBackend in the sandbox. Their cost is added to the guard record's usage (counted once, in the episode
                        line's guard cost). Their answers go to a fresh store in the run folder
                        (questions/answers_shard<i>of<n>.jsonl; each record also gets conversation_id and
                        where), and every ask (asked or read from the store) is one line of
-                       questions/asks_shard<i>of<n>.jsonl (QuestionsV4's own ask log when it takes ask_log=, else
+                       questions/asks_shard<i>of<n>.jsonl (Questions's own ask log when it takes ask_log=, else
                        the runner's). `where` (code_change_map.md section 0.2 item 7) = {run_id, step, domain, task,
                        trial, arm, check} (+ attempt, conversation_id) is set on the hook per unit and per check.
     One judge LLM object (and cache folder) per LLM arm (the v2 JudgeRouter), so no answer is shared across arms.
@@ -44,7 +44,7 @@ What it runs
     folder under the same out root passes b1_check and tracker/scoring/online/b1_summary.py's section 13 check (imported lazily,
     reads files only) (a real step: a real B1v4 run). A sandbox sees only sandbox
     B1v4 folders of its own dry-run root; a dry run only reports the gate.
-  - the main chat's flag: the real path needs --i-am-the-main-chat (as tracker/scoring/offline/offline_eval.py); RealBackendV4's
+  - the main chat's flag: the real path needs --i-am-the-main-chat (as tracker/scoring/offline/offline_eval.py); RealBackend's
     approval_flag is True only with it.
   - shards: a step-level flock (<step>/locks/group_start.flock) around a new group's check and the live-file write;
     a unit's check counts the units in flight in all shards at p90; each shard's tiny-question budget is its share

@@ -20,7 +20,7 @@ The answer backend (--backend):
   count     as fake, with the stored answers preloaded (the v4 store): every key not stored is one call a real
             run would make (tracker/scoring/analysis/dev_answers.py reads these rows). $0
   real      real answers (main chat only): --i-am-the-main-chat, --approved "<the user's words>", --max-usd (<= $2, the
-            dev limit) and --max-calls (<= 5,100); questions_v4.RealBackendV4 over the v4 store
+            dev limit) and --max-calls (<= 5,100); questions_v4.RealBackend over the v4 store
             (JsonlStore, writable). Refused otherwise (tracker.questions.questions.RealModeRefused). Threads in one
             process (one budget). The $2 / 5,100-call limits are for ALL v4 dev runs together (cases, this run, any
             re-ask): the shared dev ledger (DEV_LEDGER) is read first and this run gets min(asked, what is left);
@@ -315,7 +315,7 @@ def check_real_flags(backend: str, *, main_chat: bool, approved: Optional[str], 
 
 # ----------------------------------------------------------------------------------------------- fake answers
 def fake_policy(word: str) -> Callable[[str, Dict[str, Any], Any], str]:
-    """A policy function for questions_v4.FakeBackendV4: the same word for every question, K17's words for K17
+    """A policy function for questions_v4.FakeBackend: the same word for every question, K17's words for K17
     (yes -> added, no -> not_added)."""
     if word not in FAKE_POLICIES:
         raise ValueError(f"unknown fake policy {word!r} (one of {FAKE_POLICIES})")
@@ -327,10 +327,10 @@ def fake_policy(word: str) -> Callable[[str, Dict[str, Any], Any], str]:
 
 
 def fake_backend(policy: str, exhaustive: bool = False, counting: bool = False) -> Any:
-    """questions_v4.FakeBackendV4 with fake_policy(policy); counting=True also keeps every (key, qid) asked."""
+    """questions_v4.FakeBackend with fake_policy(policy); counting=True also keeps every (key, qid) asked."""
     QV4 = _QV4()
 
-    class CountingFake(QV4.FakeBackendV4):
+    class CountingFake(QV4.FakeBackend):
         def __init__(self, *a: Any, **k: Any):
             super().__init__(*a, **k)
             self.asked: List[Tuple[str, str]] = []
@@ -341,7 +341,7 @@ def fake_backend(policy: str, exhaustive: bool = False, counting: bool = False) 
                 self.asked.append((str(key), qid))
             return super().answer(qid=qid, key=key, **kw)
 
-    cls = CountingFake if counting else QV4.FakeBackendV4
+    cls = CountingFake if counting else QV4.FakeBackend
     return cls(fake_policy(policy), exhaustive=exhaustive)
 
 
@@ -453,7 +453,7 @@ def memory_store(recs: Dict[str, dict]) -> Any:
 
 
 def asks_since(hook: Any, start: int, where: Any) -> Tuple[List[list], Dict[str, Any]]:
-    """The main arm's asks of one check from the hook's ask lines (questions_v4.QuestionsV4.ask_lines: one line per
+    """The main arm's asks of one check from the hook's ask lines (questions_v4.Questions.ask_lines: one line per
     ask, cached or not, with where, wording and the status as read): ([key, qid, fact, part, cached, wording],
     {key: status}). Lines of other threads are left out by `where` (unique per check)."""
     lines = list(getattr(hook, "ask_lines", None) or [])[start:]
@@ -481,8 +481,8 @@ def _G4():
 
 
 def make_questions(backend: Any, store: Any, **extra: Any) -> Any:
-    """questions.QuestionsV4(backend, store, **extra)."""
-    return _QV4().QuestionsV4(backend, store, **extra)
+    """questions.Questions(backend, store, **extra)."""
+    return _QV4().Questions(backend, store, **extra)
 
 
 def make_hook(backend_name: str, *, policy: str = "yes", real: Optional[Dict[str, Any]] = None,
@@ -510,7 +510,7 @@ def make_hook(backend_name: str, *, policy: str = "yes", real: Optional[Dict[str
             raise Q.RealModeRefused("the real backend needs the dev ledger lock (check_real_flags takes it)")
         QV4 = _QV4()
         store = Q.JsonlStore(V4_STORE, writable=True)
-        backend = QV4.RealBackendV4(real["approved"], real["max_usd"], real["max_calls"], approval_flag=True,
+        backend = QV4.RealBackend(real["approved"], real["max_usd"], real["max_calls"], approval_flag=True,
                                     log=log)
         install_ledger(backend, real["ledger"], real["run_id"])          # before the first call
         info = {"stores": [rel(V4_STORE) + " (writable)"], "ledger": rel(real["ledger"]),

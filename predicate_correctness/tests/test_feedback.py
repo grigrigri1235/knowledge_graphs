@@ -33,7 +33,7 @@ from tracker.state import state as S                                # noqa: E402
 from tracker.facts import fact_eval as F                       # noqa: E402
 from tracker.facts import fact_file as FF
 from tracker.questions import questions as Q                             # noqa: E402
-from tests.fixtures.conversations import MIA, OLIVIA, OLIVIA_EMAIL, ORDER, build   # noqa: E402
+from tests.fixtures.conversations import MIA, OLIVIA, OLIVIA_EMAIL, ORDER, build, v3_fact_hook   # noqa: E402
 
 HERE = os.path.join(env.ROOT, "tests")
 PATCH_PATH = os.path.join(HERE, "fixtures", "feedback", "facts_patch.json")
@@ -81,7 +81,7 @@ def tearDownModule():
 
 def answers(table=None, default="no"):
     table = table or {}
-    return Q.Questions(Q.FakeBackend(lambda qid, inputs, norm: table.get(qid, default)))
+    return v3_fact_hook(lambda qid, inputs, norm: table.get(qid, default))
 
 
 def made_up(entry, name, spec):

@@ -1,17 +1,14 @@
-"""Answer backends and their guards: the error classes, the network block, FakeBackend (policy answers),
-SavedBackend (saved answers only), RealBackend (the paid call, with Budget and check_real_mode). Moved
-verbatim from questions.py (P4a.2); the questions file functions are read through questions (lazily)."""
+"""Answer backend pieces and their guards: the error classes, the network block, SavedBackend (saved answers only),
+Budget, check_real_mode and the client of the paid call. The fake and real backends (FakeBackend, RealBackend) are
+in questions.py; the questions file functions are read through questions (lazily)."""
 from __future__ import annotations
 
-import collections
-import json
 import os
 import re
 import socket
 import sys
 import threading
-import time
-from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from tracker import env  # noqa: E402
 
@@ -101,44 +98,6 @@ def network_events() -> List[str]:
 
 def _first_words(text: str, n: int = FAKE_QUOTE_WORDS) -> str:
     return " ".join(_Q().normalize_text(text).split()[:n])
-
-
-class FakeBackend:
-    """Deterministic fake answers. policy: "yes" (with a valid quote: the first words of the named message), "no",
-    "unclear", "bad_quote" (yes with a quote that is in no message), a dict {cache key or (qid, normalized first quote
-    source): answer dict or answer word} with `default` for the rest, or a function(qid, inputs, norm) -> answer dict
-    or word. exhaustive=True: ask_first_yes asks every candidate (for the dry run's upper bound)."""
-    name = "fake"
-
-    def __init__(self, policy: Any = "yes", default: str = "no", exhaustive: bool = False):
-        if isinstance(policy, str) and policy not in ("yes", "no", "unclear", "bad_quote"):
-            raise ValueError(f"unknown fake policy {policy!r}")
-        self.policy = policy
-        self.default = default
-        self.exhaustive = exhaustive
-        self.calls = 0
-
-    def _word(self, word: str, qid: str, inputs: Dict[str, Any]) -> dict:
-        if word == "yes":
-            src = _Q().quote_sources(qid, inputs)
-            return {"answer": "yes", "quote": _first_words(src[0]) if src else ""}
-        if word == "bad_quote":
-            return {"answer": "yes", "quote": "zz this quote is in no message zz"}
-        if word in ("no", "unclear"):
-            return {"answer": word, "quote": ""}
-        raise ValueError(f"unknown fake answer {word!r}")
-
-    def answer(self, *, qid: str, inputs: Dict[str, Any], norm: Dict[str, Any], key: str, **_: Any) -> dict:
-        self.calls += 1
-        p = self.policy
-        if callable(p):
-            out = p(qid, inputs, norm)
-        elif isinstance(p, dict):
-            src = _Q().quote_sources(qid, inputs)
-            out = p.get(key, p.get((qid, _Q().normalize_text(src[0]) if src else ""), self.default))
-        else:
-            out = p
-        return self._word(out, qid, inputs) if isinstance(out, str) else dict(out)
 
 
 class SavedBackend:
@@ -240,86 +199,3 @@ def make_client(timeout: float = REQUEST_TIMEOUT_S):
             return provider()
 
     return OpenAI(base_url=runner_endpoint(), api_key=_Token(), timeout=timeout, max_retries=0)
-
-
-def parse_answer(text: Any) -> Optional[dict]:
-    """{"answer", "quote"} from the model's JSON text, or None when it is not that."""
-    try:
-        d = json.loads(text) if isinstance(text, str) else None
-    except ValueError:
-        return None
-    if not isinstance(d, dict) or d.get("answer") not in ANSWERS or not isinstance(d.get("quote", ""), str):
-        return None
-    return {"answer": d["answer"], "quote": d.get("quote", "")}
-
-
-class RealBackend:
-    """Real answers (p12 only, never run by p8). See check_real_mode() for the guards and Budget for the stop."""
-    name = "real"
-    exhaustive = False
-
-    def __init__(self, approved: str, max_usd: float, max_calls: int, *, client: Any = None,
-                 doc: Optional[dict] = None, log: Optional[Callable[[str], None]] = None, attempts: int = 3,
-                 sleep: Callable[[float], None] = time.sleep):
-        self.approved, usd, calls = check_real_mode(approved, max_usd, max_calls)
-        self.doc = doc or _Q().load_questions()
-        self.price = {"input_per_m": self.doc["price"]["input_per_m"],
-                      "output_per_m": self.doc["price"]["output_per_m"]}
-        self.budget = Budget(usd, calls, self.price)
-        self._client = client
-        self._client_lock = threading.Lock()
-        self.log = log or (lambda s: None)
-        self.attempts = attempts
-        self.sleep = sleep
-        self.usage = collections.Counter()
-
-    def client(self):
-        with self._client_lock:
-            if self._client is None:
-                self._client = make_client()
-            return self._client
-
-    def answer(self, *, qid: str, prompt: Dict[str, str], **_: Any) -> dict:
-        est = _Q().estimate_tokens(prompt["system"] + prompt["user"]) + 60          # + the schema
-        last: Optional[BaseException] = None
-        for attempt in range(self.attempts):
-            self.budget.reserve(est)                                           # raises BudgetExceeded
-            t0 = time.time()
-            try:
-                resp = self.client().responses.create(
-                    model=self.doc["model"],
-                    input=[{"role": "system", "content": prompt["system"]},
-                           {"role": "user", "content": prompt["user"]}],
-                    reasoning={"effort": self.doc["effort"]},
-                    max_output_tokens=MAX_OUTPUT_TOKENS,
-                    text={"format": {"type": "json_schema", "name": self.doc["schema_name"],
-                                     "schema": self.doc["schema"], "strict": True}})
-            except Exception as e:                       # noqa: BLE001 - transient API errors: retried, counted
-                last = e
-                self.budget.spend(est * self.budget.pin)          # counted as if the input was billed
-                self.usage["failed_attempts"] += 1
-                self.log(f"{qid}: attempt {attempt + 1} failed: {type(e).__name__}: {e}")
-                self.sleep(min(30.0, 2.0 * 2 ** attempt))
-                continue
-            u = getattr(resp, "usage", None)
-            tin = int(getattr(u, "input_tokens", 0) or 0)
-            tout = int(getattr(u, "output_tokens", 0) or 0)
-            reasoning = int(getattr(getattr(u, "output_tokens_details", None), "reasoning_tokens", 0) or 0)
-            cached = int(getattr(getattr(u, "input_tokens_details", None), "cached_tokens", 0) or 0)
-            cost = self.budget.cost(tin, tout)
-            self.budget.spend(cost)
-            for k, v in (("calls", 1), ("input_tokens", tin), ("output_tokens", tout),
-                         ("reasoning_tokens", reasoning), ("cached_tokens", cached)):
-                self.usage[k] += v
-            text = getattr(resp, "output_text", None)
-            parsed = parse_answer(text)
-            out = dict(parsed or {"answer": "unclear", "quote": ""})
-            out.update(raw=text, bad_output=parsed is None, api_status=getattr(resp, "status", None),
-                       usage={"input_tokens": tin, "output_tokens": tout, "reasoning_tokens": reasoning,
-                              "cached_tokens": cached},
-                       cost_usd=round(cost, 8), spent_usd=round(self.budget.spent, 8),
-                       seconds=round(time.time() - t0, 3), model=self.doc["model"], effort=self.doc["effort"])
-            self.log(f"{qid}: {out['answer']} (${cost:.6f}; spent ${self.budget.spent:.4f} of "
-                     f"${self.budget.max_usd:.2f}; calls {self.budget.calls} of {self.budget.max_calls})")
-            return out
-        raise RealCallFailed(f"{qid}: {self.attempts} attempts failed: {last}")

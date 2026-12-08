@@ -543,6 +543,7 @@ def build(domain: str, tools: Optional[List[dict]] = None, *, facts: str = "v4",
                 "facts_file": None if fp is None else os.path.relpath(fp, env.ROOT),
                 "facts_sha256": None if fp is None else sha256(fp),
                 "text_facts": sorted(tgr.text_facts),
-                "answers": type(answers).__name__ if answers is not None else None,
+                "answers": (getattr(type(answers), "RECORD_NAME", None) or type(answers).__name__)
+                if answers is not None else None,
                 "backend": getattr(getattr(answers, "backend", None), "name", None)}
     return tgr

@@ -1,7 +1,7 @@
 """Tracker v3, part 8: the tiny questions (docs/planning/tracker_v3/p8.md).
 
 Where a fact needs the meaning of words, code picks one or two messages (p7's pickers), and one narrow yes/no
-question about them decides the question part. The questions K1-K16 are in data/questions/questions_v3.json.
+question about them decides the question part. The questions are in data/questions/questions.json.
 
     from tracker.questions import questions as Q
     hook = Q.Questions(Q.FakeBackend("yes"))                 # the answers hook: evaluate(..., answers=hook)
@@ -15,7 +15,7 @@ Fixed rules (p8.md):
     on both sides (p7's message_view.normalize: accents removed, curly quotes straight, markdown removed, spaces
     collapsed, lower case); since the K2 fix (p12) the marks ** and __ and backticks are removed first and every
     whitespace run (line breaks too) is one space (quote_form). The status of a saved answer is derived again from
-    the saved answer (its raw model text) each time it is read (saved_status), so a fix of the check applies to
+    the saved answer (its raw model text) each time it is read (saved_status_v4), so a fix of the check applies to
     saved answers without a new call; the answers file is never changed.
     A yes needs a non-empty quote; a no may have an empty quote. Otherwise the answer counts as "unclear"
     (status quote_failed, counted apart);
@@ -45,19 +45,19 @@ forms that count (product name or item id; new item id or each option that chang
 every address field; flight number and date; cabin; passenger name and date of birth; bags total and paid). focus= picks one choice of the call for K1 / K2 ('insurance', 'trip', 'payment');
 items= is K3's 'exchanged' or 'modified'.
 
-Answer sources (backends) of the hook Questions(backend, store):
-  FakeBackend("yes" | "no" | "unclear" | "bad_quote" | table | function, exhaustive=False)
+Answer sources (backends) of the hook Questions(backend, store, doc=..., ask_log=...):
+  FakeBackend("yes" | "no" | "unclear" | "bad_quote" | "added" | ... | table | function, second=..., exhaustive=False)
           deterministic fakes; "yes" quotes the first words of the named message (a valid quote). exhaustive=True
           makes ask_first_yes ask every candidate (the dry run's upper bound).
-  RealBackend(approved, max_usd, max_calls)    p12 only, with the user's approval. Refuses to start without the
-          approval words, a dollar budget, a call budget, or when this process blocks the network. Stops hard
-          (BudgetExceeded) before a call that could pass a budget. List price logged per call. Answers are written to
-          output/eval_v3/questions_answers.jsonl (ANSWERS_PATH) only in real mode.
-          Threads (p12's --workers): one hook, its store and one budget may be shared by several threads; a key
-          is asked once even when two threads need it at the same time (the second waits for the first's answer);
-          once the budget stop fires it stays fired, so no new call starts (Budget.stopped).
-  SavedBackend()                               reads saved answers only (p12's re-run without the judge); a missing
-          answer raises AnswerNotSaved.
+  RealBackend(approved, max_usd, max_calls, approval_flag=True)   paid, only with the user's approval. Refuses to
+          start without the approval flag and words, a dollar budget, a call budget, or when this process blocks
+          the network. Stops hard (BudgetExceeded) before a call that could pass a budget. Answers are written to
+          output/eval_v4/questions_answers_v4.jsonl (V4_ANSWERS_PATH) only in real mode; the v3 answers file
+          (ANSWERS_PATH) is never written.
+          Threads (--workers): one hook, its store and one budget may be shared by several threads; a key is asked
+          once even when two threads need it at the same time (the second waits for the first's answer); once the
+          budget stop fires it stays fired, so no new call starts (Budget.stopped).
+  SavedBackend()                               reads saved answers only; a missing answer raises AnswerNotSaved.
 StandInAnswers(values) is a separate hook for p9's meaning = saved_judge: the saved judge value of the fact stands in
 for every question part of that fact (no question, no quote).
 
@@ -66,9 +66,9 @@ an internet socket, urllib / http.client requests) and counts the attempts (netw
 
 CLI (run from predicate_correctness/):
     python -B -m tracker.questions.questions --check            check the file, render every question (fake inputs)
-    python -B -m tracker.questions.questions --show K1          print one rendered question
-main() checks the eval v2 manifest first (tracker/guard/data_manifest.py). Standard library only (the real backend
-imports openai and azure.identity of the venv when it runs). Imports no scoring module and no gold code.
+    python -B -m tracker.questions.questions --show K1          print one rendered question (both wordings)
+Standard library only (the real backend imports openai and azure.identity of the venv when it runs). Imports no
+scoring module and no gold code.
 """
 from __future__ import annotations
 
@@ -82,7 +82,7 @@ import socket
 import sys
 import threading
 import time
-from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 
 from tracker import env                     # noqa: E402
@@ -91,8 +91,8 @@ from tracker.questions.answer_backends import (  # noqa: E402,F401
     RUNNER_UTILS, ANSWERS, HARD_CEILING_USD, RESERVE_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS,
     REQUEST_TIMEOUT_S, FAKE_QUOTE_WORDS, QuestionsFileError, NetworkBlocked, RealModeRefused,
     BudgetExceeded, AnswerNotSaved, RealCallFailed, _NET, _NET_LOCK, NET_EVENTS, _INET, _net_hook,
-    block_network, network_blocked, network_events, _first_words, FakeBackend, SavedBackend,
-    check_real_mode, Budget, runner_endpoint, make_client, parse_answer, RealBackend)
+    block_network, network_blocked, network_events, _first_words, SavedBackend,
+    check_real_mode, Budget, runner_endpoint, make_client)
 from tracker.questions.answer_stores import (  # noqa: E402,F401
     MemoryStore, JsonlStore)
 from tracker.questions.call_text import (  # noqa: E402,F401
@@ -107,7 +107,6 @@ QUESTIONS_PATH = env.data("questions", "questions_v3.json")
 ANSWERS_REL = "output/eval_v3/questions_answers.jsonl"
 ANSWERS_PATH = os.path.join(env.ROOT, *ANSWERS_REL.split("/"))
 
-STATUSES = ("yes", "no", "unclear", "quote_failed", "bad_output")
 
 
 # ----------------------------------------------------------------------------------------------- the questions file
@@ -267,76 +266,6 @@ def quote_form(text: Any) -> str:
     return squash(normalize_text(_QUOTE_MARKS.sub("", str(text))))
 
 
-_QUOTE_SPLIT = re.compile(r";|\u2026|\.\.\.|\r\n|\r|\n")
-
-
-def quote_pieces(quote: Any) -> List[str]:
-    """The pieces of a quote (p12 round 2): split at ';', '\u2026', '...' and line breaks, each piece cleaned
-    (clean_quote) and put in quote_form(); empty pieces dropped. A quote without those marks is one piece."""
-    out = []
-    for piece in _QUOTE_SPLIT.split(str(quote or "")):
-        q = quote_form(clean_quote(piece))
-        if q:
-            out.append(q)
-    return out
-
-
-def quote_in(quote: Any, texts: Iterable[Any]) -> bool:
-    """True when the quote has at least one non-empty piece (quote_pieces) and every piece is a substring of the
-    same text, both in quote_form() (markdown marks and whitespace ignored). A K2 answer about several lines may
-    join pieces of message A with ';', '...' or line breaks."""
-    pieces = quote_pieces(quote)
-    if not pieces:
-        return False
-    for t in texts:
-        if t:
-            f = quote_form(t)
-            if all(p in f for p in pieces):
-                return True
-    return False
-
-
-def answer_status(answer: Any, quote: Any, bad_output: bool, sources: Sequence[Any]) -> str:
-    """The status of one answer: bad_output | unclear | yes | no | quote_failed (a yes needs its quote in a source;
-    a no may have an empty quote, else its quote must be in a source too)."""
-    if answer not in ANSWERS or bad_output:
-        return "bad_output"
-    if answer == "unclear":
-        return "unclear"
-    if answer == "yes":
-        return "yes" if quote_in(quote, sources) else "quote_failed"
-    return "no" if not clean_quote(quote) or quote_in(quote, sources) else "quote_failed"
-
-
-def saved_answer(rec: dict) -> Tuple[Any, str, bool]:
-    """(answer, quote, bad_output) of a saved record, from its raw model text when it has one (real answers), else
-    from its answer and quote fields (fake answers)."""
-    if isinstance(rec.get("raw"), str) or ("raw" in rec and rec.get("source") == "real"):
-        parsed = parse_answer(rec.get("raw"))
-        if parsed is None:
-            return None, "", True
-        return parsed["answer"], parsed["quote"], False
-    ans = rec.get("answer")
-    return ans, rec.get("quote") or "", ans not in ANSWERS or bool(rec.get("bad_output"))
-
-
-def saved_status(rec: dict, sources: Optional[Sequence[Any]] = None, doc: Optional[dict] = None) -> str:
-    """The status of a saved answer, derived again at read time with the current quote check (the stored status is
-    not trusted: a fix of the check then applies to saved answers without a new call). sources: the quote's source
-    texts; by default the record's own normalized input (its quote_from inputs)."""
-    if sources is None:
-        q = question(str(rec.get("qid")), doc)
-        inp = rec.get("input") or {}
-        sources = []
-        for n in q["quote_from"]:
-            v = inp.get(n)
-            sources += [x for x in v if x] if isinstance(v, list) else ([v] if v else [])
-    ans, quote, bad = saved_answer(rec)
-    return answer_status(ans, quote, bad, sources)
-
-
-# ----------------------------------------------------------------------------------------------- inputs and prompts
-
 def message_text(m: Any, view: Any = None) -> Optional[str]:
     """The text of a message: a text, a ref (an int: view.text(ref), p7's message view), or a dict with a text
     field. None when there is none."""
@@ -394,48 +323,6 @@ def cache_key(qid: str, version: Any, model: str, effort: str, norm_inputs: Dict
     return sha256_text(canonical({"q": qid, "v": version, "model": model, "effort": effort, "input": norm_inputs}))
 
 
-def key_version(qid: str, doc: Optional[dict] = None) -> str:
-    """The version in the cache key: the question's version and the system prompt's version."""
-    doc = doc or load_questions()
-    return f"q{question(qid, doc)['version']}.s{doc['system_version']}"
-
-
-def render(qid: str, inputs: Dict[str, Any], doc: Optional[dict] = None) -> Dict[str, str]:
-    """The prompt {"system", "user"} of one question. Message texts are shown as written (never cut); the cache key
-    uses their normalized form."""
-    doc = doc or load_questions()
-    q = question(qid, doc)
-    lines = [f"Question {qid} (version {q['version']}).", ""]
-    values: Dict[str, str] = {}
-    for spec in q["inputs"]:
-        name, typ = spec["name"], spec["type"]
-        v = inputs.get(name)
-        if typ == "choice":
-            values[name] = str(v)
-            continue
-        if typ == "message":
-            t = message_text(v)
-            if t is None or not t.strip():
-                continue                                   # an optional message that is not there
-            lines += [spec["label"] + ":", "<<<", t, ">>>", ""]
-        elif typ == "messages":
-            items = [message_text(x) or "" for x in (v or [])]
-            if not items:
-                continue
-            lines += [spec["label"] + ":", "<<<", "\n---\n".join(items), ">>>", ""]
-        else:
-            lines += [spec["label"] + ":", str(v), ""]
-    text = q["question"]
-    for name, val in values.items():
-        text = text.replace("{" + name + "}", val)
-    labels = {s["name"]: s["label"].split(",")[0] for s in q["inputs"]}
-    src = " or ".join(labels[n] for n in q["quote_from"] if message_text(inputs.get(n)) or
-                      (isinstance(inputs.get(n), list) and inputs.get(n)))
-    lines += ["Question: " + text,
-              f"Answer yes, no or unclear. For yes, the quote is copied exactly from {src or 'the message'}."]
-    return {"system": doc["system"], "user": "\n".join(lines)}
-
-
 def quote_sources(qid: str, inputs: Dict[str, Any], doc: Optional[dict] = None) -> List[str]:
     """The texts the quote must come from (raw; the check normalizes)."""
     q = question(qid, doc)
@@ -455,140 +342,6 @@ def quote_sources(qid: str, inputs: Dict[str, Any], doc: Optional[dict] = None) 
 def estimate_tokens(text: str) -> int:
     """Characters / 4 (an estimate; no tokenizer of the model is available offline)."""
     return (len(text) + 3) // 4
-
-
-# ----------------------------------------------------------------------------------------------- answers: the hook
-
-class Stats:
-    """Counts of the hook: asks (with cache hits), new calls, outcomes, unclear values raised by the helpers."""
-
-    def __init__(self):
-        self.asks = collections.Counter()
-        self.hits = collections.Counter()
-        self.calls = collections.Counter()
-        self.status = collections.defaultdict(collections.Counter)      # qid -> status -> new calls
-        self.blocking = collections.Counter()                           # qid -> unclear values raised
-        self.no_message = collections.Counter()                         # qid -> asked with no message (False)
-        self._lock = threading.Lock()
-
-    def bump(self, counter: str, qid: str, n: int = 1) -> None:
-        """counter[qid] += n under a lock (the helpers run in several threads with --workers)."""
-        with self._lock:
-            getattr(self, counter)[qid] += n
-
-    def as_dict(self) -> dict:
-        qs = sorted(set(self.asks) | set(self.calls) | set(self.blocking) | set(self.no_message), key=_qkey)
-        return {q: {"asks": self.asks[q], "cache_hits": self.hits[q], "calls": self.calls[q],
-                    "status": dict(self.status[q]), "unclear_values": self.blocking[q],
-                    "no_message": self.no_message[q]} for q in qs}
-
-
-class Questions:
-    """The answers hook given to fact_eval.evaluate(..., answers=hook). Asks each (question, input) once."""
-    standin = False
-
-    def __init__(self, backend: Any, store: Any = None, *, doc: Optional[dict] = None, keep_log: bool = True):
-        self.doc = doc or load_questions()
-        self.backend = backend
-        self.store = store if store is not None else MemoryStore()
-        if getattr(self.store, "path", None) and os.path.abspath(self.store.path) == ANSWERS_PATH \
-                and getattr(self.store, "writable", True) and getattr(backend, "name", "") != "real":
-            raise RealModeRefused(f"{ANSWERS_REL} is written only in real mode (backend {backend!r})")
-        self.model = self.doc["model"]
-        self.effort = self.doc["effort"]
-        self.stats = Stats()
-        self.log: List[dict] = []                  # one entry per new call (the dry run counts them)
-        self._tl = threading.local()               # `where` is per thread (one hook, several worker threads)
-        self.on_ask: Optional[Callable[[str, str, Optional[str], Optional[str], bool], None]] = None
-        #                                           on_ask(key, qid, fact, part, cached): every ask (the dry run)
-        self.keep_log = keep_log
-        self._lock = threading.Lock()
-        self._inflight: Dict[str, threading.Event] = {}
-
-    @property
-    def where(self) -> Any:
-        """Set by the caller (e.g. the conversation key); one value per thread."""
-        return getattr(self._tl, "where", None)
-
-    @where.setter
-    def where(self, value: Any) -> None:
-        self._tl.where = value
-
-    @property
-    def exhaustive(self) -> bool:
-        return bool(getattr(self.backend, "exhaustive", False))
-
-    def key(self, qid: str, inputs: Dict[str, Any]) -> str:
-        return cache_key(qid, key_version(qid, self.doc), self.model, self.effort,
-                         normalized_inputs(qid, inputs, self.doc))
-
-    def ask(self, qid: str, inputs: Dict[str, Any], *, fact: Optional[str] = None, part: Optional[str] = None
-            ) -> dict:
-        """The saved answer of one question about these inputs; asked now if it is not saved yet."""
-        check_inputs(qid, inputs, self.doc)
-        norm = normalized_inputs(qid, inputs, self.doc)
-        key = cache_key(qid, key_version(qid, self.doc), self.model, self.effort, norm)
-        while True:
-            with self._lock:
-                self.stats.asks[qid] += 1
-                rec = self.store.get(key)
-                if rec is not None:
-                    self.stats.hits[qid] += 1
-                    if self.on_ask is not None:
-                        self.on_ask(key, qid, fact, part, True)
-                    return self._as_read(qid, inputs, rec)
-                ev = self._inflight.get(key)
-                if ev is None:
-                    ev = self._inflight[key] = threading.Event()
-                    break
-                self.stats.asks[qid] -= 1               # counted again when the other thread's answer is read
-            ev.wait()
-        try:
-            prompt = render(qid, inputs, self.doc)
-            raw = self.backend.answer(qid=qid, inputs=inputs, norm=norm, key=key, prompt=prompt, fact=fact,
-                                      part=part)
-            rec = self._finish(qid, key, norm, inputs, prompt, raw)
-            with self._lock:
-                self.store.put(key, rec)
-                self.stats.calls[qid] += 1
-                self.stats.status[qid][rec["status"]] += 1
-                if self.keep_log:
-                    self.log.append({"key": key, "qid": qid, "fact": fact, "part": part, "where": self.where,
-                                     "chars": len(prompt["system"]) + len(prompt["user"]),
-                                     "chars_user": len(prompt["user"]), "status": rec["status"]})
-                if self.on_ask is not None:
-                    self.on_ask(key, qid, fact, part, False)
-            return rec
-        finally:
-            with self._lock:
-                self._inflight.pop(key, None)
-            ev.set()
-
-    def _as_read(self, qid: str, inputs: Dict[str, Any], rec: dict) -> dict:
-        """A saved answer as read: its status derived again from the saved answer (the raw model text when there is
-        one) with the current quote check. The same record when the status is unchanged; else a copy with the new
-        status and the stored one as status_saved (the store itself is never changed)."""
-        st = saved_status(rec, quote_sources(qid, inputs, self.doc), self.doc)
-        if st == rec.get("status"):
-            return rec
-        return dict(rec, status=st, status_saved=rec.get("status"))
-
-    def _finish(self, qid: str, key: str, norm: Dict[str, Any], inputs: Dict[str, Any], prompt: Dict[str, str],
-                raw: dict) -> dict:
-        ans = raw.get("answer")
-        quote = raw.get("quote") or ""
-        status = answer_status(ans, quote, bool(raw.get("bad_output")), quote_sources(qid, inputs, self.doc))
-        rec = {"key": key, "qid": qid, "version": key_version(qid, self.doc), "model": self.model,
-               "effort": self.effort, "input": norm, "answer": ans if ans in ANSWERS else None, "quote": quote,
-               "status": status, "source": getattr(self.backend, "name", "?"),
-               "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-        if raw.get("bad_output"):
-            rec["bad_output"] = True                     # kept, so the status read again stays bad_output
-        if getattr(self.backend, "name", "") == "real":
-            rec.update(prompt_user=prompt["user"], prompt_sha256=sha256_text(prompt["system"] + "\n" + prompt["user"]),
-                       **{k: raw[k] for k in ("raw", "usage", "cost_usd", "spent_usd", "seconds", "api_status")
-                          if k in raw})
-        return rec
 
 
 def value_of(rec: dict) -> bool:
@@ -895,54 +648,6 @@ h_ask_first_yes = h_ask_first_yes_once
 
 
 
-# ----------------------------------------------------------------------------------------------- CLI
-
-def sample_inputs(qid: str, doc: Optional[dict] = None) -> Dict[str, Any]:
-    """Made-up inputs for a question (the --check rendering and the tests)."""
-    q = question(qid, doc)
-    out: Dict[str, Any] = {}
-    for s in q["inputs"]:
-        if s["type"] == "message":
-            out[s["name"]] = f"sample {s.get('who', 'user')} message for {s['name']}: yes, please go ahead."
-        elif s["type"] == "messages":
-            out[s["name"]] = ["sample user message one", "sample user message two"]
-        elif s["type"] == "choice":
-            out[s["name"]] = s["values"][0]
-        elif s.get("from") == "domain":
-            out[s["name"]] = (doc or load_questions())["domain_texts"][s["name"]]["retail"]
-        else:
-            out[s["name"]] = "sample action text"
-    return out
-
-
-def main(argv: Optional[List[str]] = None) -> int:
-    ap = argparse.ArgumentParser(prog="python -B -m tracker.questions.questions",
-                                 description="Check the tiny questions file and render the questions (no LLM call).")
-    g = ap.add_mutually_exclusive_group(required=True)
-    g.add_argument("--check", action="store_true", help="check questions_v3.json and render every question")
-    g.add_argument("--show", metavar="K", help="print one rendered question with made-up inputs")
-    a = ap.parse_args(argv)
-    from tracker.guard.data_manifest import check_manifest
-    check_manifest()
-    block_network()
-    doc = load_questions()
-    if a.show:
-        p = render(a.show, sample_inputs(a.show, doc), doc)
-        print("SYSTEM:\n" + p["system"] + "\n\nUSER:\n" + p["user"])
-        return 0
-    for qid in question_ids(doc):
-        q = question(qid, doc)
-        inputs = sample_inputs(qid, doc)
-        p = render(qid, inputs, doc)
-        h = Questions(FakeBackend("yes"), doc=doc)
-        rec = h.ask(qid, inputs)
-        print(f"{qid} v{q['version']}: inputs {[i['name'] for i in q['inputs']]}; quote from {q['quote_from']}; "
-              f"prompt {len(p['system']) + len(p['user'])} chars; fake yes -> {rec['status']}; "
-              f"text_sha256 {q['text_sha256'][:16]}")
-    print(f"questions: {len(doc['questions'])}; system_sha256 {doc['system_sha256'][:16]}; model {doc['model']} "
-          f"({doc['effort']}); helpers {[h[0] for h in HELPERS]}; network events {len(network_events())}")
-    return 0
-
 # =============================================================================================== v4 (merged)
 # Moved from questions_v4.py (P4a.2). v4 names keep their _v4 / V4 suffix for now; v4 adds new texts, a second
 # wording used once when the first answer is unclear, a looser quote check and a per-question 'still unclear' rule.
@@ -952,7 +657,6 @@ QUESTIONS_V4_PATH = env.data("questions", "questions.json")
 V4_ANSWERS_REL = "output/eval_v4/questions_answers_v4.jsonl"
 V4_ANSWERS_PATH = os.path.join(env.ROOT, *V4_ANSWERS_REL.split("/"))
 V3_ANSWERS_PATH = ANSWERS_PATH
-V3_SYSTEM_SHA256 = "9db089322f02f7cefcd23b6d0d198116e48d1b1117d6e04df2ffa2eb3cf223b7"   # questions_v3.json system 1
 
 YES_NO = ("yes", "no", "unclear")
 K17_ANSWERS = ("added", "not_added", "not_said", "unclear")
@@ -972,7 +676,7 @@ _DOC_LOCK = threading.Lock()
 # ----------------------------------------------------------------------------------------------- the questions file
 
 def system_hash_v4(sv: Any, entry: dict) -> str:
-    """sha256 of one system entry, computed as v3's system_hash (so system 1 hashes to V3_SYSTEM_SHA256)."""
+    """sha256 of one system entry, computed as system_hash (the stored system_sha256 values)."""
     return system_hash({"system": entry.get("system"), "system_version": int(sv), "schema": entry.get("schema"),
                           "schema_name": entry.get("schema_name")})
 
@@ -1064,8 +768,6 @@ def check_doc_v4(doc: Any) -> List[str]:
         want = {"answer", "quote"} if int(sv) == 1 else {"answer", "quote", "missing"}
         if props != want:
             p.append(f"{pre} the schema must have exactly {sorted(want)}")
-        if int(sv) == 1 and s["system_sha256"] != V3_SYSTEM_SHA256:
-            p.append(f"{pre} system 1 must be v3's system byte for byte")
     for qid, q in doc["questions"].items():
         pre = f"{qid}:"
         if not _QID.match(qid) or not isinstance(q, dict) or q.get("id") != qid:
@@ -1157,27 +859,10 @@ def check_doc_v4(doc: Any) -> List[str]:
                     texts += list(v) if isinstance(v, list) else ([v] if v else [])
                 if not quote_in_v4(ex.get("quote"), texts):
                     p.append(f"{pre} few_shot {n}: the quote is not in the example's message")
-        if str(sv) == "1" and (shots or ans != YES_NO or any(i.get("follows") for i in q["inputs"])):
-            p.append(f"{pre} a system 1 question (v3's text) takes no few_shot, follows or other answers")
+        if str(sv) == "1":
+            p.append(f"{pre} system 1 (v3's prompt) is no longer rendered: give the question system 2 or later")
         if q["text_sha256"] != question_hash(q):
             p.append(f"{pre} text_sha256 differs: the question changed (give a new version and hash)")
-    return p
-
-
-def v3_identity_problems_v4(doc: dict, v3doc: dict) -> List[str]:
-    """A system-1 question must be v3's question unchanged (same version, text, inputs, quote_from), else its key
-    would equal a v3 key for another question text. Empty: fine."""
-    p = []
-    for qid, q in doc["questions"].items():
-        if str(q.get("system_version")) != "1":
-            continue
-        v3q = v3doc["questions"].get(qid)
-        if v3q is None:
-            p.append(f"{qid}: system 1 but v3 has no {qid}")
-            continue
-        for f in ("version", "question", "inputs", "quote_from"):
-            if q.get(f) != v3q.get(f):
-                p.append(f"{qid}: system 1 but {f} differs from v3 (give system 2)")
     return p
 
 
@@ -1251,10 +936,6 @@ def schema_v4(qid: str, doc: Optional[dict] = None) -> Tuple[dict, str]:
 
 # ----------------------------------------------------------------------------------------------- render
 
-def _v3_shim(doc: dict, q: dict) -> dict:
-    return {"system": doc["systems"]["1"]["system"], "questions": {q["id"]: q}}
-
-
 def _fill(text: str, q: dict, inputs: Dict[str, Any]) -> Tuple[str, set]:
     """The text with its placeholders filled (choice values, follows choices, text inputs); and the text inputs
     used inline."""
@@ -1319,15 +1000,13 @@ def _answer_json(q: dict, sv: Any, ans: str, quote: str, missing: str = "") -> s
 
 
 def render_v4(qid: str, inputs: Dict[str, Any], doc: Optional[dict] = None, wording: int = 1) -> Dict[str, str]:
-    """The prompt {"system", "user"} of one question in wording 1 or 2. A system-1 question in wording 1 is exactly
-    v3's render. Message texts are shown as written (never cut)."""
+    """The prompt {"system", "user"} of one question in wording 1 or 2. Message texts are shown as written (never
+    cut)."""
     doc = normalize_doc_v4(doc or load_questions_v4())
     q = question_v4(qid, doc)
     sv = str(q["system_version"])
     inputs = complete_inputs_v4(q, inputs)
-    if _check_wording(wording) == 1 and sv == "1":
-        return render(qid, inputs, _v3_shim(doc, q))
-    if wording == 1:
+    if _check_wording(wording) == 1:
         lines = [f"Question {qid} (version {q['version']}).", ""]
         raw_text = q["question"]
     else:
@@ -1442,10 +1121,13 @@ def saved_status_v4(rec: dict, sources: Optional[Sequence[Any]] = None, doc: Opt
 
 # ----------------------------------------------------------------------------------------------- backends
 
-class FakeBackendV4(FakeBackend):
-    """v3's fakes on the v4 file. policy: "yes" / "added" / "not_added" (with a valid quote: the first words of the
-    first quote source), "no", "unclear", "not_said", "bad_quote", a dict, or a function(qid, inputs, norm) -> word or
-    answer dict (as v3). second: the policy for wording 2 (default: the same policy). missing: the "missing" text."""
+class FakeBackend:
+    """Deterministic fake answers. policy: "yes" / "added" / "not_added" (with a valid quote: the first words of the
+    first quote source), "no", "unclear", "not_said", "bad_quote" (yes with a quote that is in no message), a dict
+    {cache key or (qid, normalized first quote source): answer dict or word} with `default` for the rest, or a
+    function(qid, inputs, norm) -> word or answer dict. second: the policy for wording 2 (default: the same policy).
+    missing: the "missing" text. exhaustive=True: ask_first_yes asks every candidate (the dry run's upper bound)."""
+    name = "fake"
     QUOTED = ("yes", "added", "not_added")
     WORDS = ("yes", "no", "unclear", "bad_quote", "added", "not_added", "not_said")
 
@@ -1493,10 +1175,13 @@ class FakeBackendV4(FakeBackend):
 
 
 
-class RealBackendV4(RealBackend):
+class RealBackend:
     """Real answers (paid). Refuses unless approval_flag is True (set by the main chat after the user's approval of
-    that exact step) and v3's check_real_mode passes (approval words, dollar and call budgets, network not
-    blocked). Only answer() differs from v3: the schema of the question's system version and answers."""
+    that exact step) and check_real_mode passes (approval words, dollar and call budgets, network not blocked).
+    Budget stops hard (BudgetExceeded) before a call that could pass a budget. The schema is the one of the
+    question's system version and answers."""
+    name = "real"
+    exhaustive = False
 
     def __init__(self, approved: str, max_usd: float, max_calls: int, *, approval_flag: bool = False,
                  client: Any = None, doc: Optional[dict] = None, log: Any = None, attempts: int = 3,
@@ -1504,8 +1189,23 @@ class RealBackendV4(RealBackend):
         if approval_flag is not True:
             raise RealModeRefused("v4 real mode needs the main chat's approval flag (approval_flag=True), given "
                                   "only after the user's explicit approval of this paid step")
-        super().__init__(approved, max_usd, max_calls, client=client, doc=doc or load_questions_v4(), log=log,
-                         attempts=attempts, sleep=sleep)
+        self.approved, usd, calls = check_real_mode(approved, max_usd, max_calls)
+        self.doc = doc or load_questions_v4()
+        self.price = {"input_per_m": self.doc["price"]["input_per_m"],
+                      "output_per_m": self.doc["price"]["output_per_m"]}
+        self.budget = Budget(usd, calls, self.price)
+        self._client = client
+        self._client_lock = threading.Lock()
+        self.log = log or (lambda s: None)
+        self.attempts = attempts
+        self.sleep = sleep
+        self.usage = collections.Counter()
+
+    def client(self):
+        with self._client_lock:
+            if self._client is None:
+                self._client = make_client()
+            return self._client
 
     def answer(self, *, qid: str, prompt: Dict[str, str], schema: Optional[dict] = None,
                schema_name: Optional[str] = None, answers: Optional[Sequence[str]] = None, **_: Any) -> dict:
@@ -1558,23 +1258,33 @@ class RealBackendV4(RealBackend):
 
 # ----------------------------------------------------------------------------------------------- the hook
 
-class StatsV4(Stats):
-    """v3's counts plus re-asks and unclear answers allowed (per question id)."""
+class Stats:
+    """Counts of the hook per question id: asks (with cache hits), new calls, outcomes, unclear values raised by the
+    helpers, asks with no message, re-asks and unclear answers allowed."""
 
     def __init__(self):
-        super().__init__()
+        self.asks = collections.Counter()
+        self.hits = collections.Counter()
+        self.calls = collections.Counter()
+        self.status = collections.defaultdict(collections.Counter)      # qid -> status -> new calls
+        self.blocking = collections.Counter()                           # qid -> unclear values raised
+        self.no_message = collections.Counter()                         # qid -> asked with no message (False)
         self.reasks = collections.Counter()
         self.unclear_allowed = collections.Counter()
+        self._lock = threading.Lock()
+
+    def bump(self, counter: str, qid: str, n: int = 1) -> None:
+        """counter[qid] += n under a lock (the helpers run in several threads with --workers)."""
+        with self._lock:
+            getattr(self, counter)[qid] += n
 
     def as_dict(self) -> dict:
-        out = super().as_dict()
-        for q in set(self.reasks) | set(self.unclear_allowed):
-            out.setdefault(q, {"asks": 0, "cache_hits": 0, "calls": 0, "status": {}, "unclear_values": 0,
-                               "no_message": 0})
-        for q, d in out.items():
-            d["reasks"] = self.reasks[q]
-            d["unclear_allowed"] = self.unclear_allowed[q]
-        return out
+        qs = sorted(set(self.asks) | set(self.calls) | set(self.blocking) | set(self.no_message)
+                    | set(self.reasks) | set(self.unclear_allowed), key=_qkey)
+        return {q: {"asks": self.asks[q], "cache_hits": self.hits[q], "calls": self.calls[q],
+                    "status": dict(self.status[q]), "unclear_values": self.blocking[q],
+                    "no_message": self.no_message[q], "reasks": self.reasks[q],
+                    "unclear_allowed": self.unclear_allowed[q]} for q in qs}
 
 
 def _jsonable(x: Any) -> Any:
@@ -1584,9 +1294,11 @@ def _jsonable(x: Any) -> Any:
         return str(x)
 
 
-class QuestionsV4(Questions):
-    """The v4 answers hook (evaluate(..., answers=hook)). Asks each (question, wording, input) once."""
+class Questions:
+    """The answers hook given to fact_eval.evaluate(..., answers=hook). Asks each (question, wording, input) once."""
+    standin = False
     supports_wording_v4 = True
+    RECORD_NAME = "QuestionsV4"     # the run records' guard_info "answers" label (a stored string: kept as written)
 
     def __init__(self, backend: Any, store: Any = None, *, doc: Optional[dict] = None, keep_log: bool = True,
                  ask_log: Optional[str] = None):
@@ -1599,12 +1311,36 @@ class QuestionsV4(Questions):
             raise RealModeRefused(f"{ANSWERS_REL} is v3's answers file: v4 never writes it")
         if p and os.path.abspath(p) == V4_ANSWERS_PATH and writes and not real:
             raise RealModeRefused(f"{V4_ANSWERS_REL} is written only in real mode (backend {backend!r})")
-        super().__init__(backend, store, doc=doc, keep_log=keep_log)
-        self.stats = StatsV4()
+        self.doc = doc
+        self.backend = backend
+        self.store = store
+        self.model = self.doc["model"]
+        self.effort = self.doc["effort"]
+        self.stats = Stats()
+        self.log: List[dict] = []                  # one entry per new call (the dry run counts them)
+        self._tl = threading.local()               # `where` is per thread (one hook, several worker threads)
+        self.on_ask: Optional[Callable[[str, str, Optional[str], Optional[str], bool], None]] = None
+        #                                           on_ask(key, qid, fact, part, cached): every ask (the dry run)
+        self.keep_log = keep_log
+        self._lock = threading.Lock()
+        self._inflight: Dict[str, threading.Event] = {}
         self.ask_log_path = os.path.abspath(ask_log) if ask_log else None
         self.ask_lines: List[dict] = []
         self._ask_log_lock = threading.Lock()
         self._ev = threading.local()
+
+    @property
+    def where(self) -> Any:
+        """Set by the caller (e.g. the conversation key); one value per thread."""
+        return getattr(self._tl, "where", None)
+
+    @where.setter
+    def where(self, value: Any) -> None:
+        self._tl.where = value
+
+    @property
+    def exhaustive(self) -> bool:
+        return bool(getattr(self.backend, "exhaustive", False))
 
     # ---- per-thread v4 events (re-asks, unclear allowed): the guard drains them per check
     def push_event_v4(self, ev: dict) -> None:
@@ -2132,7 +1868,7 @@ def main_v4(argv: Optional[List[str]] = None) -> int:
     for qid in question_ids_v4(doc):
         q = question_v4(qid, doc)
         inputs = sample_inputs_v4(qid, doc)
-        h = QuestionsV4(FakeBackendV4("yes" if answers_of(q) == YES_NO else "added", doc=doc), doc=doc)
+        h = Questions(FakeBackend("yes" if answers_of(q) == YES_NO else "added", doc=doc), doc=doc)
         rec = h.ask(qid, inputs)
         n = [len(render_v4(qid, inputs, doc, w)["user"]) for w in (1, 2)]
         print(f"{qid} v{q['version']} s{q['system_version']} on_unclear={q['on_unclear']} "

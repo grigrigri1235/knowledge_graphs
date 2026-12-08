@@ -65,7 +65,7 @@ def _evaluate(domain, fact, steps, tool, args, word="yes", second=None):
     hist, st, view = build(domain, steps, {"tool": tool, "args": args})
     rec = Recorder(word)
     doc = Q4.load_questions_v4()
-    hook = Q4.QuestionsV4(Q4.FakeBackendV4(rec, second=second, doc=doc), doc=doc)
+    hook = Q4.Questions(Q4.FakeBackend(rec, second=second, doc=doc), doc=doc)
     r = F.evaluate(_facts(domain)[fact], st, args, view, hook, name=fact)
     return r, rec, view
 
@@ -125,7 +125,7 @@ class TestK3UsesTheV4Helper(unittest.TestCase):
              "parts": {"a": {"source": "question", "question": "K3",
                              "expr": "ask_first_yes('K3', reminder_candidates(args['order_id']), items='modified')"}}}
         doc = Q4.load_questions_v4()
-        hook = Q4.QuestionsV4(Q4.FakeBackendV4("yes", doc=doc), doc=doc)
+        hook = Q4.Questions(Q4.FakeBackend("yes", doc=doc), doc=doc)
         with self.assertRaises(ValueError):
             F.evaluate(e, st, view.pending_args, view, hook, name="probe")
 

@@ -153,7 +153,7 @@ def main_chat_given(a) -> bool:
 
 
 def real_approval_flag(sandbox: bool, dry: bool, main_chat: bool) -> bool:
-    """RealBackendV4's approval_flag: True only on the real path (not a sandbox, not a dry run) with MAIN_CHAT_FLAG."""
+    """RealBackend's approval_flag: True only on the real path (not a sandbox, not a dry run) with MAIN_CHAT_FLAG."""
     return (not sandbox) and (not dry) and main_chat is True
 
 
