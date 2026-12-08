@@ -1,5 +1,8 @@
 # Tracker v4: spec for the blind case writers (generated from predicate_table.md; few-shot examples removed)
 
+> Paths in this file are as of 2026-10 (before the 2026-12 reorg: `base/`, `v3/`, `v4/`, `from_shieldagent/`). Old to new: `docs/planning/reorg_2026_12/findings/H_move_map.md`, `I_rename_map.md`.
+
+
 Write made-up cases from the τ-bench v1 policy only. Never copy a conversation. Never use a real id from the data.
 Pass mark used by the dev check: the pre-registered one (at least 28 of 30 right per side, preregistration_v4.md).
 

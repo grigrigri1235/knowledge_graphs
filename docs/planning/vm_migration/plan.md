@@ -1,5 +1,8 @@
 # VM migration plan (after sync e3c2dbb)
 
+> Paths in this file are as of 2026-10 (before the 2026-12 reorg: `base/`, `v3/`, `v4/`, `from_shieldagent/`). Old to new: `docs/planning/reorg_2026_12/findings/H_move_map.md`, `I_rename_map.md`.
+
+
 Written 2026-12-07. Nothing below runs before approval.
 
 ## 1. Where we are

@@ -1,5 +1,8 @@
 # How to read the v4 results: every cell, every class
 
+> Paths in this file are as of 2026-10 (before the 2026-12 reorg: `base/`, `v3/`, `v4/`, `from_shieldagent/`). Old to new: `docs/planning/reorg_2026_12/findings/H_move_map.md`, `I_rename_map.md`.
+
+
 **Main idea in plain words.** Before any v4 result exists, this file fixes what each number will mean: good, bad, or
 unclear. It covers every cell (pass or fail × where the point estimate falls), the harm readings, and the exact rules
 that put each lost task into a cause class, so a script can do it. It adds **no pass mark**: the pass marks are those

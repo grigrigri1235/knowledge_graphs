@@ -1,5 +1,8 @@
 # Re-baseline note (2026-12-07)
 
+> Paths in this file are as of 2026-10 (before the 2026-12 reorg: `base/`, `v3/`, `v4/`, `from_shieldagent/`). Old to new: `docs/planning/reorg_2026_12/findings/H_move_map.md`, `I_rename_map.md`.
+
+
 Owner's decision: "I don't want to deal with freezing; we build from here and redo stuff."
 The restructured tree (base/, v3/, v4/) on this VM is the new baseline. Pins broken by the restructure were
 re-pinned to current content. No tracker, guard or scoring logic was changed.

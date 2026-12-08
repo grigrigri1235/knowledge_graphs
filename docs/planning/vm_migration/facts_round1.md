@@ -1,5 +1,8 @@
 # facts_round1 (read-only fact finding, 2026-12-07)
 
+> Paths in this file are as of 2026-10 (before the 2026-12 reorg: `base/`, `v3/`, `v4/`, `from_shieldagent/`). Old to new: `docs/planning/reorg_2026_12/findings/H_move_map.md`, `I_rename_map.md`.
+
+
 Repo /home/azureuser/code_projects, HEAD 210e2e8 + uncommitted edits (v3/guard/tgr_tracker_v3.py FROZEN_SHA256 re-pins,
 v3/state_tracker/frozen.py MANIFEST_SHA256 dd54d0a6...). Old trees extracted with `git archive` to
 scratchpad/old9b (9b87983) and scratchpad/oldefa (efa0f84 = the commit that added v4). Scripts: scratchpad/f2diag.py,

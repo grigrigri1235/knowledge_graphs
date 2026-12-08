@@ -4,7 +4,7 @@
 - **Goal:** a cheap policy guard for tool-using LLM agents (customer service: cancel an order, refund, change a
   flight). The guard checks each write the agent tries against the written policy, before it runs.
 - **Starting point:** TGR, the partner's guard (built on ShieldAgent's code; copy in
-  `predicate_correctness/from_shieldagent/`). 98 rules over 66 facts; one big LLM judge sets all facts at every check,
+  `predicate_correctness/vendor/tgr/`). 98 rules over 66 facts; one big LLM judge sets all facts at every check,
   with the whole policy and conversation in its prompt. In the paper it is the arm **"Rules + Judge"**.
 - **Our method** (tracker v4 in the code; `[METHOD]` in the paper, name still open): same rules and facts, but each
   fact gets its value from its cheapest source. 40 facts are set by code (call arguments, database replay, tool log,
@@ -44,7 +44,8 @@
 | `docs/reports/tracker_v4_report.md` | full report of the method and the development runs |
 | `docs/planning/tracker_v4/` | v4 reference: plan, predicate table, pre-registration, reading guide, cases; `reading_notes/` (τ³ harness and diffs, port map: useful for the port) |
 | `docs/planning/rules_determinism/brainstorm.md` | idea for later: a steadier rule build |
-| `predicate_correctness/` | the code (`v4/` = the method; see its `README.md`) |
+| `predicate_correctness/` | the code: package `tracker/` = the method, `data/`, `vendor/tgr/` (partner code), `tests/`, `scripts/`; see its `README.md`, `GLOSSARY.md` |
+| `docs/planning/reorg_2026_12/` | the code reorg (branch `refactor/v4-deepening`, 2026-12): `progress.md` first, then `plan.md`; old-to-new names in `findings/H_move_map.md`, `I_rename_map.md` |
 | `files_given/`, `docs/paper/ShieldAgent_paper.md` | τ-bench policy texts; the ShieldAgent paper |
 
 ## Build and check the outline
@@ -75,11 +76,13 @@ References (layout comments in the tex say which float sits where on purpose).
 - Figures: F1 should show the code model writing the code facts; dev Figs. 5-7 still say "strong agent".
 
 ## Known problems
-- The live run folders (`predicate_correctness/output/eval_v4/{B2v4,B3v4,Hv4}/`) and the τ-bench venv
+- The live run folders (`predicate_correctness/output/eval_v4/{B2v4,B3v4,Hv4}/`), `predicate_correctness/data/partner_runs/` and the τ-bench venv
   (`~/venvs/tau-bench`) are on this VM, not in git. Live and offline v4 runs need them. Paid runs call the model
   through Azure AI Foundry with managed identity; they only work on this VM.
-- The sha256 manifests in `predicate_correctness/output/` are stale after the code reorg; rebuild them before a run
-  that checks them.
+- Code reorg (branch `refactor/v4-deepening`, plan: `docs/planning/reorg_2026_12/plan.md`): `base/`, `v3/`, `v4/` and
+  `from_shieldagent/` became `tracker/`, `data/`, `vendor/tgr/`, with no `_v3`/`_v4` in code names. Freeze and code-hash
+  checks are gone; only the eval_v2 data manifest stays. Install once: `pip install -e predicate_correctness --no-deps`
+  into `~/venvs/tau-bench`. Old docs that cite `v4/...` paths are history (paths as of 2026-10).
 - Not verified: a guard hook in Thinkingbox-Bench; Flex pricing for gpt-5.3-codex; all Flex numbers, not checked against Azure prices.
 
 ## Working rules (user)

@@ -1,5 +1,8 @@
 # Tracker v4: the predicate table (τ-bench v1 airline + retail)
 
+> Paths in this file are as of 2026-10 (before the 2026-12 reorg: `base/`, `v3/`, `v4/`, `from_shieldagent/`). Old to new: `docs/planning/reorg_2026_12/findings/H_move_map.md`, `I_rename_map.md`.
+
+
 Written 2026-10-23 by a planning agent. Cost $0: read-only, stdlib Python counts over the v1 database only, no
 network, no LLM call. This is a plan input, not an approved plan.
 

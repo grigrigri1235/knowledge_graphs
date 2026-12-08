@@ -1,6 +1,6 @@
 # Codebase Structure
 
-Last updated: 2026-12-07 (moved to the Azure VM). Older plans and the `docs/archive/` folder were deleted; tracked parts are in git history.
+Last updated: 2026-12-08 (code reorg on branch `refactor/v4-deepening`). Older plans and the `docs/archive/` folder were deleted; tracked parts are in git history.
 
 ```text
 code_projects/
@@ -22,53 +22,63 @@ code_projects/
 │       ├── tracker_v4/              v4 plan, predicate table, pre-registration, reading guide, cases, reading_notes/
 │       ├── vm_migration/            plan for moving the repo to the Azure VM (paths, docs)
 │       └── rules_determinism/       brainstorm: a steadier rule build (idea for later)
-└── predicate_correctness/
-    ├── README.md                    map of the code folders below and how to run a module
-    ├── from_shieldagent/            the partner's code and data, copied, never edited (PROVENANCE.md, SHA256SUMS)
-    ├── base/                        older shared code that v3 and v4 import
-    │   ├── guard/                   eval v2 guard (tgr_tracker.py), runner wrapper (run_online.py), runner_path,
-    │   │                            soft_stop, write_guard, offline
-    │   ├── state_tracker/           database replay, state, lookups (lookups_*.json, tool_table.json), paths.py
-    │   ├── fork/                    offline replay base (offline_v3.py) that v3's and v4's offline checks use
-    │   └── tests/                   check_copies.py (checks the from_shieldagent/ copies)
-    ├── v3/                          tracker v3 (v4 imports much of it)
-    │   ├── guard/                   *_v3.py: tracker, direct + facts, feedback, runner, soft stop
-    │   ├── state_tracker/           facts (facts_v3_*.json), questions, message view, rule table, frozen manifest
-    │   ├── scoring/                 v3_*.py offline scorers that v4 imports
-    │   ├── scripts/                 old v3 session scripts (archive copies, see its README.md)
-    │   └── tests/                   test_v3_message_view.py, test_no_gold_import.py
-    ├── v4/                          tracker v4, the current method
-    │   ├── guard/                   *_v4.py: tgr_tracker_v4 (the guard), run_online_v4 (the runner), soft_stop_v4,
-    │   │                            direct_facts_v4, feedback_v4
-    │   ├── state_tracker/           facts_v4_*.json, questions_v4.json/.py, listing, helpers
-    │   ├── scoring/                 v4_*.py|sh: metrics, report, diagnosis, freeze, offline eval, dev check
-    │   ├── scripts/                 v4_* run helpers, v4_cases_gen/, build_questions_A4.py
-    │   └── tests/                   test_v4_*, audit_v4_*, fixtures_v4/
-    └── output/
-        ├── eval_v4/                 v4 cases, dev check, fix rounds, overlays, freeze (v4_freeze.json)
-        ├── logs/v4_*                final metrics and diagnosis of B2', B3', H
-        ├── eval/                    saved TGR conversations (episodes, gold) read by the offline dev sets
-        └── p*_*, predicate_types.*  state-tracking outputs still read by state_tracker code
+└── predicate_correctness/           the code; map and how to run: predicate_correctness/README.md; terms: GLOSSARY.md
+    ├── pyproject.toml               `pip install -e predicate_correctness` makes `tracker` importable
+    ├── tracker/                     the one package
+    │   ├── env.py                   paths (ROOT, DATA, OUTPUT, VENDOR), data(), out(), setup_imports(), python(), TRACKER_PY
+    │   ├── facts/                   fact_eval (registry, CheckContext, evaluate), fact_file, expr, helpers_*, info_classes,
+    │   │                            predicate_types, tool_check, rule_table
+    │   ├── view/                    message_view, text_forms, listing (the conversation as typed messages)
+    │   ├── questions/               questions (tiny questions), answer_backends, answer_stores, call_text
+    │   ├── guard/                   tracker (the guard), session + arms (guard session, arm registry), fact_pass,
+    │   │                            block_memory, record, block_message, frozen_tgr, direct, data_manifest
+    │   ├── state/                   replay and database state (replay, state, tau_copy, load_steps, type_counts)
+    │   ├── runner/                  live runner: cli, run, plan, tasks, gates, safety, answers, pool, locks, sandbox,
+    │   │                            meters, run_files, soft_stop, judge_router, write_guard; run_online_v4 = entry shim
+    │   └── scoring/
+    │       ├── online/              metrics, interim, diagnosis, report, b1_summary (score the live runs)
+    │       ├── offline/             offline_eval, dev_check, message_check, cases, labels, walk, decision_audit
+    │       └── analysis/            one-off checks: form_check, dev_answers, audit_online_recompute
+    ├── data/                        inputs, in git except partner_runs/
+    │   ├── rules/ rule_tables/      the 98 rules per domain; the rule table that feeds block messages
+    │   ├── facts/ questions/        fact files (code facts) and the 12 tiny questions
+    │   ├── lookups/ tool_table.json predicate_types.json   lookup tables and tool/fact type tables
+    │   ├── policies/ splits.json tasks/   policy texts, task splits, the online task lists
+    │   ├── manifests/               eval_v2_data.sha256 (the one data manifest)
+    │   └── partner_runs/            partner's saved runs (120 MB; not in git; backup in ~/backups/)
+    ├── vendor/tgr/                  the partner's TGR code, copied, never edited (an import root; PROVENANCE.md, LICENSE)
+    ├── tests/                       test_*.py, tests/fixtures/
+    ├── scripts/                     proof_gates.sh, run_tests_parallel.sh, dry_all.sh, after_run.sh, v4_interim.sh
+    └── output/                      results of the runs; folder names unchanged (not all in git)
+        ├── eval_v2/ eval_v3/        old runs and results (on disk only)
+        ├── eval_v4/                 v4 cases, dev check, fix rounds, live runs B1v4/B2v4/B3v4/Hv4 (runs on disk only)
+        ├── logs/                    stdout of every command; final v4 metrics and diagnosis of B2', B3', H are in git
+        ├── online/ _llmcache/       earlier online runs; the LLM answer cache (on disk only)
+        ├── refactor_baseline/       proof-gate baseline for the reorg (see proof_gates.sh)
+        └── p*_*, steps_*, predicate_types.*   state-tracking outputs, still read by some code
 ```
 
 ## Notes
-- Every file kept under `predicate_correctness/` is v4, imported by v4, or listed in the v4 freeze
-  (`output/eval_v4/v4_freeze.json`, 204 files). The list with reasons was `docs/planning/cleanup_2026_11/keep_code.txt`
-  (deleted; in git history).
-- The frozen v4 plan docs (`predicate_table.md`, `cases_spec.md`, `preregistration_v4.md`, `reading_guide_v4.md`)
-  and code docstrings still cite old paths (`docs/planning/tracker_v3/...`, `docs/archive/...`); those files are
-  only in git history now.
+- Code names have no `_v3`/`_v4` suffix. Strings stored in data keep the old names: arm ids (`tgr_tracker_v4`,
+  `direct`, `tgr_frozen`, `none`), step names (`B2v4`...), row keys (`v3`, `fz`, `v2`), `output/eval_v*` folders,
+  the process mark `run_online_v4`, and the `v4_interim.sh` file name.
+- Reorg of 2026-12 (branch `refactor/v4-deepening`): `base/`, `v3/`, `v4/`, `from_shieldagent/` became `tracker/`,
+  `data/`, `vendor/tgr/`. No code hashes or freeze files any more (`v4_freeze.json` is gone); only the eval_v2 data
+  manifest stays. Plan and findings: `docs/planning/reorg_2026_12/` (`progress.md` first).
+- Old docs and code comments still cite old paths (`v4/guard/...`, `base/...`, `from_shieldagent/...`). The frozen plan
+  docs in `docs/planning/tracker_v4/` and `docs/planning/vm_migration/` and the result report are history: paths as
+  of 2026-10. Map old to new: `docs/planning/reorg_2026_12/findings/H_move_map.md` and `I_rename_map.md`.
 - On this machine (the Azure VM, not in git): live run folders (`output/eval_v4/{B2v4,B3v4,Hv4}/`), `output/eval_v3/`,
-  `output/eval_v2/`, `output/_llmcache/`, and the tau-bench venv (`~/venvs/tau-bench`). Live and offline runs need them.
-  Paid runs call the model through Azure AI Foundry with managed identity; they only work on this VM.
-- 2026-11 reorg: the code moved from `guard/`, `state_tracker/` (+ `v3/`, `v4/`), `fork/`, `scoring/`, `scripts/`,
-  `tests/` into `base/`, `v3/`, `v4/`. Module names changed too: `guard.run_online_v4` is now `v4.guard.run_online_v4`,
-  `state_tracker.v3.questions` is `v3.state_tracker.questions`, `state_tracker.paths` is `base.state_tracker.paths`.
-  The code now differs from the files hashed in `output/eval_v4/v4_freeze.json` and
-  `output/eval_v3/manifest_eval_v2_data.sha256` (old paths, old bytes): rebuild those manifests before a run that checks them.
+  `output/eval_v2/`, `output/_llmcache/`, `data/partner_runs/`, and the tau-bench venv (`~/venvs/tau-bench`).
+  Live and offline runs need them. Paid runs call the model through Azure AI Foundry with managed identity; they only
+  work on this VM.
 - The paper outline compiles only from `docs/reports/paper/` (figure paths are relative); see `next_time.md`.
 
 ## Run the tests
-From `predicate_correctness/`, with the tau-bench venv: `~/venvs/tau-bench/bin/python -B -m unittest v4.tests.test_v4_<name>`.
-Full set: `bash v4/scripts/v4_run_tests_parallel.sh 'v4/tests/test_v4_*.py'` (uses `~/venvs/tau-bench`; set
-`V4_TEST_PY` for another Python). It writes logs to `output/logs/` and prints the summary path.
+```bash
+~/venvs/tau-bench/bin/pip install -e predicate_correctness --no-deps        # once
+cd predicate_correctness && ~/venvs/tau-bench/bin/python -B -m unittest tests.test_guard
+bash scripts/run_tests_parallel.sh                  # all tests/test_*.py, 8 at a time; prints the summary path
+bash scripts/proof_gates.sh light                   # tests + offline row hashes against the baseline (~4 min)
+```
+`TRACKER_PY` sets another Python for the scripts. Details: `predicate_correctness/README.md`.

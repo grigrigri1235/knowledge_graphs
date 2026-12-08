@@ -1023,6 +1023,8 @@ Sources: `docs/archive/planning/tracker_v3/lessons_learned.md`; `tracker_v3_full
 
 ## Appendix G. How to run it, and where everything is
 
+> Commands and paths below are as of the run (2026-10). The code was reorganized in 2026-12 (package `tracker/`, `data/`, `vendor/tgr/`; no freeze). For today's commands and paths see `predicate_correctness/README.md`; old to new names: `docs/planning/reorg_2026_12/findings/H_move_map.md`, `I_rename_map.md`.
+
 ### G.1 Before anything
 Run every command from `~/code_projects/predicate_correctness`, with this Python and these settings:
 

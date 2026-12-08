@@ -16,7 +16,7 @@ Current work: a paper that tests this on τ², τ³, Thinkingbox-Bench and CXBen
 - Paper outline: [docs/reports/paper/outline_method.pdf](docs/reports/paper/outline_method.pdf)
 - Method and development runs: [docs/reports/tracker_v4_report.md](docs/reports/tracker_v4_report.md)
 - Map of the repo: [codebase_structure.md](codebase_structure.md)
-- Map of the code (`base/`, `v3/`, `v4/`): [predicate_correctness/README.md](predicate_correctness/README.md)
+- Map of the code (`tracker/`, `data/`, `vendor/`): [predicate_correctness/README.md](predicate_correctness/README.md); terms: [predicate_correctness/GLOSSARY.md](predicate_correctness/GLOSSARY.md)
 
 ## History
 1. ASPM reproduction of the ShieldAgent paper (removed in the 2026-11 cleanup; in git history).

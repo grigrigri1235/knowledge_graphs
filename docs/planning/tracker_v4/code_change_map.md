@@ -1,5 +1,8 @@
 # Tracker v4: code change map (file by file)
 
+> Paths in this file are as of 2026-10 (before the 2026-12 reorg: `base/`, `v3/`, `v4/`, `from_shieldagent/`). Old to new: `docs/planning/reorg_2026_12/findings/H_move_map.md`, `I_rename_map.md`.
+
+
 Written 2026-10-23 for part P1 of `overview.md`. $0, read-only planning. Paths are under
 `/home/azureuser/code_projects/predicate_correctness/` unless they start with `docs/`.
 

@@ -1,40 +1,65 @@
 # predicate_correctness: code map
 
-The code is grouped by version (2026-11 reorg). v4 is the current method; it imports
-much of v3 and of base.
+One package, `tracker`, plus data, the partner's code, tests and scripts. Terms: [GLOSSARY.md](GLOSSARY.md).
+Repo map: [../codebase_structure.md](../codebase_structure.md). Method and results: [../docs/reports/tracker_v4_report.md](../docs/reports/tracker_v4_report.md).
 
+## Map
 | folder | what is in it |
 |---|---|
-| `base/guard/` | eval v2 guard `tgr_tracker.py`, runner wrapper `run_online.py`, `runner_path.py`, `soft_stop.py`, `write_guard.py` |
-| `base/state_tracker/` | database replay, state, `replay.py` (only `RecordingState`), lookups (`lookups_*.json`, `tool_table.json`), `paths.py` (folders of the copies and of `output/`) |
-| `base/fork/` | offline replay base (`offline_v3.py`, `points_tgr.py`, `rebuild_check.py` safety shims, `rebuild_tasks.py`) used by the v3 and v4 offline checks |
-| `v3/guard/` | tracker v3: `tgr_tracker_v3.py`, `direct_facts_v3.py`, `feedback_v3.py`, `run_online_v3.py`, `soft_stop_v3.py` |
-| `v3/state_tracker/` | v3 facts (`facts_v3_*.json`, `facts_format_v3.py`), questions, message view, rule table, frozen manifest check |
-| `v3/scoring/` | `v3_*.py` offline scorers (v4 imports several) |
-| `v3/tests/` | `test_v3_message_view.py`, `test_no_gold_import.py` |
-| `v4/guard/` | tracker v4: `tgr_tracker_v4.py` (the guard), `run_online_v4.py` (the live runner), `soft_stop_v4.py`, `direct_facts_v4.py`, `feedback_v4.py` |
-| `v4/state_tracker/` | v4 facts (`facts_v4_*.json`), the 12 questions (`questions_v4.json`, `questions_v4.py`), listing and helpers |
-| `v4/scoring/` | `v4_*.py` / `v4_*.sh`: online metrics, report, diagnosis, freeze, offline eval, dev check, after-run chain |
-| `v4/scripts/` | `v4_*` run helpers (dry runs, test runner) |
-| `v4/tests/` | `test_v4_*.py`, `audit_v4_online_recompute.py`, `fixtures_v4/` |
-| `from_shieldagent/` | the partner's code and data, copied, never edited (`code/`, `gold/`, `scoring/` and `SHA256SUMS` were deleted in P2) |
-| `output/` | results and inputs of the runs |
+| `tracker/env.py` | the one place for paths (`ROOT`, `DATA`, `OUTPUT`, `VENDOR`), `data()`, `out()`, `setup_imports("tgr"\|"tau")`, `python()` |
+| `tracker/facts/` | the fact engine: `fact_eval` (registry, `CheckContext`, evaluate), `fact_file` (load, validate), `expr`, fact helpers (`helpers_db`, `helpers_code`, `helpers_go_ahead`), `info_classes`, `predicate_types`, `tool_check`, `rule_table` |
+| `tracker/view/` | the conversation as typed messages: `message_view`, `text_forms`, `listing` |
+| `tracker/questions/` | the 12 tiny questions: `questions`, `answer_backends`, `answer_stores`, `call_text` |
+| `tracker/guard/` | the guard: `tracker` (one class), `session` (guard session), `arms` (arm registry), `fact_pass`, `block_memory`, `record`, `block_message`, `frozen_tgr` (Rules + Judge), `direct`, `data_manifest` |
+| `tracker/state/` | database replay and state: `replay`, `state`, `tau_copy`, `load_steps`, `type_counts` |
+| `tracker/runner/` | the live runner: `cli`, `run`, `plan`, `tasks`, `gates`, `safety`, `answers`, `pool`, `locks`, `sandbox`, `meters`, `run_files`, `soft_stop`, `judge_router`, `write_guard`. `run_online_v4.py` is the entry shim (the name is a process mark stored in run.json) |
+| `tracker/scoring/online/` | score the live runs: `metrics`, `interim`, `diagnosis`, `report`, `b1_summary` |
+| `tracker/scoring/offline/` | score saved conversations: `offline_eval`, `dev_check`, `message_check`, `cases`, `labels`, `walk`, `decision_audit` |
+| `tracker/scoring/analysis/` | one-off checks: `form_check`, `dev_answers`, `audit_online_recompute` |
+| `data/` | rules, rule tables, fact files, questions, lookups, policies, splits, tasks, `manifests/`; `partner_runs/` (not in git) |
+| `vendor/tgr/` | the partner's TGR code, never edited; an import root (`env.setup_imports("tgr")`) |
+| `tests/` | `test_*.py`, `fixtures/` |
+| `scripts/` | `proof_gates.sh`, `run_tests_parallel.sh`, `dry_all.sh`, `after_run.sh`, `v4_interim.sh` |
+| `output/` | results and inputs of the runs (folder names `eval_v2`, `eval_v3`, `eval_v4` stay) |
 
-## Main v4 entry points
-- `v4/guard/run_online_v4.py`: the live runner (steps B1v4, B2v4, B3v4, Hv4).
-- `v4/guard/tgr_tracker_v4.py`: the v4 guard (TGR rules, facts set by code + tiny questions).
-- `v4/state_tracker/`: the v4 fact files and questions.
-- `v4/scoring/`: metrics (`v4_online_metrics.py`), report (`v4_report.py`), freeze (`v4_freeze.py`).
+The v3 half of some modules is still live: old runs and the offline scorers read v3 data (`data/facts/facts_v3_*.json`,
+`questions_v3.json`). Code names have no version suffix, but strings in data keep them (arm ids, `B2v4`, row keys).
 
-## How to run a module
-Always from this folder, as a module (the package names start at `base`, `v3`, `v4`):
+## Set up (once)
 ```bash
-cd predicate_correctness && python -B -m v4.guard.run_online_v4 new-id --step B2v4 > output/logs/new_id.txt 2>&1
-cd predicate_correctness && python -B -m v4.scoring.v4_freeze --check > output/logs/v4_freeze_check.txt 2>&1
-cd predicate_correctness && python -B -m unittest v4.tests.test_v4_questions > output/logs/t.txt 2>&1
+~/venvs/tau-bench/bin/pip install -e predicate_correctness --no-deps
 ```
-All v4 tests: `bash v4/scripts/v4_run_tests_parallel.sh 'v4/tests/test_v4_*.py'`.
+`tracker` is then importable from any folder. Without the install, run from `predicate_correctness/`.
+The Python is `~/venvs/tau-bench/bin/python`. Scripts take another one from `TRACKER_PY`.
 
-## Note
-The reorg changed file paths and import lines, so the sha256 manifests in `output/` (`output/eval_v4/v4_freeze.json`,
-`output/eval_v3/manifest_eval_v2_data.sha256`) no longer match the code: rebuild them before a run that checks them.
+## Run a module
+As a module, never as a file. Send output to a file under `output/logs/`.
+```bash
+cd predicate_correctness
+PY=~/venvs/tau-bench/bin/python
+$PY -B -m tracker.runner.run_online_v4 run --step B2v4 --run-id <id> --shard 0/6 --dry-run   # plan only, $0
+$PY -B -m tracker.scoring.offline.offline_eval --backend standin --workers 8 --out-dir /tmp/x   # $0
+$PY -B -m tracker.scoring.online.metrics run --run-dir output/eval_v4/<step>/<id> --out m.json --out-md m.md
+```
+Paid steps (`--backend real`, a live `run`) need the user's approval words and `--i-am-the-main-chat`; the runner
+refuses without them. Never run one without approval.
+
+## Tests and gates
+```bash
+cd predicate_correctness
+$PY -B -m unittest tests.test_guard                   # one module
+bash scripts/run_tests_parallel.sh                    # all tests/test_*.py, 8 at a time; prints the summary path
+bash scripts/proof_gates.sh light                     # tests + offline row hashes vs baseline, ~4 min
+bash scripts/proof_gates.sh full                      # + message check, metrics, dry runs, ~15 min
+```
+The gates compare against `output/refactor_baseline/` and run no paid call. A change that moves a row hash,
+a metric or a dry-run plan is a change of behaviour: stop and look.
+Dry runs of every live step: `bash scripts/dry_all.sh`. After a live run: `scripts/after_run.sh`; halfway
+watcher: `scripts/v4_interim.sh`.
+
+## Notes
+- Imports of the partner's code go through `tracker.env.setup_imports("tgr")`, called lazily. The partner code builds an
+  Azure client on import of its `utility` module.
+- No code hashes or freeze files. Only `data/manifests/eval_v2_data.sha256` (data of the old runs) is checked.
+- The no-gold tests scan the code and data folders; the partner's gold and the 66 test tasks must never enter.
+- Reorg history: `../docs/planning/reorg_2026_12/progress.md`.

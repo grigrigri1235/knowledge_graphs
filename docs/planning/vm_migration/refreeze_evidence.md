@@ -1,5 +1,8 @@
 # Re-freeze evidence (Phase B)
 
+> Paths in this file are as of 2026-10 (before the 2026-12 reorg: `base/`, `v3/`, `v4/`, `from_shieldagent/`). Old to new: `docs/planning/reorg_2026_12/findings/H_move_map.md`, `I_rename_map.md`.
+
+
 Base = commit whose file content has the recorded sha (9b87983, or fc372b0 = 9b87983 + home-path swap stash). New = working tree at HEAD 210e2e8 (equal to HEAD blob for every tracked file).
 Hunk classes: import (import lines only, equal after dropping base./v3./v4. prefixes), move-pathtext (path text/literals equal after dropping prefixes), depth (sys.path/__file__/PC_DIR dirname depth, __package__), home (/home/grigrigri1235 -> /home/azureuser). OTHER = reviewed by hand, see notes.
 

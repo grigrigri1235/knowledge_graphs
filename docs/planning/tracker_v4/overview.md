@@ -1,5 +1,8 @@
 # Tracker v4: plan
 
+> Paths in this file are as of 2026-10 (before the 2026-12 reorg: `base/`, `v3/`, `v4/`, `from_shieldagent/`). Old to new: `docs/planning/reorg_2026_12/findings/H_move_map.md`, `I_rename_map.md`.
+
+
 **The main idea in plain words.** v3 tied the old guard on task success at lower cost. It lost tasks
 mainly because a few tiny questions were built badly, above all K2 ("the agent listed the details").
 v4 keeps everything else the same: the same benchmark (τ-bench v1), the same code, the same tasks, and
