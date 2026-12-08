@@ -17,7 +17,7 @@ from tracker.runner.locks import shard_lock_held
 
 def watcher_command(step: str, run_id: str, out_root: str = V4_ROOT) -> str:
     """The exact command line of the halfway watcher (scripts/v4_interim.sh) for one step's run folder: every 300 s
-    it runs tracker/scoring/online/v4_online_interim.py --write-stop on the folder; it ends when no pid of pids.txt is alive or a
+    it runs tracker/scoring/online/interim.py --write-stop on the folder; it ends when no pid of pids.txt is alive or a
     STOP file exists. The main chat starts it once per step (in the background); its logs go to output/logs/."""
     import shlex
     run_dir = os.path.join(os.path.abspath(out_root), step, run_id)

@@ -1,7 +1,7 @@
 """The decision audit of the offline development check (tracker.scoring.offline.decision_audit). $0: no LLM call.
 
 The live part of tracker v3's decision audit (v3_audit.py: the classes, the rule tables; v3_offline_eval.py: Ana,
-sec_audit, sec_classes, the p4 buckets), moved verbatim (reorg P4c). tracker/scoring/offline/v4_offline_eval.py's
+sec_audit, sec_classes, the p4 buckets), moved verbatim (reorg P4c). tracker/scoring/offline/offline_eval.py's
 summary imports it:
 
     an = Ana(rows, load_tables())

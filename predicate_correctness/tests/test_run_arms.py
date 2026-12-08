@@ -9,11 +9,11 @@ import os
 import tempfile
 import unittest
 
-from tests.test_v4_metrics import SPLITS, TASK_SHA, rec, tasks_of
-from tracker.scoring.analysis import audit_v4_online_recompute as R
-from tracker.scoring.online import v4_b1_summary as B
-from tracker.scoring.online import v4_online_interim as I
-from tracker.scoring.online import v4_online_metrics as M
+from tests.test_metrics import SPLITS, TASK_SHA, rec, tasks_of
+from tracker.scoring.analysis import audit_online_recompute as R
+from tracker.scoring.online import b1_summary as B
+from tracker.scoring.online import interim as I
+from tracker.scoring.online import metrics as M
 
 NEW_ARMS = ("none", "direct", "tgr_frozen", "tgr_tracker_v4")          # the runner's ALL_ARMS after reorg Q12/Q22
 OLD_IDENT_ARMS = list(M.ARMS)                                            # what old run.json files hold (6 arms)

@@ -1,6 +1,6 @@
 """Gold code and gold data must never reach the tracker or the guard (overview.md ground rule 5; p7.md subtask 4).
 
-The v3 version of the check (tests/test_v4_no_gold_import.py is the v4 one). Scan sets (P3.3 layout; explicit
+The v3 version of the check (tests/test_no_gold_scan.py is the v4 one). Scan sets (P3.3 layout; explicit
 folders, walked recursively, __pycache__ skipped), the same as the v4 test:
   STRICT  tracker/** except tracker/scoring/ (tracker/*.py, facts, view, questions, guard, state, runner, and any new
           subfolder) plus data/facts/ and data/questions/ (the guard and tracker code and their fact / question files);
@@ -22,8 +22,8 @@ Checks:
 
 Narrow allowances, keyed by file relative to predicate_correctness/ (nothing else is allowed): ALLOWED_TEXT (exact
 substrings removed before the text check: v4's runner and soft stop name the v4 scoring scripts they run or mirror,
-tracker/scoring/online/v4_* and tracker/scoring/offline/v4_*) and ALLOWED_GOLD_DATA (the airline membership list
-["silver", "gold"] in tracker/facts/helpers_v4.py).
+tracker/scoring/offline/offline_eval, tracker/scoring/online/b1_summary and .../interim) and ALLOWED_GOLD_DATA (the airline membership list
+["silver", "gold"] in tracker/facts/helpers_code.py).
 
 Run from predicate_correctness/:  ~/venvs/tau-bench/bin/python -B -m unittest tests.test_no_gold_import -v
 Standard library only.
@@ -39,7 +39,7 @@ import tempfile
 import unittest
 
 from tracker import env
-from tests.test_v4_no_gold_import import gold_constants as path_gold_constants
+from tests.test_no_gold_scan import gold_constants as path_gold_constants
 
 sys.dont_write_bytecode = True
 # Folders relative to predicate_correctness/, walked recursively. STRICT_EXCLUDE: subtrees of STRICT_DIRS left out.
@@ -47,7 +47,7 @@ STRICT_DIRS = ("tracker", "data/facts", "data/questions")
 STRICT_EXCLUDE = ("tracker/scoring",)
 EXTRA_DIRS = ("tracker/scoring", "tests", "scripts")
 SELF = "tests/test_no_gold_import.py"
-SKIP_FILES = (SELF, "tests/test_v4_no_gold_import.py")
+SKIP_FILES = (SELF, "tests/test_no_gold_scan.py")
 # EXTRA files only: text naming a (non-gold) scoring file of this repo.
 ALLOWED_SCORING_TEXT = ("tracker/scoring/", "v3/scoring/v3_", "v4/scoring/v4_")
 # Not-vacuous floors (~70% of the counts at P3.3: 47 strict files, 56 extra files).
@@ -68,15 +68,14 @@ BANNED_IMPORT_ROOTS = ("agent", "scoring")
 # Narrow allowances (see the docstring), keyed by file relative to predicate_correctness/. Nothing else is allowed.
 # Text: exact substrings removed before GOLD_PATTERNS are matched (STRICT files; docstring / message mentions of the
 # v4 scoring scripts the runner runs lazily or mirrors).
-_V4_BOTH = ("tracker/scoring/online/v4_", "tracker/scoring/offline/v4_")
-_V4_ONLINE = ("tracker/scoring/online/v4_",)
+_OE, _B1, _IM = "tracker/scoring/offline/offline_eval", "tracker/scoring/online/b1_summary", "tracker/scoring/online/interim"
 ALLOWED_TEXT = {                                                    # the runner's modules (P4d split)
-    "tracker/runner/cli.py": _V4_BOTH, "tracker/runner/common.py": _V4_BOTH, "tracker/runner/run.py": _V4_BOTH,
-    "tracker/runner/gates.py": _V4_ONLINE, "tracker/runner/run_files.py": _V4_ONLINE,
-    "tracker/runner/safety.py": _V4_ONLINE, "tracker/runner/soft_stop.py": _V4_BOTH,
+    "tracker/runner/cli.py": (_OE, _B1, _IM), "tracker/runner/common.py": (_OE, _IM), "tracker/runner/run.py": (_OE, _B1),
+    "tracker/runner/gates.py": (_B1,), "tracker/runner/run_files.py": (_IM,),
+    "tracker/runner/safety.py": (_IM,), "tracker/runner/soft_stop.py": (_OE, _IM),
 }
 # "gold" as data: (file, the constant, its only neighbour in a 2-element list/tuple): airline membership levels.
-ALLOWED_GOLD_DATA = (("tracker/facts/helpers_v4.py", "gold", "silver"),)
+ALLOWED_GOLD_DATA = (("tracker/facts/helpers_code.py", "gold", "silver"),)
 TEXT_EXT = (".py", ".json", ".md", ".txt", ".cfg", ".toml", ".yaml", ".yml", ".sh")
 # Every v3 file (by name) must be in a scan set (test_every_v3_file_is_scanned).
 V3_NAME_MARKS = ("_v3", "v3_")
@@ -328,10 +327,10 @@ class TestDetectors(unittest.TestCase):
     def test_allowed_text(self):
         """ALLOWED_TEXT removes only its exact substrings; a real gold path in the same file is still a hit."""
         a = ALLOWED_TEXT["tracker/runner/cli.py"]
-        self.assertEqual(text_hits("python3 -B tracker/scoring/online/v4_interim.py --check", allowed=a), [])
-        self.assertTrue(text_hits("python3 -B tracker/scoring/online/v4_interim.py --check"))      # other files
+        self.assertEqual(text_hits("python3 -B tracker/scoring/online/interim.py --check", allowed=a), [])
+        self.assertTrue(text_hits("python3 -B tracker/scoring/online/interim.py --check"))      # other files
         self.assertTrue(text_hits("see tracker/scoring/online/p7_results.py", allowed=a))
-        self.assertTrue(text_hits("see tracker/scoring/offline/v3_audit.py", allowed=a))           # only the v4_ ones
+        self.assertTrue(text_hits("see tracker/scoring/offline/v3_audit.py", allowed=a))           # only the allowed ones
         self.assertTrue(text_hits("see scoring/p7_results", allowed=a))
         self.assertTrue(text_hits("x = 'from_shieldagent/gold/retail.py'", allowed=a))
         self.assertTrue(text_hits("import scoring.p7_results", allowed=a))
@@ -358,7 +357,7 @@ class TestDetectors(unittest.TestCase):
         # STRICT files: every scoring import and every "scoring/" text is a hit.
         self.assertTrue(import_hits("from tracker.scoring.offline import v3_audit"))
         self.assertTrue(import_hits("from scoring import v3_report"))
-        self.assertTrue(import_hits("import tracker.scoring.online.v4_report"))
+        self.assertTrue(import_hits("import tracker.scoring.online.report"))
         self.assertTrue(text_hits("see tracker/scoring/offline/v3_audit.py"))
         self.assertTrue(text_hits("see v3/scoring/v3_report.py"))
         # EXTRA files: tracker.scoring modules are allowed, but no gold / p7_results / old root.
@@ -384,10 +383,10 @@ class TestDetectors(unittest.TestCase):
     def test_v3_patterns_are_scanned(self):
         """In a planted tree, the STRICT and EXTRA folders are scanned (any depth) and nothing else is."""
         strict = ["tracker/__init__.py", "tracker/facts/facts_format_v3.py", "tracker/guard/tgr_tracker_v3.py",
-                  "tracker/guard/offline_v3.py", "tracker/new/deep/x_v3.py", "data/facts/facts_v3_retail.json",
+                  "tracker/guard/offline_base.py", "tracker/new/deep/x_v3.py", "data/facts/facts_v3_retail.json",
                   "data/questions/questions_v3.json"]
         extra = ["tracker/scoring/offline/v3_audit.py", "tracker/scoring/offline/p7_results.py",
-                 "tests/test_v3_message_view.py", "tests/fixtures/x.json", "scripts/v4_dry_all.sh"]
+                 "tests/test_message_view.py", "tests/fixtures/x.json", "scripts/dry_all.sh"]
         other = list(SKIP_FILES) + ["scoring/gold_loader.py", "vendor/tgr/repro_core.py", "data/output.json",
                                     "data/rules/x.json", "docs/x.md", "tracker/guard/__pycache__/x.pyc"]
         with tempfile.TemporaryDirectory(prefix="no_gold_test_") as root:
@@ -430,10 +429,10 @@ class TestNoGoldInTrackerOrGuard(unittest.TestCase):
         self.assertGreater(len(strict), MIN_STRICT_FILES, "the strict scan is (almost) empty")
         self.assertGreater(len(extra), MIN_EXTRA_FILES, "the extra scan is (almost) empty")
         for rel in ("tracker/guard/tracker.py", "tracker/runner/run_online_v4.py",
-                    "data/facts/facts_v4_retail.json"):
+                    "data/facts/facts_retail.json"):
             self.assertIn(rel, strict)
-        for rel in ("tracker/scoring/online/v4_online_metrics.py", "tracker/scoring/offline/labels.py",
-                    "tests/test_v4_guard.py", "scripts/v4_dry_all.sh"):
+        for rel in ("tracker/scoring/online/metrics.py", "tracker/scoring/offline/labels.py",
+                    "tests/test_guard.py", "scripts/dry_all.sh"):
             self.assertIn(rel, extra)
         self.assertEqual(strict & extra, set())
 
@@ -443,8 +442,7 @@ class TestNoGoldInTrackerOrGuard(unittest.TestCase):
         v3 = {_rel(p) for p in walk_files(env.ROOT, ("tracker", "tests", "scripts", "data/facts", "data/questions"),
                                           SKIP_FILES)
               if any(m in os.path.basename(p) for m in V3_NAME_MARKS)}
-        for rel in ("tracker/guard/offline_v3.py", "tests/test_v3_message_view.py",
-                    "data/facts/facts_v3_retail.json", "data/questions/questions_v3.json"):
+        for rel in ("data/facts/facts_v3_retail.json", "data/questions/questions_v3.json"):
             self.assertIn(rel, v3)
         self.assertEqual(v3 - scanned, set())
         self.assertNotIn("tracker/scoring/gold_loader.py", scanned)
@@ -496,7 +494,7 @@ class TestNoGoldInTrackerOrGuard(unittest.TestCase):
         rep = json.loads(r.stdout.strip().splitlines()[-1])
         self.assertEqual(sorted(rep["modules"]), module_names(strict_files()))
         self.assertIn("tracker.runner.run_online_v4", rep["modules"])
-        self.assertIn("tracker.guard.offline_v3", rep["modules"])
+        self.assertIn("tracker.guard.offline_base", rep["modules"])
         self.assertEqual(rep["errors"], {})
         self.assertEqual(rep["bad_modules"], [])
         self.assertEqual(rep["bad_open"], [])
@@ -508,7 +506,7 @@ class TestNoGoldInTrackerOrGuard(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr[-2000:])
         rep = json.loads(r.stdout.strip().splitlines()[-1])
         self.assertEqual(sorted(rep["modules"]), module_names(extra_files()))
-        self.assertIn("tests.test_v4_guard", rep["modules"])
+        self.assertIn("tests.test_guard", rep["modules"])
         self.assertIn("tracker.scoring.offline.labels", rep["modules"])
         self.assertIn("tracker.scoring.offline.decision_audit", rep["modules"])
         self.assertEqual(rep["errors"], {})

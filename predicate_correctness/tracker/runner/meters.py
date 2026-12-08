@@ -94,7 +94,7 @@ TRACKER_PART_KEYS = ("v3", "v4")          # the tracker's parts of a check recor
 
 
 def tracker_part(rec: Optional[dict]) -> dict:
-    """The state and fact errors of a v4 guard record: rec["v3"]'s lists (TrackerTGRv4 keeps TrackerTGRv3's
+    """The state and fact errors of a v4 guard record: rec["v3"]'s lists (Tracker keeps TrackerTGRv3's
     record) plus rec["v4"]'s, if it has its own. {"state_errors": [...], "fact_errors": [...]}."""
     rec = rec or {}
     out: Dict[str, list] = {"state_errors": [], "fact_errors": []}
@@ -106,7 +106,7 @@ def tracker_part(rec: Optional[dict]) -> dict:
     return out
 
 
-def finish_v4_check(rec: dict, meter: "TinyMeter") -> dict:
+def finish_check(rec: dict, meter: "TinyMeter") -> dict:
     """The online wrapper's part of a v4 check: the tiny questions' cost and calls go into the record's usage; a
     failed real tiny-question call raises TinyQuestionCallFailed (audit B #2)."""
     c = meter.check()

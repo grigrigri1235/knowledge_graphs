@@ -41,10 +41,10 @@ What it runs
     One judge LLM object (and cache folder) per LLM arm (the v2 JudgeRouter), so no answer is shared across arms.
   - the conversation id: "<run_id>:<arm>:<domain>:<task>:<trial>:a<attempt>" (episode line field conversation_id).
   - the B1 gate (preregistration_v4.md section 13): B2v4, B3v4 and Hv4 refuse to start unless a B1v4 run
-    folder under the same out root passes b1_check and tracker/scoring/online/v4_b1_summary.py's section 13 check (imported lazily,
+    folder under the same out root passes b1_check and tracker/scoring/online/b1_summary.py's section 13 check (imported lazily,
     reads files only) (a real step: a real B1v4 run). A sandbox sees only sandbox
     B1v4 folders of its own dry-run root; a dry run only reports the gate.
-  - the main chat's flag: the real path needs --i-am-the-main-chat (as tracker/scoring/offline/v4_offline_eval.py); RealBackendV4's
+  - the main chat's flag: the real path needs --i-am-the-main-chat (as tracker/scoring/offline/offline_eval.py); RealBackendV4's
     approval_flag is True only with it.
   - shards: a step-level flock (<step>/locks/group_start.flock) around a new group's check and the live-file write;
     a unit's check counts the units in flight in all shards at p90; each shard's tiny-question budget is its share
@@ -96,8 +96,8 @@ A real start is also refused when its approval words are in another step's run.j
 any start (not a dry run) while another run id of the same step has a live runner (audit P9 #2, #5).
 
 Our code. Imports the runner copy through tracker/env.py (setup_imports) (lazily, inside the commands), never imports gold code,
-imports a scoring module only lazily (tracker/scoring/online/v4_b1_summary.py for the B1 gate, read only;
-tracker/scoring/online/v4_online_interim.py for the halfway backup, which reads files and writes only halfway.json / STOP),
+imports a scoring module only lazily (tracker/scoring/online/b1_summary.py for the B1 gate, read only;
+tracker/scoring/online/interim.py for the halfway backup, which reads files and writes only halfway.json / STOP),
 and makes no LLM call itself.
 """
 from __future__ import annotations

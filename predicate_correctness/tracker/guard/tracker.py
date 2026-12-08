@@ -18,7 +18,7 @@ every such fact). A skipped fact takes its blocking value. Then the transfer esc
 domain's transfer fact true.
 
 Switches (stored in rec["v3"]["switches"]):
-  facts     v4 (the only value): the v4 fact files data/facts/facts_v4_<domain>.json;
+  facts     v4 (the only value): the v4 fact files data/facts/facts_<domain>.json;
   meaning   saved_judge  offline stand-in: the judge's saved value of the fact (set_given) stands in for the
                  tiny-question answer (questions.StandInAnswers). A saved "unknown": the fact is evaluated with the
                  answer yes and with the answer no; if both agree, code decided it; else the fact is unknown (None);
@@ -74,11 +74,11 @@ EPSILON = 0.1
 FACTS = ("v4",)
 MEANINGS = ("saved_judge", "tiny")
 MESSAGES = ("frozen", "rule", "simple")
-FACTS_V4_REL = "data/facts/facts_v4_{}.json"
+FACTS_REL = "data/facts/facts_{}.json"
 RULE_TABLE_REL = "data/rule_tables/rule_table_{}.json"
 _NO_FACT_TRACKER = {"version": "b", "code_predicates": [], "judge_skipped": False, "applied": False}
 
-# domain -> the text facts of the domain's v4 fact file (filled by load_checked_facts_v4)
+# domain -> the text facts of the domain's v4 fact file (filled by load_checked_facts)
 TEXT_FACTS: Dict[str, FrozenSet[str]] = {}
 
 
@@ -105,7 +105,6 @@ def check_switches(facts: str, meaning: str, messages: str, answers: Any = None)
             raise ValueError("meaning = tiny cannot use the stand-in hook (that is meaning = saved_judge)")
 
 
-check_switches_v4 = check_switches           # old name
 
 
 # ----------------------------------------------------------------------------------------------- the guard
@@ -483,12 +482,11 @@ class Tracker(TGR):
                  "text": f in self.text_facts, "rules": rids} for f, rids in sorted(found.items())]
 
 
-TrackerTGRv4 = Tracker                       # old name (runner, offline eval, message check)
 
 
 # ----------------------------------------------------------------------------------------------- building
-def facts_path_v4(domain: str) -> str:
-    return os.path.join(env.ROOT, *FACTS_V4_REL.format(domain).split("/"))
+def default_facts_path(domain: str) -> str:
+    return os.path.join(env.ROOT, *FACTS_REL.format(domain).split("/"))
 
 
 def load_rule_table(domain: str) -> dict:
@@ -500,10 +498,10 @@ _DOCS: Dict[Tuple[str, str], dict] = {}
 _DOCS_LOCK = threading.Lock()
 
 
-def load_checked_facts_v4(domain: str, path: Optional[str] = None) -> dict:
+def load_checked_facts(domain: str, path: Optional[str] = None) -> dict:
     """The domain's v4 fact file (or `path`), validated once per process (0 problems, or FactFileProblem). The
     default file also fills TEXT_FACTS[domain]."""
-    p = os.path.abspath(path or facts_path_v4(domain))
+    p = os.path.abspath(path or default_facts_path(domain))
     with _DOCS_LOCK:
         if (domain, p) not in _DOCS:
             if not os.path.isfile(p):
@@ -533,13 +531,13 @@ def build(domain: str, tools: Optional[List[dict]] = None, *, facts: str = "v4",
     rs = load_rule_set(rs_path)
     if rs["flags"]["a"] is not True or rs["flags"]["b"] is not True:
         raise ValueError(f"{NAME} needs a rule set built with A and B; {rules_dir} has {rs['flags']}")
-    doc = facts_doc if facts_doc is not None else load_checked_facts_v4(domain, facts_path)
+    doc = facts_doc if facts_doc is not None else load_checked_facts(domain, facts_path)
     rt = load_rule_table(domain)
     config = TGRConfig(actionable_feedback=True, judge_effort=JUDGE_EFFORT, epsilon=EPSILON)
     tgr = Tracker(rs, list(tools or []), config, domain, facts=facts, meaning=meaning, messages=messages, lazy=lazy,
                   answers=answers, facts_doc=doc, rule_table=rt)
     build_state([], None, domain=domain)          # load the τ-bench copy and data once, before worker threads
-    fp = None if facts_doc is not None else os.path.abspath(facts_path or facts_path_v4(domain))
+    fp = None if facts_doc is not None else os.path.abspath(facts_path or default_facts_path(domain))
     tgr.info = {"guard": NAME, "version": VERSION, "domain": domain, "switches": dict(tgr.switches), "lazy": lazy,
                 "rules_dir": rules_dir, "rule_set_sha256": sha256(rs_path),
                 "facts_file": None if fp is None else os.path.relpath(fp, env.ROOT),

@@ -27,7 +27,7 @@ from tracker.runner.plan import (
 from tracker.runner.safety import (
     approval_problem, check_role_models, main_chat_given, other_runs_live, real_approval_flag, real_start_problems,
     tiny_budget, watcher_command, watcher_live)
-from tracker.runner.meters import JudgeMeter, TinyMeter, finish_v4_check
+from tracker.runner.meters import JudgeMeter, TinyMeter, finish_check
 from tracker.runner.answers import make_answers_hook, set_check, set_conversation, unit_where
 from tracker.runner.run_files import RunFiles, halfway_backup, ledger_line, others_live, write_atomic_json, write_line
 from tracker.runner.pool import GroupPool, PoolAborted
@@ -74,7 +74,7 @@ def build_v4_guard(domain: str, tools_info: list, answers: Any, meter: TinyMeter
             set_check(index, self.answers)
             self.meter.start_check()
             rec = self.session.check(executed, msg, state, n_exec=index)
-            return finish_v4_check(rec, self.meter)        # raises on a failed real tiny-question call
+            return finish_check(rec, self.meter)        # raises on a failed real tiny-question call
 
     return OnlineTGRv4Guard()
 
@@ -120,7 +120,7 @@ def cmd_run(a, argv: Sequence[str]) -> dict:
                                 else f"all {cfg['n_tasks']} tasks run") + ")")
     if not (sandbox or dry) and not main_chat_given(a):       # audit P7 #1: the real path is the main chat's only
         raise RunRefused(f"a real run (not a sandbox, not --dry-run) runs only from the main chat: {MAIN_CHAT_FLAG} "
-                         f"is needed (as tracker/scoring/offline/v4_offline_eval.py's real backend)")
+                         f"is needed (as tracker/scoring/offline/offline_eval.py's real backend)")
     if not (sandbox or dry):                                  # audit P9 #1d, #5 (reads files only; before anything)
         probs = real_start_problems(step, run_id, a.approval, p["out_root"])
         if probs:
@@ -173,7 +173,7 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
         gate = b1_gate(p["out_root"], real)
         if not gate["ok"] and not dry:                        # a dry run (0 calls) only reports it
             raise RunRefused(f"{step} starts only after a passing B1v4 run (b1_check and preregistration_v4.md "
-                             f"section 13, tracker/scoring/online/v4_b1_summary.py): "
+                             f"section 13, tracker/scoring/online/b1_summary.py): "
                              f"{gate.get('reason')}; tried {[(os.path.basename(t['run_dir']), t['why']) for t in gate['tried'][:3]]}")
     doc = load_step_tasks(step)
     task_split = step_task_split(step)
@@ -293,7 +293,7 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
     left_groups = {u[:3] for u in todo}                          # resume: a group with a line is open (audit B #9)
     open_groups = sorted({u[:3] for u in mine if u in files.done or files.errors.get(u)} & left_groups
                          - set(files.dropped))
-    ss = soft_stop.SoftStopV4(step, cap_usd=cap, hard_limit_usd=limit, step_dir=p["step_dir"],
+    ss = soft_stop.SoftStop(step, cap_usd=cap, hard_limit_usd=limit, step_dir=p["step_dir"],
                                  root=p["out_root"] if sandbox else V4_ROOT, n_shards=shard[1],
                                  group_arms=soft_stop.plan_group_arms(all_units))   # halfway arms: the run's plan
     plan = {"argv": list(argv), "ident": ident, "models": used, "profile": profile, "paths": p, "sandbox": sandbox,

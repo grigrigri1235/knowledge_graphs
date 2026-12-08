@@ -86,3 +86,14 @@ which also has the v3 `register_helpers`).
   `V3_BASELINE`, `V4_ARM` (= arm id `tgr_tracker_v4`), `V4_STEPS`, `V3_VERSION`, record field names
   (`v4_blocks`, `v4_state`, `v4_fields`, `v4_spend`, `v3_part`, `_v3tls`).
 - `OnlineTGRv4Guard` (named in the stored `online_wrapper` string).
+
+## Added after the first commit (P5 commit)
+- Tests: `tests/fixtures/conversations.py` gains `RENAMED_HELPERS` + `load_overlay_json(path)`: the build-agent overlays
+  in `output/eval_v4/overlays/*.json` (stored output, not edited) still use the old `_v4` helper names; three tests
+  read them through it. `test_helper_names_end_in_v4` -> `test_helper_names_have_no_version_suffix` (asserts no `_v4`).
+- Gate labels: G4 dry-run logs name `data/facts/facts_<d>.json`, its sha256 (helper names changed the bytes) and the
+  halfway module `tracker.scoring.online.interim`; `proof_gates.sh` `G4_P5_SED` maps these back to the baseline's.
+  G1b/G2: `PATH_REMAP` right-hand sides now name the new files, plus `questions_v4.json -> questions.json`.
+- τ-bench: `vendor/tau_bench_copy/` deleted (a byte-identical subset of the venv package). `tracker/state/tau_copy.py`
+  reads tools/data from `env.tau_bench_dir()`; policies stay in `data/policies/`. Private module names
+  `_pc_tau_copy_<d>_*` kept (recorded in the run plan).

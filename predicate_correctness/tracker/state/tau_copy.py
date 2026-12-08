@@ -1,19 +1,19 @@
-"""Load τ-bench's tool code, data files and the policy texts from our copies (vendor/, data/), with the standard
-library only.
+"""Load τ-bench's tool code and data files from the venv-installed tau_bench package (env.tau_bench_dir(), read as
+files, not imported) and the policy texts from data/policies/, with the standard library only.
 
-Why a loader: importing the copied package normally runs `tau_bench/__init__.py`, `envs/__init__.py` and
-`envs/<domain>/__init__.py`. They import `litellm`, `pydantic` and `env.py` (not copied). See
+Why a loader: importing the package normally runs `tau_bench/__init__.py`, `envs/__init__.py` and
+`envs/<domain>/__init__.py`. They import `litellm`, `pydantic` and `env.py`. See
 `vendor/tgr/PROVENANCE.md`, "τ-bench: tool interface".
 
 How it works:
-- The tool modules and `data/__init__.py` are loaded from the copied files under private module names
+- The tool modules and `data/__init__.py` are loaded from the package's files under private module names
   (`_pc_tau_copy_<domain>_tools`, `_pc_tau_copy_<domain>_data`). The relative imports in `tools/__init__.py` work,
   because that file is loaded as a package.
 - Each tool file does `from tau_bench.envs.tool import Tool`. If `tau_bench` is not imported yet, we put empty
-  package modules for `tau_bench` and `tau_bench.envs` into `sys.modules` (their `__path__` is the copied folder),
+  package modules for `tau_bench` and `tau_bench.envs` into `sys.modules` (their `__path__` is the package folder),
   load the tools, and then remove the empty modules again. So a later `import tau_bench` (Part 10, in the venv) gets
   the real package. If the real `tau_bench` is already imported, its `tau_bench.envs.tool` is used (same file).
-- No copy is edited.
+- No file of the package is edited.
 - Thread-safe (eval v2 audit A2, fix F1 item 1): one module lock (_LOAD_LOCK) covers every load and the
   registration of its result. A module must be in sys.modules while it runs (its relative imports need it), so
   without the lock a second thread could get the half-loaded module ("no attribute 'ALL_TOOLS'"). Now no thread
@@ -32,8 +32,8 @@ from typing import Any, Dict, List, Optional
 
 from tracker import env
 
-PKG_DIR = os.path.join(os.path.join(env.VENDOR, "tau_bench_copy"), "tau_bench")          # the copied package tau_bench/
-ENVS_DIR = os.path.join(PKG_DIR, "envs")
+PKG_DIR = env.tau_bench_dir() or os.path.join(env.ROOT, "tau_bench_not_installed")   # the venv's tau_bench/ (a missing
+ENVS_DIR = os.path.join(PKG_DIR, "envs")                                                 # one fails at the first load)
 
 _TOOLS: Dict[str, Dict[str, type]] = {}                    # domain -> {tool name: Tool class}; set only when complete
 _DATA_MODULES: Dict[str, types.ModuleType] = {}            # domain -> data module; set only after it has run
@@ -76,7 +76,7 @@ def _with_tool_base(fn):
                 m.__file__ = None
                 sys.modules[name] = m
                 added.append(name)
-            added.append("tau_bench.envs.tool")      # imported by the tools from the copy; removed below too
+            added.append("tau_bench.envs.tool")      # imported by the tool files; removed below too
         try:
             return fn()
         finally:
@@ -85,7 +85,7 @@ def _with_tool_base(fn):
 
 
 def tools(domain: str) -> Dict[str, type]:
-    """{tool name as the agent calls it: Tool class} for one domain, from the copied tools/__init__.py ALL_TOOLS.
+    """{tool name as the agent calls it: Tool class} for one domain, from the package's tools/__init__.py ALL_TOOLS.
     Thread-safe: the table is built under _LOAD_LOCK and published only when complete."""
     got = _TOOLS.get(domain)
     if got is not None:
@@ -108,7 +108,7 @@ def tools_info(domain: str) -> List[dict]:
 
 
 def _data_module(domain: str) -> types.ModuleType:
-    """The copied data/__init__.py module of one domain (loaded once, thread-safe)."""
+    """The package's data/__init__.py module of one domain (loaded once, thread-safe)."""
     got = _DATA_MODULES.get(domain)
     if got is not None:
         return got
@@ -121,7 +121,7 @@ def _data_module(domain: str) -> types.ModuleType:
 
 
 def load_data_fresh(domain: str) -> Dict[str, Any]:
-    """τ-bench's own data/__init__.py load_data() on the copied JSON files: a new dict on every call (slow)."""
+    """τ-bench's own data/__init__.py load_data() on the package's JSON files: a new dict on every call (slow)."""
     return _data_module(domain).load_data()
 
 

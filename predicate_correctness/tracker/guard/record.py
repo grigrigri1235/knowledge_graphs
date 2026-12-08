@@ -22,7 +22,7 @@ Where the v4 fields come from (conventions for the helpers):
   fast_path       a helper note {"fast_path": True, ...} on the fact.
   ask_keys        every ask's key (16 chars) per fact.
 
-Text facts: facts with a question part, or with a part whose expression calls a listing_*_v4 or go_ahead_*_v4 helper.
+Text facts: facts with a question part, or with a part whose expression calls a listing_* or go_ahead_* helper.
 
 Our code. No LLM call, no network call, no gold import.
 """
@@ -34,13 +34,13 @@ from typing import Any, Dict, FrozenSet, Iterable, List, Optional
 
 from tracker.guard.fact_pass import fact_summary
 
-TEXT_HELPER_RE = re.compile(r"\b(?:listing_\w*_v4|go_ahead_\w*_v4)\s*\(")
+TEXT_HELPER_RE = re.compile(r"\b(?:listing_\w+|go_ahead_\w+)\s*\(")
 ANSWER_WORDS = ("yes", "no")
 
 
 def text_facts_of(doc: Optional[dict]) -> FrozenSet[str]:
     """The text facts of a fact file: a part with source / question "question", or an expression that calls a
-    listing_*_v4 or go_ahead_*_v4 helper."""
+    listing_* or go_ahead_* helper."""
     out = set()
     for name, e in ((doc or {}).get("facts") or {}).items():
         for p in (e.get("parts") or {}).values():

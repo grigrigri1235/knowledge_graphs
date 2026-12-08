@@ -62,11 +62,11 @@ LLM_ARMS = ("direct", "tgr_frozen")                               # structured c
 V4_ARM = "tgr_tracker_v4"
 # arms old runs hold but this runner no longer builds (reorg Q12/Q22): read only (b1_check sees their folders)
 DROPPED_ARMS = ("tgr_tracker_v3", "direct_facts_v4")
-V4_MODULE = "tracker.guard.tracker"                                # TrackerTGRv4 (other agents; imported lazily)
+V4_MODULE = "tracker.guard.tracker"                                # Tracker (other agents; imported lazily)
 QV4_MODULE = "tracker.questions.questions"                     # QuestionsV4, RealBackendV4 (agent A3; lazily)
-B1_SUMMARY_MODULE = "tracker.scoring.online.v4_b1_summary"                       # section 13's B1 pass mark (read only; lazily)
+B1_SUMMARY_MODULE = "tracker.scoring.online.b1_summary"                       # section 13's B1 pass mark (read only; lazily)
 QUESTIONS_FILES_V4 = soft_stop.QUESTIONS_FILES                 # the dev / cases answers files: never a run store
-# the real path needs this flag (the same name and meaning as tracker/scoring/offline/v4_offline_eval.py MAIN_CHAT_FLAG): only the
+# the real path needs this flag (the same name and meaning as tracker/scoring/offline/offline_eval.py MAIN_CHAT_FLAG): only the
 # main chat runs a paid step; RealBackendV4's approval_flag is set only when it is given (audit P7 #1)
 MAIN_CHAT_FLAG = "--i-am-the-main-chat"
 # preregistration_v4.md section 13: these steps start only after a passing B1v4 run
@@ -122,9 +122,9 @@ WATCHER_FILENAME = "watcher_command.txt"
 # is live (it holds its lock output/logs/v4_<step>_<run_id>_watch.lock); the main chat starts it FIRST (it waits up to
 # 900 s for pids.txt), then the shards
 WATCHED_STEPS = ("B2v4", "B3v4")
-# audit P9 #1a: the runner's own halfway backup between groups (tracker/scoring/online/v4_online_interim.py's once-only decision,
+# audit P9 #1a: the runner's own halfway backup between groups (tracker/scoring/online/interim.py's once-only decision,
 # halfway.json; never a second rule); a fresh look at most every HALFWAY_BACKUP_EVERY_S seconds per shard until saved
-INTERIM_MODULE = "tracker.scoring.online.v4_online_interim"
+INTERIM_MODULE = "tracker.scoring.online.interim"
 HALFWAY_BACKUP_EVERY_S = 60.0
 TIMING_KEYS = ("seconds", "api_seconds", "latency", "seconds_facts")   # left out when records are compared
 PLACEHOLDER_RE = re.compile(r"[<>]")

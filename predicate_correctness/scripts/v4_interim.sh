@@ -2,7 +2,7 @@
 # Tracker v4: the halfway watcher of one step's live run (code_change_map.md section 1.5 `v4_interim.sh`, the generic
 # version of v3/scripts/b3_interim.sh; preregistration_v4.md section 11). $0: no LLM call, no network.
 # Every V4_INTERIM_EVERY seconds (300) it runs
-#     python -B -m tracker.scoring.online.v4_online_interim --write-stop --run-dir <run_dir>
+#     python -B -m tracker.scoring.online.interim --write-stop --run-dir <run_dir>
 # (the halfway harm check and the state / cost / error stops; that script writes <run_dir>/STOP when a stop fires and
 # decides by itself when the halfway mark is reached), and it ends when
 #   - the run folder has a STOP file (written by the check or by anyone else): exit 0;
@@ -67,7 +67,7 @@ if ! [[ "$RUN_ID" =~ ^(B1v4|B2v4|B3v4|Hv4)_[0-9]{8}T[0-9]{6}Z_[0-9a-f]{8}$ ]] ||
   refuse "$STEP/$RUN_ID is not a v4 run folder <step>/<step>_<UTC>_<uuid8> of B1v4, B2v4, B3v4 or Hv4 (DEV20v4 is dropped)"
 fi
 [ -n "$PIDS" ] || PIDS=$RUN/pids.txt
-if [ -n "$OVR_CMD" ]; then read -r -a CMD <<< "$OVR_CMD"; else CMD=("$PY" -B -m tracker.scoring.online.v4_online_interim); fi
+if [ -n "$OVR_CMD" ]; then read -r -a CMD <<< "$OVR_CMD"; else CMD=("$PY" -B -m tracker.scoring.online.interim); fi
 mkdir -p "$LOGS" || exit 1
 BASE=$LOGS/v4_${STEP}_${RUN_ID}
 WATCH=${BASE}_watch.log; ILOG=${BASE}_interim.log; LAST=${BASE}_interim_last.txt

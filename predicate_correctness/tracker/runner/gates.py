@@ -15,7 +15,7 @@ from tracker.runner.common import (
     DRYRUN_ROOT, RUN_ID_RE, STEP_ARMS, V4_ARM, _under)
 from tracker.runner.plan import load_step_tasks
 from tracker.runner.meters import tracker_part
-from tracker.runner.run_files import _lines_of, unit_key, v4_state_error_checks
+from tracker.runner.run_files import _lines_of, unit_key, state_error_checks
 
 
 def b1_check(run_dir: str) -> dict:
@@ -44,7 +44,7 @@ def b1_check(run_dir: str) -> dict:
             part = (at.get("guard") or {}).get("direct_facts") or {}
             df_fail += part.get("facts_failure") is not None
             df_state += part.get("state_error") is not None
-    v4_state = sum(v4_state_error_checks(r) for r in lines.get(V4_ARM, []))
+    v4_state = sum(state_error_checks(r) for r in lines.get(V4_ARM, []))
     v4_state_only = sum(1 for r in lines.get(V4_ARM, []) for at in r.get("attempts") or []
                         if tracker_part(at.get("guard")).get("state_errors"))
     cost = sum(soft_stop.line_cost(r) for r in allr)
@@ -66,12 +66,12 @@ def b1_check(run_dir: str) -> dict:
 
 
 def b1_summary_module() -> Any:
-    """tracker/scoring/online/v4_b1_summary.py (section 13's pass mark; reads files only). A test may put a stand-in first."""
+    """tracker/scoring/online/b1_summary.py (section 13's pass mark; reads files only). A test may put a stand-in first."""
     return importlib.import_module(B1_SUMMARY_MODULE)
 
 
 def b1_summary_check(run_dir: str) -> dict:
-    """Section 13's B1 pass mark from tracker/scoring/online/v4_b1_summary.py summarize(run_dir)["check"] (the mean cost <= $0.032,
+    """Section 13's B1 pass mark from tracker/scoring/online/b1_summary.py summarize(run_dir)["check"] (the mean cost <= $0.032,
     0 errors, the facts failures, the v4 state errors and the safety count; reads files only)."""
     try:
         chk = b1_summary_module().summarize(run_dir)["check"]
@@ -83,7 +83,7 @@ def b1_summary_check(run_dir: str) -> dict:
 
 def b1_gate(out_root: str, real: bool) -> dict:
     """preregistration_v4.md section 13 (audit P7 #2): B2v4, B3v4 and Hv4 start only after a B1v4 run folder
-    under <out_root>/B1v4/ passes b1_check AND tracker/scoring/online/v4_b1_summary.py's section 13 check. A real run
+    under <out_root>/B1v4/ passes b1_check AND tracker/scoring/online/b1_summary.py's section 13 check. A real run
     (out_root output/eval_v4) also needs the B1v4 run to be a real one (run.json sandbox false, not under the dry-run folder). A sandbox finds only the B1v4
     folders of its own dry-run out root. Returns {"ok", "b1_run_dir", "tried": [...]}. Reads files only."""
     b1_dir = os.path.join(os.path.abspath(out_root), "B1v4")
@@ -111,7 +111,7 @@ def b1_gate(out_root: str, real: bool) -> dict:
             why.append(f"b1_check fails: {sorted(k for k, v in rc['checks'].items() if not v)}")
         sc = b1_summary_check(rd) if not why else {"pass": None, "skipped": True}
         if not why and not sc["pass"]:
-            why.append(f"section 13 check (tracker/scoring/online/v4_b1_summary.py) fails: "
+            why.append(f"section 13 check (tracker/scoring/online/b1_summary.py) fails: "
                        f"{sc.get('error') or sorted(k for k, v in (sc.get('checks') or {}).items() if not v)}")
         tried.append({"run_dir": rd, "why": why, "b1_check": rc["pass"], "summary_check": sc.get("pass"),
                       "mean_cost_usd": rc.get("mean_cost_usd")})

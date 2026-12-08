@@ -4,13 +4,13 @@ preregistration_v4.md sections 11-12).
 One module (P4d merged the eval v2 soft_stop.py into the v4 soft_stop_v4.py): the root (output/eval_v4), the
 questions files, the steps and their limits, the v4 cap, the per-step cost thresholds, and the halfway rule as a helper
 (computed and reported; applied only when asked: the pre-registered check is
-tracker/scoring/online/v4_online_interim.py's); plus the spend reading kept from eval v2 (SpendScanner, line_cost,
+tracker/scoring/online/interim.py's); plus the spend reading kept from eval v2 (SpendScanner, line_cost,
 is_episodes_file, JsonlTail; its $100 Gate / decide / spent_usd went with the deleted v2 runner). It only reads files.
 It never writes, never calls an LLM and never opens the network.
 
 API for the runner (tracker/runner/run.py)
 -----------------------------------------
-    ss = SoftStopV4(step="B2v4", cap_usd=V4_CAP_USD)   # or step_dir=..., hard_limit_usd=...
+    ss = SoftStop(step="B2v4", cap_usd=V4_CAP_USD)   # or step_dir=..., hard_limit_usd=...
                                             # group_arms=plan_group_arms(units): the halfway / complete-group arms
                                             # from the run's plan (default HALFWAY_GROUP_ARMS: old runs unchanged)
     ok, reason = ss.can_start_step()        # once, before the first unit of the step
@@ -21,7 +21,7 @@ API for the runner (tracker/runner/run.py)
     ss.run_json()                           # a dict to store in run.json under "soft_stop_v4"
     ss.report()                             # spend now: total, dev questions, this step, per arm, errors, halfway
 
-  Every "no" is sticky inside one SoftStopV4 object: once a group check says stop, every later one says stop.
+  Every "no" is sticky inside one SoftStop object: once a group check says stop, every later one says stop.
   A stop starts no new (task, try) group; open groups finish all 5 arms (the runner does that).
 
 Pure helpers (the same rules, for tests and the main chat's $0 checks):
@@ -47,7 +47,7 @@ What counts as v4 spend (all at the logged list price, read only)
     max(sum of cost_usd, sum over writer runs of the highest spent_usd). A writer run starts where spent_usd falls
     below half of the highest value seen so far. A missing file counts $0. The dev part of the v4 total is
     max(that, the dev spend ledger output/eval_v4/dev/dev_spend_ledger.jsonl) (audit P9 #6; dev_ledger_spend: read
-    only, at every scan, no lock; questions_spend() itself is unchanged, tracker/scoring/offline/v4_offline_eval.py dev_room uses it).
+    only, at every scan, no lock; questions_spend() itself is unchanged, tracker/scoring/offline/offline_eval.py dev_room uses it).
   - the live steps: every episodes*.jsonl line under output/eval_v4/ (v2 SpendScanner and line_cost: the "cost" of the
     line summed over agent + user + guard; an error line counts its usage_roles). The v4 tiny questions of a live
     run are counted once, inside the episode line's guard cost. Question files inside a run folder are never counted.
@@ -95,8 +95,8 @@ Stop rules (preregistration_v4.md section 11; lenient on purpose, as v3)
   - errors: 10 or more error lines and over 5 % of the lines, or 5 error lines in a row (in one file, line order).
   - halfway harm (P10: B2v4 at 149 complete groups of the v4 arms, B3v4 at 32 groups of the 64 v4 tasks;
     HALFWAY_GROUPS, HALFWAY_CONVERSATIONS = 1 per group): at the first moment the mark is reached, tgr_tracker_v4
-    vs frozen TGR (v3's baseline run: frozen TGR is not live); <= -0.15 fires. Checked once. The pre-registered check is run by tracker/scoring/online/v4_online_interim.py (main chat or its timer; it writes STOP);
-    here it is computed and reported (report()["halfway"]) and applied only with SoftStopV4(halfway_stop=True). Hv4
+    vs frozen TGR (v3's baseline run: frozen TGR is not live); <= -0.15 fires. Checked once. The pre-registered check is run by tracker/scoring/online/interim.py (main chat or its timer; it writes STOP);
+    here it is computed and reported (report()["halfway"]) and applied only with SoftStop(halfway_stop=True). Hv4
     and B1v4 have no halfway check.
   - the file STOP in the run folder.
   "Over" is strict: a value equal to the threshold does not fire (1e-9 tolerance for float sums); the halfway rule
@@ -388,11 +388,11 @@ ERROR_IN_A_ROW = 5
 
 # the halfway harm rule (preregistration_v4.md section 11): conversations in complete groups; checked once at the
 # first moment the count is >= the mark; v4 - frozen TGR <= -0.15 fires. The pre-registered check is run by
-# tracker/scoring/online/v4_online_interim.py from the main chat (it writes STOP); this module only computes and reports it unless
-# SoftStopV4(halfway_stop=True) is asked for.
+# tracker/scoring/online/interim.py from the main chat (it writes STOP); this module only computes and reports it unless
+# SoftStop(halfway_stop=True) is asked for.
 # P10: the halfway mark in complete live groups of the v4 arms (HALFWAY_GROUP_ARMS): B2v4 the first 149 groups, B3v4
 # 32 groups of the 64 v4 tasks; in conversations of those arms (1 per group). The decision itself (v4 vs v3's
-# tgr_frozen baseline) is tracker/scoring/online/v4_online_interim.py's saved halfway.json; here it is only reported.
+# tgr_frozen baseline) is tracker/scoring/online/interim.py's saved halfway.json; here it is only reported.
 HALFWAY_GROUPS: Dict[str, int] = {"B2v4": 149, "B3v4": 32}
 HALFWAY_GROUP_ARMS = V4_LIVE_ARMS
 HALFWAY_CONVERSATIONS: Dict[str, int] = {s: g * len(HALFWAY_GROUP_ARMS) for s, g in HALFWAY_GROUPS.items()}
@@ -414,7 +414,7 @@ LOCKS_DIRNAME = "locks"
 ORPHAN_UNIT_USD = ONE_CONVERSATION_STOP_USD
 RUNNER_CMD_MARK = b"run_online_v4"   # a live runner process has this in /proc/<pid>/cmdline (the entry point is
 #                                      python -m tracker.runner.run_online_v4; scripts/v4_interim.sh DEF_MARK too)
-# the dev check's shared spend ledger (tracker/scoring/offline/v4_offline_eval.py DEV_LEDGER), relative to the v4 root; read only
+# the dev check's shared spend ledger (tracker/scoring/offline/offline_eval.py DEV_LEDGER), relative to the v4 root; read only
 # (audit P9 #6: the dev spend is max(this ledger, the answers files))
 DEV_LEDGER_RELPATH = os.path.join("dev", "dev_spend_ledger.jsonl")
 DEV_LEDGER_PARTIAL_USD = 0.01        # a cut or bad ledger line (as v4_offline_eval.PARTIAL_LINE_USD)
@@ -597,7 +597,7 @@ class BackupSpend:
 
 
 def dev_ledger_spend(path: Optional[str]) -> dict:
-    """The dev check's shared spend ledger (tracker/scoring/offline/v4_offline_eval.py DevLedger, output/eval_v4/dev/
+    """The dev check's shared spend ledger (tracker/scoring/offline/offline_eval.py DevLedger, output/eval_v4/dev/
     dev_spend_ledger.jsonl), read the same way as DevLedger.read() but here (this module never imports the scoring
     folder): per "reserve" line its "spend" if written, else its worst-case "usd"; a spend without a reserve counts;
     a bad or cut line counts DEV_LEDGER_PARTIAL_USD. READ ONLY, at call time, no lock (audit P9 #6). A missing file or
@@ -1052,7 +1052,7 @@ def halfway_check(lines_by_file: Dict[str, Sequence[dict]], mark: Optional[int],
         out.update(reached=True)
         out["detail"] = (f"halfway mark reached: {len(groups)} complete groups ({n_conv} conversations, mark {mark}); "
                          f"{old} is not a live arm here, so the decision ({new} vs v3's {old} baseline) is "
-                         f"tracker/scoring/online/v4_online_interim.py's saved halfway.json")
+                         f"tracker/scoring/online/interim.py's saved halfway.json")
         return out
     diff = sum(v[new] - v[old] for v in groups.values()) / len(groups)
     out.update(reached=True, diff=round(diff, 6), stop=diff - stop_at <= EPS)
@@ -1096,7 +1096,7 @@ class StepLines:
 
 # ----------------------------------------------------------------------------------------------- the runner's object
 
-class SoftStopV4:
+class SoftStop:
     """One step's limits and stops (see the module docstring). Thread-safe; every stop is sticky."""
 
     def __init__(self, step: str, *, cap_usd: float = V4_CAP_USD, hard_limit_usd: Optional[float] = None,
@@ -1109,7 +1109,7 @@ class SoftStopV4:
         """thresholds: the cost stop thresholds (default: the step's, arm_thresholds(step)); p90_prior_usd: default
         P90_PRIOR_USD; halfway_mark: "step" (HALFWAY_CONVERSATIONS of the step, None if it has none), None or a
         number of conversations; halfway_stop: False (default: the halfway rule is computed and reported, the
-        pre-registered check is tracker/scoring/online/v4_online_interim.py's) or True (this object applies it once, at the first
+        pre-registered check is tracker/scoring/online/interim.py's) or True (this object applies it once, at the first
         group check where the mark is reached; a fire is a sticky stop); n_shards: the step's shard count (the
         near-limit unit reserve, audit P9 #3); dev_ledger: V4SpendScanner's (default <root>/DEV_LEDGER_RELPATH);
         group_arms: the arms of a complete (task, try) group for the halfway rule, from the run's plan

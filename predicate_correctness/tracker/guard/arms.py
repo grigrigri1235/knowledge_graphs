@@ -81,7 +81,7 @@ def build(arm: str, domain: str, *, mode: str = "live", tools_info: Optional[lis
 
 
 # ----------------------------------------------------------------------------------------------- offline registry
-# tracker/guard/offline_v3.py's registry (decide / guard_for): factory(domain) -> a TGR-like object with set_given and
+# tracker/guard/offline_base.py's registry (decide / guard_for): factory(domain) -> a TGR-like object with set_given and
 # _step. The v4 variants by name (a tracker, saved_judge):
 OFFLINE_VARIANTS: Dict[str, Dict[str, Any]] = {
     "v4": {"messages": "frozen", "lazy": True},
@@ -98,7 +98,7 @@ def offline_guard(arm: str, domain: str, **switches: Any) -> Any:
 
 def register_offline(names: Optional[List[str]] = None) -> List[str]:
     """Add the v4 offline variants to offline_v3's registry (once per process)."""
-    from tracker.guard import offline_v3 as O
+    from tracker.guard import offline_base as O
     done = []
     for name in (names or list(OFFLINE_VARIANTS)):
         if name not in O.GUARDS:

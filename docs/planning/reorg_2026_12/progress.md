@@ -120,3 +120,14 @@ Branch `refactor/v4-deepening`. Gate script: `predicate_correctness/scripts/proo
   run, cli, soft_stop (merged, halfway uses plan arms); run_online_v4.py = 50-line shim keeping process mark
   "run_online_v4". Scripts derive PC= from their location.
 - **End of P4: full gate green** (700 tests, 23 modules). Worktrees cleaned.
+- **P5** names + τ-bench (map: `findings/I_rename_map.md`). 15 tracker modules, 19 tests, 3 scripts, 7 data/fixture
+  files renamed (scoring `v4_*` -> plain: offline_eval, message_check, metrics, interim, report, ...; helpers_v4 ->
+  helpers_code, helpers_go_ahead_v4 -> helpers_go_ahead, offline_v3 -> offline_base; data/facts/facts_<d>.json,
+  data/questions/questions.json). 23 fact-helper names lost `_v4` (fact JSON, TEXT_HELPER_RE, block_message lists);
+  5 kept (`ask_v4 ask_first_yes_v4 offer_kind_v4 offer_amount_ok_v4 user_named_airport_v4`: live v3 twins in the same
+  registry). ~25 functions/classes renamed; aliases TrackerTGRv4/check_switches_v4 removed. Kept: questions.py v4
+  names (live v3 half), constants naming stored data (V4_ROOT, V3_STORE, V4_ARM...), `OnlineTGRv4Guard`,
+  `run_online_v4.py` + `scripts/v4_interim.sh` (process mark / recorded in run.json), v3 facts/questions (live readers).
+  τ-bench copy deleted; tau_copy loads from the venv package. No miniconda/hard-coded venv paths left in code
+  (env.tau_bench_dir / env.python / $TRACKER_PY). Gate: G4_P5_SED (facts label+sha, interim module label), PATH_REMAP
+  RHS updated. Full gate green (700 tests, 23 modules).

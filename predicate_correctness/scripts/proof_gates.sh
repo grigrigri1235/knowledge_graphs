@@ -21,16 +21,16 @@ PC=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 PY=${TRACKER_PY:-$HOME/venvs/tau-bench/bin/python}
 
 # ============================ EDIT HERE WHEN MODULES MOVE (single place) ============================
-MOD_OFFLINE_EVAL=tracker.scoring.offline.v4_offline_eval          # G1: python -m MOD --backend B [--policy P] --workers 4 --out-dir D
-MOD_MESSAGE_CHECK=tracker.scoring.offline.v4_message_check        # G1b: its main(argv) is called with OUT_MD / OUT_JSON redirected
+MOD_OFFLINE_EVAL=tracker.scoring.offline.offline_eval             # G1: python -m MOD --backend B [--policy P] --workers 4 --out-dir D
+MOD_MESSAGE_CHECK=tracker.scoring.offline.message_check           # G1b: its main(argv) is called with OUT_MD / OUT_JSON redirected
 MC_OUT_MD_ATTR=OUT_MD                                #   module attribute holding the .md output path
 MC_OUT_JSON_ATTR=OUT_JSON                            #   module attribute holding the details .json path
 MC_ARGS="--all"                                      #   args for main(); if the CLI gains --out-dir, switch to it
 MC_JSON_NAME=v4_message_check_details.json           #   file names written into the out dir
 MC_MD_NAME=message_check_v4.md
-MOD_ONLINE_METRICS=tracker.scoring.online.v4_online_metrics      # G2: run / compare-points subcommands
-MOD_RECOMPUTE=tracker.scoring.analysis.audit_v4_online_recompute     # G2: independent recompute
-MOD_REPORT=tracker.scoring.online.v4_report                      # G2: report
+MOD_ONLINE_METRICS=tracker.scoring.online.metrics                # G2: run / compare-points subcommands
+MOD_RECOMPUTE=tracker.scoring.analysis.audit_online_recompute        # G2: independent recompute
+MOD_REPORT=tracker.scoring.online.report                         # G2: report
 MOD_RUN_ONLINE=tracker.runner.run_online_v4                # G4: `run --dry-run`
 # Test discovery (G3): globs relative to $PC (unquoted, word-split) and extra modules (dotted names).
 TEST_GLOBS="tests/test_*.py"
@@ -54,6 +54,10 @@ declare -A G4_WANT=([B1v4]=2 [B2v4]=297 [B3v4]=109 [Hv4]=396)
 G4_CHANGED_STEPS=""                # e.g. "B3v4 Hv4" (space separated): unit total checked, log diff skipped
 # G4 baseline refreshed at c1f749e (end of P4a, all gates green); pre-P1.2 logs kept in baseline/g4_pre_P1.2.
 G4_EXTRA_SED=${G4_EXTRA_SED:-}                        # optional extra sed expression for known path remaps, e.g. 's#old/path#new/path#g'
+# P5 renamed data/facts/facts_v4_<d>.json -> facts_<d>.json and dropped "_v4" from 23 helper names in them: the dry-run
+# logs name the file and its sha256. Applied (like G4_EXTRA_SED) to the NEW log only: maps the new label and sha back
+# to the baseline's, and the halfway module label (run.json "module") likewise (label/hash-only; findings/I_rename_map.md).
+G4_P5_SED='s#data/facts/facts_(airline|retail)\.json#data/facts/facts_v4_\1.json#g; s#34a498444c09859cb992c34476979993f269384b5e6f957a972435591d84e955#acc994ddf778c73a3101da91b0f4e6538ef113b79b32cd5d9ea03b30db325449#g; s#56cea54645942039d1e68c5beb7afd5f0a1e6d96271d1a7846e4ffc359b8e2be#58c06504a4cf076e72701338a676f9e6aa36628039eff392da7a4bbc97af2ffa#g; s#"tracker\.scoring\.online\.interim"#"tracker.scoring.online.v4_online_interim"#g'
 G4_STAMP_RE='[0-9]{8}T[0-9]{6}Z'                      # run-id timestamps replaced by STAMP
 # JSON keys (whole value, nested dict/list included) removed from BOTH the baseline log and the new log before comparing:
 # the code-hash / freeze records deleted in P1.1 (the baseline logs are not re-made).
@@ -71,10 +75,11 @@ G1B_JSON_DROP=('seconds' 'meta.when' 'meta.sha256')
 G1B_MD_DROP=('^Written by ' '[0-9a-f]{64}' 'wrote ')
 # P3.3 moved the code (findings/H_move_map.md). Report text names source files by path; these old -> new pairs are
 # applied to the BASELINE text before G1b md / G2 json+md compares (exact strings; numbers are never remapped).
-PATH_REMAP=('v4/tests/audit_v4_online_recompute.py=tracker/scoring/analysis/audit_v4_online_recompute.py'
-            'v4/scoring/v4_online_metrics.py=tracker/scoring/online/v4_online_metrics.py'
+PATH_REMAP=('v4/tests/audit_v4_online_recompute.py=tracker/scoring/analysis/audit_online_recompute.py'
+            'v4/scoring/v4_online_metrics.py=tracker/scoring/online/metrics.py'
             'v4/guard/tgr_tracker_v4.py=tracker/guard/tracker.py' 'v4/guard/feedback_v4.py=tracker/guard/block_message.py'
-            'base/fork/offline_v3.py=tracker/guard/offline_v3.py')
+            'base/fork/offline_v3.py=tracker/guard/offline_base.py'
+            'data/questions/questions_v4.json=data/questions/questions.json')     # P5 names (findings/I_rename_map.md)
 G2_MD_DROP=('^Made ' '^Script:' 'output/refactor_baseline/' '[0-9a-f]{64}' 'sha256' '^Code sha256' '^Rebuild:')
 # =====================================================================================================
 
@@ -330,7 +335,7 @@ g_g2() {
 }
 
 # ---------------------------------------------- G4 ----------------------------------------------
-g4_norm() { local e=(-e "s/$G4_STAMP_RE/STAMP/g" -e 's#/\.claude/worktrees/agent-[a-z0-9]+##g'); [ -n "$G4_EXTRA_SED" ] && e+=(-e "$G4_EXTRA_SED"); sed -E "${e[@]}" "$1"; }
+g4_norm() { local e=(-e "s/$G4_STAMP_RE/STAMP/g" -e 's#/\.claude/worktrees/agent-[a-z0-9]+##g' -e "$G4_P5_SED"); [ -n "$G4_EXTRA_SED" ] && e+=(-e "$G4_EXTRA_SED"); sed -E "${e[@]}" "$1"; }
 # drop the G4_DROP_KEYS entries of an (indent=1) json dump inside a log, and trailing commas (a dropped last key moves them)
 g4_dropkeys() {
   G4_KEYS="${G4_DROP_KEYS[*]}" "$PY" -c '

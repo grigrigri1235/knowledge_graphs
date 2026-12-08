@@ -14,7 +14,7 @@ from tracker.runner.meters import TinyMeter
 from tracker.runner.run_files import write_line
 
 
-def questions_v4_module() -> Any:
+def questions_module() -> Any:
     """tracker/questions/questions_v4.py (QuestionsV4, RealBackendV4, load_questions_v4; v3's stores, FakeBackend and
     exceptions reused). A test may put a stand-in into sys.modules first."""
     return importlib.import_module(QV4_MODULE)
@@ -127,7 +127,7 @@ def make_answers_hook(sandbox: bool, store_path: Optional[str], approval: str, m
     passed; RealBackendV4 refuses without it). The store is fresh, inside the run folder (memory=True: in memory, the dry run); each
     new record gets its conversation id and `where` (ConversationStore). The ask log: QuestionsV4's own
     (ask_log=asks_path) when it takes that keyword, else AskLog through on_ask."""
-    QV4 = qmod if qmod is not None else questions_v4_module()
+    QV4 = qmod if qmod is not None else questions_module()
     doc = QV4.load_questions_v4()
     from tracker.questions import questions as Q3
     if store_path is not None:

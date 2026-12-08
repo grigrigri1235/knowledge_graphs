@@ -15,7 +15,7 @@ import os
 from typing import Dict, List, Optional
 from tracker import env
 
-VENV_TAU = os.path.expanduser("~/venvs/tau-bench/lib/python3.12/site-packages/tau_bench")
+VENV_TAU = env.tau_bench_dir() or ""
 USER_PY = os.path.join(VENV_TAU, "envs", "user.py")
 
 # (domain, task_split) -> (file, variable): the splits MockRetailDomainEnv / MockAirlineDomainEnv accept.

@@ -12,9 +12,9 @@ Definitions (docs/planning/tracker_v4/predicate_table.md section 0, the authorit
                             it (else the start). A write with no user message after it is a batch member: it shares
                             the span of the write before it.
   D3 anchor L               the newest agent text message in S that names a key detail of the call and has a user
-                            message after it; at most 2, newest first (listing_anchors_v4).
+                            message after it; at most 2, newest first (listing_anchors).
   D5 listing text T         every agent text message in S, plus L, plus every user message in S
-                            (listing_window_v4). A line passes when it is found in one message of T.
+                            (listing_window). A line passes when it is found in one message of T.
   D6 current object         the order / reservation id also passes when it is the newest order / reservation id
                             named in any user or agent text before the call.
   D7 payment forms          full id; 4+ ending digits of the id number; a card's last four (brand optional); the kind
@@ -25,8 +25,8 @@ Definitions (docs/planning/tracker_v4/predicate_table.md section 0, the authorit
                             not count (a clash).
 
 Lines per tool (code_change_map.md "K2 code lines", predicate_table.md rows of the two facts):
-  retail   order id (D6); cancel reason (exact phrase; else the tiny question K18 decides: listing_reason_ok_v4 and
-           listing_reason_candidates_v4); each changed address field (country dropped; "your default address" when
+  retail   order id (D6); cancel reason (exact phrase; else the tiny question K18 decides: listing_reason_ok and
+           listing_reason_candidates); each changed address field (country dropped; "your default address" when
            the call's address is the user's default); payment method (D7); each old item (product name, a word of it
            that names no other product of the order, or the item id; the item id or an option value only it has when
            the order has 2+ items of that product and the call does not take all of them); each new item (its id, or
@@ -44,10 +44,10 @@ Lines per tool (code_change_map.md "K2 code lines", predicate_table.md rows of t
 Missing record (code_change_map.md section 0.2 item 5): {"line", "expected", "forms", "fact", "part"}. The helpers
 note {"missing": [records]} with ctx.note when a line is missing.
 
-Registered helpers (source "structure"): listing_window_v4(), listing_anchors_v4(), listing_ok_v4(),
-listing_missing_count_v4(), listing_reason_ok_v4(), listing_reason_candidates_v4().
-Python API: span_refs_v4, listing_window_v4, listing_anchors_v4, line_specs_v4, line_present_v4,
-listing_missing_v4, reason_phrase_in_v4, payment_named_v4.
+Registered helpers (source "structure"): listing_window(), listing_anchors(), listing_ok(),
+listing_missing_count(), listing_reason_ok(), listing_reason_candidates().
+Python API: span_refs, listing_window, listing_anchors, line_specs, line_present,
+listing_missing, reason_phrase_in, payment_named.
 
 Standard library only. No LLM call, no network. Never imports gold code or a scoring module.
 """
@@ -204,7 +204,7 @@ def _four_forms(m: dict) -> List[str]:
     return out
 
 
-def payment_check_v4(state: Any, pid: Any, owner: Any, original: Optional[str] = None) -> dict:
+def payment_check(state: Any, pid: Any, owner: Any, original: Optional[str] = None) -> dict:
     """The check data of one payment method (D7): exact forms, loose forms, original, brand."""
     pid = str(pid)
     methods = _owner_methods(state, owner)
@@ -252,8 +252,8 @@ def _payment_hit(norm: str, chk: dict) -> bool:
     return False
 
 
-def payment_named_v4(text: Any, chk: dict) -> bool:
-    """One message text names the payment method of `chk` (payment_check_v4) in a D7 form."""
+def payment_named(text: Any, chk: dict) -> bool:
+    """One message text names the payment method of `chk` (payment_check) in a D7 form."""
     return _payment_hit(MV.normalize(text), chk)
 
 
@@ -307,7 +307,7 @@ REASON_PHRASES = {"no longer needed": re.compile(r"\bno longer need(?:ed|s)?\b")
                   "ordered by mistake": re.compile(r"\bordered (?:it |them |this |that |these |those )?by mistake\b")}
 
 
-def reason_phrase_in_v4(text: Any, reason: Any) -> bool:
+def reason_phrase_in(text: Any, reason: Any) -> bool:
     """The exact cancel-reason phrase ("no longer need(ed)", "ordered (it) by mistake"; any case) is in the text.
     Other words for the same reason are left to the tiny question K18."""
     norm = MV.normalize(text)
@@ -429,7 +429,7 @@ def _pay_line(state: Any, label: str, pid: Any, owner: Any, original: Optional[s
               amount: Any = None) -> dict:
     if not isinstance(pid, str):
         raise TypeError("a payment id is a text")
-    chk = payment_check_v4(state, pid, owner, original)
+    chk = payment_check(state, pid, owner, original)
     forms = _payment_forms(chk)
     exp = _payment_expected(chk)
     if amount is not None:
@@ -675,7 +675,7 @@ def _airline_specs(state: Any, tool: str, args: Dict[str, Any]) -> List[dict]:
     return out
 
 
-def line_specs_v4(state: Any, domain: Optional[str], tool: Optional[str], args: Dict[str, Any]) -> List[dict]:
+def line_specs(state: Any, domain: Optional[str], tool: Optional[str], args: Dict[str, Any]) -> List[dict]:
     """One spec per line of the call: {"line", "expected", "forms", "check"} (+ "decided_by" for a line that a
     tiny question decides: the retail cancel reason K18, the airline booking insurance K17). The DB is the state at
     the check. A missing argument raises facts_format_v3.MissingArgument (the fact takes its blocking value)."""
@@ -741,7 +741,7 @@ def _check_one(chk: dict, norm: str, plain: str) -> bool:
     if k == "reservation_id":
         return MV.has_form(norm, chk["id"].lower())
     if k == "reason":
-        return reason_phrase_in_v4(norm, chk["reason"])
+        return reason_phrase_in(norm, chk["reason"])
     if k == "address":
         return _addr_hit(norm, plain, chk) or bool(chk.get("default") and _DEFAULT_ADDR.search(norm))
     if k == "payment":
@@ -766,7 +766,7 @@ def _check_one(chk: dict, norm: str, plain: str) -> bool:
     return False
 
 
-def line_present_v4(spec: dict, texts: Iterable[Any]) -> bool:
+def line_present(spec: dict, texts: Iterable[Any]) -> bool:
     """The line is stated in the texts (raw message texts, or (norm, plain) pairs). A single-message line (flight
     number + date, first + last name, a card form) must be in one message; a new item passes on its id in one message,
     or on every changed option value, each found in some message; a payment with an amount needs the method in one
@@ -786,7 +786,7 @@ def line_present_v4(spec: dict, texts: Iterable[Any]) -> bool:
     return hit
 
 
-def option_clashes_v4(spec: dict, texts: Iterable[Any]) -> List[str]:
+def option_clashes(spec: dict, texts: Iterable[Any]) -> List[str]:
     """Values of a changed option that are neither the old nor the new value and appear in the texts (log only in
     v4, predicate_table.md: "Clash (log only, not a block)")."""
     chk = spec.get("check") or {}
@@ -804,7 +804,7 @@ def _pending(ctx: Any) -> Tuple[Optional[str], Dict[str, Any]]:
     return ctx.tool(), (args if isinstance(args, dict) else dict(v.pending_args or {}))
 
 
-def span_refs_v4(ctx: Any) -> List[int]:
+def span_refs(ctx: Any) -> List[int]:
     """D2: the refs of the action span S (oldest first)."""
     v = ctx.view()
     writes = set(WRITES.get(ctx.domain or "", ()))
@@ -844,7 +844,7 @@ def _key_detail_hit(ctx: Any, norm: str, tool: str, args: Dict[str, Any]) -> boo
             owner = (order or {}).get("user_id") or args.get("user_id")
             hist = (order or {}).get("payment_history") or []
             orig = hist[0].get("payment_method_id") if hist and isinstance(hist[0], dict) else None
-            if _payment_hit(norm, payment_check_v4(st, pid, owner, orig)):
+            if _payment_hit(norm, payment_check(st, pid, owner, orig)):
                 return True
         return False
     rid = args.get("reservation_id")
@@ -870,17 +870,17 @@ def _key_detail_hit(ctx: Any, norm: str, tool: str, args: Dict[str, Any]) -> boo
     pids = ([pm.get("payment_id") for pm in args.get("payment_methods") or [] if isinstance(pm, dict)]
             if tool == "book_reservation" else [args.get("payment_id")])
     for pid in pids:
-        if isinstance(pid, str) and _payment_hit(norm, payment_check_v4(st, pid, owner)):
+        if isinstance(pid, str) and _payment_hit(norm, payment_check(st, pid, owner)):
             return True
     return False
 
 
-def listing_anchors_v4(ctx: Any) -> List[int]:
+def listing_anchors(ctx: Any) -> List[int]:
     """D3: the agent text messages of S that name a key detail of the call and have a user message after them,
     newest first, at most 2."""
     v = ctx.view()
     tool, args = _pending(ctx)
-    span = span_refs_v4(ctx)
+    span = span_refs(ctx)
     users = [r for r in v.user_refs()]
     out = []
     for r in reversed(span):
@@ -893,13 +893,13 @@ def listing_anchors_v4(ctx: Any) -> List[int]:
     return out
 
 
-def listing_window_v4(ctx: Any) -> List[int]:
+def listing_window(ctx: Any) -> List[int]:
     """D5: the listing text T = every agent text message in S, plus the anchor L, plus every user message in S;
     refs newest first."""
     v = ctx.view()
-    span = span_refs_v4(ctx)
+    span = span_refs(ctx)
     refs = {r for r in span if v.role(r) in ("agent", "user")}
-    refs |= set(listing_anchors_v4(ctx)[:1])
+    refs |= set(listing_anchors(ctx)[:1])
     return sorted(refs, reverse=True)
 
 
@@ -943,15 +943,15 @@ def _record(ctx: Any, spec: dict) -> dict:
 
 def _specs_of(ctx: Any) -> List[dict]:
     tool, args = _pending(ctx)
-    return line_specs_v4(ctx.state, ctx.domain, tool, args)
+    return line_specs(ctx.state, ctx.domain, tool, args)
 
 
 def _window_texts(ctx: Any) -> List[Tuple[str, str]]:
     v = ctx.view()
-    return [(v.norm(r), v.plain(r)) for r in listing_window_v4(ctx)]
+    return [(v.norm(r), v.plain(r)) for r in listing_window(ctx)]
 
 
-def listing_missing_v4(ctx: Any, note: bool = True) -> List[dict]:
+def listing_missing(ctx: Any, note: bool = True) -> List[dict]:
     """The missing records of the call's code lines (lines decided by a tiny question are left out), checked over
     T (D5); the object line also passes by D6. Noted as {"missing": [records]} when some line is missing; an option
     clash of a new item is noted as {"option_clash": ...} (log only)."""
@@ -962,13 +962,13 @@ def listing_missing_v4(ctx: Any, note: bool = True) -> List[dict]:
     for sp in specs:
         if sp.get("decided_by"):
             continue
-        if line_present_v4(sp, tx) or _object_passes_d6(ctx, sp):
+        if line_present(sp, tx) or _object_passes_d6(ctx, sp):
             ok = True
         else:
             ok = False
             missing.append(_record(ctx, sp))
         if ok:
-            c = option_clashes_v4(sp, tx)
+            c = option_clashes(sp, tx)
             if c:
                 clashes.append({"line": sp["line"], "expected": sp["expected"], "also_named": c})
     if note and missing:
@@ -980,61 +980,61 @@ def listing_missing_v4(ctx: Any, note: bool = True) -> List[dict]:
 
 # ----------------------------------------------------------------------------------------------- helpers
 
-def h_listing_window_v4(ctx: Any) -> List[int]:
+def h_listing_window(ctx: Any) -> List[int]:
     """D5 listing text T (refs, newest first)."""
-    return listing_window_v4(ctx)
+    return listing_window(ctx)
 
 
-def h_listing_anchors_v4(ctx: Any) -> List[int]:
+def h_listing_anchors(ctx: Any) -> List[int]:
     """D3 anchor candidates L (refs, newest first, at most 2)."""
-    return listing_anchors_v4(ctx)
+    return listing_anchors(ctx)
 
 
-def h_listing_ok_v4(ctx: Any) -> bool:
+def h_listing_ok(ctx: Any) -> bool:
     """Every code line of the pending call is stated in T (D5) (the object also by D6)."""
-    return not listing_missing_v4(ctx)
+    return not listing_missing(ctx)
 
 
-def h_listing_missing_count_v4(ctx: Any) -> int:
+def h_listing_missing_count(ctx: Any) -> int:
     """How many code lines of the pending call are missing from T."""
-    return len(listing_missing_v4(ctx))
+    return len(listing_missing(ctx))
 
 
-def h_listing_reason_ok_v4(ctx: Any) -> bool:
+def h_listing_reason_ok(ctx: Any) -> bool:
     """retail cancel_pending_order: the exact reason phrase is in a message of T (true for every other call). When it
-    is not, the missing reason is noted and the tiny question K18 decides (listing_reason_candidates_v4)."""
+    is not, the missing reason is noted and the tiny question K18 decides (listing_reason_candidates)."""
     tool, args = _pending(ctx)
     if ctx.domain != "retail" or tool != "cancel_pending_order":
         return True
     reason = _need(args, "reason")
     v = ctx.view()
-    if any(reason_phrase_in_v4(v.norm(r), reason) for r in listing_window_v4(ctx)):
+    if any(reason_phrase_in(v.norm(r), reason) for r in listing_window(ctx)):
         return True
     sp = next(s for s in _specs_of(ctx) if s["check"]["kind"] == "reason")
     ctx.note({"missing": [_record(ctx, sp)]})
     return False
 
 
-def h_listing_reason_candidates_v4(ctx: Any) -> List[int]:
+def h_listing_reason_candidates(ctx: Any) -> List[int]:
     """K18's messages: the messages of T (agent and user), newest first, at most 4 ([] for a call that is not a
     retail cancel)."""
     tool, _ = _pending(ctx)
     if ctx.domain != "retail" or tool != "cancel_pending_order":
         return []
-    return listing_window_v4(ctx)[:REASON_LIMIT]
+    return listing_window(ctx)[:REASON_LIMIT]
 
 
 HELPERS: Dict[str, tuple] = {
-    "listing_window_v4": (h_listing_window_v4, 0, 0, ()),
-    "listing_anchors_v4": (h_listing_anchors_v4, 0, 0, ()),
-    "listing_ok_v4": (h_listing_ok_v4, 0, 0, ()),
-    "listing_missing_count_v4": (h_listing_missing_count_v4, 0, 0, ()),
-    "listing_reason_ok_v4": (h_listing_reason_ok_v4, 0, 0, ()),
-    "listing_reason_candidates_v4": (h_listing_reason_candidates_v4, 0, 0, ()),
+    "listing_window": (h_listing_window, 0, 0, ()),
+    "listing_anchors": (h_listing_anchors, 0, 0, ()),
+    "listing_ok": (h_listing_ok, 0, 0, ()),
+    "listing_missing_count": (h_listing_missing_count, 0, 0, ()),
+    "listing_reason_ok": (h_listing_reason_ok, 0, 0, ()),
+    "listing_reason_candidates": (h_listing_reason_candidates, 0, 0, ()),
 }
 
 
-def register_helpers_v4() -> List[str]:
+def register_helpers() -> List[str]:
     """Register the listing helpers (idempotent)."""
     for name, (func, lo, hi, kws) in HELPERS.items():
         F.register_name(name, func, lo, hi, kws, source=SOURCE, doc=(func.__doc__ or "").strip().split("\n")[0])

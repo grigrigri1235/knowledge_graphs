@@ -947,7 +947,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 # wording used once when the first answer is unclear, a looser quote check and a per-question 'still unclear' rule.
 import copy  # noqa: E402
 
-QUESTIONS_V4_PATH = env.data("questions", "questions_v4.json")
+QUESTIONS_V4_PATH = env.data("questions", "questions.json")
 V4_ANSWERS_REL = "output/eval_v4/questions_answers_v4.jsonl"
 V4_ANSWERS_PATH = os.path.join(env.ROOT, *V4_ANSWERS_REL.split("/"))
 V3_ANSWERS_PATH = ANSWERS_PATH
@@ -1187,7 +1187,7 @@ def set_questions_path_v4(path: Optional[str]) -> str:
 
 
 def load_questions_v4(path: Optional[str] = None) -> dict:
-    """The v4 questions file (checked; loaded once per path). Default: data/questions/questions_v4.json (or the
+    """The v4 questions file (checked; loaded once per path). Default: data/questions/questions.json (or the
     path set by set_questions_path_v4). Never v3's file. Raises QuestionsFileError."""
     path = os.path.abspath(path or _DEFAULT["path"])
     with _DOC_LOCK:
@@ -2049,8 +2049,8 @@ def h_offer_amount_ok_v4(ctx: Any, reply: Any, rate: Any, passenger_counts: Any)
 INSURANCE_WORD = {"yes": "added", "no": "not_added"}
 
 
-def h_insurance_stated_v4(ctx: Any, candidates: Any, value: Any) -> bool:
-    """insurance_stated_v4(candidates, value): K17 on each candidate, newest first (a user message, or a pair
+def h_insurance_stated(ctx: Any, candidates: Any, value: Any) -> bool:
+    """insurance_stated(candidates, value): K17 on each candidate, newest first (a user message, or a pair
     [agent message, reply]); the first decided answer (added / not_added) must equal the call's value ('yes' ->
     added, 'no' -> not_added). not_said or still unclear -> the next older candidate. None decided -> False."""
     hook = ctx.answers()
@@ -2063,7 +2063,7 @@ def h_insurance_stated_v4(ctx: Any, candidates: Any, value: Any) -> bool:
     if candidates is None:
         candidates = []
     if not isinstance(candidates, (list, tuple)):
-        raise TypeError(f"insurance_stated_v4: candidates must be a list, not {type(candidates).__name__}")
+        raise TypeError(f"insurance_stated: candidates must be a list, not {type(candidates).__name__}")
     unclear = False
     for c in candidates:
         rec = _ask_with_reask(ctx, hook, "K17", _as_messages(c))
@@ -2089,7 +2089,7 @@ HELPERS_V4 = (
      "the kind of the offer: the database's kinds first, else K12's quote words"),
     ("offer_amount_ok_v4", h_offer_amount_ok_v4, 3, 3, (), "structure",
      "the dollar amounts of the reply's offer sentences (code)"),
-    ("insurance_stated_v4", h_insurance_stated_v4, 2, 2, (), "question",
+    ("insurance_stated", h_insurance_stated, 2, 2, (), "question",
      "K17: the first decided insurance answer equals the call's insurance"),
 )
 
@@ -2127,7 +2127,7 @@ def sample_inputs_v4(qid: str, doc: Optional[dict] = None) -> Dict[str, Any]:
 def main_v4(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="python -B -m tracker.questions.questions",
                                  description="Check the v4 tiny questions file and render the questions (no LLM call).")
-    ap.add_argument("--path", default=None, help="the questions file (default data/questions/questions_v4.json)")
+    ap.add_argument("--path", default=None, help="the questions file (default data/questions/questions.json)")
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--check", action="store_true", help="check the file and render every question in both wordings")
     g.add_argument("--show", metavar="K", help="print one rendered question (both wordings) with made-up inputs")

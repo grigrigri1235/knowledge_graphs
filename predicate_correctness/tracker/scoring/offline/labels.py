@@ -1,7 +1,7 @@
 """The labels of the offline development check (tracker.scoring.offline.labels). $0: no LLM call, no network.
 
 The live part of tracker v3's labels (was v3_labels.py, with the matching helpers and constants of v3_audit.py), moved
-verbatim (reorg P4c). tracker/scoring/offline/v4_offline_eval.py, v4_dev_check.py and decision_audit.py import it.
+verbatim (reorg P4c). tracker/scoring/offline/offline_eval.py, v4_dev_check.py and decision_audit.py import it.
 
 Development data only: the index lines of the hold-out are skipped unread (`side` != "dev"), a hold-out check key
 raises HoldOutData, and the tool labels of the hold-out do not exist before p12 (a line for one raises too).
@@ -9,7 +9,7 @@ raises HoldOutData, and the tool labels of the hold-out do not exist before p12 
 API
 ---
   conversation_labels(conv, index, tool_labels, expected_actions=None, call_of=None) -> ({ckey: label}, [problems])
-      the labels of one conversation's write checks (a tracker.guard.offline_v3 SavedConversation, or any object with
+      the labels of one conversation's write checks (a tracker.guard.offline_base SavedConversation, or any object with
       its fields); the task files are read with tracker/scoring/offline/rebuild_tasks.py.
   load_index(), load_tool_labels()  output/eval_v3/p1_check_index.jsonl and tool_labels.jsonl (development lines only)
   is_holdout_ckey(ckey), HoldOutData  the hold-out firewall
@@ -295,7 +295,7 @@ def tool_label_for(tool_labels: Dict[str, dict], ckey: str) -> dict:
 
 
 def _default_call_of() -> Callable[[dict], Tuple[str, Any]]:
-    from tracker.guard import offline_v3 as O
+    from tracker.guard import offline_base as O
     return O.call_of
 
 
@@ -334,7 +334,7 @@ def conversation_labels(conv: Any, index: Dict[str, dict], tool_labels: Dict[str
                         expected_actions: Optional[Sequence[Tuple[str, Any]]] = None,
                         call_of: Optional[Callable[[dict], Tuple[str, Any]]] = None
                         ) -> Tuple[Dict[str, dict], List[str]]:
-    """({ckey: label} of every write check of one conversation, problems). conv: a tracker.guard.offline_v3
+    """({ckey: label} of every write check of one conversation, problems). conv: a tracker.guard.offline_base
     SavedConversation (dataset, conv_key, side, agent, domain, split, task_id, trial, source_guard, ep, checks())."""
     if conv.side != "dev" or is_holdout_ckey(conv.conv_key + "|0"):
         raise HoldOutData(f"{conv.conv_key} is not development data")

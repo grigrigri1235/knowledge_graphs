@@ -2,7 +2,7 @@
 
 $0: no LLM call and no network. TGR's own judge and the runner's LLM call raise if reached; tiny questions get fake
 answers only (questions.FakeBackend). Conversations are made up from τ-bench's own tool outputs; the fact file is the
-guard test fixture (tests/fixtures/guard/facts_v4_retail.json).
+guard test fixture (tests/fixtures/guard/facts_retail.json).
 
 Covered: construction per mode (switches, memory, capture); block memory per mode (live: on the conversation; offline:
 per conversation; capture: none across checks); the transfer escape after 2 tiny blocks; the record shape; the
@@ -22,13 +22,13 @@ sys.dont_write_bytecode = True
 from tracker import env
 from tracker.guard import arms                                           # noqa: E402
 from tracker.guard import session as SN                                  # noqa: E402
-from tracker.guard import offline_v3 as O                                # noqa: E402
+from tracker.guard import offline_base as O                                # noqa: E402
 from method_tgr import llm as tgr_llm                                    # noqa: E402  (runner copy)
 from method_tgr import runtime as RT                                     # noqa: E402  (runner copy)
 from tracker.state import state as S                                     # noqa: E402
 from tracker.questions import questions as Q                             # noqa: E402
 
-FIX = os.path.join(env.ROOT, "tests", "fixtures", "guard", "facts_v4_retail.json")
+FIX = os.path.join(env.ROOT, "tests", "fixtures", "guard", "facts_retail.json")
 EMAIL = "olivia.ito5204@example.com"
 ORDER = "#W5442520"                       # Olivia's pending order
 TRANSFER_FACT = "request_cannot_be_handled_within_scope"

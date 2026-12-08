@@ -65,7 +65,7 @@ def _litellm_default() -> None:
 
 
 def _tau_site_packages() -> str | None:
-    for sp in sorted(glob.glob(os.path.join(os.path.dirname(os.path.dirname(VENV_PY)), "lib", "python3*", "site-packages"))):
+    for sp in sorted(glob.glob(os.path.join(os.path.dirname(os.path.dirname(python("tau"))), "lib", "python3*", "site-packages"))):
         if os.path.isdir(os.path.join(sp, "tau_bench")):
             return sp
     return None

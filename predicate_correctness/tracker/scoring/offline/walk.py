@@ -13,7 +13,7 @@ from typing import Any, Dict, List
 
 sys.dont_write_bytecode = True
 
-from tracker.guard import offline_v3 as O                                     # noqa: E402  (sets up the runner path)
+from tracker.guard import offline_base as O                                     # noqa: E402  (sets up the runner path)
 from tracker.state import state as S                                 # noqa: E402
 
 COUNT: collections.Counter = collections.Counter()          # judge / LLM calls seen (P9.1: 0)

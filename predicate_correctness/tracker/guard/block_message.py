@@ -2,7 +2,7 @@
 is the audit object (docs/planning/tracker_v4/code_change_map.md section 1.2, the feedback_v4.py row). No LLM call.
 
 What changes against v3 (VERSION 2):
-  - the fact definitions come from the v4 fact files (data/facts/facts_v4_<domain>.json; tests point
+  - the fact definitions come from the v4 fact files (data/facts/facts_<domain>.json; tests point
     use_fact_file() at a fixture). v3's fact_definitions() caches the v3 files, so it cannot be reused;
   - one evidence line per `missing` record (code_change_map.md section 0.2 item 5: {"line", "expected", "forms",
     "fact", "part"}; read from the parts' notes, the result's "missing" list, or explain(..., missing=...)):
@@ -246,7 +246,7 @@ _FACT_SOURCE: Dict[str, Any] = {}                # domain -> a fact file path or
 
 def fact_file_path(domain: str) -> str:
     """The v4 fact file of a domain (built by v4/scripts/v4_merge_overlays.py)."""
-    return os.path.join(V4_FACTS_DIR, f"facts_v4_{domain}.json")
+    return os.path.join(V4_FACTS_DIR, f"facts_{domain}.json")
 
 
 def use_fact_file(domain: str, source: Any = None) -> None:
@@ -348,10 +348,10 @@ def expr_info(expr: str) -> dict:
 # ----------------------------------------------------------------------------------------------- v4: part kinds
 
 ASK_HELPERS = ("ask_first_yes_v4", "ask_v4", "ask_first_yes", "ask")      # first argument: the question id
-LISTING_HELPERS = ("listing_ok_v4", "listing_missing_count_v4", "listing_window_v4")
-GO_AHEAD_HELPERS = ("go_ahead_candidates_v4",)
-CLASH_HELPERS = ("clash_free_v4",)
-INSURANCE_HELPERS = ("insurance_stated_v4",)
+LISTING_HELPERS = ("listing_ok", "listing_missing_count", "listing_window")
+GO_AHEAD_HELPERS = ("go_ahead_candidates",)
+CLASH_HELPERS = ("clash_free",)
+INSURANCE_HELPERS = ("insurance_stated",)
 PAYMENT_NAMED_HELPERS = ("payment_named_exactly", "payment_named_exactly_v4")   # the user names the method: ask
 QUESTION_KINDS = {"K1": "go_ahead", "K3": "reminder", "K6": "ask_why_insured", "K7": "ask_why", "K13": "tools",
                   "K16": "tools", "K17": "insurance"}

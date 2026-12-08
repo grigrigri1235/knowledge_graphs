@@ -20,7 +20,7 @@ def unit_key(r: dict) -> Tuple[str, int, int, str]:
     return (r.get("env"), r.get("task_index"), r.get("trial"), r.get("guard"))
 
 
-def v4_state_error_checks(rec: dict) -> int:
+def state_error_checks(rec: dict) -> int:
     """The checks of a tgr_tracker_v4 line with a state error or a fact error of the fact code (a fact error from a
     failed real tiny-question call is left out: the pre-registered stop is for an exception in the fact code)."""
     n = 0
@@ -68,7 +68,7 @@ class RunFiles:
                 recs, restarted = self._tail.read_new(path)
                 if restarted:
                     self._v4_err[path] = 0
-                self._v4_err[path] = self._v4_err.get(path, 0) + sum(v4_state_error_checks(r) for r in recs
+                self._v4_err[path] = self._v4_err.get(path, 0) + sum(state_error_checks(r) for r in recs
                                                                      if r.get("guard") == V4_ARM)
 
     def scan(self) -> "RunFiles":
@@ -100,7 +100,7 @@ class RunFiles:
                         else:
                             self.errors[k] += 1
                         if a == V4_ARM:
-                            self._v4_err[path] = self._v4_err.get(path, 0) + v4_state_error_checks(r)
+                            self._v4_err[path] = self._v4_err.get(path, 0) + state_error_checks(r)
             for name in sorted(os.listdir(self.run_dir)):
                 if name.startswith("dropped_groups") and name.endswith(".jsonl"):
                     recs, _ = self._tail.read_new(os.path.join(self.run_dir, name))
@@ -125,7 +125,7 @@ def write_atomic_json(path: str, obj: Any) -> None:
 
 
 def interim_module() -> Any:
-    """tracker/scoring/online/v4_online_interim.py (the halfway rule and its once-only decision; reads files, writes halfway.json
+    """tracker/scoring/online/interim.py (the halfway rule and its once-only decision; reads files, writes halfway.json
     once). Imported lazily. A test may put a stand-in first."""
     return importlib.import_module(INTERIM_MODULE)
 
@@ -148,7 +148,7 @@ def write_runner_stop(run_dir: str, stop: List[str], reason: str, **extra: Any) 
 def halfway_backup(run_dir: str, step: str, units_done: int, state: Optional[dict] = None,
                    every_s: float = HALFWAY_BACKUP_EVERY_S, mod: Any = None) -> Tuple[bool, str]:
     """The runner's own halfway check between groups (audit P9 #1a), a backup of the watcher: the SAME once-only
-    decision as tracker/scoring/online/v4_online_interim.py (harm_check: the saved <run>/halfway.json if any, else the snapshot in
+    decision as tracker/scoring/online/interim.py (harm_check: the saved <run>/halfway.json if any, else the snapshot in
     line-time order, saved once the mark is reached; no second rule here). (ok, reason): ok False = no new group; on a
     fire the STOP file is written (reason "harm"). Steps without a halfway rule (B1v4, Hv4): always ok. Before any
     halfway.json exists, a fresh look is made only when the run has at least the mark's units done (fewer cannot fill
@@ -178,7 +178,7 @@ def halfway_backup(run_dir: str, step: str, units_done: int, state: Optional[dic
     st["last_result"] = {k: h.get(k) for k in ("reached", "fire", "diff", "source", "complete_groups")}
     if h.get("fire"):
         why = (f"halfway harm: v4 - frozen TGR = {h.get('diff')} <= {getattr(I, 'HARM', -0.15)} on "
-               f"{h.get('complete_groups')} complete groups ({h.get('source')}, tracker/scoring/online/v4_online_interim.py)")
+               f"{h.get('complete_groups')} complete groups ({h.get('source')}, tracker/scoring/online/interim.py)")
         write_runner_stop(run_dir, ["harm"], why, harm_diff=h.get("diff"))
         return False, why
     if h.get("reached"):
