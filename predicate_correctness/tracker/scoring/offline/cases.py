@@ -21,7 +21,7 @@ Backends:
          label, so the scoring path must give 100 %): shape checks only
   real   main chat only: --i-am-the-main-chat --approved "<the user's words>" --max-usd (<= $2, inside the dev limit)
          --max-calls (<= 5,100); questions_v4.RealBackendV4 (approval_flag=True), store
-         output/eval_v4/cases/answers.jsonl. The limits are shared by all v4 dev runs (v4_offline_eval's dev ledger:
+         output/eval_v4/cases/answers.jsonl. The limits are shared by all v4 dev runs (offline_eval's dev ledger:
          this run gets min(asked, what is left); every call is written there before it starts). Refused otherwise.
 Outputs: output/eval_v4/cases_check_<backend>.md, .json and _results.jsonl (one line per case).
 

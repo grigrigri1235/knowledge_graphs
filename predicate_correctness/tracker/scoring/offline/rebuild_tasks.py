@@ -5,7 +5,7 @@ tau_bench (standard library only).
   read with `ast` (read only) and become plain dicts {annotator, user_id, instruction, actions: [{name, kwargs}],
   outputs}. The same method as Part 1 (part1.md section 1), which checked that the result equals what τ-bench loads.
 - The user simulator's system prompt: a copy of the venv's tau_bench/envs/user.py
-  LLMUserSimulationEnv.build_system_prompt (text unchanged, including its typo "satisified"). base/fork/rebuild.py
+  LLMUserSimulationEnv.build_system_prompt (text unchanged, including its typo "satisified"). (was base/fork/rebuild.py)
   make_env checks it against τ-bench's own function on every env it builds; tests check the text against the file.
 """
 from __future__ import annotations

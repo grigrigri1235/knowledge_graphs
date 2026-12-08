@@ -1,6 +1,6 @@
 """Tracker v3, part 6: the helper names for the database, event and argument parts of the v3 facts.
 
-The v3 fact expressions (v3/state_tracker/facts_v3_<domain>.json; the p6 overlay
+The v3 fact expressions (data/facts/facts_v3_<domain>.json; the p6 overlay
 output/eval_v3/p6_parts/exprs_<domain>.json) are written in the frozen v2 lookup format (tracker/facts/expr.py:
 args, db, db_all, shown, shown_all, events, today, date, len, sum, any, all; no arithmetic, no method calls but .get).
 Some parts need a little more: arithmetic (a price difference, a bag count, "24 hours before now"), the pending call's

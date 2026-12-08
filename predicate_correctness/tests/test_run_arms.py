@@ -14,6 +14,10 @@ from tracker.scoring.analysis import audit_online_recompute as R
 from tracker.scoring.online import b1_summary as B
 from tracker.scoring.online import interim as I
 from tracker.scoring.online import metrics as M
+from tracker.runner import gates as RG
+from tracker.runner import plan as RP
+from tracker.runner import soft_stop as SS
+from tracker.runner import tasks as RT
 
 NEW_ARMS = ("none", "direct", "tgr_frozen", "tgr_tracker_v4")          # the runner's ALL_ARMS after reorg Q12/Q22
 OLD_IDENT_ARMS = list(M.ARMS)                                            # what old run.json files hold (6 arms)
@@ -123,6 +127,59 @@ class NewArmSetRun(unittest.TestCase):
         _run_json(b, OLD_IDENT_ARMS, OLD_IDENT_ARMS)
         with self.assertRaises(M.StepMixed):
             M.run_arms([a, b], "Hv4")
+
+
+class RunnerAndScoringAgree(unittest.TestCase):
+    """P7: the runner (soft_stop.plan_group_arms, gates.b1_check) and scoring (metrics.group_arms, b1_summary) read the
+    same arm set off a NEW-arm-set run, built the way runner/run.py builds its plan and run.json."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_halfway_group_arms_match(self):
+        for step in ("B1v4", "B2v4", "B3v4", "Hv4"):
+            tasks = RT.select_tasks(RP.load_step_tasks(step), step, None)
+            units = RT.plan_units(tasks, 1, 0, step)
+            live = tuple(a for a in RT.ARMS if a in {u[3] for u in units})       # as run.py: live_arms
+            base = RG.baseline_info(step)
+            run = os.path.join(self.root, step + "_plan")
+            _run_json(run, RT.ARMS, live, step=step, baseline={"arms": base["arms"]} if base else None)
+            self.assertEqual(SS.plan_group_arms(units), M.group_arms([run], step), step)
+
+    def test_b1_new_run_passes_both_checks(self):
+        from tests.test_run_online import fake_b1_run
+        rd = fake_b1_run(self.root)
+        _run_json(rd, NEW_ARMS, ["tgr_tracker_v4"], step="B1v4")
+        with open(os.path.join(rd, "run.json")) as f:
+            rj = json.load(f)
+        rj["ident"]["run_id"], rj["sandbox"] = os.path.basename(rd), True
+        with open(os.path.join(rd, "run.json"), "w") as f:
+            json.dump(rj, f)
+        self.assertTrue(RG.b1_check(rd)["pass"])
+        self.assertTrue(B.summarize(rd)["check"]["pass"])
+        self.assertTrue(RG.b1_gate(self.root, real=False)["ok"])
+
+    def test_b1_old_two_arm_run_is_refused_by_the_gate(self):
+        """An old B1v4 run (live direct_facts_v4 + tgr_tracker_v4, 4 conversations): b1_summary scores it on its own
+        arms (PASS), the runner's b1_check wants the new 1-arm plan (FAIL: arms, conversations); the gate needs both,
+        so B2v4 / B3v4 / Hv4 wait for a new B1v4 run."""
+        from tests.test_run_online import fake_b1_run
+        rd = fake_b1_run(self.root)
+        for d in ("retail", "airline"):
+            _write(os.path.join(rd, "direct_facts_v4", "episodes_shard0of1.jsonl"), [{
+                "env": d, "task_index": 4, "trial": 0, "guard": "direct_facts_v4", "arm": "direct_facts_v4",
+                "error": None, "reward": 1.0, "cost": {"agent": 0.01, "user": 0.0, "guard": 0.0},
+                "attempts": [{"guard": {}}], "step": "B1v4", "run_id": os.path.basename(rd)}])
+        _run_json(rd, OLD_IDENT_ARMS, ["direct_facts_v4", "tgr_tracker_v4"], step="B1v4")
+        rc = RG.b1_check(rd)
+        self.assertFalse(rc["pass"])
+        self.assertEqual(sorted(k for k, v in rc["checks"].items() if not v), ["arms", "conversations"])
+        self.assertTrue(B.summarize(rd)["check"]["pass"])
+        self.assertFalse(RG.b1_gate(self.root, real=False)["ok"])
 
 
 if __name__ == "__main__":

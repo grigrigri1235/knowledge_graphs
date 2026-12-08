@@ -1,5 +1,5 @@
 """Offline safety shims (tracker/scoring/offline/rebuild_check.py): block the network, refuse writes outside output/, and make every
-judge or user-simulator call fail. Used by the offline evals (v3_audit, v3_offline_eval, v3_p9_run, v4_offline_eval).
+judge or user-simulator call fail. Used by the offline evals (decision_audit, walk, offline_eval).
 The Stage-B fork-point checks that lived here were deleted (P2); git history has them."""
 from __future__ import annotations
 

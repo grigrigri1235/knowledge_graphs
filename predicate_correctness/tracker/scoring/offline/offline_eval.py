@@ -213,7 +213,7 @@ def ledger_locked(path: str = DEV_LEDGER) -> bool:
 
 def dev_room(ledger: str = DEV_LEDGER, questions: Optional[Sequence[str]] = None, limit_usd: float = DEV_LIMIT_USD,
              limit_calls: int = DEV_LIMIT_CALLS) -> Dict[str, Any]:
-    """What is left of the dev limits: spent = max(the ledger, v4/guard/soft_stop_v4.questions_spend of the dev answers
+    """What is left of the dev limits: spent = max(the ledger, runner/soft_stop.questions_spend of the dev answers
     files), used = max(ledger calls, answer lines in those files)."""
     from tracker.runner import soft_stop as SS              # read and call only (owned by another agent)
     led = DevLedger(ledger).read()

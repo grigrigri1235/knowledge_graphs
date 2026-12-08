@@ -11,7 +11,7 @@ Modes (the block memory follows what each caller did before the session existed)
             Memory: per conversation, on conv.v4_blocks.
   offline   the offline eval. check() runs one saved check on a fresh Conversation(trace=past). Memory: per
             conversation (new_conversation() starts a fresh list; every check of the conversation sees it).
-  capture   the message check. As offline, but memory: empty on every check (as offline_v3.run_guard), and the
+  capture   the message check. As offline, but memory: empty on every check (as offline_base.run_guard), and the
             message inputs are kept.
 memory="conversation" | "call" and capture=True | False override a mode's default.
 

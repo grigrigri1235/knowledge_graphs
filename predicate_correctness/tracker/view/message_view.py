@@ -13,7 +13,7 @@ view.pending_ref = len(view.entries) is the ref of the pending reply; view.text(
 work for it. view.prefix(n) gives the view of history[:n] (the entries are shared; used by the offline runs).
 
 The helpers (piece 2; the full list with meanings is output/eval_v3/p7_api.md) are registered on import with
-facts_format_v3.register_name(..., source="structure"), so structure and question parts may call them. `me` is
+fact_eval.register_name(..., source="structure"), so structure and question parts may call them. `me` is
 registered with source "event" (the retail login is an event), so a database part may call it too. A helper is a
 plain function f(ctx, *args); p8's question helpers may call it from Python with their own ctx.
 
@@ -26,7 +26,7 @@ Rules that every helper follows:
   - "before the call" is the whole view: every message of the history before the check, never cut at 24,000
     characters;
   - database reads go through ctx.state (the part's recording state), so they are recorded; a nonexistent object
-    raises facts_format_v3.MissingObject (the part takes its if_nonexistent value, default false); a missing argument
+    raises fact_eval.MissingObject (the part takes its if_nonexistent value, default false); a missing argument
     goes through ctx.arg (the fact takes its blocking value);
   - a screen (word list, SCREENS) only decides which messages a tiny question is asked about. It never sets a value
     alone.

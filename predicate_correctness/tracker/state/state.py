@@ -7,7 +7,7 @@ For a step of a conversation, the state before that step has four parts (overvie
 - events: one entry per executed tool call: step, tool, arguments, worked or failed, output;
 - today:  the current time stated in the policy (airline: 2024-05-15 15:00:00 EST; retail: None).
 
-Main API (details in base/state_tracker/README.md, "State API"):
+Main API (details in the tracker/state docs, "State API"):
     from tracker.state.state import build_state, load_db
     st = build_state(rec["history"], rec)          # rec: a Part 2 step record (pending action = rec)
     st.db_get("order", "#W123"), st.db_all("order")             # fact: the database copy
@@ -15,7 +15,7 @@ Main API (details in base/state_tracker/README.md, "State API"):
     st.events_where(tool="find_user_id_by_email", ok=True)      # earlier tool calls
     st.today, st.pending["tool"], st.pending["args"]
 
-The replay check (every replayed output equals the saved one) is base/state_tracker/replay_check.py.
+The replay check (every replayed output equals the saved one) was base/state_tracker/replay_check.py (deleted, P7).
 
 Standard library only. No LLM calls. Never imports gold code.
 """

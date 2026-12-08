@@ -126,7 +126,7 @@ def child_env(**extra: str) -> dict:
 # ---- data layout (moved verbatim from base/state_tracker/paths.py, P3.3). DOMAINS order sets the row order.
 DOMAINS = ("airline", "retail")
 RUNS = ("luna_train_v5", "nano_train")
-RUN_DOMAINS = tuple((r, d) for r in RUNS for d in DOMAINS)   # the 4 saved train runs (used by the frozen replay.py)
+RUN_DOMAINS = tuple((r, d) for r in RUNS for d in DOMAINS)   # the 4 saved train runs
 
 
 def rule_set_path(domain: str) -> str:
@@ -138,5 +138,5 @@ def episodes_path(run: str, domain: str) -> str:
 
 
 def steps_path(run: str, domain: str) -> str:
-    """Step records of one run and domain (Part 2, tracker/state/load_steps.py read_steps)."""
+    """Step records of one run and domain (written by the old Part 2 reader load_steps.py, deleted in P7)."""
     return os.path.join(OUTPUT, f"steps_{run}_{domain}.jsonl")

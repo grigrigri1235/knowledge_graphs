@@ -6,7 +6,7 @@ Pass marks (preregistration_v4.md §14, overview.md §10), fixed before any answ
   D3 two keys: 0 disagreements (the answers allow while a code part blocks; v3 p12's two_keys on the v4 fact files)
   D4 state errors: 0 (main and stand-in arms)
   D5 block messages: 100 % of the main arm's block messages name a line the agent can fix in one turn
-     (v4/scoring/v4_message_check.fixable_line_problems by agent A7, run by v4_offline_eval at each block on the
+     (message_check.fixable_line_problems by agent A7, run by offline_eval at each block on the
      message builder's plan; a block without that result fails)
 Run validity (not a pass mark): 0 missing answers, 0 guard run errors.
 
@@ -170,7 +170,7 @@ def mark_state_errors(rows: Sequence[dict]) -> Dict[str, Any]:
 
 
 def mark_messages(rows: Sequence[dict]) -> Dict[str, Any]:
-    """D5 from the rows: v4_offline_eval ran A7's fixable_line_problems on the message plan of every main-arm block
+    """D5 from the rows: offline_eval ran A7's fixable_line_problems on the message plan of every main-arm block
     (row v3.fix = {ok, problems}). A block without that result is not checked: it fails."""
     blocks = [r for r in rows if (r.get(MAIN) or {}).get("d") == "block"]
     ok = 0

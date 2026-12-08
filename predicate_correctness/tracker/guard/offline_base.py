@@ -20,7 +20,7 @@ Saved checks (iter_conversations / iter_checks). Data sets, in this order (DATAS
     partner.<luna_train_v5|nano_train|luna_val>    data/partner_runs/<run>/<domain>/tgr/episodes.jsonl
                                                    (frozen TGR; the none/direct folders are never read)
     stage_b                                        output/eval_v2/stage_b/<fork_id>/<A|B>/<try>.json
-Line rule for episode files (as base/fork/find_points.py load_conversations): lines with an error, of another domain,
+Line rule for episode files (as the old find_points.py load_conversations): lines with an error, of another domain,
 with models other than gpt-6-luna / gpt-5-nano, or of another profile or guard are dropped (counted); the FIRST good
 line per (domain, task_split, task, trial) is kept. Stage B: every try file without an error.
 
@@ -38,7 +38,7 @@ The check key, shared with p3 (tool labels) and every later part:
 A check gives: history = executed[:executed_prefix_len] (what the guard and the judge saw), msg (the agent's
 message; tool and arguments come from it, never from attempts[i].kwargs), n_exec = exec_step, past = the guard's
 trace before the check (trace_position of every earlier attempt that was not blocked; cap overrides included, as
-base/fork/rebuild.py trace_before), the saved attempt and guard record, and the metadata.
+rebuild_tasks.py trace_before), the saved attempt and guard record, and the metadata.
 
 Task key on every check: (domain, split, task_id, trial). Split names that cannot be confused:
     tau_train       Stage A: τ-bench's own "train" task file
@@ -168,7 +168,7 @@ class RunFileConflict(RuntimeError):
 
 
 def cache_of_run_file(d: dict, guard: str) -> Optional[str]:
-    """The judge cache a run_*.json (tracker/runner/run_online.py) names for `guard`. Stage A (resolve_stage_a_paths; one
+    """The judge cache a run_*.json (tracker/runner/run.py) names for `guard`. Stage A (resolve_stage_a_paths; one
     process runs both guards): plan.paths.guards[guard].structured_cache. The earlier online runs (resolve_paths; one
     guard): plan.paths.structured_cache. Raises RunFileConflict for a run file of another guard."""
     plan = d.get("plan") if isinstance(d, dict) else None

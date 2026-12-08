@@ -1,5 +1,6 @@
-"""The block message built from the rule (was feedback_v4.py). A COPY of tracker/guard/feedback_v3.py (tracker v3, part 10); the diff
-is the audit object (docs/planning/tracker_v4/code_change_map.md section 1.2, the feedback_v4.py row). No LLM call.
+"""The block message built from the rule (was feedback_v4.py). Once a copy of feedback_v3.py (now deleted: this is the
+only one); the diff was the audit object
+(docs/planning/tracker_v4/code_change_map.md section 1.2, the feedback_v4.py row). No LLM call.
 
 What changes against v3 (VERSION 2):
   - the fact definitions come from the v4 fact files (data/facts/facts_<domain>.json; tests point
@@ -45,19 +46,19 @@ No hand-written text per fact. The text comes from:
   - the rule table (data/rule_tables/rule_table_<domain>.json, p2): the facts of the rule and every smallest way to make
     it hold (flip sets);
   - the policy sentences the rule cites, quoted from the rule set;
-  - the fact definitions (v3/state_tracker/facts_v3_<domain>.json, p5) and the evaluator's results (p6-p8): the parts,
+  - the fact definitions (data/facts/facts_v3_<domain>.json, p5) and the evaluator's results (p6-p8): the parts,
     their sources, values and `who`, the database values the parts read, the missing events.
 Never from the rule set's predicate descriptions (the old "an earlier tool output shows ..." framing), never from a
 judge's text.
 
-    from tracker.guard import feedback_v3 as FB
+    from tracker.guard import block_message as FB
     text = FB.build_message(domain, tool, args, violated_rules, facts, state, view, rule_table, rule_set)   # rule
     text = FB.build_simple(domain, tool, args, violated_rules, facts, state, view, rule_table, rule_set)    # simple
     text = FB.build("rule" | "simple", domain, tool, ...)
     plan = FB.explain(domain, tool, ...)          # the structure behind the rule message (the checks and tests)
 
 Inputs: violated_rules = TGR's list ({"rule_id", ...}) or rule ids; facts = {fact: the evaluator's result
-(facts_format_v3.evaluate), or for a stand-in unknown a dict with value None}; state = the State of the check
+(fact_eval.evaluate), or for a stand-in unknown a dict with value None}; state = the State of the check
 (tracker/state/state.py); view = the message view (tracker/view/message_view.py build_view); rule_table and
 rule_set of the domain. Bad input raises MessageInputError (a clear error, never a wrong message); the caller (p9's
 _feedback) then sends TGR's own message and counts it.
@@ -156,7 +157,7 @@ MAX_QUOTE_CHARS = 160
 # results the guard did not establish (shown as "not established"; the rule table reads their blocking value):
 # p9's lazy skip (no rule needed the fact, so it took its blocking value) and a stand-in unknown
 NOT_ESTABLISHED_HOW = ("lazy_skip", "saved_unknown")
-PART_RAN = ("value", "nonexistent", "problem")    # a part's "how" after it ran (facts_format_v3)
+PART_RAN = ("value", "nonexistent", "problem")    # a part's "how" after it ran (fact_eval)
 HIDDEN_BEFORE_LOGIN = "(database values are not shown before the user is identified)"
 HIDDEN_OTHER = "(a record that does not belong to the identified user is not shown)"
 
@@ -464,7 +465,7 @@ def missing_records(name: str, result: Any, extra: Any = None) -> List[dict]:
         elif isinstance(x, dict):
             if "line" in x:
                 add(x, pid)
-            elif isinstance(x.get("option_clash"), list):          # listing_v4: another value of a changed option
+            elif isinstance(x.get("option_clash"), list):          # view/listing: another value of a changed option
                 for r in x["option_clash"]:
                     if isinstance(r, dict) and r.get("also_named"):
                         add(dict(r, said=r["also_named"]), pid)
@@ -515,7 +516,7 @@ _PAY_EXPECTED = re.compile(r"^((?:credit_card|gift_card|paypal|certificate)_\d+)
 
 def payment_parts(expected: Any) -> Tuple[Optional[str], str]:
     """(the payment id, the amount part ", $12.50" or "") of a payment line's expected value: the id alone, or
-    listing_v4's "credit_card_3593714 (Mastercard, last four 3705)[, $12.50]"; (None, "") for any other value."""
+    view/listing's "credit_card_3593714 (Mastercard, last four 3705)[, $12.50]"; (None, "") for any other value."""
     if not isinstance(expected, str):
         return None, ""
     m = _PAY_EXPECTED.match(expected.strip())
@@ -1172,7 +1173,7 @@ def kind_line(domain: str, kind: str, an: dict, pid: str, args: dict, state: Any
         pairs = [(r.get("said"), r.get("expected"), r) for r in missing_records(name, result, missing)
                  if clash_record(domain, r) and r.get("said")]
         part = (((result or {}).get("parts") or {}).get(pid) or {}) if isinstance(result, dict) else {}
-        for n in part.get("notes") or []:                    # helpers_go_ahead_v4: {"clash", "named", "call", ...}
+        for n in part.get("notes") or []:                    # helpers_go_ahead: {"clash", "named", "call", ...}
             if isinstance(n, dict) and n.get("clash") and n.get("named") and "line" not in n:
                 pairs.append((n["named"], n.get("call"), {"line": str(n["clash"])}))
         for said_raw, val, r in pairs:
@@ -1393,7 +1394,7 @@ def _fact_value(facts: dict, name: str, rid: str) -> Tuple[Optional[bool], dict]
 
 def _no_part_ran(r: dict) -> bool:
     """A result that took its blocking value without any part value (an error found outside the evaluator: p9's
-    state errors and fact errors, facts_format_v3.blocking_result)."""
+    state errors and fact errors, fact_eval.blocking_result)."""
     parts = r.get("parts")
     return (r.get("how") == "blocking_value" and isinstance(parts, dict) and bool(parts)
             and all((p or {}).get("how") not in PART_RAN for p in parts.values()))

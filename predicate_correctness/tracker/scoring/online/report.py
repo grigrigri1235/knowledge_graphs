@@ -36,7 +36,8 @@ Command (from predicate_correctness/; analysis python):
       --recompute B2v4=output/logs/v4_B2v4_<tag>_recompute.json ... \\
       > output/logs/v4_report.log 2>&1
 --recompute / --points take STEP=path, or a path whose JSON names its "step" (or the only step given).
-Imports: tracker.scoring.online.metrics, tracker.scoring.online.diagnosis (read files only), tracker.runner.soft_stop_v4 (limits, spend; read
+Imports: tracker.scoring.online.metrics, tracker.scoring.online.diagnosis (read files only), tracker.runner.soft_stop
+(limits, spend; read
 only); matplotlib inside the figure function only.
 """
 from __future__ import annotations

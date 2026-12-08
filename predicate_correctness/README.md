@@ -7,16 +7,16 @@ Repo map: [../codebase_structure.md](../codebase_structure.md). Method and resul
 | folder | what is in it |
 |---|---|
 | `tracker/env.py` | the one place for paths (`ROOT`, `DATA`, `OUTPUT`, `VENDOR`), `data()`, `out()`, `setup_imports("tgr"\|"tau")`, `python()` |
-| `tracker/facts/` | the fact engine: `fact_eval` (registry, `CheckContext`, evaluate), `fact_file` (load, validate), `expr`, fact helpers (`helpers_db`, `helpers_code`, `helpers_go_ahead`), `info_classes`, `predicate_types`, `tool_check`, `rule_table` |
+| `tracker/facts/` | the fact engine: `fact_eval` (registry, `CheckContext`, evaluate), `fact_file` (load, validate), `expr`, fact helpers (`helpers_db`, `helpers_code`, `helpers_go_ahead`), `info_classes`, `tool_check`, `rule_table` |
 | `tracker/view/` | the conversation as typed messages: `message_view`, `text_forms`, `listing` |
 | `tracker/questions/` | the 12 tiny questions: `questions`, `answer_backends`, `answer_stores`, `call_text` |
 | `tracker/guard/` | the guard: `tracker` (one class), `session` (guard session), `arms` (arm registry), `fact_pass`, `block_memory`, `record`, `block_message`, `frozen_tgr` (Rules + Judge), `direct`, `data_manifest` |
-| `tracker/state/` | database replay and state: `replay`, `state`, `tau_copy`, `load_steps`, `type_counts` |
+| `tracker/state/` | database replay and state: `state`, `tau_copy` |
 | `tracker/runner/` | the live runner: `cli`, `run`, `plan`, `tasks`, `gates`, `safety`, `answers`, `pool`, `locks`, `sandbox`, `meters`, `run_files`, `soft_stop`, `judge_router`, `write_guard`. `run_online_v4.py` is the entry shim (the name is a process mark stored in run.json) |
 | `tracker/scoring/online/` | score the live runs: `metrics`, `interim`, `diagnosis`, `report`, `b1_summary` |
 | `tracker/scoring/offline/` | score saved conversations: `offline_eval`, `dev_check`, `message_check`, `cases`, `labels`, `walk`, `decision_audit` |
 | `tracker/scoring/analysis/` | one-off checks: `form_check`, `dev_answers`, `audit_online_recompute` |
-| `data/` | rules, rule tables, fact files, questions, lookups, policies, splits, tasks, `manifests/`; `partner_runs/` (not in git) |
+| `data/` | rules, rule tables, fact files, questions, policies, splits, tasks, `manifests/`; `partner_runs/` (not in git) |
 | `vendor/tgr/` | the partner's TGR code, never edited; an import root (`env.setup_imports("tgr")`) |
 | `tests/` | `test_*.py`, `fixtures/` |
 | `scripts/` | `proof_gates.sh`, `run_tests_parallel.sh`, `dry_all.sh`, `after_run.sh`, `v4_interim.sh` |

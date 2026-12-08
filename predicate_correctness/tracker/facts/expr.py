@@ -1,6 +1,6 @@
-"""The expression language (the v2 "lookup format"): a validator (Python's ast) and an evaluator. Fact expressions
-(tracker/facts/fact_eval.py) extend it with registered helper names. The lookup files (data/lookups/, "lookup files"
-section below) are still read by the v2 tracker (tracker/guard/tgr_tracker.py), the v3/v4 guard builds and replay.
+"""The expression language (the v2 "lookup format"): a validator (Python's ast) and the name bindings. Fact expressions
+(tracker/facts/fact_eval.py) extend it with registered helper names and evaluate it there. The v2 lookup files, their
+checker and the lookup evaluator were deleted in the reorg (P7); the text below still says "lookup" for an expression.
 
 A lookup computes one predicate's value from the state (state.py) and the pending call's arguments. It is one Python
 expression that may use only (p5.md, "Format"):
@@ -36,18 +36,12 @@ from __future__ import annotations
 
 import ast
 import datetime
-import functools
 import json
-import os
-import sys
 from typing import Any, Dict, Iterable, List, Optional, Set
 
 
 from tracker import env                 # noqa: E402
 
-LOOKUP_FIELDS = ("expr", "uses", "if_missing", "plain", "reason")
-USES = ("fact", "shown")
-IF_MISSING = {"false": False, "unknown": None}
 
 # name -> (min positional args, max positional args, allowed keywords)
 FUNCTIONS: Dict[str, tuple] = {
@@ -84,7 +78,6 @@ class _Missing(Exception):
     """x.get(...) on None: a needed object is missing."""
 
 
-MISSING_ERRORS = (KeyError, IndexError, TypeError, _Missing)
 
 
 # ----------------------------------------------------------------------------------------------- validator
@@ -254,25 +247,6 @@ def domain_kinds(domain: str) -> List[str]:
 
 # ----------------------------------------------------------------------------------------------- evaluator
 
-class _RewriteGet(ast.NodeTransformer):
-    """x.get(k[, d]) -> __get(x, k[, d]), so that .get on None counts as a missing object."""
-
-    def visit_Call(self, node: ast.Call) -> ast.AST:
-        self.generic_visit(node)
-        if isinstance(node.func, ast.Attribute) and node.func.attr == "get":
-            return ast.copy_location(ast.Call(func=ast.Name(id=_GET, ctx=ast.Load()),
-                                              args=[node.func.value] + node.args, keywords=[]), node)
-        return node
-
-
-@functools.lru_cache(maxsize=None)
-def compile_lookup(expr: str):
-    """Validate (without kinds) and compile an expression. Cached by text."""
-    validate(expr)
-    tree = ast.fix_missing_locations(_RewriteGet().visit(parse(expr)))
-    return compile(tree, "<lookup>", "eval")
-
-
 def _get(obj: Any, key: Any, default: Any = None) -> Any:
     if obj is None:
         raise _Missing("get on None")
@@ -318,103 +292,3 @@ def bindings(state: Any, args: Optional[dict] = None) -> Dict[str, Any]:
     return {"__builtins__": {}, "args": args, "today": state.today, "db": db, "db_all": db_all, "shown": shown,
             "shown_all": shown_all, "events": events, "date": _date, "len": len, "sum": sum, "any": any, "all": all,
             _GET: _get}
-
-
-def _lookup_parts(lookup: Any, if_missing: Optional[str]) -> tuple:
-    if isinstance(lookup, str):
-        return lookup, (if_missing or "unknown")
-    return lookup["expr"], (if_missing or lookup.get("if_missing") or "unknown")
-
-
-def evaluate_detail(lookup: Any, state: Any, args: Optional[dict] = None, if_missing: Optional[str] = None) -> dict:
-    """Run a lookup (a lookup dict with 'expr' and 'if_missing', or an expression text) on a State.
-    Returns {"value": True|False|None, "raw": the expression's own value or None,
-             "missing": None or why if_missing was applied}.
-    Raises LookupFormatError (not in the format) or LookupEvalError (the lookup is wrong in itself)."""
-    expr, miss = _lookup_parts(lookup, if_missing)
-    if miss not in IF_MISSING:
-        raise LookupFormatError(f"if_missing must be one of {sorted(IF_MISSING)}, not {miss!r}")
-    code = compile_lookup(expr)
-    try:
-        raw = eval(code, bindings(state, args))           # noqa: S307 - validated expression, no builtins
-    except MISSING_ERRORS as e:
-        return {"value": IF_MISSING[miss], "raw": None, "missing": f"{type(e).__name__}: {e}"}
-    if raw is None:
-        return {"value": IF_MISSING[miss], "raw": None, "missing": "the expression gave None"}
-    if raw is True or raw is False:
-        return {"value": raw, "raw": raw, "missing": None}
-    raise LookupEvalError(f"the expression gave a {type(raw).__name__} ({str(raw)[:80]}), not True, False or None")
-
-
-def evaluate(lookup: Any, state: Any, args: Optional[dict] = None, if_missing: Optional[str] = None
-             ) -> Optional[bool]:
-    """True, False or None (unknown). See evaluate_detail()."""
-    return evaluate_detail(lookup, state, args, if_missing)["value"]
-
-
-# ----------------------------------------------------------------------------------------------- lookup files
-
-def lookups_path(domain: str) -> str:
-    return os.path.join(env.data("lookups"), f"lookups_{domain}.json")
-
-
-def load_lookups(domain: str, path: Optional[str] = None) -> Dict[str, dict]:
-    """predicate -> {expr, uses, if_missing, plain, reason} from data/lookups/lookups_<domain>.json."""
-    with open(path or lookups_path(domain), encoding="utf-8") as f:
-        return json.load(f)["lookups"]
-
-
-def check_lookup(name: str, lk: dict, kinds: Optional[Iterable[str]] = None) -> List[str]:
-    """Problems with one lookup entry (empty list: fine)."""
-    problems = []
-    for field in LOOKUP_FIELDS:
-        if not isinstance(lk.get(field), str) or not lk[field].strip():
-            problems.append(f"{name}: field {field!r} missing or empty")
-    extra = set(lk) - set(LOOKUP_FIELDS)
-    if extra:
-        problems.append(f"{name}: unknown fields {sorted(extra)}")
-    if lk.get("uses") not in USES:
-        problems.append(f"{name}: uses must be one of {USES}")
-    if lk.get("if_missing") not in IF_MISSING:
-        problems.append(f"{name}: if_missing must be one of {sorted(IF_MISSING)}")
-    try:
-        info = validate(lk.get("expr", ""), kinds)
-    except LookupFormatError as e:
-        problems.append(f"{name}: {e}")
-    else:
-        if lk.get("uses") == "fact" and set(info["calls"]) & set(SHOWN_FUNCTIONS):
-            problems.append(f"{name}: uses 'fact' but calls shown()/shown_all()")
-    return problems
-
-
-def check_lookups(domain: str, lookups: Optional[Dict[str, dict]] = None) -> List[str]:
-    """Problems with a domain's lookup file: every code-type predicate (data/predicate_types.json) has exactly one
-    lookup, no other predicate has one, and each lookup passes check_lookup()."""
-    from tracker.facts.predicate_types import is_code_type, load_types
-    lookups = load_lookups(domain) if lookups is None else lookups
-    types = load_types()[domain]
-    code = {n for n, e in types.items() if is_code_type(e["type"])}
-    problems = [f"{domain}: no lookup for code-type predicate {n}" for n in sorted(code - set(lookups))]
-    problems += [f"{domain}: lookup for {n}, which is not a code-type predicate" for n in sorted(set(lookups) - code)]
-    kinds = domain_kinds(domain)
-    for n in sorted(lookups):
-        problems += check_lookup(n, lookups[n], kinds)
-    return problems
-
-
-def main(argv=None) -> int:
-    """Check both lookup files."""
-    problems = []
-    for d in env.DOMAINS:
-        lk = load_lookups(d)
-        p = check_lookups(d, lk)
-        print(f"{d}: {len(lk)} lookups, {len(p)} problems")
-        problems += p
-    for p in problems:
-        print("  PROBLEM:", p)
-    return 1 if problems else 0
-
-
-if __name__ == "__main__":
-    sys.dont_write_bytecode = True
-    sys.exit(main())

@@ -15,7 +15,7 @@ from tracker.runner.run_files import write_line
 
 
 def questions_module() -> Any:
-    """tracker/questions/questions_v4.py (QuestionsV4, RealBackendV4, load_questions_v4; v3's stores, FakeBackend and
+    """tracker/questions/questions.py (QuestionsV4, RealBackendV4, load_questions_v4; v3's stores, FakeBackend and
     exceptions reused). A test may put a stand-in into sys.modules first."""
     return importlib.import_module(QV4_MODULE)
 
@@ -121,7 +121,7 @@ class AskLog:
 def make_answers_hook(sandbox: bool, store_path: Optional[str], approval: str, max_usd: float, max_calls: int,
                       log: Callable[[str], None], fake_policy: Any = "yes", asks_path: Optional[str] = None,
                       memory: bool = False, qmod: Any = None, approval_flag: bool = False):
-    """(QuestionsV4 hook, TinyMeter). tracker/questions/questions_v4.py: the doc load_questions_v4(); sandbox:
+    """(QuestionsV4 hook, TinyMeter). tracker/questions/questions.py: the doc load_questions_v4(); sandbox:
     FakeBackendV4 (the module's FakeBackend); real: RealBackendV4 (the user's approval words, a dollar budget = the
     step's hard limit, a call budget, and approval_flag: True only on the real-run path, after the approval words
     passed; RealBackendV4 refuses without it). The store is fresh, inside the run folder (memory=True: in memory, the dry run); each

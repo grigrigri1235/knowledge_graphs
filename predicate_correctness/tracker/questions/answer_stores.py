@@ -1,5 +1,5 @@
 """Answer stores: MemoryStore, JsonlStore (one JSON line per answer) and ChainStore (a writable store, then a
-read-only one). Moved verbatim from questions.py / questions_v4.py (P4a.2)."""
+read-only one). Moved verbatim from questions.py / questions_v4.py (P4a.2; both merged in questions.py)."""
 from __future__ import annotations
 
 import collections

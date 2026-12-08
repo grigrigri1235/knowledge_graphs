@@ -1,7 +1,7 @@
 """The labels of the offline development check (tracker.scoring.offline.labels). $0: no LLM call, no network.
 
 The live part of tracker v3's labels (was v3_labels.py, with the matching helpers and constants of v3_audit.py), moved
-verbatim (reorg P4c). tracker/scoring/offline/offline_eval.py, v4_dev_check.py and decision_audit.py import it.
+verbatim (reorg P4c). tracker/scoring/offline/offline_eval.py, dev_check.py and decision_audit.py import it.
 
 Development data only: the index lines of the hold-out are skipped unread (`side` != "dev"), a hold-out check key
 raises HoldOutData, and the tool labels of the hold-out do not exist before p12 (a line for one raises too).

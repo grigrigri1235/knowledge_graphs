@@ -131,3 +131,20 @@ Branch `refactor/v4-deepening`. Gate script: `predicate_correctness/scripts/proo
   τ-bench copy deleted; tau_copy loads from the venv package. No miniconda/hard-coded venv paths left in code
   (env.tau_bench_dir / env.python / $TRACKER_PY). Gate: G4_P5_SED (facts label+sha, interim module label), PATH_REMAP
   RHS updated. Full gate green (700 tests, 23 modules).
+- **P7** cleanup sweep (full gate green: 703 tests, 23 modules). Deleted (Q21, no live reader): `tracker/state/{replay,load_steps,type_counts}.py`,
+  `tracker/facts/predicate_types.py`, `data/predicate_types.json`, `data/lookups/`, the lookup-file and lookup-evaluator
+  half of `facts/expr.py`. `RecordingState` (the one live piece of replay.py) moved into `facts/fact_eval.py`.
+  `facts/rule_table.py` writes to `data/rule_tables/` (rerun differs only in the source path label). ~48 comment fixes
+  over 27 tracker files (deleted/renamed module paths; code AST unchanged). New tests in `tests/test_run_arms.py`
+  (`RunnerAndScoringAgree`): `soft_stop.plan_group_arms` == `metrics.group_arms` on new-arm-set plans of all 4 steps;
+  a new 2-conversation B1 run passes b1_check + b1_summary + b1_gate; the old 2-arm B1v4 run is refused by the gate.
+  `findings/J_behaviour_changes.md`: every runner/gate behaviour change, old -> new, and the B1 verdict.
+  Counts at P7: MV private reach-ins outside view/ 0; external `_v3tls/_message_data/_feedback` 0, `_step` 2 code
+  (session.py, offline_base.py: TGR's own `_step`) + 2 tests; `_accepts/_accepted` 0; sys.path hacks / PC_DIR outside
+  env.py and vendor/ 0 (test_env only tests env.setup_imports).
+  G4 gap: pre-P1.2 vs current dry runs, kept arms: units per arm, stop limits, episode paths, switches, rule-set sha
+  and first groups equal; guard_info differs only in path/module labels and the removed freeze/pin fields.
+  **Not done:** v3 removal (questions.py v3 half, V3_STORE / DevOnlyStore, facts_v3/questions_v3 data, the 5 `_v4`
+  helpers): v3 facts still feed `labels.world_values` (offline G1), `meaning=tiny` needs the v3 `Questions` hook,
+  v3 twins are used by facts_v3_*.json, and dropping V3_STORE changes the offline meta (store info). Own phase.
+  `ChainStore` v3 fallback: still used by `offline_eval.make_hook` (count/saved/real) with V3_STORE, same reason.

@@ -17,7 +17,7 @@ structure, question) and an expression `expr`. `combine` joins the parts with AN
     r["items"]        None, or (a fact with for_each) one {"index", "value", "parts"} per item; r["parts"] is then
                       the deciding item's parts (r["deciding_item"]: the first false item, else the last one)
     r["evidence"]     {"text": the entry's evidence text, "notes": what the helpers noted}
-    r["reads"]        what the expressions read (replay.RecordingState entries: db / shown / events ...)
+    r["reads"]        what the expressions read (RecordingState entries: db / shown / events ...)
     r["problems"]     [{"kind", "part", "item", "detail"}]: counted by the caller, never silent
     r["problems_ignored"]  question parts' unclear answers that did not decide the value (another OR branch did)
     F.blocking_result(entry, kind, detail)   the same result shape for an error found outside (p9: a state error)
@@ -66,7 +66,7 @@ needs it (a tiny question is asked only when a check needs it, p8). After a prob
 runs. A part that did not run has value None and says why in "how" ("not_needed", "not_run").
 
 Standard library only. No LLM call, no network. Never imports gold code or any scoring module. No side effects on
-import (tracker.state.replay is imported only when evaluate() runs).
+import.
 """
 from __future__ import annotations
 
@@ -553,7 +553,7 @@ class CheckContext:
       fact, part_id, part   the fact name, the part id and the part entry (None outside evaluate())
       item                  the current item in a for_each fact (else None)
       domain                the domain (given, else the state's, else the view's)
-      state                 the part's recording state (replay.RecordingState: reads are recorded); given, else the
+      state                 the part's recording state (RecordingState: reads are recorded); given, else the
                             view's state; None when neither has one
       args                  the pending call's arguments as evaluate() got them (a dict, maybe empty)
       notes                 the evidence notes so far
@@ -828,12 +828,55 @@ def _result(name: str, entry: dict, value: bool, how: str, parts: dict, items: O
     }
 
 
+# ----------------------------------------------------------------------------------------------- recording state
+
+class RecordingState:
+    """Wraps a State and records what a lookup reads: db / shown objects (kind, id, found), db_all / shown_all
+    (kind, count), events (filter and the indices of the events returned). Everything else is passed through.
+    Fact expressions are evaluated on this wrapper (evaluate(); was tracker/state/replay.py, deleted in P7)."""
+
+    def __init__(self, state: Any):
+        self._st = state
+        self.reads: List[dict] = []
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._st, name)
+
+    def _note(self, entry: dict) -> None:
+        if entry not in self.reads:
+            self.reads.append(entry)
+
+    def db_get(self, kind: str, oid: Any) -> Any:
+        obj = self._st.db_get(kind, oid)
+        self._note({"read": "db", "kind": kind, "id": oid, "found": obj is not None})
+        return obj
+
+    def shown_get(self, kind: str, oid: Any) -> Any:
+        obj = self._st.shown_get(kind, oid)
+        self._note({"read": "shown", "kind": kind, "id": oid, "found": obj is not None})
+        return obj
+
+    def db_all(self, kind: str) -> List[Any]:
+        out = self._st.db_all(kind)
+        self._note({"read": "db_all", "kind": kind, "n": len(out)})
+        return out
+
+    def shown_all(self, kind: str) -> List[Any]:
+        out = self._st.shown_all(kind)
+        self._note({"read": "shown_all", "kind": kind, "n": len(out)})
+        return out
+
+    def events_where(self, tool: Any = None, ok: Optional[bool] = None) -> List[dict]:
+        out = self._st.events_where(tool=tool, ok=ok)
+        tools = None if tool is None else ([tool] if isinstance(tool, str) else sorted(tool))
+        self._note({"read": "events", "tool": tools, "ok": ok, "indices": [e["index"] for e in out]})
+        return out
+
+
 def evaluate(entry: dict, state: Any, args: Optional[dict] = None, view: Any = None, answers: Any = None, *,
              name: Optional[str] = None) -> dict:
     """The value of one fact (an entry of a fact file) on a State (state.py) for the pending call's arguments
     (`args`; None: the state's pending call). See the module text for the result and the rules."""
-    from tracker.state.replay import RecordingState      # frozen; imported here so validate() needs no replay
-
     name = name or "<fact>"
     blocking = entry.get("blocking_value")
     if not isinstance(blocking, bool):

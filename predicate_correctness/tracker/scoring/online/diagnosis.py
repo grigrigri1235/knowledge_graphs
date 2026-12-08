@@ -40,7 +40,7 @@ guard.violated_rules (rule -> predicates from its logic / rule_set.json) whose s
 file's fact -> id map): "K2", or "K2 (unclear)" when the value came from an unclear answer (source "blocking_value",
 problem "unclear"). No fact with a question source: "code: <fact names>". A check with a state or fact error:
 "guard error" (it comes first: the facts then hold blocking values).
-Readings of "mostly" / "many" in the report (v4_report.py) use more than half; this script only counts.
+Readings of "mostly" / "many" in the report (report.py) use more than half; this script only counts.
 
 Output (--out, under output/): a JSON document {step, label, cases, tables, harm, self_checks, ok, warnings, ...};
 next to it <out>_cases.jsonl, one JSON line per loss or win: {set, domain, task, try, kind, class, rule, labels,

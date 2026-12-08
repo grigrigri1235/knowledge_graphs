@@ -71,7 +71,7 @@ CONV_COST_STOP = 0.25
 ERR_MIN, ERR_SHARE, ERR_STREAK = 10, 0.05, 5
 STOP_FILENAME = "STOP"
 HALFWAY_FILENAME = "halfway.json"
-LEDGER_DIRNAME = "ledger"                                        # tracker/runner/soft_stop_v4.py LEDGER_DIRNAME (not imported)
+LEDGER_DIRNAME = "ledger"                                        # runner/soft_stop.py LEDGER_DIRNAME (not imported)
 
 
 # ----------------------------------------------------------------------------------------------- reading

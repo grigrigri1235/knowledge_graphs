@@ -19,12 +19,12 @@ Fixed rules (p8.md):
     saved answers without a new call; the answers file is never changed.
     A yes needs a non-empty quote; a no may have an empty quote. Otherwise the answer counts as "unclear"
     (status quote_failed, counted apart);
-  - "unclear" takes the fact's blocking value: the helper raises facts_format_v3.UseBlockingValue(kind="unclear");
+  - "unclear" takes the fact's blocking value: the helper raises fact_eval.UseBlockingValue(kind="unclear");
     the evaluator records it as a problem, and the caller counts it;
   - every answer is saved by sha256(question id, version, model, effort, normalized input), asked once per message
     and question, never repeated. Inputs are never cut by a length limit. Model: gpt-6-luna, low effort (Q3).
 
-The question helpers (registered on import with facts_format_v3.register_name(..., source="question"), so they may be
+The question helpers (registered on import with fact_eval.register_name(..., source="question"), so they may be
 called only in question parts):
   ask(qid, m1[, m2], focus=None, items=None)                 one question about one or two messages -> True / False
   ask_first_yes(qid, candidates, focus=None, items=None, also=None, limit=None)
@@ -67,7 +67,7 @@ an internet socket, urllib / http.client requests) and counts the attempts (netw
 CLI (run from predicate_correctness/):
     python -B -m tracker.questions.questions --check            check the file, render every question (fake inputs)
     python -B -m tracker.questions.questions --show K1          print one rendered question
-main() checks the eval v2 manifest first (v3/state_tracker/frozen.py). Standard library only (the real backend
+main() checks the eval v2 manifest first (tracker/guard/data_manifest.py). Standard library only (the real backend
 imports openai and azure.identity of the venv when it runs). Imports no scoring module and no gold code.
 """
 from __future__ import annotations
@@ -484,7 +484,7 @@ class Stats:
 
 
 class Questions:
-    """The answers hook given to facts_format_v3.evaluate(..., answers=hook). Asks each (question, input) once."""
+    """The answers hook given to fact_eval.evaluate(..., answers=hook). Asks each (question, input) once."""
     standin = False
 
     def __init__(self, backend: Any, store: Any = None, *, doc: Optional[dict] = None, keep_log: bool = True):

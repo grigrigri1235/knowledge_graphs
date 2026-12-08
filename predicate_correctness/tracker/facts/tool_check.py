@@ -31,7 +31,7 @@ How it works:
    order's status in the database is "pending" / "delivered". The facts themselves also need the agent to have checked
    the status; the tool cannot see that.
 
-The facts with a tool check (p3 step 2; names from output/predicate_types.json), and the Error texts that decide them:
+The facts with a tool check (p3 step 2; names from the old predicate_types.json, deleted in P7), and the Error texts that decide them:
   payment_method_differs_from_original          "the new payment method should be different from the current one"
   gift_card_balance_covers_order_total          "insufficient gift card balance to pay for the order"
   item_replacements_are_available_same_product_different_option
@@ -259,7 +259,7 @@ class NotAWriteTool(ValueError):
 
 # ------------------------------------------------------------------------------------------------ the check
 def is_write_tool(domain: str, tool: str) -> bool:
-    """A τ-bench tool of this domain that can change the database (base/state_tracker/tool_table.json changes_db)."""
+    """A τ-bench tool of this domain that can change the database (data/tool_table.json changes_db)."""
     spec = S.tool_table()["domains"].get(domain, {}).get("tools", {}).get(tool)
     return bool(spec and spec.get("changes_db"))
 

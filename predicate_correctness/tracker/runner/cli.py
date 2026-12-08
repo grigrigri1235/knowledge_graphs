@@ -29,7 +29,7 @@ What it runs
                        tools_info, answers=<hook>, **LIVE_SWITCHES), meaning tiny, messages rule; imported lazily).
                        All four arms come from the arm registry tracker/guard/arms.py.
                        new_episode() gives the copy's Conversation with v4_blocks = [] (the escape's block memory).
-                       The tiny questions online: tracker/questions/questions_v4.py QuestionsV4 with the doc
+                       The tiny questions online: tracker/questions/questions.py QuestionsV4 with the doc
                        load_questions_v4(); RealBackendV4 (gpt-6-luna, low effort; approval_flag=True only on the real
                        path, after the approval words) in a real run, FakeBackendV4 in the sandbox. Their cost is added to the guard record's usage (counted once, in the episode
                        line's guard cost). Their answers go to a fresh store in the run folder

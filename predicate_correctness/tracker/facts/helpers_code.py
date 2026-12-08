@@ -16,12 +16,12 @@ The idea in plain words: where v3 asked a tiny question about something code can
 
 Every helper is a plain function f(ctx, *args) and is registered by register_helpers() (fact_eval.register_all()) with register_name(...,
 source="structure"), so structure and question parts may call it. Every name ends in "_v4" (the helper registry is
-shared with v3). The K1 go-ahead helpers are in helpers_go_ahead_v4.py (agent A2), not here.
+shared with v3). The K1 go-ahead helpers are in helpers_go_ahead.py (agent A2), not here.
 
 Rules (as v3's message_view): value matching on the normalized text, whole tokens; database reads through ctx.state
 (recorded), or through the start-of-conversation database copy for fields no tool changes (user names and emails);
 a missing argument goes through ctx.arg (the fact takes its blocking value); a nonexistent object raises
-facts_format_v3.MissingObject (the part takes its if_nonexistent value, default false). Evidence notes never hold
+fact_eval.MissingObject (the part takes its if_nonexistent value, default false). Evidence notes never hold
 another user's value (only its kind).
 
 Standard library only. No LLM call, no network. Never imports gold code or a scoring module.
@@ -247,7 +247,7 @@ def trip_type_stated(ctx: Any, anchors: Any) -> bool:
 
 def anchor_names_flights(ctx: Any, anchors: Any) -> bool:
     """One of the anchors L names every flight of the call: each flight number ("HAT170", "HAT 170", "flight 170")
-    with its date (any format, the year may be left out) in that one message (listing_v4's flight line check). A call
+    with its date (any format, the year may be left out) in that one message (view/listing's flight line check). A call
     with no flights: false."""
     from tracker.view import listing as LV          # agent A1's line check (imported when first needed)
     v = ctx.view()

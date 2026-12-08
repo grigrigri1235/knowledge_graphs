@@ -2,7 +2,7 @@
 
     guard, info = arms.build(arm, domain, mode="live", tools_info=..., answers=...)       # the runner
     session, info = arms.build("tgr_tracker_v4", domain, mode="offline", answers=hook)  # the offline eval
-    frozen, info = arms.build("tgr_frozen", domain, mode="offline")                     # offline_v3's "frozen"
+    frozen, info = arms.build("tgr_frozen", domain, mode="offline")                     # offline_base's "frozen"
 
 Arms (the names are data: run.json, episode lines, rows; keep them):
   none            live: the copy's no-guard (repro_online.guards.build("none", ...)).
@@ -91,13 +91,13 @@ OFFLINE_VARIANTS: Dict[str, Dict[str, Any]] = {
 
 
 def offline_guard(arm: str, domain: str, **switches: Any) -> Any:
-    """The raw TGR object of an arm for offline_v3's registry."""
+    """The raw TGR object of an arm for offline_base's registry."""
     g, _ = build(arm, domain, mode="offline", **switches)
     return g.guard if isinstance(g, SN.Session) else g
 
 
 def register_offline(names: Optional[List[str]] = None) -> List[str]:
-    """Add the v4 offline variants to offline_v3's registry (once per process)."""
+    """Add the v4 offline variants to offline_base's registry (once per process)."""
     from tracker.guard import offline_base as O
     done = []
     for name in (names or list(OFFLINE_VARIANTS)):

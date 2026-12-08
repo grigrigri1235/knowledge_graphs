@@ -1,5 +1,5 @@
 """Tracker v4: the checks of the block messages. A COPY of v3/scoring/v3_message_check.py (tracker v3, part 10); the diff
-is the audit object (docs/planning/tracker_v4/code_change_map.md section 1.3, the v4_message_check.py row). $0: no LLM
+is the audit object (docs/planning/tracker_v4/code_change_map.md section 1.3, the message_check.py row). $0: no LLM
 call, no network.
 
 What changes against v3:
@@ -26,17 +26,18 @@ What changes against v3:
 Everything else (P10.2-P10.8, the own database, the raw scan, the population) is v3's, unchanged. The
 rest of this text is v3's.
 
-The facts at each check come from p9's guard (tracker/guard/tgr_tracker_v3.py: facts = v3, meaning = saved_judge, the
+The facts at each check come from p9's guard (tracker/guard/tracker.py: facts = v3, meaning = saved_judge, the
 offline stand-in; lazy, as p9 runs it) through the offline base (tracker/guard/offline_base.py run_guard), with the saved judge
 values of the check. A small subclass keeps, at each block, exactly what p9's _feedback passes to
-tracker/guard/feedback_v3.py (tool, args, violated rules, the evaluator's results, the state, the view). Development data
+tracker/guard/block_message.py (tool, args, violated rules, the evaluator's results, the state, the view).
+Development data
 only: the two hold-out data sets are never opened, and a Stage B try forked from a val conversation is skipped before
 any check of it is read.
 
 Population: every check whose saved decision is "block" (the saved blocks; the pass marks), and, with --all, every
 development check (the v3 blocks at saved allows are then reported apart). At every v3 block the guard runs three
 times, messages = frozen, rule and simple (p9's switch), and the checks below run on the rule message and on the
-simple message (p9's simple text; tracker/guard/feedback_v3.py build_simple is also built and measured).
+simple message (p9's simple text; tracker/guard/block_message.py build_simple is also built and measured).
 
 The checks (separate code here, not the builder's):
   P10.1 values: every line of the rule message is parsed; each value is checked against its source with code of this
@@ -519,7 +520,7 @@ A_TOOLS = re.compile(r"^Do not transfer yet: the user's request(?: \(\"(?P<quote
                      r"(?:(?P<tools>[a-z_]+(?:, [a-z_]+)*)|your tools)\. Do it, or deny it if the policy forbids it\.$")
 A_INS = re.compile(r"^Ask: 'Would you like travel insurance for this booking\? Please reply yes or no\.' The call says "
                    r"insurance = (?P<v>.+)\.$")
-# the line names of tracker/view/listing_v4.py (line_specs), written out here (not imported): longest first
+# the line names of tracker/view/listing.py (line_specs), written out here (not imported): longest first
 LINE_NAMES = ("order id", "reservation id", "cancel reason", "flight", "cabin", "passenger", "checked bags",
               "paid bags", "travel insurance", "certificate amount", "new payment method",
               "payment method for the price difference", "refund method", "payment method", "item", "returned item",

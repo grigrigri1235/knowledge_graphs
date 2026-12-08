@@ -678,7 +678,7 @@ def _airline_specs(state: Any, tool: str, args: Dict[str, Any]) -> List[dict]:
 def line_specs(state: Any, domain: Optional[str], tool: Optional[str], args: Dict[str, Any]) -> List[dict]:
     """One spec per line of the call: {"line", "expected", "forms", "check"} (+ "decided_by" for a line that a
     tiny question decides: the retail cancel reason K18, the airline booking insurance K17). The DB is the state at
-    the check. A missing argument raises facts_format_v3.MissingArgument (the fact takes its blocking value)."""
+    the check. A missing argument raises fact_eval.MissingArgument (the fact takes its blocking value)."""
     args = args if isinstance(args, dict) else {}
     if domain == "retail" and tool in RETAIL_WRITES:
         return _retail_specs(state, tool, args)

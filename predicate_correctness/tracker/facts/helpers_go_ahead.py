@@ -141,14 +141,14 @@ def _names_key_detail(ctx: Any) -> Callable[[str], bool]:
 def go_ahead_anchors(ctx: Any) -> List[int]:
     """D3: the agent text messages in the action span S that name a key detail of the pending call and have a user
     message after them (before the call); newest first, at most 2. The same anchors as agent A1's
-    listing_anchors (one L for the listing lines and the go-ahead); own copy only when listing_v4 is missing."""
+    listing_anchors (one L for the listing lines and the go-ahead); own copy only when view/listing is missing."""
     if _LV is not None:
         return list(_LV.listing_anchors(ctx))
     return own_anchors(ctx)
 
 
 def own_anchors(ctx: Any) -> List[int]:
-    """D3 written here (the fallback of go_ahead_anchors; a test checks it agrees with listing_v4)."""
+    """D3 written here (the fallback of go_ahead_anchors; a test checks it agrees with view/listing)."""
     v = ctx.view()
     s = span_start(ctx)
     users = v.user_refs()

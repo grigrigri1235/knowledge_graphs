@@ -35,8 +35,10 @@ Each tabled rule:
 The table also has "counts" (rules by fact count, rows, failing rows, flip sets, the blocking-value findings, rules
 that cannot hold, sentence and disposition gaps) and "source" (the rule set's path and sha256).
 
-Output (deterministic: sorted keys, stable order): output/eval_v3/rule_table_<name>.json, one per
-<rules dir>/<name>/rule_set.json. main() first checks the eval v2 manifest (v3/state_tracker/frozen.py).
+Output (deterministic: sorted keys, stable order): data/rule_tables/rule_table_<name>.json (where the readers look), one
+per <rules dir>/<name>/rule_set.json. main() first checks the eval v2 data manifest (tracker/guard/data_manifest.py).
+The committed tables name their source as from_shieldagent/rules/<name>/rule_set.json (written before the reorg);
+a rerun writes data/rules/<name>/rule_set.json there, the only difference.
 
 Standard library only. Run from predicate_correctness/:
     python3 -B -m tracker.facts.rule_table > output/logs/<log> 2>&1
@@ -64,7 +66,7 @@ from repro_runtime.verify import rule_value                     # noqa: E402  (r
 from tracker import env                            # noqa: E402
 
 VERSION = 1
-OUT_DIR = os.path.join(env.OUTPUT, "eval_v3")
+OUT_DIR = env.data("rule_tables")                    # the readers (fact_file, tracker, decision_audit) read here
 TABLE_FILE = "rule_table_{}.json"
 RULE_SET_FILE = "rule_set.json"
 POLARITY = {frozenset({1}): "positive", frozenset({-1}): "negative", frozenset({1, -1}): "both"}
