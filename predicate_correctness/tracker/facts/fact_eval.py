@@ -346,7 +346,7 @@ def compile_expr(expr: str, kinds: Optional[Iterable[str]] = None, values: Itera
     if key not in _COMPILED:
         info = validate_expr(expr, kinds, values)
         tree = ast.fix_missing_locations(_RewriteAccess().visit(L.parse(expr)))
-        _COMPILED[key] = (compile(tree, "<v3 fact part>", "eval"), info)
+        _COMPILED[key] = (compile(tree, "<fact part>", "eval"), info)
     return _COMPILED[key]
 
 

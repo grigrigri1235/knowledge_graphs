@@ -1,4 +1,4 @@
-"""Tracker v3, part 6: the helper names for the database, event and argument parts of the v3 facts.
+"""The helper names for the database, event and argument parts of the facts.
 
 The fact expressions (data/facts/facts_<domain>.json; the p6 overlay
 output/eval_v3/p6_parts/exprs_<domain>.json) are written in the frozen v2 lookup format (tracker/facts/expr.py:

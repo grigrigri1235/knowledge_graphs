@@ -1,6 +1,6 @@
-"""Tracker v3, part 8: the tiny questions (docs/planning/tracker_v3/p8.md).
+"""The tiny questions (design notes: docs/planning/tracker_v3/p8.md).
 
-Where a fact needs the meaning of words, code picks one or two messages (p7's pickers), and one narrow yes/no
+Where a fact needs the meaning of words, code picks one or two messages (the message view's pickers), and one narrow yes/no
 question about them decides the question part. The questions are in data/questions/questions.json.
 
     from tracker.questions import questions as Q
@@ -31,7 +31,7 @@ called only in question parts):
                        at the first yes. With also='K2', a pair counts only if K2 is yes on its first message too.
                        limit: at most that many candidates. No yes: an unclear on the way gives the blocking value,
                        else False. No candidate: False.
-  (The v4 helpers ask, offer_kind, offer_amount_ok are below, after the v4 merge.)
+  (The helpers ask, offer_kind, offer_amount_ok are below, in the second half of this module.)
 A message is a ref of p7's message view (an int: view.text(ref)), a text (e.g. args['content'], the pending reply),
 or a dict with a "text" / "content" / "raw" text. With fewer messages than the question's message inputs, the
 optional inputs are left out first (K1 with one message: the reply). A required message that is missing or empty
@@ -50,8 +50,8 @@ Answer sources (backends) of the hook Questions(backend, store, doc=..., ask_log
   RealBackend(approved, max_usd, max_calls, approval_flag=True)   paid, only with the user's approval. Refuses to
           start without the approval flag and words, a dollar budget, a call budget, or when this process blocks
           the network. Stops hard (BudgetExceeded) before a call that could pass a budget. Answers are written to
-          output/eval_v4/questions_answers_v4.jsonl (V4_ANSWERS_PATH) only in real mode; the v3 answers file
-          (ANSWERS_PATH) is never written.
+          output/eval_v4/questions_answers_v4.jsonl (V4_ANSWERS_PATH) only in real mode; the old answers file
+          (output/eval_v3/questions_answers.jsonl, ANSWERS_PATH) is never written.
           Threads (--workers): one hook, its store and one budget may be shared by several threads; a key is asked
           once even when two threads need it at the same time (the second waits for the first's answer); once the
           budget stop fires it stays fired, so no new call starts (Budget.stopped).
@@ -496,9 +496,10 @@ h_ask_first_yes = h_ask_first_yes_once
 
 
 
-# =============================================================================================== v4 (merged)
-# Moved from questions_v4.py (P4a.2). v4 names keep their _v4 / V4 suffix for now; v4 adds new texts, a second
-# wording used once when the first answer is unclear, a looser quote check and a per-question 'still unclear' rule.
+# =============================================================================================== questions file, store, helpers
+# The questions file (data/questions/questions.json: new texts, a second wording used once when the first answer is
+# unclear, a looser quote check, a per-question 'still unclear' rule) and the answers store. Names ending in _v4 /
+# V4 here are the live ones (loader, key, check functions); a rename of them is a separate step.
 import copy  # noqa: E402
 
 QUESTIONS_V4_PATH = env.data("questions", "questions.json")

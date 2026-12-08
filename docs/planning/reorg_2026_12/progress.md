@@ -148,3 +148,16 @@ Branch `refactor/v4-deepening`. Gate script: `predicate_correctness/scripts/proo
   helpers): v3 facts still feed `labels.world_values` (offline G1), `meaning=tiny` needs the v3 `Questions` hook,
   v3 twins are used by facts_v3_*.json, and dropping V3_STORE changes the offline meta (store info). Own phase.
   `ChainStore` v3 fallback: still used by `offline_eval.make_hook` (count/saved/real) with V3_STORE, same reason.
+- **P8** v3 removal (plan `p8_plan.md`, findings `findings/K_v3_leftovers.md`; commits P8.1-P8.6). Removed: the v3 answers
+  store (`V3_STORE`, `DevOnlyStore`, ChainStore's v3 half); the v3 `Questions/Stats/FakeBackend/RealBackend` classes (the
+  former `*V4` classes took the plain names) and the v3 question flow; `data/facts/facts_v3_*.json`,
+  `data/questions/questions_v3.json`; the v3 twins of `ask`, `offer_kind`, `offer_amount_ok`, `user_named_airport` (the four
+  lost `_v4`; `ask_first_yes_v4` stays: it is the registered name the fact files call for K6/K7, Q25). P8.6: 17 registered
+  structure helpers of `view/message_view.py` that no fact file or live code used (+ 9 private helpers/constants only they
+  used) deleted; 6 more (`me`, `reply_after`, `call_details`, `call_key_ids`, `shown_forms`, `tool_output_has`) unregistered
+  but kept as plain Python for live callers; `_v3tls` -> `_tls`, `_v3_judge_meter/_v3_inner` -> `_judge_meter/_inner`;
+  docstrings fixed. Kept (stored data): `V3_RUN_ROOT`, `V3_BASELINE`, `V3_VERSION`, `v3_part`, report v3 numbers, row keys
+  `v3/v3sj/fz/v2`, arm ids, `output/eval_v3` paths, `V3_OUT`/`V3_ANSWERS_PATH` (guards that refuse the old answers file),
+  `run_online_v4`. Open (not v3): about 40 plain `_v4`/`V4` names in `questions/questions.py` (`load_questions_v4`,
+  `check_doc_v4`, `RENDERS_V4`, ...) and their twins; a separate rename step. Final: 694 tests, 23 modules (P7: 703; the
+  drop is deleted v3 tests, net of new v4 ones); full gate PASS (G3, G1 x5, G1b, G2, G4); G3_BASE_TESTS 700 -> 694.

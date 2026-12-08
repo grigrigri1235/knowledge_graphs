@@ -135,7 +135,7 @@ class Tracker(TGR):
         self.transfer_fact = TRANSFER_FACTS.get(domain)
         # per thread, during one check: data (state, view, results), message, info (rec["tracker"]), conv, escape,
         # asks (the counting hooks' ask log)
-        self._v3tls = threading.local()
+        self._tls = threading.local()
         self._given_tls = threading.local()
         self._lock = threading.Lock()
         self.counters: collections.Counter = collections.Counter()
@@ -165,13 +165,13 @@ class Tracker(TGR):
 
     def last_data(self) -> Optional[Dict[str, Any]]:
         """The kept data of the check in progress on this thread (state, view, results); None outside a check."""
-        return getattr(self._v3tls, "data", None)
+        return getattr(self._tls, "data", None)
 
     # --------------------------------------------------------------------------------------------- TGR hooks
     def _step(self, conv, step) -> dict:
         blocks = memory_of(conv)
         n0 = len(blocks)
-        tls = self._v3tls
+        tls = self._tls
         tls.conv, tls.data, tls.escape, tls.message, tls.info, tls.asks = conv, None, None, None, None, []
         t0 = time.time()
         try:
@@ -218,11 +218,11 @@ class Tracker(TGR):
     def _judge(self, step, a_text: str, circuit: List[str], names: List[str], meter) -> Dict[str, dict]:
         t0 = time.time()
         values, errors, state_info = self._fact_values(step, list(names), circuit)
-        d = self._v3tls.data
+        d = self._tls.data
         given = self.given() or {}
         changed = sorted(n for n in names if isinstance((given.get(n) or {}).get("value"), bool)
                          and values[n]["value"] is not None and given[n]["value"] is not values[n]["value"])
-        self._v3tls.info = {
+        self._tls.info = {
             "version": TRACKER_VERSION, "applied": True, "code_predicates": list(names), "judge_skipped": True,
             "judge_values": None,
             "tracker_values": {n: {"value": v["value"], "source": v["source"]} for n, v in values.items()},
@@ -240,24 +240,24 @@ class Tracker(TGR):
 
     def message_inputs(self, step) -> Dict[str, Any]:
         """The data the rule message of this check gets (tool, args, results, state, view); during a check only."""
-        d = self._v3tls.data
+        d = self._tls.data
         return d if d is not None else self._message_data(step)
 
     def message_record(self) -> Dict[str, Any]:
         """rec["v3"]["message"] of the check in progress on this thread (mode, built, fallback)."""
-        return dict(self._v3tls.message or {})
+        return dict(self._tls.message or {})
 
     def _message_text(self, step, a_text, violated, current, judged, meter, rec) -> str:
         base = super()._feedback(step, a_text, violated, current, judged, meter, rec)     # TGR's own text
         mode = self.switches["messages"]
         if mode == "frozen":
-            self._v3tls.message = {"mode": mode, "built": "frozen", "fallback": False}
+            self._tls.message = {"mode": mode, "built": "frozen", "fallback": False}
             return base
         try:
             if mode == "simple":
                 text = simple_message(base)
             else:
-                d = self._v3tls.data
+                d = self._tls.data
                 if d is None:                                # a block with no fact (a rule on the action alone)
                     d = self._message_data(step)
                 mod = importlib.import_module(FEEDBACK_MODULE)
@@ -265,11 +265,11 @@ class Tracker(TGR):
                                          d["view"], self.rule_table, self.rule_set)
             if not isinstance(text, str) or not text.strip():
                 raise ValueError(f"the {mode} message is empty or not a text ({type(text).__name__})")
-            self._v3tls.message = {"mode": mode, "built": mode, "fallback": False}
+            self._tls.message = {"mode": mode, "built": mode, "fallback": False}
             return text
         except Exception as e:  # noqa: BLE001 - counted; TGR's own message keeps TGR.step from retrying
             self._count("message_fallbacks")
-            self._v3tls.message = {"mode": mode, "built": "frozen", "fallback": True,
+            self._tls.message = {"mode": mode, "built": "frozen", "fallback": True,
                                    "error": f"{type(e).__name__}: {e}"[:400]}
             return base
 
@@ -304,7 +304,7 @@ class Tracker(TGR):
                           "detail": f"{type(e).__name__}: {e}"[:400]}
 
     def _hook(self, inner: Any) -> CountingHook:
-        return CountingHook(inner, getattr(self._v3tls, "asks", None))
+        return CountingHook(inner, getattr(self._tls, "asks", None))
 
     def _answer(self, name: str, entry: dict, st: Any, args: Dict[str, Any], view: Any, d: Dict[str, Any]
                 ) -> Tuple[dict, str]:
@@ -373,7 +373,7 @@ class Tracker(TGR):
         if circuit is None:
             circuit = self.aspm.circuit([tool]) if tool in self.aspm.action_predicates else []
         d = new_data(tool, args)
-        self._v3tls.data = d
+        self._tls.data = d
         st, view, serr, info = self._state_view(step.history, tool, args)
         d.update(state=st, view=view, state_info=info)
         entries = self.facts_doc["facts"]
@@ -429,7 +429,7 @@ class Tracker(TGR):
     def _escape(self, step, tool: str, out: Dict[str, dict], d: Dict[str, Any]) -> None:
         """The transfer escape (block_memory.py): the transfer fact set true, in `out` and in the check's data."""
         fact = self.transfer_fact
-        conv = getattr(self._v3tls, "conv", None)
+        conv = getattr(self._tls, "conv", None)
         if tool != TRANSFER_TOOL or fact not in out or d["state_errors"] or conv is None:
             return
         esc = escape_candidate(self.domain, memory_of(conv), step.history, self.write_tools)
@@ -441,7 +441,7 @@ class Tracker(TGR):
         out[fact] = {"value": True, "source": ESCAPE,
                      "evidence": f"v4 escape: {esc['tiny_blocks']} tiny blocks on the write "
                                  f"{esc['write_key'][0]} {esc['write_key'][1]} and no later executed attempt"}
-        self._v3tls.escape = dict(esc, fact=fact, **before)
+        self._tls.escape = dict(esc, fact=fact, **before)
         self._count("escapes")
 
     # --------------------------------------------------------------------------------------------- blocking facts

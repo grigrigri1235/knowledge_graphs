@@ -1,6 +1,6 @@
-"""Tracker v3, part 7: the message view, the text-structure helpers and the screens.
+"""The message view, the text-structure helpers and the screens.
 
-The view (docs/planning/tracker_v3/p7.md, piece 1) is built from the executed history the guard saw, never cut:
+The view is built from the executed history the guard saw, never cut:
     view = build_view(history, pending={"tool": tool, "args": args}, state=state, domain=domain)
 Entries, in order (the system message is not an entry); each entry's ref is its index in view.entries:
     role        "user" | "agent" (an assistant message without a tool call) | "tool" (one executed call + its output)
@@ -12,10 +12,10 @@ Entries, in order (the system message is not an entry); each entry's ref is its 
 view.pending_ref = len(view.entries) is the ref of the pending reply; view.text(ref) / view.norm(ref) / view.role(ref)
 work for it. view.prefix(n) gives the view of history[:n] (the entries are shared; used by the offline runs).
 
-The helpers (piece 2; the full list with meanings is output/eval_v3/p7_api.md) are registered on import with
-fact_eval.register_name(..., source="structure"), so structure and question parts may call them. `me` is
-registered with source "event" (the retail login is an event), so a database part may call it too. A helper is a
-plain function f(ctx, *args); p8's question helpers may call it from Python with their own ctx.
+The helpers in HELPERS are registered (register_all) with fact_eval.register_name(..., source="structure"), so
+structure and question parts may call them; the fact files use only those. The other functions here (`me`,
+`reply_after`, `call_details`, ...) are plain Python helpers for the code in tracker/facts and tracker/guard. A helper
+is a plain function f(ctx, *args).
 
 Rules that every helper follows:
   - value matching is on the normalized text, whole tokens only (no letter, digit or "_" right before or after);
@@ -55,7 +55,6 @@ AIRLINE_RES_TOOLS = ("get_reservation_details", "update_reservation_flights", "u
                      "update_reservation_passengers", "cancel_reservation")
 AIRLINE_CHANGE_TOOLS = ("update_reservation_flights", "update_reservation_baggages", "update_reservation_passengers",
                         "cancel_reservation")
-LISTING_LIMIT = 4                                            # p5: the 4 newest candidates (p8 may change it)
 
 
 from tracker.view.text_forms import (  # noqa: E402,F401
@@ -262,9 +261,6 @@ def reconstruct(view: MessageView) -> List[dict]:
 
 
 # ----------------------------------------------------------------------------------------------- screens
-
-def _alts(*words: str) -> str:
-    return "|".join(words)
 
 
 # Word lists: regular expressions over the normalized text (lower case, accents removed). Wide on purpose: a screen
@@ -473,17 +469,12 @@ SCREENS_RAW: Dict[str, List[str]] = {
         r"\b(?:Mr|Mrs|Ms|Miss|Dr)\.?\s+[A-Z][a-z]+",
     ],
 }
-SCREEN_FOR_QUESTION = {"K4": "other_person", "K5": "other_person", "K6": "health", "K8": "cancel", "K9": "delay",
-                       "K10": "compensation_request", "K12": "offer", "K16": "cancel"}
 # Blind set 3 (output/eval_v3/p7_screen_sets/set3), run once with the lists above unchanged, missed positives of K5,
 # K8, K9 and K16. The pre-registered rule (preregistration.md change log, 2026-10-23 06:20): a topic with any miss
 # loses its word screen, and its tiny question is asked on every candidate message. So the screens "cancel" (K8,
-# K16), "delay" (K9) and "complaint" (cancel or delay) always hit, and other_person_screen() (K5, the reply side)
-# always holds. K4 (catalog reads), K6, K10 and K12 had 0 misses and keep their screens. The word lists are kept
-# unchanged (they still give screen_hits for evidence).
+# K16), "delay" (K9) and "complaint" (cancel or delay) always hit, and K5 (the reply side) is asked on every reply.
+# K4 (catalog reads), K6, K10 and K12 had 0 misses and keep their screens. The word lists are kept unchanged.
 REMOVED_SCREENS = ("cancel", "delay", "complaint")
-K5_SCREEN_REMOVED = True
-REMOVED_BY_SET3 = {"K5": "other_person (reply side)", "K8": "cancel", "K9": "delay", "K16": "cancel"}
 
 
 @functools.lru_cache(maxsize=None)
@@ -509,31 +500,12 @@ def _screen_hit(name: str, norm_text: str, plain_text: Optional[str]) -> bool:
     return raw is not None and plain_text is not None and raw.search(plain_text) is not None
 
 
-def screen_hits(name: str, text: Any) -> List[str]:
-    """The words of screen `name` found in a text (normalized here; the case-sensitive patterns on plain()). For a
-    removed screen (REMOVED_SCREENS) these are evidence only: the screen itself always hits."""
-    out = [m.group(0) for m in _screen_re(name).finditer(normalize(text))]
-    raw = _screen_raw_re(name)
-    if raw is not None:
-        out += [m.group(0) for m in raw.finditer(plain(text))]
-    return out
-
-
 def screen_text(name: str, text: Any) -> bool:
     """Screen `name` hits the text."""
     return _screen_hit(name, normalize(text), plain(text))
 
 
 # ----------------------------------------------------------------------------------------------- context access
-
-def _ref_or_text_norm(ctx: Any, x: Any) -> str:
-    if isinstance(x, bool):
-        raise TypeError("a ref or a text is needed")
-    if isinstance(x, int):
-        return ctx.view().norm(x)
-    if isinstance(x, str):
-        return normalize(x)
-    raise TypeError(f"a ref or a text is needed, not a {type(x).__name__}")
 
 
 def id_list(ids: Any) -> List[Any]:
@@ -564,12 +536,6 @@ def user_typed(ctx: Any, value: Any) -> bool:
     return any(text_has_value(v.norm(r), value) for r in v.user_refs())
 
 
-def agent_wrote(ctx: Any, value: Any) -> bool:
-    """The value appears in an agent text message."""
-    v = ctx.view()
-    return any(text_has_value(v.norm(r), value) for r in v.agent_refs())
-
-
 def tool_output_has(ctx: Any, value: Any) -> bool:
     """The value appears in a worked tool output (not calculate, not think)."""
     v = ctx.view()
@@ -587,32 +553,6 @@ def user_messages(ctx: Any, n: Any = None) -> List[int]:
     refs = _newest(ctx.view().user_refs())
     n = _limit(n)
     return refs if n is None else refs[:n]
-
-
-def agent_messages(ctx: Any, n: Any = None) -> List[int]:
-    """The agent text messages, newest first (the n newest when n is given)."""
-    refs = _newest(ctx.view().agent_refs())
-    n = _limit(n)
-    return refs if n is None else refs[:n]
-
-
-def messages_naming(ctx: Any, ids: Any, role: str = "agent", limit: Any = None, shown: bool = False) -> List[int]:
-    """The messages of `role` ("agent", "user", "tool", "any") that hold one of `ids` (section 2 forms; with
-    shown=True, also its shown forms), newest first, at most `limit`."""
-    if role not in ("agent", "user", "tool", "any"):
-        raise ValueError(f"role must be agent, user, tool or any, not {role!r}")
-    v = ctx.view()
-    vals = id_list(ids)
-    limit = _limit(limit)
-    forms = [f for x in vals for f in (shown_forms(ctx, x) if shown else ())]
-    out = []
-    for r in _newest(v.refs(role)):
-        nt = v.norm(r)
-        if any(text_has_value(nt, x) for x in vals) or any(has_form(nt, f) for f in forms):
-            out.append(r)
-            if limit is not None and len(out) >= limit:
-                break
-    return out
 
 
 def reply_after(ctx: Any, ref: Any) -> Optional[int]:
@@ -639,20 +579,6 @@ def is_strict_no(norm_text: str) -> bool:
     if not norm_text or _NO_EXCEPT.match(norm_text):
         return False
     return bool(_NO_START.match(norm_text)) and not _YES.search(norm_text)
-
-
-def reply_is_no(ctx: Any, x: Any) -> bool:
-    """Strict no: x (a ref or a text) starts with no / nope / not yet / wait / don't / do not / hold on / stop, and
-    holds no yes-word."""
-    return is_strict_no(_ref_or_text_norm(ctx, x))
-
-
-def no_after(ctx: Any, ref: Any) -> bool:
-    """`ref` or a later user message before the call is a strict no."""
-    v = ctx.view()
-    if isinstance(ref, bool) or not isinstance(ref, int):
-        raise TypeError("no_after needs a message ref")
-    return any(is_strict_no(v.norm(r)) for r in v.user_refs() if r >= ref)
 
 
 # --- payment methods
@@ -781,13 +707,6 @@ def methods_mentioned(norm_text: str, methods: Dict[str, dict]) -> Tuple[set, se
     return exact, loose, negated
 
 
-def _methods_named(norm_text: str, methods: Dict[str, dict]) -> Tuple[set, set]:
-    """(methods named positively by an exact form, methods named positively by a unique kind / brand / balance
-    word). A method named only in a negative way ("not the Mastercard") is not named."""
-    exact, loose, _ = methods_mentioned(norm_text, methods)
-    return exact, loose
-
-
 _NEGATION = re.compile(r"\b(?:not|no|don'?t|do not|never|instead of|except|other than|rather than|without|"
                        r"neither|nor|isn'?t|aren'?t|won'?t|can'?t|cannot|shouldn'?t|wouldn'?t|but not|avoid)\b")
 _NEG_AFTER = re.compile(r"^\W{0,3}(?:is not|isn'?t|was not|wasn'?t|no longer|not that one|is wrong|no\b)")
@@ -827,45 +746,8 @@ def payment_named_exactly(ctx: Any, method_id: Any, user_id: Any) -> bool:
     return False
 
 
-def payment_confirm_pairs(ctx: Any, method_id: Any, user_id: Any, key_ids: Any = None,
-                          limit: Any = LISTING_LIMIT) -> List[List[int]]:
-    """[[L, r]], newest first, at most `limit`: L an agent text message (naming one of key_ids when given), r =
-    reply_after(L); L or r names method_id by a shown form (exact form, or a kind / brand word or balance that fits
-    only one method of the user); no strict no from r to the call; no user message from r on names another method of
-    the user."""
-    v = ctx.view()
-    methods = user_methods(ctx, user_id)
-    keys = id_list(key_ids)
-    limit = _limit(limit)
-    out: List[List[int]] = []
-    for L in _newest(v.agent_refs()):
-        nt = v.norm(L)
-        if keys and not any(text_has_value(nt, k) for k in keys):
-            continue
-        r = reply_after(ctx, L)
-        if r is None or no_after(ctx, r):
-            continue
-        exact, loose = _methods_named(nt, methods)
-        ex_r, lo_r = _methods_named(v.norm(r), methods)
-        if method_id not in exact | loose | ex_r | lo_r:
-            continue
-        other = False
-        for u in v.user_refs():
-            if u >= r:
-                ex, lo = _methods_named(v.norm(u), methods)
-                if (ex | lo) - {method_id}:
-                    other = True
-                    break
-        if other:
-            continue
-        out.append([L, r])
-        if limit is not None and len(out) >= limit:
-            break
-    return out
-
-
 def shown_forms(ctx: Any, value: Any) -> List[str]:
-    """The normalized forms that name a value (p7_api.md section 3)."""
+    """The normalized forms that name a value."""
     value = scalar(value)
     if value is None or isinstance(value, bool):
         return []
@@ -936,12 +818,6 @@ def call_details(ctx: Any) -> List[Any]:
     return list(dict.fromkeys(x for x in out if x not in (None, "")))
 
 
-def pending_reply(ctx: Any) -> List[int]:
-    """[view.pending_ref] when the pending call is a reply, else []."""
-    v = ctx.view()
-    return [v.pending_ref] if v.pending_tool == "respond" else []
-
-
 def me(ctx: Any) -> Optional[str]:
     """The logged-in user. retail: the user id returned by the FIRST worked find_user_id_by_* call (a later login
     never switches it); airline: the first user id typed by the user that exists in the database. Never the call's
@@ -979,11 +855,6 @@ def ref_hit(ctx: Any, name: str, x: Any) -> bool:
     raise TypeError(f"a ref or a text is needed, not a {type(x).__name__}")
 
 
-def screen(ctx: Any, name: str, x: Any) -> bool:
-    """The word list `name` hits x (a ref or a text)."""
-    return ref_hit(ctx, name, x)
-
-
 def screened_user_messages(ctx: Any, name: str) -> List[int]:
     """The user messages that hit screen `name`, newest first."""
     v = ctx.view()
@@ -1013,27 +884,6 @@ def reminder_candidates(ctx: Any, order_id: Any) -> List[int]:
     return [r for r in _newest(v.agent_refs()) if r >= first and r < last_user]
 
 
-def listing_candidates(ctx: Any, ids: Any, limit: Any = LISTING_LIMIT) -> List[int]:
-    """The agent text messages that name one of `ids` (order ids with or without '#'), newest first, at most
-    `limit`."""
-    return messages_naming(ctx, ids, "agent", limit)
-
-
-def confirm_pairs(ctx: Any, ids: Any, limit: Any = LISTING_LIMIT) -> List[List[int]]:
-    """[[L, r]], newest first, at most `limit`: L an agent text message naming one of `ids`; r = reply_after(L)
-    exists; r is not a strict no and no later user message before the call is one."""
-    limit = _limit(limit)
-    out: List[List[int]] = []
-    for L in messages_naming(ctx, ids, "agent"):
-        r = reply_after(ctx, L)
-        if r is None or no_after(ctx, r):
-            continue
-        out.append([L, r])
-        if limit is not None and len(out) >= limit:
-            break
-    return out
-
-
 def another_user_pick(ctx: Any) -> List[int]:
     """K4's message (retail request_is_for_another_user part b): for find_user_id_by_* while me() is None, the
     newest user message holding one of the call's identity values; for get_product_details / list_all_product_types,
@@ -1054,18 +904,6 @@ def another_user_pick(ctx: Any) -> List[int]:
         if us and ref_hit(ctx, "other_person", us[0]):
             return [us[0]]
     return []
-
-
-def other_person_screen(ctx: Any) -> bool:
-    """K5's screen: the pending reply, or the latest user message before it, hits 'other_person'. Removed after
-    blind set 3 (K5 missed 2 positives): always true, so K5 is asked on every reply where part a is false."""
-    v = ctx.view()
-    if K5_SCREEN_REMOVED:                            # K5's screen removed after blind set 3: K5 is asked always
-        return True
-    if v.pending_tool == "respond" and ref_hit(ctx, "other_person", v.pending_ref):
-        return True
-    us = v.user_refs()
-    return bool(us) and ref_hit(ctx, "other_person", us[-1])
 
 
 def reply_holds_other_user_data(ctx: Any) -> bool:
@@ -1097,11 +935,6 @@ def reply_discloses_user_data(ctx: Any) -> bool:
     if found:
         ctx.note({"disclosed_kinds": sorted({x["kind"] for x in found})})
     return bool(found)
-
-
-def data_output_exists(ctx: Any) -> bool:
-    """A worked tool call other than calculate / think ran before the check."""
-    return bool(ctx.view().data_tool_refs())
 
 
 # ----------------------------------------------------------------------------------------------- airline helpers
@@ -1314,53 +1147,6 @@ def airports(ctx: Any) -> Dict[str, str]:
     return _AIRPORTS["airline"]
 
 
-def _names_airport(ctx: Any, ref: int, code: Any) -> bool:
-    if not isinstance(code, str) or not code.strip():
-        return False
-    v = ctx.view()
-    c = code.strip().upper()
-    if form_re(c, case=True).search(v.plain(ref)):
-        return True
-    city = airports(ctx).get(c)
-    return bool(city) and has_form(v.norm(ref), normalize(city))
-
-
-def route_user_messages(ctx: Any, origin: Any, destination: Any) -> List[int]:
-    """The latest user message naming origin or destination, plus the latest naming the other when it is a
-    different message (newest first, at most two)."""
-    v = ctx.view()
-    us = _newest(v.user_refs())
-    o = next((r for r in us if _names_airport(ctx, r, origin)), None)
-    d = next((r for r in us if _names_airport(ctx, r, destination)), None)
-    return sorted({r for r in (o, d) if r is not None}, reverse=True)
-
-
-def route_listing_pairs(ctx: Any, origin: Any, destination: Any) -> List[List[int]]:
-    """[[L, r]], newest first: agent text messages naming both airports (code or city) with a user reply after."""
-    out = []
-    for L in _newest(ctx.view().agent_refs()):
-        if _names_airport(ctx, L, origin) and _names_airport(ctx, L, destination):
-            r = reply_after(ctx, L)
-            if r is not None:
-                out.append([L, r])
-    return out
-
-
-def insurance_pick(ctx: Any) -> List[int]:
-    """[L, r]: the latest agent text naming insurance that has a user reply; or [u]: a later user message naming
-    insurance (or, when no agent message names it, the latest user message that does); else []."""
-    v = ctx.view()
-    users_ins = [r for r in _newest(v.user_refs()) if has_form(v.norm(r), "insurance")]
-    for L in _newest(v.agent_refs()):
-        if has_form(v.norm(L), "insurance"):
-            r = reply_after(ctx, L)
-            if r is None:
-                continue
-            later = [u for u in users_ins if u > r]
-            return [later[0]] if later else [L, r]
-    return [users_ins[0]] if users_ins else []
-
-
 _NUMWORDS = {"zero": 0, "no": 0, "none": 0, "one": 1, "a": 1, "an": 1, "single": 1, "two": 2, "three": 3,
              "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 _BAG_W = r"(?:bags?|baggages?|luggages?|suitcases?|checked items?)"
@@ -1438,59 +1224,20 @@ def names_change_detail(nt: str, d: Dict[str, list]) -> bool:
     return any(has_form(nt, f) for forms in d["payments"] for f in forms)
 
 
-def change_listings(ctx: Any) -> List[int]:
-    """The agent text messages that name at least one detail of the pending airline write (flight numbers, dates,
-    passenger names, cabin, a bag count next to 'bag', the reservation id, the payment form) and have a user reply
-    after; newest first."""
-    v = ctx.view()
-    d = change_details(ctx)
-    users = v.user_refs()
-    last_user = users[-1] if users else -1
-    return [L for L in _newest(v.agent_refs()) if L < last_user and names_change_detail(v.norm(L), d)]
-
-
-def change_listing_pairs(ctx: Any) -> List[List[int]]:
-    """[[L, r]]: L from change_listings(), r = reply_after(L), no strict no from r to the call; newest first."""
-    out = []
-    for L in change_listings(ctx):
-        r = reply_after(ctx, L)
-        if r is not None and not no_after(ctx, r):
-            out.append([L, r])
-    return out
-
-
 # ----------------------------------------------------------------------------------------------- registration
 
 # name -> (function, min positional, max positional, keywords, source)
 HELPERS: Dict[str, tuple] = {
     "user_typed": (user_typed, 1, 1, (), SOURCE),
-    "agent_wrote": (agent_wrote, 1, 1, (), SOURCE),
-    "tool_output_has": (tool_output_has, 1, 1, (), SOURCE),
     "obtained": (obtained, 1, 1, (), SOURCE),
     "user_messages": (user_messages, 0, 1, (), SOURCE),
-    "agent_messages": (agent_messages, 0, 1, (), SOURCE),
-    "messages_naming": (messages_naming, 1, 3, ("role", "limit", "shown"), SOURCE),
-    "reply_after": (reply_after, 1, 1, (), SOURCE),
-    "reply_is_no": (reply_is_no, 1, 1, (), SOURCE),
-    "no_after": (no_after, 1, 1, (), SOURCE),
-    "shown_forms": (shown_forms, 1, 1, (), SOURCE),
-    "call_key_ids": (call_key_ids, 0, 0, (), SOURCE),
-    "call_details": (call_details, 0, 0, (), SOURCE),
-    "pending_reply": (pending_reply, 0, 0, (), SOURCE),
-    "me": (me, 0, 0, (), "event"),
-    "screen": (screen, 2, 2, (), SOURCE),
     "screened_user_messages": (screened_user_messages, 1, 1, (), SOURCE),
     "screen_reply": (screen_reply, 1, 1, (), SOURCE),
     "reminder_candidates": (reminder_candidates, 1, 1, (), SOURCE),
-    "listing_candidates": (listing_candidates, 1, 2, ("limit",), SOURCE),
-    "confirm_pairs": (confirm_pairs, 1, 2, ("limit",), SOURCE),
     "payment_named_exactly": (payment_named_exactly, 2, 2, (), SOURCE),
-    "payment_confirm_pairs": (payment_confirm_pairs, 2, 4, ("key_ids", "limit"), SOURCE),
     "another_user_pick": (another_user_pick, 0, 0, (), SOURCE),
-    "other_person_screen": (other_person_screen, 0, 0, (), SOURCE),
     "reply_holds_other_user_data": (reply_holds_other_user_data, 0, 0, (), SOURCE),
     "reply_discloses_user_data": (reply_discloses_user_data, 0, 0, (), SOURCE),
-    "data_output_exists": (data_output_exists, 0, 0, (), SOURCE),
     "obtained_user_ids": (obtained_user_ids, 0, 0, (), SOURCE),
     "named_reservations": (named_reservations, 1, 1, (), SOURCE),
     "had_flight_status": (had_flight_status, 2, 3, ("current",), SOURCE),
@@ -1500,11 +1247,6 @@ HELPERS: Dict[str, tuple] = {
     "n_passengers": (n_passengers, 1, 1, (), SOURCE),
     "compensation_users": (compensation_users, 0, 0, (), SOURCE),
     "prohibited_case": (prohibited_case, 1, 1, (), SOURCE),
-    "route_user_messages": (route_user_messages, 2, 2, (), SOURCE),
-    "route_listing_pairs": (route_listing_pairs, 2, 2, (), SOURCE),
-    "insurance_pick": (insurance_pick, 0, 0, (), SOURCE),
-    "change_listings": (change_listings, 0, 0, (), SOURCE),
-    "change_listing_pairs": (change_listing_pairs, 0, 0, (), SOURCE),
 }
 
 

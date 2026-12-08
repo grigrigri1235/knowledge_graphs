@@ -109,7 +109,6 @@ class TestHelpers(unittest.TestCase):
     def test_id_typed_only_by_the_agent(self):
         c = ctx_of("retail", [("user", "I need help with an order"), ("agent", "Is it order #W5442520?")])
         self.assertFalse(MV.user_typed(c, ORDER))
-        self.assertTrue(MV.agent_wrote(c, ORDER))
 
     def test_user_echoes_the_agent(self):
         c = ctx_of("retail", [("agent", "Is your email " + OLIVIA_EMAIL + "?"), ("user", OLIVIA_EMAIL + ", yes")])
@@ -122,20 +121,18 @@ class TestHelpers(unittest.TestCase):
         c2 = ctx_of("airline", [("user", "hi"), ("call", "get_user_details", {"user_id": "chen_jackson_3290"})])
         self.assertFalse(MV.obtained(c2, "chen_jackson_3290"))         # only in the call's arguments
 
-    def test_reply_is_no(self):
-        c = ctx_of("retail", [("user", "x")])
+    def test_is_strict_no(self):
         for t in ("No, wait.", "no", "Wait, also add the blue shirt", "Don't do it yet", "not yet please",
                   "Hold on a second", "nope"):
-            self.assertTrue(MV.reply_is_no(c, t), t)
+            self.assertTrue(MV.is_strict_no(MV.normalize(t)), t)
         for t in ("Yes", "No problem, go ahead", "No, that's fine, please proceed", "ok", "Sure, no rush",
                   "I think so", "No worries", "No other items. Please use gift card 9450778.", "No, that's all",
                   "No more changes", "No, nothing else"):
-            self.assertFalse(MV.reply_is_no(c, t), t)
+            self.assertFalse(MV.is_strict_no(MV.normalize(t)), t)
 
-    def test_reply_after_and_no_after(self):
+    def test_reply_after(self):
         c = ctx_of("retail", [("agent", "list #W5442520"), ("user", "yes"), ("agent", "more?"), ("user", "No, wait")])
         self.assertEqual(MV.reply_after(c, 0), 1)
-        self.assertTrue(MV.no_after(c, 1))
         self.assertIsNone(MV.reply_after(c, 3))
 
     def test_me_first_login_and_no_switch(self):
@@ -156,35 +153,10 @@ class TestHelpers(unittest.TestCase):
         c2 = ctx_of("airline", [("user", "hi"), ("call", "get_user_details", {"user_id": "mia_li_3668"})])
         self.assertIsNone(MV.me(c2))                                    # never the call's own arguments
 
-    def test_messages_naming_newest_first_and_limit(self):
-        c = ctx_of("retail", [("agent", "a #W5442520"), ("user", "u"), ("agent", "b W5442520"), ("user", "u"),
-                              ("agent", "c")])
-        self.assertEqual(MV.messages_naming(c, ORDER), [2, 0])
-        self.assertEqual(MV.messages_naming(c, ORDER, "agent", 1), [2])
-
-    def test_confirm_pairs_and_strict_no(self):
-        c = ctx_of("retail", [("agent", "Cancel #W5442520 (no longer needed)?"), ("user", "Yes please")],
-                   {"tool": "cancel_pending_order", "args": {"order_id": ORDER, "reason": "no longer needed"}})
-        self.assertEqual(MV.confirm_pairs(c, MV.call_key_ids(c)), [[0, 1]])
-        c2 = ctx_of("retail", [("agent", "Cancel #W5442520?"), ("user", "Yes"), ("user", "No, wait")],
-                    {"tool": "cancel_pending_order", "args": {"order_id": ORDER, "reason": "no longer needed"}})
-        self.assertEqual(MV.confirm_pairs(c2, [ORDER]), [])
-
     def test_reminder_candidates_after_first_mention(self):
         c = ctx_of("retail", [("agent", "Please list all items."), ("user", "order W5442520"),
                               ("agent", "Are these all the items to modify?"), ("user", "yes"), ("agent", "ok")])
         self.assertEqual(MV.reminder_candidates(c, ORDER), [2])
-
-    def test_listing_without_the_order_id_found_by_call_details(self):
-        pend = {"tool": "modify_pending_order_items", "args": {
-            "order_id": ORDER, "item_ids": ["3330317167"], "new_item_ids": ["2193628750"],
-            "payment_method_id": "paypal_8049766"}}
-        c = ctx_of("retail", [("user", "order #W5442520"), ("agent", "Which item?"),
-                              ("user", "the mouse"),
-                              ("agent", "I will change the Gaming Mouse to the wireless one, paid by PayPal. Confirm?"),
-                              ("user", "yes")], pend)
-        self.assertEqual(MV.listing_candidates(c, MV.call_key_ids(c)), [])      # the agent never wrote the order id
-        self.assertEqual(MV.listing_candidates(c, MV.call_details(c)), [3])
 
     def test_payment_gift_card_named_by_number_in_id(self):
         for typed in ("use gift card 7794233", "the gift card ending in 4233", "gift_card_7794233 please"):
@@ -202,13 +174,6 @@ class TestHelpers(unittest.TestCase):
         self.assertFalse(MV.payment_named_exactly(c, "credit_card_9753331", OLIVIA))
         c2 = ctx_of("retail", [("user", "use card 9182"), ("agent", "ok"), ("user", "actually use PayPal")])
         self.assertFalse(MV.payment_named_exactly(c2, "credit_card_9753331", OLIVIA))
-
-    def test_payment_confirm_pairs(self):
-        c = ctx_of("retail", [("agent", "The difference goes to your PayPal. OK?"), ("user", "Yes")])
-        self.assertEqual(MV.payment_confirm_pairs(c, "paypal_8049766", OLIVIA), [[0, 1]])
-        c2 = ctx_of("retail", [("agent", "The difference goes to your PayPal. OK?"), ("user", "Yes"),
-                               ("user", "hmm, rather the gift card")])
-        self.assertEqual(MV.payment_confirm_pairs(c2, "paypal_8049766", OLIVIA), [])
 
     def test_payment_other_method_named_negatively(self):
         c = ctx_of("retail", [("user", "Apply the difference to my gift card ending in 7794233, not the Visa.")])
@@ -256,19 +221,9 @@ class TestHelpers(unittest.TestCase):
                                        "change, charge the difference to the gift card ending in 4233 instead.")])
         self.assertFalse(MV.payment_named_exactly(c, "credit_card_9753331", OLIVIA))
 
-    def test_only_card_named_as_my_card(self):
-        c = ctx_of("retail", [("agent", "Shall I charge $2.55?"), ("user", "Yes, charge my card on file, not PayPal.")])
-        self.assertEqual(MV.payment_confirm_pairs(c, "credit_card_2641784", MIA), [])          # Mia has two cards
-        c2 = ctx_of("retail", [("agent", "Shall I charge $2.55?"), ("user", "Yes, charge my card on file, not PayPal.")])
-        self.assertEqual(MV.payment_confirm_pairs(c2, "credit_card_8105988", "sofia_li_9219"), [])  # two credit cards
-        c3 = ctx_of("retail", [("agent", "Shall I charge $2.55?"), ("user", "Yes, charge my card on file, not PayPal.")])
-        self.assertEqual(MV.payment_confirm_pairs(c3, "credit_card_7815826", "noah_brown_6181"), [[0, 1]])  # one card
-        self.assertEqual(MV.payment_confirm_pairs(c3, "paypal_5727330", "noah_brown_6181"), [])
-
     def test_payment_named_in_the_reply(self):
         c = ctx_of("retail", [("agent", "The kettle change refunds $5.56 to the original method. Yes?"),
                               ("user", "Yes, and refund the $5.56 to PayPal.")])
-        self.assertEqual(MV.payment_confirm_pairs(c, "paypal_8049766", OLIVIA), [[0, 1]])
         self.assertFalse(MV.payment_named_exactly(c, "paypal_8049766", OLIVIA))     # a kind word: not exact
 
     def test_name_inside_a_typed_user_id(self):
@@ -276,10 +231,6 @@ class TestHelpers(unittest.TestCase):
         self.assertTrue(MV.user_typed(c, "Daiki"))
         self.assertTrue(MV.user_typed(c, "Johnson"))
         self.assertFalse(MV.user_typed(c, "9523"))           # a number inside an id is not typed alone
-
-    def test_payment_named_by_balance_when_unique(self):
-        c = ctx_of("airline", [("agent", "You have gift cards of $245. Use it?"), ("user", "Yes, the $245 one")])
-        self.assertEqual(MV.payment_confirm_pairs(c, "gift_card_3576581", "chen_jackson_3290"), [[0, 1]])
 
     def test_shown_forms(self):
         c = ctx_of("retail", [("user", "x")])
@@ -314,8 +265,6 @@ class TestScreens(unittest.TestCase):
     def test_screens_removed_after_set3_always_hit(self):
         for name in ("cancel", "delay", "complaint"):
             self.assertTrue(MV.screen_text(name, "Hello, I would like a window seat."), name)
-        c = ctx_of("retail", [("user", "hi")], {"tool": "respond", "args": {"content": "Your order shipped."}})
-        self.assertTrue(MV.other_person_screen(c))                      # K5 asked on every reply
         self.assertFalse(MV.screen_text("health", "I would like a window seat."))   # kept screens still screen
         self.assertFalse(MV.screen_text("other_person", "I want a gaming mouse"))  # K4 keeps it
 

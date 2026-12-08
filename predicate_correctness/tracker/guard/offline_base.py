@@ -1,4 +1,4 @@
-"""Tracker v3, part 1 (tracker/guard/offline_base.py): the one offline base that every later v3 part uses. No LLM call.
+"""The one offline base (tracker/guard/offline_base.py) that the offline guards and runs use. No LLM call.
 
 For one saved guard check, a registered guard gets the saved judge values and runs its own code on the saved
 history. TGR + tracker builds the state itself (tracker/state/state.py build_state), exactly as it did online. The

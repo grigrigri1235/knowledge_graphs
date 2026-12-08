@@ -138,8 +138,8 @@ class JudgeMeter:
 
     def install(self, calls_module: Any) -> None:
         M = calls_module.Meter
-        if getattr(M.add, "_v3_judge_meter", None) is not None:
-            M.add = M.add._v3_inner
+        if getattr(M.add, "_judge_meter", None) is not None:
+            M.add = M.add._inner
         inner, price, meter = M.add, calls_module.cost, self
 
         def add(self_, stage, effort, hit, usage, seconds, n=1):
@@ -151,8 +151,8 @@ class JudgeMeter:
                 usd = 0.0
             meter._add(int(n or 1), usd)
             return out
-        add._v3_judge_meter = self
-        add._v3_inner = inner
+        add._judge_meter = self
+        add._inner = inner
         M.add = add
 
     def _st(self) -> dict:

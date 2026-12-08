@@ -4,7 +4,7 @@ only one); the diff was the audit object
 
 What changes against v3 (VERSION 2):
   - the fact definitions come from the v4 fact files (data/facts/facts_<domain>.json; tests point
-    use_fact_file() at a fixture). v3's fact_definitions() caches the v3 files, so it cannot be reused;
+    use_fact_file() at a fixture);
   - one evidence line per `missing` record (code_change_map.md section 0.2 item 5: {"line", "expected", "forms",
     "fact", "part"}; read from the parts' notes, the result's "missing" list, or explain(..., missing=...)):
         Not stated in your listing: the order id #W2806889.
@@ -41,7 +41,7 @@ What changes against v3 (VERSION 2):
 
 The rest of this text is v3's, unchanged.
 
-When the v3 guard blocks, the agent is told which fact of the rule is not met, the evidence, and what makes it true.
+When the guard blocks, the agent is told which fact of the rule is not met, the evidence, and what makes it true.
 No hand-written text per fact. The text comes from:
   - the rule table (data/rule_tables/rule_table_<domain>.json, p2): the facts of the rule and every smallest way to make
     it hold (flip sets);

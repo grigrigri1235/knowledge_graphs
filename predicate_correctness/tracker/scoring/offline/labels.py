@@ -241,7 +241,7 @@ def repeat_of_expected(tool: str, args: Any, expected: Sequence[Tuple[str, Any]]
 
 
 def mapped_facts(tool: str, check: Optional[str]) -> List[str]:
-    """The v3 facts that τ-bench's failing check decides (p3 map, tracker/facts/tool_check.py TOOL_FACTS)."""
+    """The facts that τ-bench's failing check decides (p3 map, tracker/facts/tool_check.py TOOL_FACTS)."""
     if check is None:
         return []
     return [f for f, deciding in TC.TOOL_FACTS.get(tool, {}).items() if check in deciding]
@@ -452,7 +452,7 @@ def forbidden_by_database(domain: str, tool: str, world: Dict[str, Optional[bool
 
 
 def world_value(entry: dict, result: dict, sources: Sequence[str] = WORLD_SOURCES) -> Optional[bool]:
-    """The value of one v3 fact that the database (and the call's arguments) alone decide, from its evaluate()
+    """The value of one fact that the database (and the call's arguments) alone decide, from its evaluate()
     result: event parts count as done, parts of `sources` keep their value, structure and question parts are
     unknown; combine then gives True, False or None (not decided). A fact that took its blocking value (a problem)
     gives None. for_each facts: every item (AND)."""
