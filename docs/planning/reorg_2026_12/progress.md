@@ -110,3 +110,13 @@ Branch `refactor/v4-deepening`. Gate script: `predicate_correctness/scripts/proo
   which imports tgr_tracker and loads feedback_v3; test_v4_feedback imports feedback_v3). Runner `_accepts` remains
   only for GroupPool's `can_start_unit(running=)` arity (a test passes a 0-arg lambda) -> P4d. O.run_guard/decide/
   register_guard stay for v3 scoring. message_check `Walk` vs P9.WalkStates duplicate untouched.
+- **P4b.3** (86797ea) `guard/session.py` open(domain, answers, mode=live|offline|capture) -> Session(new_conversation,
+  check, last_message_inputs, commit); `guard/arms.py` FACTORIES/build(arm, domain, mode) for none, direct,
+  tgr_frozen, tgr_tracker_v4. Old builders/reflection removed.
+- **P4c** (merged 2fc8f4b) scoring/offline: labels (HoldOutData), decision_audit, walk; v3_* scoring files,
+  tgr_tracker.py, tgr_tracker_v3.py, feedback_v3.py deleted. Readers take arm sets from each run (`M.run_arms`,
+  `M.group_arms`); tests/test_run_arms.py.
+- **P4d** (merged) runner/: common, tasks, plan, safety, gates, meters, answers, run_files, pool, locks, sandbox,
+  run, cli, soft_stop (merged, halfway uses plan arms); run_online_v4.py = 50-line shim keeping process mark
+  "run_online_v4". Scripts derive PC= from their location.
+- **End of P4: full gate green** (700 tests, 23 modules). Worktrees cleaned.
