@@ -189,18 +189,18 @@ class TestBuild(unittest.TestCase):
         self.assertEqual(G.text_facts_of(doc), frozenset({"a", "b", "c"}))
 
     def test_write_key(self):
-        self.assertEqual(G.write_key_v4("retail", "cancel_pending_order", CANCEL), ["cancel_pending_order", ORDER])
-        self.assertEqual(G.write_key_v4("retail", "modify_user_address", {"user_id": "u1", "zip": "1"}),
+        self.assertEqual(G.write_key("retail", "cancel_pending_order", CANCEL), ["cancel_pending_order", ORDER])
+        self.assertEqual(G.write_key("retail", "modify_user_address", {"user_id": "u1", "zip": "1"}),
                          ["modify_user_address", "u1"])
-        self.assertEqual(G.write_key_v4("airline", "cancel_reservation", {"reservation_id": "ABC123"}),
+        self.assertEqual(G.write_key("airline", "cancel_reservation", {"reservation_id": "ABC123"}),
                          ["cancel_reservation", "ABC123"])
-        self.assertEqual(G.write_key_v4("airline", "book_reservation", {"user_id": "u2", "flights": []}),
+        self.assertEqual(G.write_key("airline", "book_reservation", {"user_id": "u2", "flights": []}),
                          ["book_reservation", "u2"])
-        self.assertEqual(G.write_key_v4("airline", "send_certificate", {"user_id": "u3", "amount": 50}),
+        self.assertEqual(G.write_key("airline", "send_certificate", {"user_id": "u3", "amount": 50}),
                          ["send_certificate", "u3"])
-        self.assertIsNone(G.write_key_v4("retail", "get_order_details", {"order_id": ORDER}))
-        self.assertIsNone(G.write_key_v4("retail", "transfer_to_human_agents", TRANSFER))
-        self.assertIsNone(G.write_key_v4("retail", "respond", {"content": "hi"}))
+        self.assertIsNone(G.write_key("retail", "get_order_details", {"order_id": ORDER}))
+        self.assertIsNone(G.write_key("retail", "transfer_to_human_agents", TRANSFER))
+        self.assertIsNone(G.write_key("retail", "respond", {"content": "hi"}))
 
     def test_offline_variants_registered(self):
         from tracker.guard import arms
@@ -533,7 +533,7 @@ class _V4Hook:
         return {"key": f"{qid}-w{wording}-" + "0" * 20, "qid": qid, "status": st, "answer": st}
 
 
-def _reask_helper_v4(ctx, note=True):
+def _reask_helper(ctx, note=True):
     """Test helper: asks K13 (wording 1); unclear -> wording 2 (noted as questions_v4 does when note=True); still
     unclear -> True (allow + log)."""
     h = ctx.answers()
@@ -551,7 +551,7 @@ def _reask_helper_v4(ctx, note=True):
     return True
 
 
-def _fast_helper_v4(ctx):
+def _fast_helper(ctx):
     ctx.note({"fast_path": "K1", "message": 3})
     ctx.note({"missing": [{"line": "order id", "expected": ORDER, "forms": [ORDER], "fact": ctx.fact, "part": "a"}]})
     return True
@@ -560,19 +560,19 @@ def _fast_helper_v4(ctx):
 class TestHooksAndLazy(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        F.register_name("guardtest_reask_v4", _reask_helper_v4, 0, 0, ("note",), source="question")
-        F.register_name("guardtest_fast_v4", _fast_helper_v4, 0, 0, (), source="structure")
+        F.register_name("guardtest_reask", _reask_helper, 0, 0, ("note",), source="question")
+        F.register_name("guardtest_fast", _fast_helper, 0, 0, (), source="structure")
 
     @classmethod
     def tearDownClass(cls):
-        F.unregister_name("guardtest_reask_v4")
-        F.unregister_name("guardtest_fast_v4")
+        F.unregister_name("guardtest_reask")
+        F.unregister_name("guardtest_fast")
 
     def doc_with(self, expr):
         doc = copy.deepcopy(G.load_checked_facts("retail", FIX["retail"]))
         e = doc["facts"][TRANSFER_FACT]
         e["parts"]["b"] = dict(e["parts"]["b"], expr=expr)
-        e["parts"]["c"] = {"source": "structure", "expr": "guardtest_fast_v4()", "plain": "test", "question": None,
+        e["parts"]["c"] = {"source": "structure", "expr": "guardtest_fast()", "plain": "test", "question": None,
                            "about": None}
         e["combine"] = "a AND b AND c"
         return doc
@@ -584,7 +584,7 @@ class TestHooksAndLazy(unittest.TestCase):
         return rec, h
 
     def test_reask_and_unclear_allowed_from_notes(self):
-        rec, h = self.run_transfer("guardtest_reask_v4()", {("K13", 1): "unclear", ("K13", 2): "quote_failed"})
+        rec, h = self.run_transfer("guardtest_reask()", {("K13", 1): "unclear", ("K13", 2): "quote_failed"})
         self.assertEqual([c[3] for c in h.calls], [1, 2])                      # wording reached the hook
         self.assertTrue(rec["action_allowed"])
         v4 = rec["v4"]
@@ -600,14 +600,14 @@ class TestHooksAndLazy(unittest.TestCase):
         self.assertEqual(rec["v3"]["questions"]["asked"], {"K13": 2})
 
     def test_reask_from_the_ask_log_without_notes(self):
-        rec, h = self.run_transfer("guardtest_reask_v4(note=False)", {("K13", 1): "unclear", ("K13", 2): "unclear"})
+        rec, h = self.run_transfer("guardtest_reask(note=False)", {("K13", 1): "unclear", ("K13", 2): "unclear"})
         v4 = rec["v4"]
         self.assertEqual(len(v4["reasks"]), 1)
         self.assertEqual((v4["reasks"][0]["status1"], v4["reasks"][0]["status2"]), ("unclear", "unclear"))
         self.assertEqual(v4["unclear_allowed"], [{"fact": TRANSFER_FACT, "qid": "K13"}])
 
     def test_second_wording_answer_decides(self):
-        rec, _ = self.run_transfer("guardtest_reask_v4()", {("K13", 1): "unclear", ("K13", 2): "no"})
+        rec, _ = self.run_transfer("guardtest_reask()", {("K13", 1): "unclear", ("K13", 2): "no"})
         self.assertFalse(rec["action_allowed"])
         self.assertEqual(rec["v4"]["reasks"][0]["status2"], "no")
         self.assertEqual(rec["v4"]["unclear_allowed"], [])
@@ -670,7 +670,7 @@ class TestHooksAndLazy(unittest.TestCase):
 
 # ----------------------------------------------------------------------------------------------- rule message
 class TestRuleMessage(unittest.TestCase):
-    def test_rule_message_uses_feedback_v4(self):
+    def test_rule_message_uses_feedback(self):
         got = []
 
         def build_message(domain, tool, args, violated, results, state, view, rule_table, rule_set):
@@ -688,7 +688,7 @@ class TestRuleMessage(unittest.TestCase):
 
     @unittest.skipUnless(os.path.isfile(G.default_facts_path("retail")),
                          "the real v4 fact file is not merged yet (tracker/guard/block_message.py reads it)")
-    def test_rule_message_with_the_real_feedback_v4(self):
+    def test_rule_message_with_the_real_feedback(self):
         g = guard(P_NO, messages="rule")
         rec = check(g, RT.Conversation(), base_history(), "cancel_pending_order", CANCEL)
         self.assertFalse(rec["v3"]["message"]["fallback"], rec["v3"]["message"])

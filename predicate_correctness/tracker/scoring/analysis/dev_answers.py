@@ -158,7 +158,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     del recs
     doc = None
     try:
-        doc = OE._QV4().load_questions_v4()
+        doc = OE._Q().load_questions()
     except Exception as e:  # noqa: BLE001 - the fallback few-shot list is used, and said
         OE.say(f"[count] questions_v4 not loaded ({type(e).__name__}: {e}); few-shot fallback {FEW_SHOT_FALLBACK}")
     few = few_shot_qids(doc)

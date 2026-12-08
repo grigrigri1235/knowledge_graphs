@@ -9,15 +9,15 @@ import threading
 from typing import Any, Callable, Dict, List, Optional
 
 from tracker.runner.common import (
-    QUESTIONS_FILES_V4, QUESTION_EFFORT, QUESTION_MODEL, QV4_MODULE, RunRefused, utc_stamp)
+    QUESTIONS_FILES, QUESTION_EFFORT, QUESTION_MODEL, QUESTIONS_MODULE, RunRefused, utc_stamp)
 from tracker.runner.meters import TinyMeter
 from tracker.runner.run_files import write_line
 
 
 def questions_module() -> Any:
-    """tracker/questions/questions.py (Questions, RealBackend, load_questions_v4; v3's stores, FakeBackend and
+    """tracker/questions/questions.py (Questions, RealBackend, load_questions; v3's stores, FakeBackend and
     exceptions reused). A test may put a stand-in into sys.modules first."""
-    return importlib.import_module(QV4_MODULE)
+    return importlib.import_module(QUESTIONS_MODULE)
 
 
 # ---- `where` and the conversation id on every tiny answer (code_change_map.md section 0.2 item 7; lesson L3.10)
@@ -118,37 +118,37 @@ class AskLog:
 def make_answers_hook(sandbox: bool, store_path: Optional[str], approval: str, max_usd: float, max_calls: int,
                       log: Callable[[str], None], fake_policy: Any = "yes", asks_path: Optional[str] = None,
                       memory: bool = False, qmod: Any = None, approval_flag: bool = False):
-    """(Questions hook, TinyMeter). tracker/questions/questions.py: the doc load_questions_v4(); sandbox:
+    """(Questions hook, TinyMeter). tracker/questions/questions.py: the doc load_questions(); sandbox:
     FakeBackend (the module's FakeBackend); real: RealBackend (the user's approval words, a dollar budget = the
     step's hard limit, a call budget, and approval_flag: True only on the real-run path, after the approval words
     passed; RealBackend refuses without it). The store is fresh, inside the run folder (memory=True: in memory, the dry run); each
     new record gets its conversation id and `where` (ConversationStore). The ask log: Questions's own
     (ask_log=asks_path) when it takes that keyword, else AskLog through on_ask."""
-    QV4 = qmod if qmod is not None else questions_module()
-    doc = QV4.load_questions_v4()
+    Qmod = qmod if qmod is not None else questions_module()
+    doc = Qmod.load_questions()
     from tracker.questions import questions as Q3
     if store_path is not None:
-        banned = {os.path.abspath(Q3.ANSWERS_PATH)} | {os.path.abspath(p) for p in QUESTIONS_FILES_V4}
-        banned |= {os.path.abspath(p) for p in (getattr(QV4, "ANSWERS_PATH", None),) if p}
+        banned = {os.path.abspath(Q3.ANSWERS_PATH)} | {os.path.abspath(p) for p in QUESTIONS_FILES}
+        banned |= {os.path.abspath(p) for p in (getattr(Qmod, "ANSWERS_PATH", None),) if p}
         if any(os.path.abspath(store_path) == b for b in banned):
             raise RunRefused("the tiny-question answers of a v4 run never go to a project answers file "
                              "(v3's questions_answers.jsonl or the v4 dev / cases files)")
     if (doc["model"], doc["effort"]) != (QUESTION_MODEL, QUESTION_EFFORT):
         raise RunRefused(f"tiny questions: {doc['model']} / {doc['effort']} != {QUESTION_MODEL} / {QUESTION_EFFORT}")
-    fake = QV4.FakeBackend
+    fake = Qmod.FakeBackend
     if sandbox:
         if approval_flag:
             raise RunRefused("approval_flag is for a real run only, never a sandbox or a dry run")
         backend = fake(fake_policy)
     else:
-        backend = QV4.RealBackend(approval, max_usd, max_calls, doc=doc, log=log, approval_flag=bool(approval_flag))
+        backend = Qmod.RealBackend(approval, max_usd, max_calls, doc=doc, log=log, approval_flag=bool(approval_flag))
     meter = TinyMeter(backend)
-    inner = (getattr(QV4, "MemoryStore", Q3.MemoryStore)() if memory or store_path is None
-             else getattr(QV4, "JsonlStore", Q3.JsonlStore)(store_path))
+    inner = (getattr(Qmod, "MemoryStore", Q3.MemoryStore)() if memory or store_path is None
+             else getattr(Qmod, "JsonlStore", Q3.JsonlStore)(store_path))
     kw: Dict[str, Any] = {"doc": doc, "keep_log": False}
     if not memory:
         kw["ask_log"] = asks_path                              # Questions's own ask log
-    hook = QV4.Questions(backend, ConversationStore(inner), **kw)
+    hook = Qmod.Questions(backend, ConversationStore(inner), **kw)
     if memory:
         hook.on_ask = AskLog(None).on_ask
     return hook, meter

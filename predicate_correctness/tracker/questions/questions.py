@@ -15,7 +15,7 @@ Fixed rules (p8.md):
     on both sides (p7's message_view.normalize: accents removed, curly quotes straight, markdown removed, spaces
     collapsed, lower case); since the K2 fix (p12) the marks ** and __ and backticks are removed first and every
     whitespace run (line breaks too) is one space (quote_form). The status of a saved answer is derived again from
-    the saved answer (its raw model text) each time it is read (saved_status_v4), so a fix of the check applies to
+    the saved answer (its raw model text) each time it is read (saved_status), so a fix of the check applies to
     saved answers without a new call; the answers file is never changed.
     A yes needs a non-empty quote; a no may have an empty quote. Otherwise the answer counts as "unclear"
     (status quote_failed, counted apart);
@@ -127,23 +127,11 @@ def system_hash(doc: dict) -> str:
 
 
 INPUT_TYPES = ("message", "messages", "text", "choice")
-RENDERS = ("listing_lines",)     # a call text's renderer other than render_action (K2 v2: render_listing)
 _QID = re.compile(r"^K[1-9][0-9]*$")
-
-
-def question(qid: str, doc: Optional[dict] = None) -> dict:
-    doc = doc or load_questions_v4()
-    if qid not in doc["questions"]:
-        raise KeyError(f"unknown question {qid!r} (known: {sorted(doc['questions'], key=_qkey)})")
-    return doc["questions"][qid]
 
 
 def _qkey(qid: str) -> int:
     return int(qid[1:]) if qid[1:].isdigit() else 0
-
-
-def question_ids(doc: Optional[dict] = None) -> List[str]:
-    return sorted((doc or load_questions_v4())["questions"], key=_qkey)
 
 
 # ----------------------------------------------------------------------------------------------- normalization
@@ -372,11 +360,6 @@ def _build_inputs(ctx: Any, qid: str, messages: Sequence[Any], focus: Optional[s
     return inputs
 
 
-def _doc_of(hook: Any) -> dict:
-    """The hook's questions doc; Probe and StandInAnswers have none: the v4 file (data/questions/questions.json)."""
-    return getattr(hook, "doc", None) or load_questions_v4()
-
-
 def _ask_rec(ctx: Any, hook: Any, qid: str, messages: Sequence[Any], focus: Optional[str] = None,
              items: Optional[str] = None) -> Optional[dict]:
     """The answer record, or None when a required message is missing."""
@@ -491,8 +474,6 @@ def register_helpers() -> List[str]:
     return [h[0] for h in HELPERS]
 
 
-# K6/K7 (Q25): the fact files call the registered name "ask_first_yes"; the old function name stays an alias.
-h_ask_first_yes = h_ask_first_yes_once
 
 
 
@@ -502,7 +483,7 @@ h_ask_first_yes = h_ask_first_yes_once
 # V4 here are the live ones (loader, key, check functions); a rename of them is a separate step.
 import copy  # noqa: E402
 
-QUESTIONS_V4_PATH = env.data("questions", "questions.json")
+QUESTIONS_PATH = env.data("questions", "questions.json")
 V4_ANSWERS_REL = "output/eval_v4/questions_answers_v4.jsonl"
 V4_ANSWERS_PATH = os.path.join(env.ROOT, *V4_ANSWERS_REL.split("/"))
 V3_ANSWERS_PATH = ANSWERS_PATH
@@ -511,20 +492,20 @@ YES_NO = ("yes", "no", "unclear")
 K17_ANSWERS = ("added", "not_added", "not_said", "unclear")
 UNRESOLVED = ("unclear", "quote_failed", "bad_output")
 ON_UNCLEAR = ("block", "allow")
-RENDERS_V4 = ("listing_lines", "action_line")
+RENDERS = ("listing_lines", "action_line")
 WHERE_KEYS = ("run_id", "step", "domain", "task", "trial", "arm", "check")
 MIN_PIECE = 2
 MISSING_LINE = ('Also give "missing": for a no, a few words on what is missing; otherwise an empty text.')
 _PLACE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
-_DEFAULT = {"path": QUESTIONS_V4_PATH}
-_DOC_V4: Dict[str, dict] = {}
+_DEFAULT = {"path": QUESTIONS_PATH}
+_DOC: Dict[str, dict] = {}
 _DOC_LOCK = threading.Lock()
 
 
 # ----------------------------------------------------------------------------------------------- the questions file
 
-def system_hash_v4(sv: Any, entry: dict) -> str:
+def system_entry_hash(sv: Any, entry: dict) -> str:
     """sha256 of one system entry, computed as system_hash (the stored system_sha256 values)."""
     return system_hash({"system": entry.get("system"), "system_version": int(sv), "schema": entry.get("schema"),
                           "schema_name": entry.get("schema_name")})
@@ -546,7 +527,7 @@ def v2_schema_from(schema1: dict) -> dict:
     return s
 
 
-def normalize_doc_v4(doc: Any) -> Any:
+def normalize_doc(doc: Any) -> Any:
     """A file in the merge layout (v3's top fields system / schema / schema_name / system_sha256 / system_version,
     plus A4's `system_v2` block {system, system_version, added_line, ...}) gets a `systems` object: "1" from the
     v3 top fields (when present), "<n>" from system_v2 (schema: v3's + `missing`, unless the block gives one;
@@ -568,7 +549,7 @@ def normalize_doc_v4(doc: Any) -> Any:
         schema = blk.get("schema") or (v2_schema_from(base) if isinstance(base, dict) else None)
         e = {"system": blk.get("system"), "schema": schema,
              "schema_name": blk.get("schema_name") or V2_SCHEMA_NAME}
-        e["system_sha256"] = blk.get("system_sha256") or system_hash_v4(sv, e)
+        e["system_sha256"] = blk.get("system_sha256") or system_entry_hash(sv, e)
         systems[sv] = e
     doc["systems"] = systems
     return doc
@@ -585,12 +566,12 @@ def _placeholders(text: Any) -> List[str]:
     return _PLACE.findall(text) if isinstance(text, str) else []
 
 
-def check_doc_v4(doc: Any) -> List[str]:
+def check_doc(doc: Any) -> List[str]:
     """Problems with a v4 questions file (empty: fine)."""
     p: List[str] = []
     if not isinstance(doc, dict):
         return ["the file is not a JSON object"]
-    doc = normalize_doc_v4(doc)
+    doc = normalize_doc(doc)
     for f in ("_about", "domain_texts", "effort", "model", "price", "questions", "systems"):
         if f not in doc:
             p.append(f"missing top field {f!r}")
@@ -611,7 +592,7 @@ def check_doc_v4(doc: Any) -> List[str]:
         if not isinstance(s, dict) or any(k not in s for k in ("system", "schema", "schema_name", "system_sha256")):
             p.append(f"{pre} needs system, schema, schema_name, system_sha256")
             continue
-        if s["system_sha256"] != system_hash_v4(sv, s):
+        if s["system_sha256"] != system_entry_hash(sv, s):
             p.append(f"{pre} system_sha256 differs: the system text or schema changed (new version and hash)")
         props = set((s["schema"] or {}).get("properties", {}))
         want = {"answer", "quote"} if int(sv) == 1 else {"answer", "quote", "missing"}
@@ -662,9 +643,9 @@ def check_doc_v4(doc: Any) -> List[str]:
                 p.append(f"{pre} input {i.get('name')!r}: needs a label")
             if i.get("type") == "choice" and not i.get("values"):
                 p.append(f"{pre} input {i.get('name')!r}: a choice needs values")
-            if "render" in i and (i.get("render") not in RENDERS_V4 or i.get("type") != "text"
+            if "render" in i and (i.get("render") not in RENDERS or i.get("type") != "text"
                                   or i.get("from") != "call"):
-                p.append(f"{pre} input {i.get('name')!r}: render must be one of {RENDERS_V4} on a call text")
+                p.append(f"{pre} input {i.get('name')!r}: render must be one of {RENDERS} on a call text")
             if i.get("type") == "text" and i.get("from") == "domain":
                 dt = doc["domain_texts"].get(i.get("name"))
                 if not isinstance(dt, dict) or not dt:
@@ -706,7 +687,7 @@ def check_doc_v4(doc: Any) -> List[str]:
                 for k in q["quote_from"]:
                     v = ex["inputs"].get(k)
                     texts += list(v) if isinstance(v, list) else ([v] if v else [])
-                if not quote_in_v4(ex.get("quote"), texts):
+                if not quote_in(ex.get("quote"), texts):
                     p.append(f"{pre} few_shot {n}: the quote is not in the example's message")
         if str(sv) == "1":
             p.append(f"{pre} system 1 (v3's prompt) is no longer rendered: give the question system 2 or later")
@@ -715,36 +696,36 @@ def check_doc_v4(doc: Any) -> List[str]:
     return p
 
 
-def set_questions_path_v4(path: Optional[str]) -> str:
-    """Change the default file of load_questions_v4() (tests: the fixture). None: back to QUESTIONS_V4_PATH."""
-    _DEFAULT["path"] = os.path.abspath(path) if path else QUESTIONS_V4_PATH
+def set_questions_path(path: Optional[str]) -> str:
+    """Change the default file of load_questions() (tests: the fixture). None: back to QUESTIONS_PATH."""
+    _DEFAULT["path"] = os.path.abspath(path) if path else QUESTIONS_PATH
     return _DEFAULT["path"]
 
 
-def load_questions_v4(path: Optional[str] = None) -> dict:
+def load_questions(path: Optional[str] = None) -> dict:
     """The v4 questions file (checked; loaded once per path). Default: data/questions/questions.json (or the
-    path set by set_questions_path_v4). Never v3's file. Raises QuestionsFileError."""
+    path set by set_questions_path). Never v3's file. Raises QuestionsFileError."""
     path = os.path.abspath(path or _DEFAULT["path"])
     with _DOC_LOCK:
-        if path not in _DOC_V4:
+        if path not in _DOC:
             with open(path, encoding="utf-8") as f:
-                doc = normalize_doc_v4(json.load(f))
-            problems = check_doc_v4(doc)
+                doc = normalize_doc(json.load(f))
+            problems = check_doc(doc)
             if problems:
                 raise QuestionsFileError(f"{path}: " + "; ".join(problems))
-            _DOC_V4[path] = doc
-        return _DOC_V4[path]
+            _DOC[path] = doc
+        return _DOC[path]
 
 
-def question_v4(qid: str, doc: Optional[dict] = None) -> dict:
-    doc = doc or load_questions_v4()
+def question(qid: str, doc: Optional[dict] = None) -> dict:
+    doc = doc or load_questions()
     if qid not in doc["questions"]:
-        raise KeyError(f"unknown v4 question {qid!r} (known: {question_ids_v4(doc)})")
+        raise KeyError(f"unknown question {qid!r} (known: {question_ids(doc)})")
     return doc["questions"][qid]
 
 
-def question_ids_v4(doc: Optional[dict] = None) -> List[str]:
-    return sorted((doc or load_questions_v4())["questions"], key=_qkey)
+def question_ids(doc: Optional[dict] = None) -> List[str]:
+    return sorted((doc or load_questions())["questions"], key=_qkey)
 
 
 def _check_wording(wording: Any) -> int:
@@ -753,30 +734,30 @@ def _check_wording(wording: Any) -> int:
     return wording
 
 
-def key_version_v4(qid: str, doc: Optional[dict] = None, wording: int = 1) -> str:
+def key_version(qid: str, doc: Optional[dict] = None, wording: int = 1) -> str:
     """'q<version>.s<system_version>' (wording 1; equals v3's key_version for a system-1 question) or
     'q<second version>b.s<system_version>' (wording 2)."""
-    q = question_v4(qid, doc)
+    q = question(qid, doc)
     if _check_wording(wording) == 1:
         return f"q{q['version']}.s{q['system_version']}"
     return f"q{q['second']['version']}b.s{q['system_version']}"
 
 
-def key_id_v4(qid: str, wording: int = 1) -> str:
+def key_id(qid: str, wording: int = 1) -> str:
     """The question id inside the cache key and the stats: 'K4' or 'K4b'."""
     return qid if _check_wording(wording) == 1 else qid + "b"
 
 
-def key_v4(qid: str, inputs: Dict[str, Any], doc: Optional[dict] = None, wording: int = 1) -> str:
-    doc = doc or load_questions_v4()
-    return cache_key(key_id_v4(qid, wording), key_version_v4(qid, doc, wording), doc["model"], doc["effort"],
+def answer_key(qid: str, inputs: Dict[str, Any], doc: Optional[dict] = None, wording: int = 1) -> str:
+    doc = doc or load_questions()
+    return cache_key(key_id(qid, wording), key_version(qid, doc, wording), doc["model"], doc["effort"],
                        normalized_inputs(qid, inputs, doc))
 
 
-def schema_v4(qid: str, doc: Optional[dict] = None) -> Tuple[dict, str]:
+def question_schema(qid: str, doc: Optional[dict] = None) -> Tuple[dict, str]:
     """(the JSON schema, its name) for one question: its system's schema with the answer enum of the question."""
-    doc = normalize_doc_v4(doc or load_questions_v4())
-    q = question_v4(qid, doc)
+    doc = normalize_doc(doc or load_questions())
+    q = question(qid, doc)
     s = doc["systems"][str(q["system_version"])]
     schema = copy.deepcopy(s["schema"])
     schema.setdefault("properties", {}).setdefault("answer", {"type": "string"})["enum"] = list(answers_of(q))
@@ -789,7 +770,7 @@ def _fill(text: str, q: dict, inputs: Dict[str, Any]) -> Tuple[str, set]:
     """The text with its placeholders filled (choice values, follows choices, text inputs); and the text inputs
     used inline."""
     specs = {s["name"]: s for s in q["inputs"]}
-    inputs = complete_inputs_v4(q, inputs)
+    inputs = complete_inputs(q, inputs)
     used = set()
 
     def one(m: "re.Match") -> str:
@@ -803,7 +784,7 @@ def _fill(text: str, q: dict, inputs: Dict[str, Any]) -> Tuple[str, set]:
     return _PLACE.sub(one, text), used
 
 
-def complete_inputs_v4(q: dict, inputs: Dict[str, Any]) -> Dict[str, Any]:
+def complete_inputs(q: dict, inputs: Dict[str, Any]) -> Dict[str, Any]:
     """The inputs with each `follows` choice filled from its source choice (when not given)."""
     out = dict(inputs or {})
     for s in q["inputs"]:
@@ -848,13 +829,13 @@ def _answer_json(q: dict, sv: Any, ans: str, quote: str, missing: str = "") -> s
     return json.dumps(d, ensure_ascii=False)
 
 
-def render_v4(qid: str, inputs: Dict[str, Any], doc: Optional[dict] = None, wording: int = 1) -> Dict[str, str]:
+def render_question(qid: str, inputs: Dict[str, Any], doc: Optional[dict] = None, wording: int = 1) -> Dict[str, str]:
     """The prompt {"system", "user"} of one question in wording 1 or 2. Message texts are shown as written (never
     cut)."""
-    doc = normalize_doc_v4(doc or load_questions_v4())
-    q = question_v4(qid, doc)
+    doc = normalize_doc(doc or load_questions())
+    q = question(qid, doc)
     sv = str(q["system_version"])
-    inputs = complete_inputs_v4(q, inputs)
+    inputs = complete_inputs(q, inputs)
     if _check_wording(wording) == 1:
         lines = [f"Question {qid} (version {q['version']}).", ""]
         raw_text = q["question"]
@@ -890,23 +871,23 @@ def render_v4(qid: str, inputs: Dict[str, Any], doc: Optional[dict] = None, word
 
 # ----------------------------------------------------------------------------------------------- the quote check (D12)
 
-_SPLIT_V4 = re.compile(r"\.\.\.|[.,;:!?…—–\-\"'“”‘’«»()\[\]{}\r\n]")
+_SPLIT = re.compile(r"\.\.\.|[.,;:!?…—–\-\"'“”‘’«»()\[\]{}\r\n]")
 
 
-def quote_pieces_v4(quote: Any) -> List[str]:
+def quote_pieces(quote: Any) -> List[str]:
     """The pieces of a quote: split at any punctuation (. , ; : ! ? … — – - quotes, brackets, line breaks, '...'),
     each cleaned (v3 clean_quote) and in v3 quote_form; pieces shorter than 2 characters are dropped."""
     out = []
-    for piece in _SPLIT_V4.split(str(quote or "")):
+    for piece in _SPLIT.split(str(quote or "")):
         q = quote_form(clean_quote(piece))
         if len(q) >= MIN_PIECE:
             out.append(q)
     return out
 
 
-def quote_in_v4(quote: Any, texts: Sequence[Any]) -> bool:
+def quote_in(quote: Any, texts: Sequence[Any]) -> bool:
     """True when the quote has at least one piece and every piece is a substring of the SAME text (quote_form)."""
-    pieces = quote_pieces_v4(quote)
+    pieces = quote_pieces(quote)
     if not pieces:
         return False
     for t in texts or []:
@@ -917,7 +898,7 @@ def quote_in_v4(quote: Any, texts: Sequence[Any]) -> bool:
     return False
 
 
-def parse_answer_v4(text: Any, answers: Sequence[str] = YES_NO) -> Optional[dict]:
+def parse_answer(text: Any, answers: Sequence[str] = YES_NO) -> Optional[dict]:
     """{"answer", "quote", "missing"} from the model's JSON text, or None when it is not that. "missing" is kept
     ("" when the answer has none)."""
     try:
@@ -930,7 +911,7 @@ def parse_answer_v4(text: Any, answers: Sequence[str] = YES_NO) -> Optional[dict
     return {"answer": d["answer"], "quote": d.get("quote", ""), "missing": d.get("missing", "")}
 
 
-def answer_status_v4(answer: Any, quote: Any, bad_output: bool, sources: Sequence[Any],
+def answer_status(answer: Any, quote: Any, bad_output: bool, sources: Sequence[Any],
                      q: Optional[dict] = None) -> str:
     """bad_output | unclear | <answer> | quote_failed. An answer of quote_needed (yes; K17 added / not_added) needs
     its quote in a source; another answer may have an empty quote, else its quote must be in a source too."""
@@ -940,14 +921,14 @@ def answer_status_v4(answer: Any, quote: Any, bad_output: bool, sources: Sequenc
     if answer == "unclear":
         return "unclear"
     if answer in quote_needed_of(q):
-        return answer if quote_in_v4(quote, sources) else "quote_failed"
-    return answer if not clean_quote(quote) or quote_in_v4(quote, sources) else "quote_failed"
+        return answer if quote_in(quote, sources) else "quote_failed"
+    return answer if not clean_quote(quote) or quote_in(quote, sources) else "quote_failed"
 
 
-def saved_answer_v4(rec: dict, q: Optional[dict] = None) -> Tuple[Any, str, bool]:
+def saved_answer(rec: dict, q: Optional[dict] = None) -> Tuple[Any, str, bool]:
     """(answer, quote, bad_output) of a saved record (v4 or v3): from its raw model text when it has one."""
     if isinstance(rec.get("raw"), str) or ("raw" in rec and rec.get("source") == "real"):
-        parsed = parse_answer_v4(rec.get("raw"), answers_of(q or {}))
+        parsed = parse_answer(rec.get("raw"), answers_of(q or {}))
         if parsed is None:
             return None, "", True
         return parsed["answer"], parsed["quote"], False
@@ -955,17 +936,17 @@ def saved_answer_v4(rec: dict, q: Optional[dict] = None) -> Tuple[Any, str, bool
     return ans, rec.get("quote") or "", ans not in answers_of(q or {}) or bool(rec.get("bad_output"))
 
 
-def saved_status_v4(rec: dict, sources: Optional[Sequence[Any]] = None, doc: Optional[dict] = None) -> str:
+def saved_status(rec: dict, sources: Optional[Sequence[Any]] = None, doc: Optional[dict] = None) -> str:
     """The status of a saved answer derived again with the v4 quote check (the stored status is not trusted)."""
-    q = question_v4(str(rec.get("qid")), doc)
+    q = question(str(rec.get("qid")), doc)
     if sources is None:
         inp = rec.get("input") or {}
         sources = []
         for n in q["quote_from"]:
             v = inp.get(n)
             sources += [x for x in v if x] if isinstance(v, list) else ([v] if v else [])
-    ans, quote, bad = saved_answer_v4(rec, q)
-    return answer_status_v4(ans, quote, bad, sources, q)
+    ans, quote, bad = saved_answer(rec, q)
+    return answer_status(ans, quote, bad, sources, q)
 
 
 # ----------------------------------------------------------------------------------------------- backends
@@ -995,9 +976,9 @@ class FakeBackend:
         self.wordings: collections.Counter = collections.Counter()
 
     def _src(self, qid: str, inputs: Dict[str, Any], doc: Optional[dict]) -> List[str]:
-        return [s for s in quote_sources(qid, inputs, doc or self.doc or load_questions_v4()) if s]
+        return [s for s in quote_sources(qid, inputs, doc or self.doc or load_questions()) if s]
 
-    def _word_v4(self, word: str, qid: str, inputs: Dict[str, Any], doc: Optional[dict]) -> dict:
+    def _word(self, word: str, qid: str, inputs: Dict[str, Any], doc: Optional[dict]) -> dict:
         if word in self.QUOTED:
             src = self._src(qid, inputs, doc)
             return {"answer": word, "quote": _first_words(src[0]) if src else "", "missing": ""}
@@ -1019,7 +1000,7 @@ class FakeBackend:
             out = p.get(key, p.get((qid, normalize_text(src[0]) if src else ""), self.default))
         else:
             out = p
-        return self._word_v4(out, qid, inputs, doc) if isinstance(out, str) else dict(out)
+        return self._word(out, qid, inputs, doc) if isinstance(out, str) else dict(out)
 
 
 
@@ -1039,7 +1020,7 @@ class RealBackend:
             raise RealModeRefused("v4 real mode needs the main chat's approval flag (approval_flag=True), given "
                                   "only after the user's explicit approval of this paid step")
         self.approved, usd, calls = check_real_mode(approved, max_usd, max_calls)
-        self.doc = doc or load_questions_v4()
+        self.doc = doc or load_questions()
         self.price = {"input_per_m": self.doc["price"]["input_per_m"],
                       "output_per_m": self.doc["price"]["output_per_m"]}
         self.budget = Budget(usd, calls, self.price)
@@ -1059,7 +1040,7 @@ class RealBackend:
     def answer(self, *, qid: str, prompt: Dict[str, str], schema: Optional[dict] = None,
                schema_name: Optional[str] = None, answers: Optional[Sequence[str]] = None, **_: Any) -> dict:
         if schema is None or schema_name is None:
-            schema, schema_name = schema_v4(qid, self.doc)
+            schema, schema_name = question_schema(qid, self.doc)
         allowed = tuple(answers or schema.get("properties", {}).get("answer", {}).get("enum") or YES_NO)
         est = estimate_tokens(prompt["system"] + prompt["user"]) + 80
         last: Optional[BaseException] = None
@@ -1092,7 +1073,7 @@ class RealBackend:
                          ("reasoning_tokens", reasoning), ("cached_tokens", cached)):
                 self.usage[k] += v
             text = getattr(resp, "output_text", None)
-            parsed = parse_answer_v4(text, allowed)
+            parsed = parse_answer(text, allowed)
             out = dict(parsed or {"answer": "unclear", "quote": "", "missing": ""})
             out.update(raw=text, bad_output=parsed is None, api_status=getattr(resp, "status", None),
                        usage={"input_tokens": tin, "output_tokens": tout, "reasoning_tokens": reasoning,
@@ -1146,12 +1127,12 @@ def _jsonable(x: Any) -> Any:
 class Questions:
     """The answers hook given to fact_eval.evaluate(..., answers=hook). Asks each (question, wording, input) once."""
     standin = False
-    supports_wording_v4 = True
+    supports_wording = True
     RECORD_NAME = "QuestionsV4"     # the run records' guard_info "answers" label (a stored string: kept as written)
 
     def __init__(self, backend: Any, store: Any = None, *, doc: Optional[dict] = None, keep_log: bool = True,
                  ask_log: Optional[str] = None):
-        doc = normalize_doc_v4(doc or load_questions_v4())
+        doc = normalize_doc(doc or load_questions())
         store = store if store is not None else MemoryStore()
         real = getattr(backend, "name", "") == "real"
         p = getattr(store, "path", None)
@@ -1192,18 +1173,18 @@ class Questions:
         return bool(getattr(self.backend, "exhaustive", False))
 
     # ---- per-thread v4 events (re-asks, unclear allowed): the guard drains them per check
-    def push_event_v4(self, ev: dict) -> None:
+    def push_event(self, ev: dict) -> None:
         if not hasattr(self._ev, "items"):
             self._ev.items = []
         self._ev.items.append(ev)
 
-    def take_events_v4(self) -> List[dict]:
+    def take_events(self) -> List[dict]:
         items = list(getattr(self._ev, "items", []))
         self._ev.items = []
         return items
 
     def key(self, qid: str, inputs: Dict[str, Any], wording: int = 1) -> str:
-        return key_v4(qid, inputs, self.doc, wording)
+        return answer_key(qid, inputs, self.doc, wording)
 
     def _log_ask(self, key: str, qid: str, wording: int, fact: Optional[str], part: Optional[str], cached: bool,
                  rec: dict) -> None:
@@ -1225,11 +1206,11 @@ class Questions:
         """The saved answer of one question (wording 1 or 2) about these inputs; asked now if not saved yet. One
         ask-log line per ask, cached or not."""
         _check_wording(wording)
-        inputs = complete_inputs_v4(question_v4(qid, self.doc), inputs)
-        check_inputs_v4(qid, inputs, self.doc)
+        inputs = complete_inputs(question(qid, self.doc), inputs)
+        check_inputs_with_message(qid, inputs, self.doc)
         norm = normalized_inputs(qid, inputs, self.doc)
-        sid = key_id_v4(qid, wording)
-        key = cache_key(sid, key_version_v4(qid, self.doc, wording), self.model, self.effort, norm)
+        sid = key_id(qid, wording)
+        key = cache_key(sid, key_version(qid, self.doc, wording), self.model, self.effort, norm)
         while True:
             with self._lock:
                 self.stats.asks[sid] += 1
@@ -1251,11 +1232,11 @@ class Questions:
             self._log_ask(key, qid, wording, fact, part, True, out)
             return out
         try:
-            prompt = render_v4(qid, inputs, self.doc, wording)
-            schema, schema_name = schema_v4(qid, self.doc)
+            prompt = render_question(qid, inputs, self.doc, wording)
+            schema, schema_name = question_schema(qid, self.doc)
             raw = self.backend.answer(qid=qid, inputs=inputs, norm=norm, key=key, prompt=prompt, fact=fact,
                                       part=part, wording=wording, schema=schema, schema_name=schema_name,
-                                      answers=answers_of(question_v4(qid, self.doc)), doc=self.doc)
+                                      answers=answers_of(question(qid, self.doc)), doc=self.doc)
             rec = self._finish(qid, key, norm, inputs, prompt, raw, wording)
             with self._lock:
                 self.store.put(key, rec)
@@ -1277,21 +1258,21 @@ class Questions:
     def _as_read(self, qid: str, inputs: Dict[str, Any], rec: dict) -> dict:
         """A saved answer (v4 or v3 store) with its status derived again with the v4 quote check; a copy when it
         changed (status_saved keeps the stored one). The store is never changed."""
-        st = saved_status_v4(dict(rec, qid=qid), quote_sources(qid, inputs, self.doc), self.doc)
+        st = saved_status(dict(rec, qid=qid), quote_sources(qid, inputs, self.doc), self.doc)
         if st == rec.get("status"):
             return rec
         return dict(rec, status=st, status_saved=rec.get("status"))
 
     def _finish(self, qid: str, key: str, norm: Dict[str, Any], inputs: Dict[str, Any], prompt: Dict[str, str],
                 raw: dict, wording: int = 1) -> dict:
-        q = question_v4(qid, self.doc)
+        q = question(qid, self.doc)
         ans = raw.get("answer")
         quote = raw.get("quote") or ""
         missing = raw.get("missing")
-        status = answer_status_v4(ans, quote, bool(raw.get("bad_output")), quote_sources(qid, inputs, self.doc),
+        status = answer_status(ans, quote, bool(raw.get("bad_output")), quote_sources(qid, inputs, self.doc),
                                   q)
-        rec = {"key": key, "qid": qid, "qid_asked": key_id_v4(qid, wording), "wording": wording,
-               "version": key_version_v4(qid, self.doc, wording), "model": self.model, "effort": self.effort,
+        rec = {"key": key, "qid": qid, "qid_asked": key_id(qid, wording), "wording": wording,
+               "version": key_version(qid, self.doc, wording), "model": self.model, "effort": self.effort,
                "input": norm, "answer": ans if ans in answers_of(q) else None, "quote": quote,
                "missing": missing if isinstance(missing, str) else "", "status": status,
                "source": getattr(self.backend, "name", "?"), "where_first": _jsonable(self.where),
@@ -1306,11 +1287,11 @@ class Questions:
         return rec
 
 
-def check_inputs_v4(qid: str, inputs: Dict[str, Any], doc: Optional[dict] = None) -> None:
+def check_inputs_with_message(qid: str, inputs: Dict[str, Any], doc: Optional[dict] = None) -> None:
     """v3's input check on the v4 file, plus: at least one message input is given."""
-    doc = doc or load_questions_v4()
+    doc = doc or load_questions()
     check_inputs(qid, inputs, doc)
-    q = question_v4(qid, doc)
+    q = question(qid, doc)
     if not any(message_text(inputs.get(s["name"])) or (isinstance(inputs.get(s["name"]), list)
                                                         and inputs.get(s["name"]))
                for s in q["inputs"] if s["type"] in ("message", "messages")):
@@ -1319,7 +1300,7 @@ def check_inputs_v4(qid: str, inputs: Dict[str, Any], doc: Optional[dict] = None
 
 # ----------------------------------------------------------------------------------------------- rendering the action
 
-def action_line_v4(state: Any, tool: Optional[str], args: Dict[str, Any]) -> str:
+def action_line(state: Any, tool: Optional[str], args: Dict[str, Any]) -> str:
     """K1v4's {action}: one short line: the tool phrase and the object id (+ item names for retail item tools,
     flight numbers for airline flight tools). No other details (they are code)."""
     args = dict(args or {})
@@ -1352,9 +1333,10 @@ def action_line_v4(state: Any, tool: Optional[str], args: Dict[str, Any]) -> str
 
 # ----------------------------------------------------------------------------------------------- the helpers
 
-def _doc_of_v4(hook: Any) -> dict:
+def _doc_of(hook: Any) -> dict:
+    """The hook's questions doc; Probe and StandInAnswers have none: the questions file (data/questions/questions.json)."""
     d = getattr(hook, "doc", None)
-    return d if isinstance(d, dict) and "systems" in d else load_questions_v4()
+    return d if isinstance(d, dict) and "systems" in d else load_questions()
 
 
 def _bump(hook: Any, counter: str, qid: str) -> None:
@@ -1365,16 +1347,16 @@ def _bump(hook: Any, counter: str, qid: str) -> None:
 
 def _event(ctx: Any, hook: Any, ev: dict) -> None:
     ctx.note(ev)
-    push = getattr(hook, "push_event_v4", None)
+    push = getattr(hook, "push_event", None)
     if callable(push):
         push(ev)
 
 
-def _build_inputs_v4(ctx: Any, qid: str, messages: Sequence[Any], focus: Optional[str], items: Optional[str],
+def _build_inputs_action_line(ctx: Any, qid: str, messages: Sequence[Any], focus: Optional[str], items: Optional[str],
                      doc: dict) -> Optional[Dict[str, Any]]:
     """The question's inputs (v3's _build_inputs on the v4 file, with render action_line). None when a required
     message is missing or empty, or no message input is given at all (no message, no yes)."""
-    q = question_v4(qid, doc)
+    q = question(qid, doc)
     msg_specs = [s for s in q["inputs"] if s["type"] in ("message", "messages")]
     if len(messages) > len(msg_specs):
         raise ValueError(f"{qid} takes at most {len(msg_specs)} messages, got {len(messages)}")
@@ -1414,7 +1396,7 @@ def _build_inputs_v4(ctx: Any, qid: str, messages: Sequence[Any], focus: Optiona
                 inputs[s["name"]] = trip_text(ctx.state, ctx.args or {})
             elif s.get("render") == "action_line" or (s["name"] == "action" and "render" not in s
                                                        and focus is None):
-                inputs[s["name"]] = action_line_v4(ctx.state, tool, ctx.args or {})
+                inputs[s["name"]] = action_line(ctx.state, tool, ctx.args or {})
             elif s.get("render") == LISTING_RENDER and focus is None:
                 inputs[s["name"]] = render_listing(ctx.state, tool, ctx.args or {})
             else:
@@ -1431,15 +1413,15 @@ def _build_inputs_v4(ctx: Any, qid: str, messages: Sequence[Any], focus: Optiona
             inputs[s["name"]] = v
     if items is not None and not any(s["type"] == "choice" and not s.get("follows") for s in q["inputs"]):
         raise ValueError(f"{qid} has no choice input, so items= does not apply")
-    return complete_inputs_v4(q, inputs)
+    return complete_inputs(q, inputs)
 
 
-def _ask_rec_v4(ctx: Any, hook: Any, qid: str, inputs: Dict[str, Any], wording: int) -> dict:
+def _ask_rec_wording(ctx: Any, hook: Any, qid: str, inputs: Dict[str, Any], wording: int) -> dict:
     if wording == 1:
         rec = hook.ask(qid, inputs, fact=ctx.fact, part=ctx.part_id)
     else:
         rec = hook.ask(qid, inputs, fact=ctx.fact, part=ctx.part_id, wording=2)
-    ctx.note({"question": key_id_v4(qid, wording), "key": (rec.get("key") or "")[:16], "status": rec.get("status"),
+    ctx.note({"question": key_id(qid, wording), "key": (rec.get("key") or "")[:16], "status": rec.get("status"),
               "quote": rec.get("quote"), "missing": rec.get("missing")})
     return rec
 
@@ -1447,15 +1429,15 @@ def _ask_rec_v4(ctx: Any, hook: Any, qid: str, inputs: Dict[str, Any], wording: 
 def _ask_with_reask(ctx: Any, hook: Any, qid: str, messages: Sequence[Any], focus: Optional[str] = None,
                     items: Optional[str] = None) -> Optional[dict]:
     """Wording 1; on unclear / failed quote / bad output, wording 2 on the same input (noted). None: no message."""
-    doc = _doc_of_v4(hook)
-    inputs = _build_inputs_v4(ctx, qid, messages, focus, items, doc)
+    doc = _doc_of(hook)
+    inputs = _build_inputs_action_line(ctx, qid, messages, focus, items, doc)
     if inputs is None:
         _bump(hook, "no_message", qid)
         ctx.note({"question": qid, "answer": None, "why": "no message to ask about"})
         return None
-    rec = _ask_rec_v4(ctx, hook, qid, inputs, 1)
+    rec = _ask_rec_wording(ctx, hook, qid, inputs, 1)
     if rec.get("status") in UNRESOLVED and not getattr(hook, "standin", False):
-        rec2 = _ask_rec_v4(ctx, hook, qid, inputs, 2)
+        rec2 = _ask_rec_wording(ctx, hook, qid, inputs, 2)
         _bump(hook, "reasks", qid)
         _event(ctx, hook, {"v4": "reask", "qid": qid, "fact": ctx.fact, "part": ctx.part_id,
                            "key1": rec.get("key"), "key2": rec2.get("key"),
@@ -1465,13 +1447,13 @@ def _ask_with_reask(ctx: Any, hook: Any, qid: str, messages: Sequence[Any], focu
 
 
 def _yes_no_only(qid: str, doc: dict) -> None:
-    if answers_of(question_v4(qid, doc)) != YES_NO:
-        raise ValueError(f"{qid} is not a yes/no question (answers {answers_of(question_v4(qid, doc))})")
+    if answers_of(question(qid, doc)) != YES_NO:
+        raise ValueError(f"{qid} is not a yes/no question (answers {answers_of(question(qid, doc))})")
 
 
 def _still_unclear(ctx: Any, hook: Any, qid: str, on_unclear: Any, detail: str) -> bool:
     """D10 after the second wording: block (raise UseBlockingValue, counted) or allow (return on_unclear, logged)."""
-    mode = question_v4(qid, _doc_of_v4(hook))["on_unclear"]
+    mode = question(qid, _doc_of(hook))["on_unclear"]
     if on_unclear is None:
         if mode == "allow":
             raise ValueError(f"{qid}: questions_v4.json says on_unclear 'allow', so the expression must give "
@@ -1494,7 +1476,7 @@ def h_ask(ctx: Any, qid: str, *messages: Any, focus: Optional[str] = None, items
     """ask(qid, m1[, m2], focus=None, items=None, on_unclear=None): one yes/no question, re-asked once with the
     second wording when unclear; still unclear: the question's policy (D10)."""
     hook = ctx.answers()
-    _yes_no_only(qid, _doc_of_v4(hook))
+    _yes_no_only(qid, _doc_of(hook))
     rec = _ask_with_reask(ctx, hook, qid, messages, focus, items)
     if rec is None:
         return False
@@ -1506,14 +1488,14 @@ def h_ask(ctx: Any, qid: str, *messages: Any, focus: Optional[str] = None, items
                           f"quote {rec.get('quote')!r})")
 
 
-def h_ask_first_yes_v4(ctx: Any, qid: str, candidates: Any, focus: Optional[str] = None,
+def h_ask_first_yes_reask(ctx: Any, qid: str, candidates: Any, focus: Optional[str] = None,
                        items: Optional[str] = None, limit: Optional[int] = None,
                        on_unclear: Optional[bool] = None) -> bool:
     """ask_first_yes_v4(qid, candidates, focus=None, items=None, limit=None, on_unclear=None): newest candidate
     first; True at the first yes (each candidate re-asked once when unclear). No yes and a still-unclear candidate:
     the question's policy (D10). No yes otherwise (or no candidate): False."""
     hook = ctx.answers()
-    _yes_no_only(qid, _doc_of_v4(hook))
+    _yes_no_only(qid, _doc_of(hook))
     if candidates is None:
         candidates = []
     if not isinstance(candidates, (list, tuple)):
@@ -1589,7 +1571,7 @@ _COMP_NOUN = re.compile(r"\b(?:certificates?|vouchers?|credit(?!\s*cards?)|credi
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
 
 
-def offer_amounts_v4(text: Any) -> List[Tuple[float, str, int, int]]:
+def offer_amounts(text: Any) -> List[Tuple[float, str, int, int]]:
     """(amount, sentence, start, end) of every dollar amount in a sentence of the text that holds a compensation
     noun (normalized text)."""
     s = normalize_text(text)
@@ -1606,7 +1588,7 @@ def h_offer_amount_ok(ctx: Any, reply: Any, rate: Any, passenger_counts: Any) ->
     names an amount, or one amount = rate x a passenger count, or = rate with 'per passenger / each / per person'
     within 40 characters."""
     text = message_text(reply, ctx.maybe_view()) or ""
-    found = offer_amounts_v4(text)
+    found = offer_amounts(text)
     if not found:
         ctx.note({"offer_amount": "no dollar amount in an offer sentence"})
         return True
@@ -1655,10 +1637,10 @@ def h_insurance_stated(ctx: Any, candidates: Any, value: Any) -> bool:
     return False
 
 
-HELPERS_V4 = (
+REASK_HELPERS = (
     ("ask", h_ask, 2, 3, ("focus", "items", "on_unclear"), "question",
      "one v4 tiny yes/no question about one or two messages, re-asked once when unclear"),
-    ("ask_first_yes_v4", h_ask_first_yes_v4, 2, 2, ("focus", "items", "limit", "on_unclear"), "question",
+    ("ask_first_yes_v4", h_ask_first_yes_reask, 2, 2, ("focus", "items", "limit", "on_unclear"), "question",
      "the first yes among candidates, newest first, each re-asked once when unclear"),
     ("offer_kind", h_offer_kind, 2, 3, (), "question",
      "the kind of the offer: the database's kinds first, else K12's quote words"),
@@ -1669,20 +1651,20 @@ HELPERS_V4 = (
 )
 
 
-def register_helpers_v4() -> List[str]:
+def register_reask_helpers() -> List[str]:
     """Register the v4 question helpers; registering again changes nothing."""
-    for name, func, lo, hi, kws, source, doc in HELPERS_V4:
+    for name, func, lo, hi, kws, source, doc in REASK_HELPERS:
         F.register_name(name, func, lo, hi, kws, source=source, doc=doc)
-    return [h[0] for h in HELPERS_V4]
+    return [h[0] for h in REASK_HELPERS]
 
 
 
 
 # ----------------------------------------------------------------------------------------------- CLI
 
-def sample_inputs_v4(qid: str, doc: Optional[dict] = None) -> Dict[str, Any]:
-    doc = doc or load_questions_v4()
-    q = question_v4(qid, doc)
+def sample_inputs(qid: str, doc: Optional[dict] = None) -> Dict[str, Any]:
+    doc = doc or load_questions()
+    q = question(qid, doc)
     out: Dict[str, Any] = {}
     for s in q["inputs"]:
         if s["type"] == "message":
@@ -1699,7 +1681,7 @@ def sample_inputs_v4(qid: str, doc: Optional[dict] = None) -> Dict[str, Any]:
     return out
 
 
-def main_v4(argv: Optional[List[str]] = None) -> int:
+def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="python -B -m tracker.questions.questions",
                                  description="Check the v4 tiny questions file and render the questions (no LLM call).")
     ap.add_argument("--path", default=None, help="the questions file (default data/questions/questions.json)")
@@ -1708,21 +1690,21 @@ def main_v4(argv: Optional[List[str]] = None) -> int:
     g.add_argument("--show", metavar="K", help="print one rendered question (both wordings) with made-up inputs")
     a = ap.parse_args(argv)
     block_network()
-    doc = load_questions_v4(a.path)
+    doc = load_questions(a.path)
     if a.show:
         for w in (1, 2):
-            p = render_v4(a.show, sample_inputs_v4(a.show, doc), doc, w)
+            p = render_question(a.show, sample_inputs(a.show, doc), doc, w)
             print(f"=== wording {w}\nSYSTEM:\n" + p["system"] + "\n\nUSER:\n" + p["user"] + "\n")
         return 0
-    for qid in question_ids_v4(doc):
-        q = question_v4(qid, doc)
-        inputs = sample_inputs_v4(qid, doc)
+    for qid in question_ids(doc):
+        q = question(qid, doc)
+        inputs = sample_inputs(qid, doc)
         h = Questions(FakeBackend("yes" if answers_of(q) == YES_NO else "added", doc=doc), doc=doc)
         rec = h.ask(qid, inputs)
-        n = [len(render_v4(qid, inputs, doc, w)["user"]) for w in (1, 2)]
+        n = [len(render_question(qid, inputs, doc, w)["user"]) for w in (1, 2)]
         print(f"{qid} v{q['version']} s{q['system_version']} on_unclear={q['on_unclear']} "
               f"few_shot={len(q.get('few_shot') or [])}: prompt chars {n}; fake -> {rec['status']}; "
-              f"key version {key_version_v4(qid, doc)}")
+              f"key version {key_version(qid, doc)}")
     print(f"questions: {len(doc['questions'])}; systems {sorted(doc['systems'])}; network events "
           f"{len(network_events())}")
     return 0
@@ -1730,4 +1712,4 @@ def main_v4(argv: Optional[List[str]] = None) -> int:
 
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
-    sys.exit(main_v4())
+    sys.exit(main())

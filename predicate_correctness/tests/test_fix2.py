@@ -64,7 +64,7 @@ class Recorder:
 def _evaluate(domain, fact, steps, tool, args, word="yes", second=None):
     hist, st, view = build(domain, steps, {"tool": tool, "args": args})
     rec = Recorder(word)
-    doc = Q4.load_questions_v4()
+    doc = Q4.load_questions()
     hook = Q4.Questions(Q4.FakeBackend(rec, second=second, doc=doc), doc=doc)
     r = F.evaluate(_facts(domain)[fact], st, args, view, hook, name=fact)
     return r, rec, view
@@ -124,7 +124,7 @@ class TestK3UsesTheV4Helper(unittest.TestCase):
         e = {"blocking_value": False, "combine": "a",
              "parts": {"a": {"source": "question", "question": "K3",
                              "expr": "ask_first_yes('K3', reminder_candidates(args['order_id']), items='modified')"}}}
-        doc = Q4.load_questions_v4()
+        doc = Q4.load_questions()
         hook = Q4.Questions(Q4.FakeBackend("yes", doc=doc), doc=doc)
         with self.assertRaises(ValueError):
             F.evaluate(e, st, view.pending_args, view, hook, name="probe")
@@ -132,7 +132,7 @@ class TestK3UsesTheV4Helper(unittest.TestCase):
 
 class TestNoV3AskOnFollowsQuestions(unittest.TestCase):
     def test_every_fact(self):
-        q = Q4.load_questions_v4()["questions"]
+        q = Q4.load_questions()["questions"]
         bad = []
         for d in ("retail", "airline"):
             for fact, e in _facts(d).items():
@@ -182,7 +182,7 @@ class TestK13Window(unittest.TestCase):
         self.assertEqual(len([q for q, _ in rec.seen if q == "K13"]), 1)       # first yes wins (newest)
 
     def test_question_file(self):
-        q = Q4.load_questions_v4()["questions"]["K13"]
+        q = Q4.load_questions()["questions"]["K13"]
         self.assertEqual(q["version"], 5)
         self.assertEqual(q["second"]["version"], 2)
         spec = q["inputs"][-1]

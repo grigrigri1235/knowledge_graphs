@@ -26,7 +26,7 @@ def case(conv, expect="no", **kw):
 
 def run(c, policy):
     C.OE._Q().block_network()
-    doc = C.OE._QV4().load_questions_v4()
+    doc = C.OE._Q().load_questions()
     hook, _, exp = C.make_case_hook("fake", policy, doc, None, C.OE.CASES_STORE)
     return C.run_cases({"K3": [c]}, hook, doc, "test", exp)[0]
 

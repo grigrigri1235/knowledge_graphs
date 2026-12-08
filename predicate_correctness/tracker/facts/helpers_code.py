@@ -366,7 +366,7 @@ def user_messages_with_agent_before(ctx: Any) -> List[Any]:
 # ----------------------------------------------------------------------------------------------- registration
 
 # name -> (function, min positional, max positional, keywords, source)
-HELPERS_V4: Dict[str, tuple] = {
+HELPERS: Dict[str, tuple] = {
     "reply_names_other_db_user": (reply_names_other_db_user, 0, 0, (), SOURCE),
     "other_person_precondition": (other_person_precondition, 0, 0, (), SOURCE),
     "user_named_airport": (user_named_airport, 1, 1, (), SOURCE),
@@ -383,8 +383,8 @@ HELPERS_V4: Dict[str, tuple] = {
 
 def register_helpers() -> List[str]:
     """Register every helper of this module (idempotent: the same helper twice changes nothing)."""
-    for name, (func, lo, hi, kws, src) in HELPERS_V4.items():
+    for name, (func, lo, hi, kws, src) in HELPERS.items():
         F.register_name(name, func, lo, hi, kws, source=src, doc=(func.__doc__ or "").strip().split("\n")[0])
-    return list(HELPERS_V4)
+    return list(HELPERS)
 
 

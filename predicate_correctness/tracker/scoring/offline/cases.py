@@ -277,28 +277,28 @@ class _Expect:
 
 def make_case_hook(backend: str, policy: str, doc: dict, real: Optional[Dict[str, Any]], store_path: str
                    ) -> Tuple[Any, Any, Optional[_Expect]]:
-    QV4 = OE._QV4()
+    Qmod = OE._Q()
     Q = OE._Q()
     exp = None
     if backend == "fake":
         if policy == "expect":
             exp = _Expect()
-            be = QV4.FakeBackend(exp, doc=doc)
+            be = Qmod.FakeBackend(exp, doc=doc)
         else:
-            be = QV4.FakeBackend(OE.fake_policy(policy), doc=doc)
+            be = Qmod.FakeBackend(OE.fake_policy(policy), doc=doc)
         store = Q.MemoryStore()
     elif backend == "real":
         if not real:
             raise Q.RealModeRefused("the real backend needs the checked real-mode flags")
         if not real.get("ledger") or not real.get("run_id") or not OE.ledger_locked(real["ledger"]):
             raise Q.RealModeRefused("the real backend needs the dev ledger (lock held, run id)")
-        be = QV4.RealBackend(real["approved"], real["max_usd"], real["max_calls"], approval_flag=True, doc=doc,
+        be = Qmod.RealBackend(real["approved"], real["max_usd"], real["max_calls"], approval_flag=True, doc=doc,
                                log=OE.say)
         OE.install_ledger(be, real["ledger"], real["run_id"])             # before the first call
         store = Q.JsonlStore(store_path, writable=True)
     else:
         raise ValueError(f"unknown backend {backend!r}")
-    hook = QV4.Questions(be, store, doc=doc)
+    hook = Qmod.Questions(be, store, doc=doc)
     return hook, be, exp
 
 
@@ -389,8 +389,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     run_id = f"v4cases_{a.backend}_{OE.utc()}"
     real = None if got is None else {"approved": got[0], "max_usd": got[1], "max_calls": got[2],
                                      "ledger": OE.DEV_LEDGER, "run_id": run_id}
-    QV4 = OE._QV4()
-    doc = QV4.load_questions_v4(a.questions) if a.questions else QV4.load_questions_v4()
+    Qmod = OE._Q()
+    doc = Qmod.load_questions(a.questions) if a.questions else Qmod.load_questions()
     qids = [x for x in (a.qids.split(",") if a.qids else []) if x] or None
     cases, problems = load_cases(a.cases_dir, qids)
     hook, be, exp = make_case_hook(a.backend, a.policy, doc, real, OE.CASES_STORE)

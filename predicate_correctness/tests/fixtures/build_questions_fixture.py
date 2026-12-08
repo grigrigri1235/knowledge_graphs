@@ -30,7 +30,7 @@ def _seal(q: dict) -> dict:
 
 
 def build() -> dict:
-    real = Q.load_questions_v4(Q.QUESTIONS_V4_PATH)
+    real = Q.load_questions(Q.QUESTIONS_PATH)
     s1 = real["systems"]["1"]                     # v3's system text and schema: the base of the fixture's system 2
     schema2 = copy.deepcopy(s1["schema"])
     schema2["properties"]["missing"] = {"type": "string"}
@@ -136,7 +136,7 @@ def build() -> dict:
 
 def main() -> int:
     doc = build()
-    problems = Q.check_doc_v4(doc)
+    problems = Q.check_doc(doc)
     if problems:
         print("\n".join(problems))
         return 1

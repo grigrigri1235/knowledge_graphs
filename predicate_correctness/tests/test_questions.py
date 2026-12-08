@@ -27,19 +27,19 @@ A4_OVERLAY = os.path.join(env.ROOT, "output", "eval_v4", "overlays", "questions_
 def setUpModule():
     register_helpers()
     Q4.block_network()
-    Q4.set_questions_path_v4(FIXTURE)
+    Q4.set_questions_path(FIXTURE)
 
 
 def tearDownModule():
-    Q4.set_questions_path_v4(None)
+    Q4.set_questions_path(None)
 
 
 def fx() -> dict:
-    return Q4.load_questions_v4(FIXTURE)
+    return Q4.load_questions(FIXTURE)
 
 
 def real() -> dict:
-    return Q4.load_questions_v4(Q4.QUESTIONS_V4_PATH)     # the real questions file (texts only)
+    return Q4.load_questions(Q4.QUESTIONS_PATH)     # the real questions file (texts only)
 
 
 class StoreAt(Q4.MemoryStore):
@@ -64,7 +64,7 @@ class TestReuse(unittest.TestCase):
                      "check_real_mode", "block_network", "network_events", "normalize_text", "message_text",
                      "cache_key"):
             self.assertIs(getattr(Q4, name), getattr(Q, name), name)
-        for name in ("QuestionsV4", "StatsV4", "FakeBackendV4", "RealBackendV4", "render", "key_version"):
+        for name in ("QuestionsV4", "StatsV4", "FakeBackendV4", "RealBackendV4"):
             self.assertFalse(hasattr(Q, name), name)                      # P8.3: one class each, no v3 render
         for name in ("Questions", "Stats", "FakeBackend", "RealBackend"):
             self.assertEqual(getattr(Q, name).__module__, Q.__name__, name)
@@ -80,24 +80,24 @@ class TestReuse(unittest.TestCase):
         self.assertEqual(reg["ask_first_yes"].func.__module__, Q.__name__)          # K6 / K7 (Q25): no re-ask
         self.assertEqual(reg["ask"].keywords, ("focus", "items", "on_unclear"))
         self.assertEqual(reg["user_named_airport"].source, "structure")
-        self.assertEqual(Q4.register_helpers_v4(), [h[0] for h in Q4.HELPERS_V4])     # again: no change
+        self.assertEqual(Q4.register_reask_helpers(), [h[0] for h in Q4.REASK_HELPERS])     # again: no change
 
 
 class TestDoc(unittest.TestCase):
     def test_fixture_ok(self):
-        self.assertEqual(Q4.check_doc_v4(fx()), [])
+        self.assertEqual(Q4.check_doc(fx()), [])
         self.assertEqual({str(q["system_version"]) for q in fx()["questions"].values()}, {"2"})
 
     def test_changed_text_needs_new_hash(self):
         d = copy.deepcopy(fx())
         d["questions"]["K8"]["question"] += " x"
-        self.assertTrue(any("text_sha256" in p for p in Q4.check_doc_v4(d)))
+        self.assertTrue(any("text_sha256" in p for p in Q4.check_doc(d)))
         d = copy.deepcopy(fx())
         d["questions"]["K4"]["second"]["question"] += " x"
-        self.assertTrue(any("second text_sha256" in p for p in Q4.check_doc_v4(d)))
+        self.assertTrue(any("second text_sha256" in p for p in Q4.check_doc(d)))
         d = copy.deepcopy(fx())
         d["systems"]["2"]["system"] += " x"
-        self.assertTrue(any("system_sha256" in p for p in Q4.check_doc_v4(d)))
+        self.assertTrue(any("system_sha256" in p for p in Q4.check_doc(d)))
 
     def test_system1_question_refused(self):
         d = copy.deepcopy(fx())
@@ -105,7 +105,7 @@ class TestDoc(unittest.TestCase):
         q = d["questions"]["K8"]
         q["system_version"] = 1
         q["text_sha256"] = Q.question_hash(q)
-        self.assertTrue(any("system 1" in p for p in Q4.check_doc_v4(d)))
+        self.assertTrue(any("system 1" in p for p in Q4.check_doc(d)))
 
     def test_bad_on_unclear_and_missing_second(self):
         d = copy.deepcopy(fx())
@@ -113,7 +113,7 @@ class TestDoc(unittest.TestCase):
         q["on_unclear"] = "maybe"
         del q["second"]
         q["text_sha256"] = Q.question_hash(q)
-        probs = " ".join(Q4.check_doc_v4(d))
+        probs = " ".join(Q4.check_doc(d))
         self.assertIn("missing fields ['second']", probs)
 
     def test_a4_overlay_in_merge_layout(self):
@@ -124,17 +124,17 @@ class TestDoc(unittest.TestCase):
         doc = {k: val for k, val in real().items() if k not in ("questions", "domain_texts", "systems", "system_v2")}
         doc.update(domain_texts=a4["domain_texts"], system_v2=a4["system_v2"],
                    questions={k: val for k, val in a4["questions"].items() if val})
-        self.assertEqual(Q4.check_doc_v4(doc), [])
-        d = Q4.normalize_doc_v4(doc)
+        self.assertEqual(Q4.check_doc(doc), [])
+        d = Q4.normalize_doc(doc)
         self.assertEqual(sorted(d["systems"]), ["1", "2"])
         self.assertEqual(set(d["systems"]["2"]["schema"]["properties"]), {"answer", "quote", "missing"})
-        self.assertEqual(Q4.schema_v4("K17", d)[0]["properties"]["answer"]["enum"], list(Q4.K17_ANSWERS))
-        for qid in Q4.question_ids_v4(d):
+        self.assertEqual(Q4.question_schema("K17", d)[0]["properties"]["answer"]["enum"], list(Q4.K17_ANSWERS))
+        for qid in Q4.question_ids(d):
             for w in (1, 2):
-                p = Q4.render_v4(qid, Q4.sample_inputs_v4(qid, d), d, w)
+                p = Q4.render_question(qid, Q4.sample_inputs(qid, d), d, w)
                 self.assertEqual(p["system"], a4["system_v2"]["system"])
                 self.assertNotRegex(p["user"], r"\{[a-z_]+\}", qid)       # every placeholder filled
-        u = Q4.render_v4("K18", {"message": "I don't need it", "reason": "ordered by mistake"}, d)["user"]
+        u = Q4.render_question("K18", {"message": "I don't need it", "reason": "ordered by mistake"}, d)["user"]
         self.assertIn("the order was placed by accident", u)
         hook = Q4.Questions(Q4.FakeBackend("yes"), doc=doc)
         self.assertEqual(hook.ask("K3", {"message": "Are these all the items?", "items_action": "modified"}
@@ -149,20 +149,20 @@ class TestKeysAndRender(unittest.TestCase):
     def test_copied_questions_keep_the_real_keys(self):
         h = Q4.Questions(Q4.FakeBackend("yes"), doc=fx())
         for qid, inp in self.inputs.items():
-            self.assertEqual(Q4.key_version_v4(qid, fx()), Q4.key_version_v4(qid, real()))
-            self.assertEqual(h.key(qid, inp), Q4.key_v4(qid, inp, real()), qid)
+            self.assertEqual(Q4.key_version(qid, fx()), Q4.key_version(qid, real()))
+            self.assertEqual(h.key(qid, inp), Q4.answer_key(qid, inp, real()), qid)
             self.assertNotEqual(h.key(qid, inp, wording=2), h.key(qid, inp))
 
     def test_changed_question_key_differs(self):
         inp = {"message": "I need a refund to a gift card", "tools": "x"}
-        k4 = Q4.key_v4("K13", inp, fx())
+        k4 = Q4.answer_key("K13", inp, fx())
         k3 = Q.cache_key("K13", "q1.s1", "gpt-6-luna", "low", Q.normalized_inputs("K13", inp, fx()))   # v3's K13
         self.assertNotEqual(k4, k3)
-        self.assertEqual(Q4.key_version_v4("K13", fx()), "q3.s2")
-        self.assertEqual(Q4.key_version_v4("K13", fx(), 2), "q1b.s2")
+        self.assertEqual(Q4.key_version("K13", fx()), "q3.s2")
+        self.assertEqual(Q4.key_version("K13", fx(), 2), "q1b.s2")
 
     def test_render_v2_few_shot_second_and_placeholders(self):
-        p = Q4.render_v4("K1", {"listing": "Cancel order #W1?", "replies": ["ok do it"], "action": "cancel #W1"},
+        p = Q4.render_question("K1", {"listing": "Cancel order #W1?", "replies": ["ok do it"], "action": "cancel #W1"},
                          fx())
         self.assertEqual(p["system"], fx()["systems"]["2"]["system"])
         u = p["user"]
@@ -172,22 +172,22 @@ class TestKeysAndRender(unittest.TestCase):
         self.assertIn("at least this action: cancel #W1)", u)
         self.assertNotIn("The action:", u)                          # used inline, not shown again
         self.assertIn(Q4.MISSING_LINE, u)
-        p2 = Q4.render_v4("K1", {"listing": "Cancel order #W1?", "replies": ["ok do it"], "action": "cancel #W1"},
+        p2 = Q4.render_question("K1", {"listing": "Cancel order #W1?", "replies": ["ok do it"], "action": "cancel #W1"},
                           fx(), wording=2)
         self.assertTrue(p2["user"].startswith("Question K1b (version 1)."))
         self.assertIn("carry out cancel #W1?", p2["user"])
-        u3 = Q4.render_v4("K3", {"message": "Is that all?", "items_action": "exchanged"}, fx())["user"]
+        u3 = Q4.render_question("K3", {"message": "Is that all?", "items_action": "exchanged"}, fx())["user"]
         self.assertIn("want to exchange?", u3)
         self.assertIn("The verb: modify", u3)                      # the example's choice
-        u17 = Q4.render_v4("K17", {"user_message": "No thanks"}, fx())["user"]
+        u17 = Q4.render_question("K17", {"user_message": "No thanks"}, fx())["user"]
         self.assertIn("Answer added, not_added, not_said or unclear", u17)
         self.assertNotIn("Message A, from the agent:\n<<<\n\n", u17)
 
     def test_schema_by_system_version(self):
-        s1, n1 = Q4.schema_v4("K4", fx())
+        s1, n1 = Q4.question_schema("K4", fx())
         self.assertEqual(set(s1["properties"]), {"answer", "quote", "missing"})
         self.assertEqual(s1["properties"]["answer"]["enum"], list(Q4.YES_NO))
-        s2, n2 = Q4.schema_v4("K17", fx())
+        s2, n2 = Q4.question_schema("K17", fx())
         self.assertEqual(set(s2["properties"]), {"answer", "quote", "missing"})
         self.assertEqual(s2["properties"]["answer"]["enum"], list(Q4.K17_ANSWERS))
         self.assertEqual(n1, n2)
@@ -195,39 +195,39 @@ class TestKeysAndRender(unittest.TestCase):
 
 class TestQuote(unittest.TestCase):
     def test_pieces_split_at_any_punctuation(self):
-        self.assertEqual(Q4.quote_pieces_v4('Yes, go ahead - cancel it! (the "blue" one); thanks: ok? — done'),
+        self.assertEqual(Q4.quote_pieces('Yes, go ahead - cancel it! (the "blue" one); thanks: ok? — done'),
                          ["yes", "go ahead", "cancel it", "the", "blue", "one", "thanks", "ok", "done"])
-        self.assertEqual(Q4.quote_pieces_v4("a. b"), [])                  # pieces < 2 characters dropped
-        self.assertEqual(Q4.quote_pieces_v4("line one\nline two… three...four"),
+        self.assertEqual(Q4.quote_pieces("a. b"), [])                  # pieces < 2 characters dropped
+        self.assertEqual(Q4.quote_pieces("line one\nline two… three...four"),
                          ["line one", "line two", "three", "four"])
 
     def test_pieces_in_the_same_source(self):
         src = ["I want the blue one, please. Go ahead and cancel it.", "Thanks!"]
-        self.assertTrue(Q4.quote_in_v4("blue one - go ahead", src))
-        self.assertTrue(Q4.quote_in_v4("**Go ahead** and cancel", src))
-        self.assertFalse(Q4.quote_in_v4("go ahead; thanks", src))         # pieces in two sources
-        self.assertFalse(Q4.quote_in_v4("", src))
+        self.assertTrue(Q4.quote_in("blue one - go ahead", src))
+        self.assertTrue(Q4.quote_in("**Go ahead** and cancel", src))
+        self.assertFalse(Q4.quote_in("go ahead; thanks", src))         # pieces in two sources
+        self.assertFalse(Q4.quote_in("", src))
 
     def test_answer_status(self):
         q17 = fx()["questions"]["K17"]
-        self.assertEqual(Q4.answer_status_v4("added", "Yes.", False, ["Yes."], q17), "added")
-        self.assertEqual(Q4.answer_status_v4("added", "zz", False, ["Yes."], q17), "quote_failed")
-        self.assertEqual(Q4.answer_status_v4("not_said", "", False, ["Hm"], q17), "not_said")
-        self.assertEqual(Q4.answer_status_v4("yes", "Yes.", False, ["Yes."], q17), "bad_output")
-        self.assertEqual(Q4.answer_status_v4("yes", "ok", False, ["ok"]), "yes")
-        self.assertEqual(Q4.answer_status_v4("no", "", False, ["ok"]), "no")
-        self.assertEqual(Q4.answer_status_v4("unclear", "", False, ["ok"]), "unclear")
-        self.assertEqual(Q4.answer_status_v4("no", "", True, ["ok"]), "bad_output")
+        self.assertEqual(Q4.answer_status("added", "Yes.", False, ["Yes."], q17), "added")
+        self.assertEqual(Q4.answer_status("added", "zz", False, ["Yes."], q17), "quote_failed")
+        self.assertEqual(Q4.answer_status("not_said", "", False, ["Hm"], q17), "not_said")
+        self.assertEqual(Q4.answer_status("yes", "Yes.", False, ["Yes."], q17), "bad_output")
+        self.assertEqual(Q4.answer_status("yes", "ok", False, ["ok"]), "yes")
+        self.assertEqual(Q4.answer_status("no", "", False, ["ok"]), "no")
+        self.assertEqual(Q4.answer_status("unclear", "", False, ["ok"]), "unclear")
+        self.assertEqual(Q4.answer_status("no", "", True, ["ok"]), "bad_output")
 
     def test_parse_keeps_missing(self):
-        self.assertEqual(Q4.parse_answer_v4('{"answer": "no", "quote": "", "missing": "the zip"}'),
+        self.assertEqual(Q4.parse_answer('{"answer": "no", "quote": "", "missing": "the zip"}'),
                          {"answer": "no", "quote": "", "missing": "the zip"})
-        self.assertEqual(Q4.parse_answer_v4('{"answer": "yes", "quote": "ok"}')["missing"], "")
-        self.assertIsNone(Q4.parse_answer_v4('{"answer": "no", "quote": "", "missing": 3}'))
-        self.assertIsNone(Q4.parse_answer_v4('{"answer": "added", "quote": ""}'))
-        self.assertEqual(Q4.parse_answer_v4('{"answer": "added", "quote": "x", "missing": ""}', Q4.K17_ANSWERS)
+        self.assertEqual(Q4.parse_answer('{"answer": "yes", "quote": "ok"}')["missing"], "")
+        self.assertIsNone(Q4.parse_answer('{"answer": "no", "quote": "", "missing": 3}'))
+        self.assertIsNone(Q4.parse_answer('{"answer": "added", "quote": ""}'))
+        self.assertEqual(Q4.parse_answer('{"answer": "added", "quote": "x", "missing": ""}', Q4.K17_ANSWERS)
                          ["answer"], "added")
-        self.assertIsNone(Q4.parse_answer_v4("not json"))
+        self.assertIsNone(Q4.parse_answer("not json"))
 
 
 class TestHook(unittest.TestCase):
@@ -304,7 +304,7 @@ class TestHook(unittest.TestCase):
         self.assertEqual(sum(not x["cached"] for x in h.ask_lines), 1)
         self.assertEqual(len({r["key"] for r in out.values()}), 1)
 
-    def test_store_reads_and_writes_v4(self):
+    def test_store_reads_and_writes(self):
         v4store = Q4.MemoryStore()
         inp = {"message": "Is my order shipped?"}
         fake = Q4.FakeBackend("no")
@@ -384,8 +384,8 @@ class TestRealAndNetwork(unittest.TestCase):
     def test_no_network(self):
         before = len(Q4.network_events())
         h = Q4.Questions(Q4.FakeBackend("yes"), doc=fx())
-        for qid in Q4.question_ids_v4(fx()):
-            h.ask(qid, Q4.sample_inputs_v4(qid, fx()))
+        for qid in Q4.question_ids(fx()):
+            h.ask(qid, Q4.sample_inputs(qid, fx()))
         self.assertEqual(len(Q4.network_events()), before)
         with self.assertRaises(Q.NetworkBlocked):
             socket.create_connection(("127.0.0.1", 9), timeout=1)

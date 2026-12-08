@@ -42,9 +42,6 @@ def write_key(domain: str, tool: str, args: Any, writes: Optional[FrozenSet[str]
     return [tool, next((a[k] for k in OBJECT_ID_KEYS if k in a), None)]
 
 
-write_key_v4 = write_key                     # old name (runner / tests)
-
-
 def kstr(key: Any) -> str:
     return json.dumps(key, sort_keys=True, default=str)
 

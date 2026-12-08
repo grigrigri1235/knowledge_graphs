@@ -184,7 +184,7 @@ class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.doc = _load(OVERLAY)
-        cls.system_1 = Q.load_questions_v4()["systems"]["1"]["system"]      # the system text of system 1
+        cls.system_1 = Q.load_questions()["systems"]["1"]["system"]      # the system text of system 1
         t = _table_text()
         cls.table = parse_section3(t)
         cls.intro = parse_intro(t)
@@ -348,7 +348,7 @@ class TestFewShot(Base):
                     continue
                 srcs = [ex["inputs"][n] for n in q["quote_from"] if n in ex["inputs"]]
                 srcs = [x for s in srcs for x in (s if isinstance(s, list) else [s])]
-                self.assertTrue(Q.quote_in_v4(ex["quote"], srcs), (qid, ex["quote"]))
+                self.assertTrue(Q.quote_in(ex["quote"], srcs), (qid, ex["quote"]))
                 self.assertTrue(any(ex["quote"] in s for s in srcs), (qid, ex["quote"]))
 
     def test_example_inputs_are_known(self):

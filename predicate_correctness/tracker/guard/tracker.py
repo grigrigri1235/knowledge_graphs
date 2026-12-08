@@ -57,7 +57,7 @@ from tracker.facts import fact_file as FF                                # noqa:
 from tracker.guard import fact_pass as FP                                # noqa: E402
 from tracker.guard.block_memory import (                                 # noqa: E402,F401  (re-exported)
     ESCAPE_MIN_TINY, OBJECT_ID_KEYS, TRANSFER_FACTS, TRANSFER_TOOL, escape_candidate, executed_positions, kstr,
-    mark_executed, memory_of, record_block, write_key, write_key_v4, write_tools)
+    mark_executed, memory_of, record_block, write_key, write_tools)
 from tracker.guard.fact_pass import (                                    # noqa: E402,F401  (re-exported)
     DEFERRED, ESCAPE, HARD_STOPS, KINDS, STANDIN_OFFER, CountingHook, Deferred, Probe, evidence_text, fact_summary,
     rule_decided, simple_message)

@@ -606,7 +606,7 @@ class TestWithRealA3(unittest.TestCase):
             ov = json.load(f)
         doc = {"systems": ov.get("system_v2") or {"2": {}}, "questions": ov["questions"],
                "domain_texts": ov.get("domain_texts") or {}}
-        norm = getattr(Q4, "normalize_doc_v4", None)
+        norm = getattr(Q4, "normalize_doc", None)
         try:
             doc = norm(doc) if norm else doc
         except Exception:                                   # noqa: BLE001  (shape of a merged file only)

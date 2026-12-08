@@ -328,9 +328,9 @@ def fake_policy(word: str) -> Callable[[str, Dict[str, Any], Any], str]:
 
 def fake_backend(policy: str, exhaustive: bool = False, counting: bool = False) -> Any:
     """questions_v4.FakeBackend with fake_policy(policy); counting=True also keeps every (key, qid) asked."""
-    QV4 = _QV4()
+    Qmod = _Q()
 
-    class CountingFake(QV4.FakeBackend):
+    class CountingFake(Qmod.FakeBackend):
         def __init__(self, *a: Any, **k: Any):
             super().__init__(*a, **k)
             self.asked: List[Tuple[str, str]] = []
@@ -341,7 +341,7 @@ def fake_backend(policy: str, exhaustive: bool = False, counting: bool = False) 
                 self.asked.append((str(key), qid))
             return super().answer(qid=qid, key=key, **kw)
 
-    cls = CountingFake if counting else QV4.FakeBackend
+    cls = CountingFake if counting else Qmod.FakeBackend
     return cls(fake_policy(policy), exhaustive=exhaustive)
 
 
@@ -470,11 +470,6 @@ def asks_since(hook: Any, start: int, where: Any) -> Tuple[List[list], Dict[str,
 
 
 # ----------------------------------------------------------------------------------------------- v4 modules (A3, A6)
-def _QV4():
-    from tracker.questions import questions as QV4
-    return QV4
-
-
 def _G4():
     from tracker.guard import tracker as G4
     return G4
@@ -482,7 +477,7 @@ def _G4():
 
 def make_questions(backend: Any, store: Any, **extra: Any) -> Any:
     """questions.Questions(backend, store, **extra)."""
-    return _QV4().Questions(backend, store, **extra)
+    return _Q().Questions(backend, store, **extra)
 
 
 def make_hook(backend_name: str, *, policy: str = "yes", real: Optional[Dict[str, Any]] = None,
@@ -508,9 +503,9 @@ def make_hook(backend_name: str, *, policy: str = "yes", real: Optional[Dict[str
             raise Q.RealModeRefused("the real backend needs the checked real-mode flags and the dev ledger")
         if not ledger_locked(real["ledger"]):
             raise Q.RealModeRefused("the real backend needs the dev ledger lock (check_real_flags takes it)")
-        QV4 = _QV4()
+        Qmod = _Q()
         store = Q.JsonlStore(V4_STORE, writable=True)
-        backend = QV4.RealBackend(real["approved"], real["max_usd"], real["max_calls"], approval_flag=True,
+        backend = Qmod.RealBackend(real["approved"], real["max_usd"], real["max_calls"], approval_flag=True,
                                     log=log)
         install_ledger(backend, real["ledger"], real["run_id"])          # before the first call
         info = {"stores": [rel(V4_STORE) + " (writable)"], "ledger": rel(real["ledger"]),
@@ -732,7 +727,7 @@ def conv_rows(ctx: Ctx, conv: Any, pos: int, counts: collections.Counter, walk: 
 _W: Dict[str, Any] = {}
 
 
-def safety_v4(block_net: bool) -> None:
+def safety(block_net: bool) -> None:
     """As v3 p11's safety: writes only under output/, every judge / user-simulator / runner LLM call refused, TGR's
     judge counted and refused; the network refused too unless this is the real backend (its client must connect)."""
     env.setup_imports("tgr")                                  # the partner code on sys.path
@@ -759,7 +754,7 @@ def worker_init(cfg: Dict[str, Any]) -> Ctx:
     if _W.get("key") == key:
         return _W["ctx"]
     if not _W.get("safe"):
-        safety_v4(block_net=cfg["backend"] != "real")
+        safety(block_net=cfg["backend"] != "real")
         _W["safe"] = True
     from tracker.facts import fact_eval as F
     F.register_all()                                     # the built-in fact helpers (idempotent)

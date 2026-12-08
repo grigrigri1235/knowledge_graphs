@@ -432,7 +432,7 @@ class TestWhereAndConversationId(unittest.TestCase):
             self.assertTrue(all(x["where"]["check"] == 7 for x in lines))
             self.assertEqual(log.n, {"asked": 1, "cached": 1})
 
-    def test_make_answers_hook_real_questions_v4(self):
+    def test_make_answers_hook_real_questions(self):
         from tracker.questions import questions as Q3
         from tracker.questions import questions as Q4
         with tempfile.TemporaryDirectory() as d:
@@ -447,8 +447,8 @@ class TestWhereAndConversationId(unittest.TestCase):
             self.assertEqual(hook.ask_log_path, os.path.abspath(asks))           # Questions's own ask log
             self.assertEqual(hook.doc["model"], "gpt-6-luna")
             # one real ask through the hook: the record and the ask line carry the conversation id and `where`
-            qid = Q4.question_ids_v4(hook.doc)[0]
-            inputs = Q4.sample_inputs_v4(qid, hook.doc)
+            qid = Q4.question_ids(hook.doc)[0]
+            inputs = Q4.sample_inputs(qid, hook.doc)
             R.set_conversation(R.unit_where("B2v4_x", "B2v4", "retail", 5, 1, R.V4_ARM, 1), hook)
             R.set_check(2, hook)
             hook.ask(qid, inputs)
@@ -1961,7 +1961,7 @@ class TestSandboxB1(unittest.TestCase):
         self.assertEqual(len(set(res["conv_ids"])), 2)
         self.assertTrue(all(c.startswith(res["run_id"] + ":") and c.endswith(":a1") for c in res["conv_ids"]))
         # the fake conversations may need no tiny question (the real v4 tracker decides by code first); the store and
-        # ask-log path with the real Questions is pinned by test_make_answers_hook_real_questions_v4
+        # ask-log path with the real Questions is pinned by test_make_answers_hook_real_questions
         self.assertGreater(res["tracker_checks"], 0)
         self.assertEqual(res["answers_with_cid"], res["answers"])                # every tiny answer record
         self.assertEqual(res["answers_with_check"], res["answers"])

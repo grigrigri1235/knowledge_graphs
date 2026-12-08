@@ -69,7 +69,7 @@ from tracker import env                                                  # noqa:
 from tracker.scoring.online import metrics as M                   # noqa: E402
 
 RULES_DIR = env.data("rules")
-QUESTIONS_V4 = env.data("questions", "questions.json")
+QUESTIONS_PATH = env.data("questions", "questions.json")
 DEFAULT_MAX_STEPS = 30
 TOL = 1e-9
 # the step names are B1v4, B2v4, B3v4, Hv4 (build_brief.md); DEV20v4 is dropped (user decision: never run; the
@@ -166,7 +166,7 @@ def logic_preds(logic: str, preds: set) -> List[str]:
     return seen
 
 
-def load_question_map(path: str = QUESTIONS_V4) -> Tuple[Dict[str, Dict[str, List[str]]], Optional[str]]:
+def load_question_map(path: str = QUESTIONS_PATH) -> Tuple[Dict[str, Dict[str, List[str]]], Optional[str]]:
     """domain -> fact -> [question ids] from the v4 question file (questions[qid]["facts"][domain])."""
     try:
         with open(path, encoding="utf-8") as f:
@@ -359,12 +359,12 @@ def classify(c: dict, other: dict, e_all: Optional[List[dict]], texp: dict, max_
     miss = missing(rec, dom, e_all)
     sl = step_limit(rec, max_steps)
     hw = harmful_writes(c, texp)
-    is_v4 = c["arm"] == V4
+    is_tracker_arm = c["arm"] == V4
 
     def labels_of(idx: Sequence[int]) -> List[str]:
         out: List[str] = []
         for i in idx:
-            labs = block_labels(atts[i].get("guard"), dom, rp, qmap)["labels"] if is_v4 else [JUDGE_LABEL]
+            labs = block_labels(atts[i].get("guard"), dom, rp, qmap)["labels"] if is_tracker_arm else [JUDGE_LABEL]
             out += [x for x in labs if x not in out]
         return out
 
@@ -398,7 +398,7 @@ def classify(c: dict, other: dict, e_all: Optional[List[dict]], texp: dict, max_
             res.update(rule="R4", tags=tags, attempts=sorted(set(idx)))
         else:
             tags = []
-            if any(check_has_error(a.get("guard")) for a in atts) and is_v4:
+            if any(check_has_error(a.get("guard")) for a in atts) and is_tracker_arm:
                 tags.append(GUARD_ERROR)
             r_out = ((rec.get("reward_info") or {}).get("info") or {}).get("r_outputs")
             if isinstance(r_out, (int, float)) and not isinstance(r_out, bool) and r_out == 0:
@@ -612,7 +612,7 @@ def metrics_point(doc: dict, step: str) -> Optional[float]:
 
 
 # ----------------------------------------------------------------------------------------------- the run
-def diagnose(run_dirs: Sequence[str], metrics_doc: Optional[dict] = None, questions: str = QUESTIONS_V4,
+def diagnose(run_dirs: Sequence[str], metrics_doc: Optional[dict] = None, questions: str = QUESTIONS_PATH,
              rules_dir: str = RULES_DIR, baseline: Optional[str] = None) -> dict:
     warnings: List[str] = []
     raw, latest = load_lines(run_dirs, baseline)
@@ -688,7 +688,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--run-dir", action="append", required=True, help="run folder(s) of ONE v4 step")
     ap.add_argument("--metrics", help="the metrics JSON of the same step (tracker/scoring/online/metrics.py run --out)")
     ap.add_argument("--out", required=True, help="the diagnosis JSON (under output/); _cases.jsonl goes next to it")
-    ap.add_argument("--questions", default=QUESTIONS_V4, help="the v4 question file (fact -> question id map)")
+    ap.add_argument("--questions", default=QUESTIONS_PATH, help="the v4 question file (fact -> question id map)")
     ap.add_argument("--rules-dir", default=RULES_DIR, help="the frozen rule sets (<domain>/rule_set.json)")
     ap.add_argument("--baseline", help="the v3 baseline folder (B2v4, B3v4): must be the one run.json names")
     a = ap.parse_args(argv)

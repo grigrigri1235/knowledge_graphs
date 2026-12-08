@@ -20,11 +20,11 @@ FIXTURE = os.path.join(HERE, "fixtures", "questions_fixture.json")
 
 def setUpModule():
     Q4.block_network()
-    Q4.set_questions_path_v4(FIXTURE)
+    Q4.set_questions_path(FIXTURE)
 
 
 def tearDownModule():
-    Q4.set_questions_path_v4(None)
+    Q4.set_questions_path(None)
 
 
 class State:
@@ -59,7 +59,7 @@ def by_text(table, default="no"):
 
 
 def hook_of(first, second=None, **kw):
-    return Q4.Questions(Q4.FakeBackend(first, second=second, **kw), doc=Q4.load_questions_v4(FIXTURE))
+    return Q4.Questions(Q4.FakeBackend(first, second=second, **kw), doc=Q4.load_questions(FIXTURE))
 
 
 class TestReask(unittest.TestCase):
@@ -71,8 +71,8 @@ class TestReask(unittest.TestCase):
         self.assertEqual(len(ev), 1)
         self.assertEqual((ev[0]["status1"], ev[0]["status2"], ev[0]["qid"]), ("unclear", "yes", "K8"))
         self.assertNotEqual(ev[0]["key1"], ev[0]["key2"])
-        self.assertEqual(h.take_events_v4(), ev)
-        self.assertEqual(h.take_events_v4(), [])
+        self.assertEqual(h.take_events(), ev)
+        self.assertEqual(h.take_events(), [])
         self.assertEqual(h.stats.reasks["K8"], 1)
         self.assertEqual([x["wording"] for x in h.ask_lines], [1, 2])
         self.assertEqual(h.backend.wordings, {1: 1, 2: 1})
@@ -110,8 +110,8 @@ class TestAllowAndLog(unittest.TestCase):
         h = hook_of("unclear", second="unclear")
         h.where = {"run_id": "r", "check": 4}
         ctx = make_ctx(h, fact="request_cannot_be_handled_within_scope", part="b")
-        self.assertTrue(Q4.h_ask_first_yes_v4(ctx, "K13", ["I want a free replacement"], on_unclear=True))
-        ev = [e for e in h.take_events_v4() if e["v4"] == "unclear_allowed"]
+        self.assertTrue(Q4.h_ask_first_yes_reask(ctx, "K13", ["I want a free replacement"], on_unclear=True))
+        ev = [e for e in h.take_events() if e["v4"] == "unclear_allowed"]
         self.assertEqual(len(ev), 1)
         self.assertEqual((ev[0]["fact"], ev[0]["qid"], ev[0]["value"]),
                          ("request_cannot_be_handled_within_scope", "K13", True))
@@ -122,28 +122,28 @@ class TestAllowAndLog(unittest.TestCase):
 
     def test_k4_allow_value_false(self):
         h = hook_of("unclear", second="unclear")
-        self.assertFalse(Q4.h_ask_first_yes_v4(make_ctx(h), "K4", ["I'm Lei, zip 76192"], on_unclear=False))
+        self.assertFalse(Q4.h_ask_first_yes_reask(make_ctx(h), "K4", ["I'm Lei, zip 76192"], on_unclear=False))
 
     def test_k16_second_wording_decides(self):
         h = hook_of("unclear", second="yes")
-        self.assertTrue(Q4.h_ask_first_yes_v4(make_ctx(h, domain="airline"), "K16", ["get rid of my booking"],
+        self.assertTrue(Q4.h_ask_first_yes_reask(make_ctx(h, domain="airline"), "K16", ["get rid of my booking"],
                                               on_unclear=False))
         self.assertEqual(h.stats.unclear_allowed["K16"], 0)
 
     def test_policy_mismatch_is_a_build_error(self):
         h = hook_of("unclear", second="unclear")
         with self.assertRaises(ValueError):
-            Q4.h_ask_first_yes_v4(make_ctx(h), "K13", ["x request"])            # file says allow, no value
+            Q4.h_ask_first_yes_reask(make_ctx(h), "K13", ["x request"])            # file says allow, no value
         with self.assertRaises(ValueError):
             Q4.h_ask(make_ctx(h, domain="airline"), "K8", "my flight", on_unclear=True)   # file says block
         with self.assertRaises(TypeError):
-            Q4.h_ask_first_yes_v4(make_ctx(h), "K13", ["x request"], on_unclear="yes")
+            Q4.h_ask_first_yes_reask(make_ctx(h), "K13", ["x request"], on_unclear="yes")
 
     def test_yes_elsewhere_wins_over_unclear(self):
         h = hook_of(by_text({"vague": "unclear", "store credit": "yes"}),
                     second=by_text({"vague": "unclear", "store credit": "yes"}))
         ctx = make_ctx(h)
-        self.assertTrue(Q4.h_ask_first_yes_v4(ctx, "K13", ["something vague", "give me store credit"],
+        self.assertTrue(Q4.h_ask_first_yes_reask(ctx, "K13", ["something vague", "give me store credit"],
                                               on_unclear=False))
         self.assertEqual(h.stats.unclear_allowed["K13"], 0)
 
@@ -154,31 +154,31 @@ class TestFirstYes(unittest.TestCase):
         ctx = make_ctx(h, fact="user_explicitly_confirmed_pending_action", tool="cancel_pending_order",
                        args={"order_id": "#W0000001", "reason": "no longer needed"})
         cands = [["I will cancel order #W0000001. Shall I?", ["hmm", "Sounds right, please do both."]]]
-        self.assertTrue(Q4.h_ask_first_yes_v4(ctx, "K1", cands, limit=2))
+        self.assertTrue(Q4.h_ask_first_yes_reask(ctx, "K1", cands, limit=2))
         rec_input = h.store.get(h.ask_lines[0]["key"])["input"]
         self.assertEqual(rec_input["action"], "cancel the pending order #w0000001")
         self.assertEqual(len(rec_input["replies"]), 2)
 
     def test_no_yes_false_and_limit(self):
         h = hook_of("no")
-        self.assertFalse(Q4.h_ask_first_yes_v4(make_ctx(h), "K13", ["a", "bb", "cc"], limit=2, on_unclear=True))
+        self.assertFalse(Q4.h_ask_first_yes_reask(make_ctx(h), "K13", ["a", "bb", "cc"], limit=2, on_unclear=True))
         self.assertEqual(h.backend.calls, 2)
-        self.assertFalse(Q4.h_ask_first_yes_v4(make_ctx(h), "K13", [], on_unclear=True))
+        self.assertFalse(Q4.h_ask_first_yes_reask(make_ctx(h), "K13", [], on_unclear=True))
         with self.assertRaises(TypeError):
-            Q4.h_ask_first_yes_v4(make_ctx(h), "K13", "not a list", on_unclear=True)
+            Q4.h_ask_first_yes_reask(make_ctx(h), "K13", "not a list", on_unclear=True)
 
     def test_items_and_follows(self):
         h = hook_of("yes")
         ctx = make_ctx(h, args={"order_id": "#W1"})
-        self.assertTrue(Q4.h_ask_first_yes_v4(ctx, "K3", ["Are these all the items?"], items="modified"))
+        self.assertTrue(Q4.h_ask_first_yes_reask(ctx, "K3", ["Are these all the items?"], items="modified"))
         inp = h.store.get(h.ask_lines[-1]["key"])["input"]
         self.assertEqual((inp["items_action"], inp["verb"]), ("modified", "modify"))
         ctx = make_ctx(h, tool="cancel_pending_order", args={"order_id": "#W1", "reason": "ordered by mistake"})
-        self.assertTrue(Q4.h_ask_first_yes_v4(ctx, "K18", ["I clicked buy by accident"], limit=4))
+        self.assertTrue(Q4.h_ask_first_yes_reask(ctx, "K18", ["I clicked buy by accident"], limit=4))
         inp = h.store.get(h.ask_lines[-1]["key"])["input"]
         self.assertEqual((inp["reason"], inp["gloss"]), ("ordered by mistake", "the order was placed by accident"))
         with self.assertRaises(ValueError):
-            Q4.h_ask_first_yes_v4(make_ctx(h), "K8", ["x"], items="modified")
+            Q4.h_ask_first_yes_reask(make_ctx(h), "K8", ["x"], items="modified")
 
     def test_k17_not_yes_no(self):
         with self.assertRaises(ValueError):
@@ -187,9 +187,9 @@ class TestFirstYes(unittest.TestCase):
     def test_standin_hook_no_reask(self):
         h = Q4.StandInAnswers({"f": None})
         with self.assertRaises(F.UseBlockingValue):
-            Q4.h_ask_first_yes_v4(make_ctx(h, fact="f", domain="airline"), "K8", ["my flight was cancelled"])
+            Q4.h_ask_first_yes_reask(make_ctx(h, fact="f", domain="airline"), "K8", ["my flight was cancelled"])
         self.assertEqual(h.stats.asks["K8"], 1)
-        self.assertFalse(Q4.h_ask_first_yes_v4(make_ctx(h, fact="f"), "K4", ["me"], on_unclear=False))
+        self.assertFalse(Q4.h_ask_first_yes_reask(make_ctx(h, fact="f"), "K4", ["me"], on_unclear=False))
 
 
 class TestInsurance(unittest.TestCase):
@@ -260,10 +260,10 @@ class TestActionLine(unittest.TestCase):
     def test_lines(self):
         st = State("retail", rows={("order", "#W1"): {"items": [{"item_id": "11", "name": "Desk Lamp",
                                                                  "options": {}}]}})
-        self.assertEqual(Q4.action_line_v4(st, "return_delivered_order_items", {"order_id": "#W1", "item_ids": ["11"]}),
+        self.assertEqual(Q4.action_line(st, "return_delivered_order_items", {"order_id": "#W1", "item_ids": ["11"]}),
                          "return items of the delivered order #W1 (Desk Lamp)")
         st = State("airline")
-        self.assertEqual(Q4.action_line_v4(st, "update_reservation_flights",
+        self.assertEqual(Q4.action_line(st, "update_reservation_flights",
                                            {"reservation_id": "ABC123", "flights": [{"flight_number": "HAT001"}]}),
                          "change the flights of the reservation ABC123 (flights HAT001)")
 

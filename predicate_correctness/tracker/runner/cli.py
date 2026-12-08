@@ -30,7 +30,7 @@ What it runs
                        All four arms come from the arm registry tracker/guard/arms.py.
                        new_episode() gives the copy's Conversation with v4_blocks = [] (the escape's block memory).
                        The tiny questions online: tracker/questions/questions.py Questions with the doc
-                       load_questions_v4(); RealBackend (gpt-6-luna, low effort; approval_flag=True only on the real
+                       load_questions(); RealBackend (gpt-6-luna, low effort; approval_flag=True only on the real
                        path, after the approval words) in a real run, FakeBackend in the sandbox. Their cost is added to the guard record's usage (counted once, in the episode
                        line's guard cost). Their answers go to a fresh store in the run folder
                        (questions/answers_shard<i>of<n>.jsonl; each record also gets conversation_id and

@@ -157,7 +157,7 @@ class TestStoresAndAsks(unittest.TestCase):
 
 
 class TestRunGuard(unittest.TestCase):
-    def test_short_v4(self):
+    def test_short(self):
         res = {"decision": "block", "feedback_text": "BLOCKED ...", "record": {
             "violated_rules": [{"rule_id": 30}], "v4": {"tiny_block": True},
             "v3": {"facts": {"f": {"value": False, "source": "question", "parts": {"b": {"value": False,
@@ -415,15 +415,15 @@ class TestCases(unittest.TestCase):
         self.assertEqual(C.main(["--backend", "real", "--max-usd", "1", "--max-calls", "5"]), 2)
 
 
-class TestCasesWithQuestionsV4(unittest.TestCase):
+class TestCasesWithQuestions(unittest.TestCase):
     """The real Questions hook with A3's fake backend, on the merged questions file (skipped until it exists)."""
 
     def test_expect_policy_scores_everything(self):
         path = os.path.join(env.ROOT, "data", "questions", "questions.json")
         if not os.path.isfile(path):
             self.skipTest("data/questions/questions.json is missing")
-        QV4 = OE._QV4()
-        doc = QV4.load_questions_v4(path)
+        Qmod = OE._Q()
+        doc = Qmod.load_questions(path)
         cases, _ = C.load_cases(C.CASES_DIR)
         cases = {q: v[:4] for q, v in cases.items() if q in doc["questions"]}
         hook, _, exp = C.make_case_hook("fake", "expect", doc, None, "")
@@ -499,8 +499,8 @@ class TestDevLedger(unittest.TestCase):
                                    ledger=self.led, questions=self.qfiles, info=info)
 
     def backend(self, got, run_id, client):
-        QV4 = OE._QV4()
-        be = QV4.RealBackend(got[0], got[1], got[2], approval_flag=True, client=client, sleep=lambda s: None)
+        Qmod = OE._Q()
+        be = Qmod.RealBackend(got[0], got[1], got[2], approval_flag=True, client=client, sleep=lambda s: None)
         return OE.install_ledger(be, self.led, run_id)
 
     def ask(self, be):
@@ -562,8 +562,8 @@ class TestDevLedger(unittest.TestCase):
                 self.flags()
 
     def test_install_needs_the_lock(self):
-        QV4 = OE._QV4()
-        be = QV4.RealBackend(WORDS, 1.0, 5, approval_flag=True, client=FakeClient(self.led))
+        Qmod = OE._Q()
+        be = Qmod.RealBackend(WORDS, 1.0, 5, approval_flag=True, client=FakeClient(self.led))
         with self.assertRaises(Q.RealModeRefused):
             OE.install_ledger(be, self.led, "r")
 

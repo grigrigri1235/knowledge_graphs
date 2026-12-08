@@ -63,9 +63,9 @@ V4_ARM = "tgr_tracker_v4"
 # arms old runs hold but this runner no longer builds (reorg Q12/Q22): read only (b1_check sees their folders)
 DROPPED_ARMS = ("tgr_tracker_v3", "direct_facts_v4")
 V4_MODULE = "tracker.guard.tracker"                                # Tracker (other agents; imported lazily)
-QV4_MODULE = "tracker.questions.questions"                     # Questions, RealBackend (agent A3; lazily)
+QUESTIONS_MODULE = "tracker.questions.questions"                     # Questions, RealBackend (agent A3; lazily)
 B1_SUMMARY_MODULE = "tracker.scoring.online.b1_summary"                       # section 13's B1 pass mark (read only; lazily)
-QUESTIONS_FILES_V4 = soft_stop.QUESTIONS_FILES                 # the dev / cases answers files: never a run store
+QUESTIONS_FILES = soft_stop.QUESTIONS_FILES                 # the dev / cases answers files: never a run store
 # the real path needs this flag (the same name and meaning as tracker/scoring/offline/offline_eval.py MAIN_CHAT_FLAG): only the
 # main chat runs a paid step; RealBackend's approval_flag is set only when it is given (audit P7 #1)
 MAIN_CHAT_FLAG = "--i-am-the-main-chat"
