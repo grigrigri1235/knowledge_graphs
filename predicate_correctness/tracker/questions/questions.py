@@ -690,7 +690,8 @@ def _build_inputs(ctx: Any, qid: str, messages: Sequence[Any], focus: Optional[s
 
 
 def _doc_of(hook: Any) -> dict:
-    return getattr(hook, "doc", None) or load_questions()
+    """The hook's questions doc; Probe and StandInAnswers have none: the v4 file (data/questions/questions.json)."""
+    return getattr(hook, "doc", None) or load_questions_v4()
 
 
 def _ask_rec(ctx: Any, hook: Any, qid: str, messages: Sequence[Any], focus: Optional[str] = None,

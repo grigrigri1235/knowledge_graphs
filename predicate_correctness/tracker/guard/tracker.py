@@ -386,7 +386,7 @@ class Tracker(TGR):
                 results[n] = F.blocking_result(entries[n], serr["kind"], serr["detail"], name=n)
                 kinds[n] = "state_error"
         else:
-            probe = Probe(standin=self.switches["meaning"] == "saved_judge")
+            probe = Probe(standin=self.switches["meaning"] == "saved_judge", doc=getattr(self.answers, "doc", None))
             probed: Dict[str, dict] = {}
             for n in names:                                    # 1. every code part (the probe stops at a question)
                 r, err = self._run(n, entries[n], st, args, view, probe)
