@@ -184,7 +184,7 @@ class TestBuild(unittest.TestCase):
         doc = {"facts": {
             "a": {"parts": {"a": {"source": "structure", "expr": "listing_ok()", "question": None}}},
             "b": {"parts": {"a": {"source": "structure", "expr": "len(go_ahead_candidates()) > 0"}}},
-            "c": {"parts": {"a": {"source": "question", "expr": "ask_v4('K12', 1)", "question": "K12"}}},
+            "c": {"parts": {"a": {"source": "question", "expr": "ask('K12', 1)", "question": "K12"}}},
             "d": {"parts": {"a": {"source": "database", "expr": "user_not_found()", "question": None}}}}}
         self.assertEqual(G.text_facts_of(doc), frozenset({"a", "b", "c"}))
 

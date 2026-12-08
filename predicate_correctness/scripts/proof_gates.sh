@@ -58,6 +58,10 @@ G4_EXTRA_SED=${G4_EXTRA_SED:-}                        # optional extra sed expre
 # logs name the file and its sha256. Applied (like G4_EXTRA_SED) to the NEW log only: maps the new label and sha back
 # to the baseline's, and the halfway module label (run.json "module") likewise (label/hash-only; findings/I_rename_map.md).
 G4_P5_SED='s#data/facts/facts_(airline|retail)\.json#data/facts/facts_v4_\1.json#g; s#34a498444c09859cb992c34476979993f269384b5e6f957a972435591d84e955#acc994ddf778c73a3101da91b0f4e6538ef113b79b32cd5d9ea03b30db325449#g; s#56cea54645942039d1e68c5beb7afd5f0a1e6d96271d1a7846e4ffc359b8e2be#58c06504a4cf076e72701338a676f9e6aa36628039eff392da7a4bbc97af2ffa#g; s#"tracker\.scoring\.online\.interim"#"tracker.scoring.online.v4_online_interim"#g'
+# P8.5 dropped "_v4" from ask / offer_kind / offer_amount_ok / user_named_airport in facts_airline.json: its sha256 in the
+# dry-run logs changed (facts_retail.json is unchanged). Applied to the NEW log only: maps the airline sha back to the
+# baseline's (label/hash-only). The P5 expression above maps the P5 sha; this one the P8 sha, so a new log needs both.
+G4_P8_SED='s#4304ccd4c405c4e8fca9cbbe300b8eaf424fa0f526dedc24cb478e404c0d9262#acc994ddf778c73a3101da91b0f4e6538ef113b79b32cd5d9ea03b30db325449#g'
 G4_STAMP_RE='[0-9]{8}T[0-9]{6}Z'                      # run-id timestamps replaced by STAMP
 # JSON keys (whole value, nested dict/list included) removed from BOTH the baseline log and the new log before comparing:
 # the code-hash / freeze records deleted in P1.1 (the baseline logs are not re-made).
@@ -335,7 +339,7 @@ g_g2() {
 }
 
 # ---------------------------------------------- G4 ----------------------------------------------
-g4_norm() { local e=(-e "s/$G4_STAMP_RE/STAMP/g" -e 's#/\.claude/worktrees/agent-[a-z0-9]+##g' -e "$G4_P5_SED"); [ -n "$G4_EXTRA_SED" ] && e+=(-e "$G4_EXTRA_SED"); sed -E "${e[@]}" "$1"; }
+g4_norm() { local e=(-e "s/$G4_STAMP_RE/STAMP/g" -e 's#/\.claude/worktrees/agent-[a-z0-9]+##g' -e "$G4_P5_SED" -e "$G4_P8_SED"); [ -n "$G4_EXTRA_SED" ] && e+=(-e "$G4_EXTRA_SED"); sed -E "${e[@]}" "$1"; }
 # drop the G4_DROP_KEYS entries of an (indent=1) json dump inside a log, and trailing commas (a dropped last key moves them)
 g4_dropkeys() {
   G4_KEYS="${G4_DROP_KEYS[*]}" "$PY" -c '

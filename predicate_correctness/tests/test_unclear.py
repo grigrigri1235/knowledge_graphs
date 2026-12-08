@@ -1,6 +1,6 @@
 """Tests of the v4 unclear handling (predicate_table.md D10) and the v4 question helpers of
 tracker/questions/questions_v4.py: re-ask with the second wording, block (counted) or allow + log, the notes and
-events, ask_first_yes_v4, insurance_stated (K17), offer_kind_v4, offer_amount_ok_v4. $0: fake backends only.
+events, ask_first_yes_v4, insurance_stated (K17), offer_kind, offer_amount_ok. $0: fake backends only.
 
     cd predicate_correctness && ~/venvs/tau-bench/bin/python -B -m unittest tests.test_unclear
 """
@@ -66,7 +66,7 @@ class TestReask(unittest.TestCase):
     def test_write_check_unclear_then_yes(self):
         h = hook_of("unclear", second="yes")
         ctx = make_ctx(h, fact="user_complained_about_relevant_flight_situation", domain="airline")
-        self.assertTrue(Q4.h_ask_v4(ctx, "K8", "My flight got cancelled, this is awful."))
+        self.assertTrue(Q4.h_ask(ctx, "K8", "My flight got cancelled, this is awful."))
         ev = [n for n in ctx.notes if isinstance(n, dict) and n.get("v4") == "reask"]
         self.assertEqual(len(ev), 1)
         self.assertEqual((ev[0]["status1"], ev[0]["status2"], ev[0]["qid"]), ("unclear", "yes", "K8"))
@@ -81,26 +81,26 @@ class TestReask(unittest.TestCase):
         h = hook_of("unclear", second="unclear")
         ctx = make_ctx(h, domain="airline")
         with self.assertRaises(F.UseBlockingValue) as cm:
-            Q4.h_ask_v4(ctx, "K8", "Something about my flight.")
+            Q4.h_ask(ctx, "K8", "Something about my flight.")
         self.assertEqual(cm.exception.kind, "unclear")
         self.assertEqual(h.stats.blocking["K8"], 1)
         self.assertEqual(h.stats.reasks["K8"], 1)
 
     def test_failed_quote_and_bad_output_count_as_unclear(self):
         h = hook_of("bad_quote", second="yes")
-        self.assertTrue(Q4.h_ask_v4(make_ctx(h, domain="airline"), "K8", "My flight was delayed 6 hours."))
+        self.assertTrue(Q4.h_ask(make_ctx(h, domain="airline"), "K8", "My flight was delayed 6 hours."))
         h = hook_of(lambda q, i, n: {"answer": "maybe", "quote": ""}, second="no")
-        self.assertFalse(Q4.h_ask_v4(make_ctx(h, domain="airline"), "K8", "My flight was delayed 6 hours."))
+        self.assertFalse(Q4.h_ask(make_ctx(h, domain="airline"), "K8", "My flight was delayed 6 hours."))
         self.assertEqual(h.stats.reasks["K8"], 1)
 
     def test_clear_first_answer_no_reask(self):
         h = hook_of("no")
-        self.assertFalse(Q4.h_ask_v4(make_ctx(h, domain="airline"), "K8", "Is my flight on time?"))
+        self.assertFalse(Q4.h_ask(make_ctx(h, domain="airline"), "K8", "Is my flight on time?"))
         self.assertEqual(h.backend.wordings, {1: 1})
 
     def test_no_message_no_question(self):
         h = hook_of("yes")
-        self.assertFalse(Q4.h_ask_v4(make_ctx(h), "K8", "   "))
+        self.assertFalse(Q4.h_ask(make_ctx(h), "K8", "   "))
         self.assertEqual(h.backend.calls, 0)
         self.assertEqual(h.stats.no_message["K8"], 1)
 
@@ -135,7 +135,7 @@ class TestAllowAndLog(unittest.TestCase):
         with self.assertRaises(ValueError):
             Q4.h_ask_first_yes_v4(make_ctx(h), "K13", ["x request"])            # file says allow, no value
         with self.assertRaises(ValueError):
-            Q4.h_ask_v4(make_ctx(h, domain="airline"), "K8", "my flight", on_unclear=True)   # file says block
+            Q4.h_ask(make_ctx(h, domain="airline"), "K8", "my flight", on_unclear=True)   # file says block
         with self.assertRaises(TypeError):
             Q4.h_ask_first_yes_v4(make_ctx(h), "K13", ["x request"], on_unclear="yes")
 
@@ -182,7 +182,7 @@ class TestFirstYes(unittest.TestCase):
 
     def test_k17_not_yes_no(self):
         with self.assertRaises(ValueError):
-            Q4.h_ask_v4(make_ctx(hook_of("added"), domain="airline"), "K17", "Yes.")
+            Q4.h_ask(make_ctx(hook_of("added"), domain="airline"), "K17", "Yes.")
 
     def test_standin_hook_no_reask(self):
         h = Q4.StandInAnswers({"f": None})
@@ -225,27 +225,27 @@ class TestOffer(unittest.TestCase):
     def test_kind_from_database_without_call(self):
         h = hook_of("yes")
         ctx = make_ctx(h, domain="airline")
-        self.assertTrue(Q4.h_offer_kind_v4(ctx, "I can offer a certificate.", "cancelled", ["cancelled"]))
-        self.assertFalse(Q4.h_offer_kind_v4(ctx, "I can offer a certificate.", "delayed", {"cancelled": True,
+        self.assertTrue(Q4.h_offer_kind(ctx, "I can offer a certificate.", "cancelled", ["cancelled"]))
+        self.assertFalse(Q4.h_offer_kind(ctx, "I can offer a certificate.", "delayed", {"cancelled": True,
                                                                                           "delayed": False}))
         self.assertEqual(h.backend.calls, 0)
 
     def test_kind_both_by_quote_words_else_true(self):
         h = hook_of("yes")      # the fake quotes the first 8 words of the reply
         r = "For the cancelled flight I can send a $100 certificate."
-        self.assertTrue(Q4.h_offer_kind_v4(make_ctx(h, domain="airline"), r, "cancelled", ["cancelled", "delayed"]))
-        self.assertFalse(Q4.h_offer_kind_v4(make_ctx(h, domain="airline"), r, "delayed", []))
+        self.assertTrue(Q4.h_offer_kind(make_ctx(h, domain="airline"), r, "cancelled", ["cancelled", "delayed"]))
+        self.assertFalse(Q4.h_offer_kind(make_ctx(h, domain="airline"), r, "delayed", []))
         r2 = "Sorry about that. I can send you a certificate now."
-        self.assertTrue(Q4.h_offer_kind_v4(make_ctx(h, domain="airline"), r2, "delayed", None))
+        self.assertTrue(Q4.h_offer_kind(make_ctx(h, domain="airline"), r2, "delayed", None))
         h = hook_of("no")
-        self.assertFalse(Q4.h_offer_kind_v4(make_ctx(h, domain="airline"), r2, "delayed", None))
+        self.assertFalse(Q4.h_offer_kind(make_ctx(h, domain="airline"), r2, "delayed", None))
         h = hook_of("unclear", second="unclear")
         with self.assertRaises(F.UseBlockingValue):
-            Q4.h_offer_kind_v4(make_ctx(h, domain="airline"), r2, "delayed", None)
+            Q4.h_offer_kind(make_ctx(h, domain="airline"), r2, "delayed", None)
 
     def test_amounts_from_offer_sentences(self):
         ctx = make_ctx(hook_of("yes"), domain="airline")
-        ok = Q4.h_offer_amount_ok_v4
+        ok = Q4.h_offer_amount_ok
         self.assertTrue(ok(ctx, "As a gesture, I can send you a $200 certificate.", 100, [2]))
         self.assertFalse(ok(ctx, "As a gesture, I can send you a $150 certificate.", 100, [2]))
         self.assertTrue(ok(ctx, "I can issue a $100 voucher per passenger.", 100, [3]))

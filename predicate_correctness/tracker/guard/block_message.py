@@ -348,7 +348,7 @@ def expr_info(expr: str) -> dict:
 
 # ----------------------------------------------------------------------------------------------- v4: part kinds
 
-ASK_HELPERS = ("ask_first_yes_v4", "ask_v4", "ask_first_yes", "ask")      # first argument: the question id
+ASK_HELPERS = ("ask_first_yes_v4", "ask", "ask_first_yes")      # first argument: the question id
 LISTING_HELPERS = ("listing_ok", "listing_missing_count", "listing_window")
 GO_AHEAD_HELPERS = ("go_ahead_candidates",)
 CLASH_HELPERS = ("clash_free",)

@@ -61,14 +61,15 @@ def ctx_of(domain, steps, pending=None):
     return Ctx(st, view)
 
 
-# P5 dropped "_v4" from these fact-helper names. The build agents' overlays (output/eval_v4/overlays/*.json, stored
+# P5 and P8 dropped "_v4" from these fact-helper names. The build agents' overlays (output/eval_v4/overlays/*.json, stored
 # output) still use the old names; load_overlay_json reads one with the new names.
 RENAMED_HELPERS = (
     "insurance_stated", "listing_window", "listing_anchors", "listing_ok", "listing_missing_count", "listing_reason_ok",
     "listing_reason_candidates", "go_ahead_anchors", "go_ahead_candidates", "go_ahead_fast", "clash_free",
     "short_go_ahead", "insurance_candidates", "reply_names_other_db_user", "other_person_precondition", "trip_fits",
     "anchor_names_route", "trip_type_stated", "anchor_names_flights", "offer_db_kinds", "user_not_found",
-    "cancel_attempted", "user_messages_with_agent_before")
+    "cancel_attempted", "user_messages_with_agent_before", "ask", "offer_kind", "offer_amount_ok",
+    "user_named_airport")
 _OLD_NAME_RE = re.compile(r"\b(" + "|".join(RENAMED_HELPERS) + r")_v4\b")
 
 

@@ -45,7 +45,7 @@ MINE = {
 }
 FROZEN_FIELDS = ("rules", "blocking_value", "policy", "who")
 GONE_QUESTIONS = {"K2", "K5", "K9", "K11", "K14", "K15"}
-V3_QUESTION_HELPERS = re.compile(r"(?<![A-Za-z0-9_])(ask|ask_first_yes|offer_kind|offer_amount_ok)\(")
+V3_QUESTION_HELPERS = re.compile(r"(?<![A-Za-z0-9_])ask_first_yes\(")      # the no-re-ask helper (K6 / K7 only)
 
 
 def load_overlay(domain):
@@ -92,7 +92,7 @@ def d_ask_first_yes(ctx, qid, candidates, focus=None, items=None, limit=None, on
 def d_ask(ctx, qid, *messages, focus=None, items=None, on_unclear=None):
     t = _text(ctx, messages[0])
     a = _answer(qid, t)
-    CALLS.append(("ask_v4", qid, t))
+    CALLS.append(("ask", qid, t))
     if a == "unclear":
         if on_unclear is None:
             raise F.UseBlockingValue(f"{qid}: unclear", kind="unclear")
@@ -102,7 +102,7 @@ def d_ask(ctx, qid, *messages, focus=None, items=None, on_unclear=None):
 
 def d_offer_kind(ctx, reply, kind, db_kinds=None):
     ks = set(db_kinds or [])
-    CALLS.append(("offer_kind_v4", kind, sorted(ks)))
+    CALLS.append(("offer_kind", kind, sorted(ks)))
     if ("cancelled" in ks) != ("delayed" in ks):
         return kind in ks
     t = _text(ctx, reply).lower()
@@ -115,17 +115,17 @@ def d_offer_kind(ctx, reply, kind, db_kinds=None):
 
 
 def d_offer_amount_ok(ctx, reply, rate, counts):
-    CALLS.append(("offer_amount_ok_v4", rate, list(counts)))
+    CALLS.append(("offer_amount_ok", rate, list(counts)))
     amounts = [float(x) for x in re.findall(r"\$(\d+(?:\.\d+)?)", _text(ctx, reply))]
     return not amounts or any(abs(a - rate * n) < 0.005 for a in amounts for n in counts)
 
 
 # name -> (double, min, max, keywords, source): the real helpers' signatures (checked in TestRealModules)
 DOUBLES = {
-    "ask_v4": (d_ask, 2, 3, ("focus", "items", "on_unclear"), "question"),
+    "ask": (d_ask, 2, 3, ("focus", "items", "on_unclear"), "question"),
     "ask_first_yes_v4": (d_ask_first_yes, 2, 2, ("focus", "items", "limit", "on_unclear"), "question"),
-    "offer_kind_v4": (d_offer_kind, 2, 3, (), "question"),
-    "offer_amount_ok_v4": (d_offer_amount_ok, 3, 3, (), "structure"),
+    "offer_kind": (d_offer_kind, 2, 3, (), "question"),
+    "offer_amount_ok": (d_offer_amount_ok, 3, 3, (), "structure"),
 }
 
 
@@ -160,7 +160,7 @@ class WithDoubles(unittest.TestCase):
         return F.evaluate(MERGED[domain]["facts"][name], st, None, view=view, answers=object(), name=name)
 
     def asked(self, qid=None):
-        return [c for c in CALLS if c[0] in ("ask_v4", "ask_first_yes_v4") and (qid is None or c[1] == qid)]
+        return [c for c in CALLS if c[0] in ("ask", "ask_first_yes_v4") and (qid is None or c[1] == qid)]
 
 
 def reply(text):
@@ -337,7 +337,7 @@ class TestOtherPersonPrecondition(unittest.TestCase):
 
 class TestAirports(unittest.TestCase):
     def named(self, text, code):
-        return H.user_named_airport_v4(ctx("airline", [("user", text)]), code)
+        return H.user_named_airport(ctx("airline", [("user", text)]), code)
 
     def test_code_and_city(self):
         self.assertTrue(self.named("from Dallas to LAX please", "DFW"))
@@ -360,8 +360,8 @@ class TestAirports(unittest.TestCase):
 
     def test_agent_words_and_bad_code(self):
         c = ctx("airline", [("user", "a flight please"), ("agent", "From DFW to LAX?")])
-        self.assertFalse(H.user_named_airport_v4(c, "DFW"))
-        self.assertFalse(H.user_named_airport_v4(c, None))
+        self.assertFalse(H.user_named_airport(c, "DFW"))
+        self.assertFalse(H.user_named_airport(c, None))
 
 
 def booking(ftype, flights, origin="DFW", destination="LAX", user="chen_jackson_3290"):
@@ -624,14 +624,14 @@ class TestAirlineCompensation(WithDoubles):
         f = "cancelled_flight_certificate_response_conditions_and_amount_met"
         SCRIPT["K8"] = COMPLAINT
         self.assertIs(self.fact("airline", f, AMELIA, reply("I can send a $100 certificate."))["value"], True)
-        self.assertIn(("offer_amount_ok_v4", 100, [1]), CALLS)
+        self.assertIn(("offer_amount_ok", 100, [1]), CALLS)
         self.assertIs(self.fact("airline", f, AMELIA, reply("I can send a $150 certificate."))["value"], False)
 
     def test_delayed_response(self):
         f = "delayed_flight_certificate_response_conditions_and_amount_met"
         SCRIPT["K8"] = COMPLAINT
         self.assertIs(self.fact("airline", f, LIAM_CHANGED, reply("Here is a $50 certificate."))["value"], True)
-        self.assertIn(("offer_amount_ok_v4", 50, [1]), CALLS)
+        self.assertIn(("offer_amount_ok", 50, [1]), CALLS)
         self.assertIs(self.fact("airline", f, LIAM_CHANGED[:1], reply("Here is a $50 certificate."))["value"], False)
 
     def test_offer_kind_from_the_database(self):
@@ -640,7 +640,7 @@ class TestAirlineCompensation(WithDoubles):
         c = self.fact("airline", "pending_response_offers_cancelled_flight_certificate", AMELIA, p)
         d = self.fact("airline", "pending_response_offers_delayed_flight_certificate", AMELIA, p)
         self.assertEqual((c["value"], d["value"]), (True, False))
-        self.assertIn(("offer_kind_v4", "cancelled", ["cancelled"]), CALLS)
+        self.assertIn(("offer_kind", "cancelled", ["cancelled"]), CALLS)
 
     def test_offer_kind_both_in_database_uses_quote_words(self):
         SCRIPT["K12"] = lambda t: "yes"

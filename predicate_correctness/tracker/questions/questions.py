@@ -31,7 +31,7 @@ called only in question parts):
                        at the first yes. With also='K2', a pair counts only if K2 is yes on its first message too.
                        limit: at most that many candidates. No yes: an unclear on the way gives the blocking value,
                        else False. No candidate: False.
-  (The v4 helpers ask_v4, offer_kind_v4, offer_amount_ok_v4 are below, after the v4 merge.)
+  (The v4 helpers ask, offer_kind, offer_amount_ok are below, after the v4 merge.)
 A message is a ref of p7's message view (an int: view.text(ref)), a text (e.g. args['content'], the pending reply),
 or a dict with a "text" / "content" / "raw" text. With fewer messages than the question's message inputs, the
 optional inputs are left out first (K1 with one message: the reply). A required message that is missing or empty
@@ -1488,9 +1488,9 @@ def _still_unclear(ctx: Any, hook: Any, qid: str, on_unclear: Any, detail: str) 
     return on_unclear
 
 
-def h_ask_v4(ctx: Any, qid: str, *messages: Any, focus: Optional[str] = None, items: Optional[str] = None,
+def h_ask(ctx: Any, qid: str, *messages: Any, focus: Optional[str] = None, items: Optional[str] = None,
              on_unclear: Optional[bool] = None) -> bool:
-    """ask_v4(qid, m1[, m2], focus=None, items=None, on_unclear=None): one yes/no question, re-asked once with the
+    """ask(qid, m1[, m2], focus=None, items=None, on_unclear=None): one yes/no question, re-asked once with the
     second wording when unclear; still unclear: the question's policy (D10)."""
     hook = ctx.answers()
     _yes_no_only(qid, _doc_of_v4(hook))
@@ -1553,12 +1553,12 @@ def _kinds(db_kinds: Any) -> set:
 
 
 
-def h_offer_kind_v4(ctx: Any, reply: Any, kind: str, db_kinds: Any = None) -> bool:
-    """offer_kind_v4(reply, kind[, db_kinds]): the reply's offer is about a `kind` flight. The database decides when
+def h_offer_kind(ctx: Any, reply: Any, kind: str, db_kinds: Any = None) -> bool:
+    """offer_kind(reply, kind[, db_kinds]): the reply's offer is about a `kind` flight. The database decides when
     exactly one kind is in db_kinds; else K12's quote words (cancel / delay; K12 asked with the re-ask); still
     undecided: True (the blocking value of both offer facts)."""
     if kind not in ("cancelled", "delayed"):
-        raise ValueError(f"offer_kind_v4: kind must be 'cancelled' or 'delayed', not {kind!r}")
+        raise ValueError(f"offer_kind: kind must be 'cancelled' or 'delayed', not {kind!r}")
     hook = ctx.answers()
     if getattr(hook, "standin", False):
         return _standin_value(ctx, hook)
@@ -1600,8 +1600,8 @@ def offer_amounts_v4(text: Any) -> List[Tuple[float, str, int, int]]:
     return out
 
 
-def h_offer_amount_ok_v4(ctx: Any, reply: Any, rate: Any, passenger_counts: Any) -> bool:
-    """offer_amount_ok_v4(reply, rate, passenger_counts): code only (no question). True when no offer sentence
+def h_offer_amount_ok(ctx: Any, reply: Any, rate: Any, passenger_counts: Any) -> bool:
+    """offer_amount_ok(reply, rate, passenger_counts): code only (no question). True when no offer sentence
     names an amount, or one amount = rate x a passenger count, or = rate with 'per passenger / each / per person'
     within 40 characters."""
     text = message_text(reply, ctx.maybe_view()) or ""
@@ -1655,13 +1655,13 @@ def h_insurance_stated(ctx: Any, candidates: Any, value: Any) -> bool:
 
 
 HELPERS_V4 = (
-    ("ask_v4", h_ask_v4, 2, 3, ("focus", "items", "on_unclear"), "question",
+    ("ask", h_ask, 2, 3, ("focus", "items", "on_unclear"), "question",
      "one v4 tiny yes/no question about one or two messages, re-asked once when unclear"),
     ("ask_first_yes_v4", h_ask_first_yes_v4, 2, 2, ("focus", "items", "limit", "on_unclear"), "question",
      "the first yes among candidates, newest first, each re-asked once when unclear"),
-    ("offer_kind_v4", h_offer_kind_v4, 2, 3, (), "question",
+    ("offer_kind", h_offer_kind, 2, 3, (), "question",
      "the kind of the offer: the database's kinds first, else K12's quote words"),
-    ("offer_amount_ok_v4", h_offer_amount_ok_v4, 3, 3, (), "structure",
+    ("offer_amount_ok", h_offer_amount_ok, 3, 3, (), "structure",
      "the dollar amounts of the reply's offer sentences (code)"),
     ("insurance_stated", h_insurance_stated, 2, 2, (), "question",
      "K17: the first decided insurance answer equals the call's insurance"),

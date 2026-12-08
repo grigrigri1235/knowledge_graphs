@@ -9,7 +9,7 @@ The idea in plain words: where v3 asked a tiny question about something code can
   - K15 as code: did the user (or the listing L) name the airports and the trip type, does L name every flight,
     and do the booked flights fit the trip (type, origin, destination)?
   - The K12 offer kind from the database: did the user's named reservations have a cancelled or a delayed flight?
-    (offer_db_kinds gives questions_v4.offer_kind_v4 its db_kinds.)
+    (offer_db_kinds gives questions_v4.offer_kind its db_kinds.)
   - The two code paths of the transfer facts: the retail user cannot be found; the airline user already tried to
     cancel a reservation with a used flight.
   - K13's window (fix round 2): each user message with the agent's text message just before it.
@@ -201,7 +201,7 @@ def _names_airport(v: MV.MessageView, ref: int, code: Any) -> bool:
     return any(MV.has_form(nt, w) for w in words)
 
 
-def user_named_airport_v4(ctx: Any, code: Any) -> bool:
+def user_named_airport(ctx: Any, code: Any) -> bool:
     """A user message before the call names the airport `code`: its IATA code written in upper case ("JFK"), its city
     from list_all_airports (any case: "dallas"), or a metro name (NYC / NY / New York for JFK, LGA and EWR; LA for LAX;
     SF / San Fran for SFO; Vegas for LAS; Philly for PHL; Chi-town for ORD; Twin Cities for MSP; La Guardia for LGA).
@@ -221,7 +221,7 @@ def _anchor_refs(anchors: Any) -> List[int]:
 
 def anchor_names_route(ctx: Any, anchors: Any) -> bool:
     """One of the listing anchors L (message refs, e.g. go_ahead_anchors(): D3, newest first, at most 2) names
-    both the call's origin and its destination, in the forms of user_named_airport_v4 (upper-case code, city, metro
+    both the call's origin and its destination, in the forms of user_named_airport (upper-case code, city, metro
     name)."""
     v = ctx.view()
     o, d = ctx.arg("origin"), ctx.arg("destination")
@@ -304,11 +304,11 @@ KINDS = ("cancelled", "delayed")
 
 def offer_db_kinds(ctx: Any) -> List[str]:
     """The kinds of flight problem the database shows for the user's named reservations (K12v4's offer kind, given
-    to questions_v4.offer_kind_v4 as db_kinds): the reservations named in the conversation of the obtained user ids
+    to questions_v4.offer_kind as db_kinds): the reservations named in the conversation of the obtained user ids
     (named_reservations(obtained_user_ids())), first only the eligible ones (silver / gold owner, insurance 'yes', or
     business cabin: eligible_for_compensation), and when none of those had a cancelled or a delayed flight, all of
     them. Returns the sorted kinds among 'cancelled' and 'delayed' that had_flight_status finds (a flight that was
-    replaced later still counts): ['cancelled'], ['delayed'], both, or []. With both or none, offer_kind_v4 falls
+    replaced later still counts): ['cancelled'], ['delayed'], both, or []. With both or none, offer_kind falls
     back to K12's quote words."""
     res = MV.named_reservations(ctx, MV.obtained_user_ids(ctx))
     kinds: List[str] = []
@@ -369,7 +369,7 @@ def user_messages_with_agent_before(ctx: Any) -> List[Any]:
 HELPERS_V4: Dict[str, tuple] = {
     "reply_names_other_db_user": (reply_names_other_db_user, 0, 0, (), SOURCE),
     "other_person_precondition": (other_person_precondition, 0, 0, (), SOURCE),
-    "user_named_airport_v4": (user_named_airport_v4, 1, 1, (), SOURCE),
+    "user_named_airport": (user_named_airport, 1, 1, (), SOURCE),
     "trip_fits": (trip_fits, 0, 0, (), SOURCE),
     "anchor_names_route": (anchor_names_route, 1, 1, (), SOURCE),
     "trip_type_stated": (trip_type_stated, 1, 1, (), SOURCE),

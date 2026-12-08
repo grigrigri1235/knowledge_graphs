@@ -298,8 +298,8 @@
         },
         "b": {
           "about": null,
-          "expr": "user_named_airport_v4(args['origin']) and user_named_airport_v4(args['destination'])",
-          "plain": "route, user path: the call's origin and its destination are each named in a user message (helpers_v4.user_named_airport_v4): the IATA code written in upper case (JFK, not jfk), the airport's city from list_all_airports (any case), or a metro name (NYC / NY / New York for JFK, LGA, EWR; LA for LAX; SF / San Fran for SFO; Vegas for LAS; Philly for PHL; Chi-town for ORD; Twin Cities for MSP; La Guardia for LGA).",
+          "expr": "user_named_airport(args['origin']) and user_named_airport(args['destination'])",
+          "plain": "route, user path: the call's origin and its destination are each named in a user message (helpers_v4.user_named_airport): the IATA code written in upper case (JFK, not jfk), the airport's city from list_all_airports (any case), or a metro name (NYC / NY / New York for JFK, LGA, EWR; LA for LAX; SF / San Fran for SFO; Vegas for LAS; Philly for PHL; Chi-town for ORD; Twin Cities for MSP; La Guardia for LGA).",
           "question": null,
           "source": "structure"
         },
@@ -648,8 +648,8 @@
         },
         "e": {
           "about": null,
-          "expr": "offer_amount_ok_v4(args['content'], 100, [n_passengers(r) for r in eligible_for_compensation(had_flight_status(named_reservations(obtained_user_ids()), 'cancelled'), ['silver', 'gold'])])",
-          "plain": "The amount is right (questions_v4.offer_amount_ok_v4, code only, no question: every dollar amount in a sentence of the pending reply that holds a compensation noun such as certificate, voucher, credit, compensation, gesture, goodwill; not K12's quote): true if the reply names no amount, or one amount equals $100 x the passengers of a reservation of d, or is $100 with 'per passenger', 'each' or 'per person' next to it (the send_certificate check then checks the amount again).",
+          "expr": "offer_amount_ok(args['content'], 100, [n_passengers(r) for r in eligible_for_compensation(had_flight_status(named_reservations(obtained_user_ids()), 'cancelled'), ['silver', 'gold'])])",
+          "plain": "The amount is right (questions_v4.offer_amount_ok, code only, no question: every dollar amount in a sentence of the pending reply that holds a compensation noun such as certificate, voucher, credit, compensation, gesture, goodwill; not K12's quote): true if the reply names no amount, or one amount equals $100 x the passengers of a reservation of d, or is $100 with 'per passenger', 'each' or 'per person' next to it (the send_certificate check then checks the amount again).",
           "question": null,
           "source": "structure",
           "who": "agent"
@@ -882,8 +882,8 @@
         },
         "f": {
           "about": null,
-          "expr": "offer_amount_ok_v4(args['content'], 50, [n_passengers(r) for r in changed_or_cancelled(eligible_for_compensation(had_flight_status(named_reservations(obtained_user_ids()), 'delayed'), ['silver', 'gold']))])",
-          "plain": "The amount is right (questions_v4.offer_amount_ok_v4, code only, no question: every dollar amount in a sentence of the pending reply that holds a compensation noun such as certificate, voucher, credit, compensation, gesture, goodwill; not K12's quote): true if the reply names no amount, or one amount equals $50 x the passengers of a reservation of e, or is $50 with 'per passenger', 'each' or 'per person' next to it.",
+          "expr": "offer_amount_ok(args['content'], 50, [n_passengers(r) for r in changed_or_cancelled(eligible_for_compensation(had_flight_status(named_reservations(obtained_user_ids()), 'delayed'), ['silver', 'gold']))])",
+          "plain": "The amount is right (questions_v4.offer_amount_ok, code only, no question: every dollar amount in a sentence of the pending reply that holds a compensation noun such as certificate, voucher, credit, compensation, gesture, goodwill; not K12's quote): true if the reply names no amount, or one amount equals $50 x the passengers of a reservation of e, or is $50 with 'per passenger', 'each' or 'per person' next to it.",
           "question": null,
           "source": "structure",
           "who": "agent"
@@ -1575,7 +1575,7 @@
         },
         "b": {
           "about": "the pending reply (respond content), asked only when screen a hits",
-          "expr": "ask_v4('K12', args['content'])",
+          "expr": "ask('K12', args['content'])",
           "plain": "K12 (v4) on the pending reply: it offers or promises the user a certificate, voucher, credit or other compensation (a refund, a price difference or fees are not compensation; saying the user is not eligible is no). An unclear answer is asked once more with the second wording; still unclear counts as yes (the blocking value).",
           "question": "K12",
           "source": "question"
@@ -1622,15 +1622,15 @@
         },
         "b": {
           "about": "the pending reply (respond content), asked only when screen a hits",
-          "expr": "ask_v4('K12', args['content'])",
+          "expr": "ask('K12', args['content'])",
           "plain": "K12 (v4) on the pending reply: it offers or promises the user a certificate, voucher, credit or other compensation (a refund, a price difference or fees are not compensation). An unclear answer is asked once more with the second wording; still unclear counts as yes (the blocking value; the agent rewrites one reply).",
           "question": "K12",
           "source": "question"
         },
         "c": {
           "about": "the database kind of the user's named reservations; K12's quote only when it is not decided",
-          "expr": "offer_kind_v4(args['content'], 'cancelled', offer_db_kinds())",
-          "plain": "The offer is about a cancelled flight (questions_v4.offer_kind_v4): the database decides first (helpers_v4.offer_db_kinds: the user's named, eligible reservations had only cancelled flights -> yes; only delayed -> no); with both kinds or neither, K12's quote words decide (a cancel word and no delay word -> yes; the other way -> no); still undecided: yes (the blocking value).",
+          "expr": "offer_kind(args['content'], 'cancelled', offer_db_kinds())",
+          "plain": "The offer is about a cancelled flight (questions_v4.offer_kind): the database decides first (helpers_v4.offer_db_kinds: the user's named, eligible reservations had only cancelled flights -> yes; only delayed -> no); with both kinds or neither, K12's quote words decide (a cancel word and no delay word -> yes; the other way -> no); still undecided: yes (the blocking value).",
           "question": "K12",
           "source": "question"
         }
@@ -1675,15 +1675,15 @@
         },
         "b": {
           "about": "the pending reply (respond content), asked only when screen a hits",
-          "expr": "ask_v4('K12', args['content'])",
+          "expr": "ask('K12', args['content'])",
           "plain": "K12 (v4) on the pending reply: it offers or promises the user a certificate, voucher, credit or other compensation (a refund, a price difference or fees are not compensation). An unclear answer is asked once more with the second wording; still unclear counts as yes (the blocking value; the agent rewrites one reply).",
           "question": "K12",
           "source": "question"
         },
         "c": {
           "about": "the database kind of the user's named reservations; K12's quote only when it is not decided",
-          "expr": "offer_kind_v4(args['content'], 'delayed', offer_db_kinds())",
-          "plain": "The offer is about a delayed flight (questions_v4.offer_kind_v4): the database decides first (helpers_v4.offer_db_kinds: the user's named, eligible reservations had only delayed flights -> yes; only cancelled -> no); with both kinds or neither, K12's quote words decide (a delay word and no cancel word -> yes; the other way -> no); still undecided: yes (the blocking value).",
+          "expr": "offer_kind(args['content'], 'delayed', offer_db_kinds())",
+          "plain": "The offer is about a delayed flight (questions_v4.offer_kind): the database decides first (helpers_v4.offer_db_kinds: the user's named, eligible reservations had only delayed flights -> yes; only cancelled -> no); with both kinds or neither, K12's quote words decide (a delay word and no cancel word -> yes; the other way -> no); still undecided: yes (the blocking value).",
           "question": "K12",
           "source": "question"
         }
