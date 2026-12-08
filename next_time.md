@@ -83,6 +83,17 @@ References (layout comments in the tex say which float sits where on purpose).
   `from_shieldagent/` became `tracker/`, `data/`, `vendor/tgr/`, with no `_v3`/`_v4` in code names. Freeze and code-hash
   checks are gone; only the eval_v2 data manifest stays. Install once: `pip install -e predicate_correctness --no-deps`
   into `~/venvs/tau-bench`. Old docs that cite `v4/...` paths are history (paths as of 2026-10).
+  Done through P7, full gate green (703 tests; offline rows, metrics, message check, dry runs = baseline). Not pushed.
+  Check: `predicate_correctness/scripts/proof_gates.sh light|full`. Agent log: `docs/planning/reorg_2026_12/progress.md`.
+- **Before the next paid run:** rerun B1v4 (2 conversations) first. The runner's B1 gate refuses the old B1v4 run
+  (it has the dropped arms `tgr_tracker_v3`, `direct_facts_v4`), so a paid B2v4 stays blocked until then.
+  Read `docs/planning/reorg_2026_12/findings/J_behaviour_changes.md`: 15 runner/gate changes (resume needs the
+  same plan, halfway mark 149/32, ...).
+- **Reorg not done:** the v3 half of `tracker/questions/questions.py` (V3_STORE, ChainStore v3 fallback, v3 render
+  path), the v3 facts/questions files in `data/`, and 5 helpers that keep `_v4` (a v3 twin is live). The offline
+  dev check (`labels.world_values`, `meaning=tiny`) still uses them, so removing them changes its rows: needs its
+  own small phase with a new G1 baseline.
+- Backup of the partner runs (gitignored): `/home/azureuser/backups/from_shieldagent_runs_2026-12-07/`.
 - Not verified: a guard hook in Thinkingbox-Bench; Flex pricing for gpt-5.3-codex; all Flex numbers, not checked against Azure prices.
 
 ## Working rules (user)
