@@ -1,0 +1,29 @@
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\small, >=Stealth,
+  grp/.style={draw, rounded corners=2pt, inner sep=3pt, anchor=north},
+  fact/.style={draw, rounded corners=2pt, align=center, text width=34mm, inner sep=3pt, fill=blue!8, anchor=north},
+  ours/.style={draw, very thick, rounded corners=2pt, align=center, text width=34mm, inner sep=4pt, fill=orange!15, anchor=north}
+]
+% fact kinds (top row)
+\node[fact] (f1) at (0,0)    {call arguments\\and stored data};
+\node[fact] (f2) at (38mm,0) {order of past actions\\and duties still open};
+\node[fact, fill=orange!15] (f3) at (76mm,0) {conversation meaning\\{\scriptsize consent, reason,\\ commitments}};
+\node[fact] (f4) at (114mm,0) {where data came from\\{\scriptsize trusted or not}};
+\node[font=\scriptsize\itshape, text=black!65, anchor=south] at (57mm,1mm) {kind of fact the guard reads};
+% groups
+\node[grp, below=4mm of f1.south] (g1) {\parbox[t][26mm][t]{34mm}{\raggedright \textbf{G1 Fixed rules on the call}\\[2pt]\scriptsize ToolGuard, FORGE, Symbolic Guardrails, Cedar-based guards (autoformalization, AWS AgentCore Policy)}};
+\node[grp, below=4mm of f2.south] (g2) {\parbox[t][26mm][t]{34mm}{\raggedright \textbf{G2 Order and obligations}\\[2pt]\scriptsize Agent-C, AgentSpec, RLVM, Soteria}};
+\node[grp, below=4mm of f3.south] (g3) {\parbox[t][26mm][t]{34mm}{\raggedright \textbf{G3 Consent, commitments,\\ logic checks}\\[2pt]\scriptsize LedgerAgent, NOMOS, LeanGuard, Solver-aided\\[3pt]\textit{consent set by keywords, user-turn cues, the agent's own report, or an LLM call}}};
+\node[grp, below=4mm of f4.south] (g4) {\parbox[t][26mm][t]{34mm}{\raggedright \textbf{G4 Data flow and injection}\\[2pt]\scriptsize CaMeL, FIDES, Progent}};
+\foreach \i in {1,2,3,4} \draw[->] (f\i.south) -- (g\i.north);
+% ours
+\node[ours, below=5mm of g3.south] (us) {\textbf{Our guard}\\\scriptsize code sets most facts;\\meaning facts from tiny yes/no questions with a code-checked quote};
+\draw[->, very thick, orange!70!black] (us.north) -- (g3.south);
+\draw[dashed, ->] (us.west) -| node[pos=0.25, above, font=\scriptsize] {code facts too} (g1.south);
+\end{tikzpicture}}
+\caption{The four groups of deterministic guards, placed by the kind of fact they read. Methods in short form sit in Appendix~\ref{app:short}. Some G1 and G2 guards also touch meaning facts, through keywords, a fixed confirmation reply, or the agent's own report. Our guard targets the meaning facts. Most of its other facts are code facts of the G1 kind.}
+\label{fig:map}
+\end{figure}

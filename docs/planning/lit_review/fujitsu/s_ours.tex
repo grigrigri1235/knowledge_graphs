@@ -1,0 +1,55 @@
+\section{Our guard}
+\label{sec:ours}
+Our guard checks each write tool call of a customer-service agent before the call runs.
+A write is a call that changes stored data: cancel, book, return or change.
+We test it on the airline and retail domains of $\tau$-bench.
+The verdict is allow, or block with a message that tells the agent what to fix.
+A few inherited rules also cover lookups and replies.
+
+\paragraph{Shared rules.}
+Our guard uses the same rule set and decision code as the baseline guard TGR.
+In this survey we call TGR ``Rules + Judge''.
+Each rule is a small logic test over named true/false facts.
+In TGR, one large LLM judge sets every fact at every check.
+Ours changes only how the facts get their values.
+
+\paragraph{Where TGR comes from.}
+TGR builds on ShieldAgent~\cite{g0:shieldagent}.
+ShieldAgent has GPT-4o turn policy documents into temporal-logic rules over named facts.
+At run time an LLM sets the fact values with search and check tools.
+Generated model-checking code then tests the rules.
+It uses about 10 GPT-4o queries and over 30 seconds per sample (results show).
+It targets web agents, not customer-service dialogue (paper states).
+An LLM sets every fact anew at each check, so results can vary (our inference).
+So it is the lineage of our baseline, not a deterministic rival.
+
+\paragraph{How facts are set.}
+Plain code sets most facts.
+It reads the call's arguments, a replayed copy of the database, the log of earlier tool calls, and the structure of the messages.
+Some facts need the conversation's meaning: did the user say go ahead, did they give a reason, did they complain.
+For each of these, code first picks the messages that matter.
+Then a tiny LLM question asks for a yes or a no.
+The answer must quote the conversation.
+Code checks that the quote is really there.
+Each question has a stated default, usually no.
+If the answer stays unclear, the guard blocks the write.
+Figure~\ref{fig:ours} shows the flow.
+\input{fig_ours}
+
+\paragraph{The gap it targets.}
+Few deterministic guards we found read facts that need the conversation's meaning.
+Those that read consent use keywords, a fixed confirmation reply, the agent's own report, or a separate LLM call.
+In LeanGuard that call sits outside the proved part.
+None of them sets a stated reason or a complaint from the user's words with a check on the answer.
+Other guards drop those rules or hand every fact to one broad LLM call.
+Ours keeps the rules.
+It narrows the LLM to small yes/no questions with a checked quote.
+
+\paragraph{Limits.}
+The rules were written once by an LLM agent from the policy text.
+No person audited them.
+So our guard inherits every error in TGR's rules.
+The meaning facts still rest on an LLM call, so the guard is not fully deterministic.
+Each new domain needs new fact code and new questions.
+It has no defense against injected instructions.
+Its latency is not measured.

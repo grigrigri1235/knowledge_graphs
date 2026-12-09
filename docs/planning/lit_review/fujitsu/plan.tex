@@ -1,0 +1,62 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs,xcolor,tikz,enumitem}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\title{Plan: outward lit review for Fujitsu}
+\date{2026-12-09}
+\begin{document}
+\maketitle
+
+\noindent\textbf{Answer.} We write a survey of deterministic governance methods for agent tool calls. It is a compiled PDF, in plain short prose. First we draft everything. Then a council of 5 models votes on what to cut. Then one reviewer checks facts and tone. You see the draft before the council and the final PDF at the end.
+
+\section{What the document holds}
+\begin{center}
+\begin{tikzpicture}[box/.style={draw,rounded corners,align=center,minimum height=8mm,text width=3.1cm,font=\small},>=Stealth]
+\node[box,fill=gray!15] (a) {Answer\\(5 lines)};
+\node[box,fill=blue!10,right=4mm of a] (o) {Our guard\\(half page, 1 figure)};
+\node[box,fill=green!10,right=4mm of o] (m) {Methods\\(4 groups)};
+\node[box,fill=orange!10,right=4mm of m] (x) {Appendix\\(council moves)};
+\draw[->] (a)--(o); \draw[->] (o)--(m); \draw[->] (m)--(x);
+\node[box,fill=green!5,below=6mm of m,text width=5.2cm,align=left] (e) {\textbf{Each method:}\\1. How it works\\2. Weakness, with source type\\3. How ours handles it, or where it wins\\4. Idea to take (if kept)};
+\draw[->,dashed] (m)--(e);
+\end{tikzpicture}
+\end{center}
+
+\noindent The methods sit in 4 groups, by what they check:
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}\toprule
+Group & Methods\\\midrule
+G1 fixed rules on the call & ToolGuard, FORGE, Symbolic Guardrails, Cedar, Progent, AWS, Microsoft, 2612.05202\\
+G2 order and obligations & ActGov, Agent-C, AgentSpec, RLVM, Soteria, TIOL\\
+G3 consent and logic checks & LedgerAgent, NOMOS, LeanGuard, Solver-aided, ABC, ShieldAgent\\
+G4 data flow and injection & CaMeL, FIDES\\
+Brief mentions & PolicyGuard, PolicyGuide, GuardAgent (only if big new idea)\\\bottomrule
+\end{tabular}
+\end{center}
+More human work counts as a weakness. No numbers on our guard. Directions 1--3 from the brief always stay.
+
+\section{Steps}
+\begin{center}
+\begin{tikzpicture}[st/.style={draw,rounded corners,align=center,font=\small,minimum height=9mm,text width=2.4cm},>=Stealth]
+\node[st,fill=blue!10] (w) {1. Write G1--G4\\4 Sonnet};
+\node[st,fill=blue!10,below=3mm of w] (w2) {1b. Answer, ours,\\figures: 1 Opus};
+\node[st,fill=gray!15,right=8mm of w,yshift=-6mm] (as) {2. Assemble,\\compile};
+\node[st,fill=red!10,right=8mm of as] (c) {3. Council vote\\3 Opus + 2 Fable};
+\node[st,fill=gray!15,right=8mm of c] (t) {4. Tally,\\apply (3 of 5)};
+\node[st,fill=green!10,right=8mm of t] (r) {5. Review\\1 Opus};
+\draw[->] (w)--(as); \draw[->] (w2)--(as); \draw[->] (as)--node[above,font=\scriptsize]{you see it}(c);
+\draw[->] (c)--(t); \draw[->] (t)--(r);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item \textbf{Write.} 4 Sonnet 5.5 (medium) write one group each, in parallel, on separate files. G4 also writes the brief mentions. 1 Opus 5.5 (medium) writes the Answer, our-guard section and 2 figures.
+\item \textbf{Assemble.} 1 Sonnet (low) builds \texttt{main.tex}, numbers the citations and compiles. You see this draft.
+\item \textbf{Council.} 3 Opus 5.5 and 2 Fable 5.2 (medium) vote alone. Each entry gets keep, shorten, appendix or cut. Each extra idea gets keep or drop.
+\item \textbf{Tally.} 3 of 5 votes decide. 1 Opus applies them and recompiles.
+\item \textbf{Review.} 1 Opus checks facts against the guard notes and scouting notes. It checks style and that nothing internal leaks.
+\end{enumerate}
+
+\section{Rules for writers}
+No new web search. A missing fact is written ``not known''. Each weakness says how we know it: the paper says it, the results show it, or it is our inference. No dev numbers or cost placements. Where others beat our guard, say so plainly. No commit without asking.
+\end{document}

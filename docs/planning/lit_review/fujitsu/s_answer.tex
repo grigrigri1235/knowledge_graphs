@@ -1,0 +1,13 @@
+\section*{Answer}
+Most published guards check an agent's tool call with code or formal rules before the call runs.
+They read facts that code can see: the call's arguments, stored data, the order of past actions, and where data came from.
+Facts that need the conversation's meaning are their weak spot.
+Examples are whether the user agreed, gave a reason, or complained.
+Several guards do read consent.
+They use keywords, a fixed confirmation reply, the agent's own report, or a separate LLM call that sits outside the checked part.
+A stated reason or a complaint is mostly dropped, left to the agent, or handed to one broad LLM call.
+Our guard sits in this gap.
+It sets each meaning fact with a tiny yes/no question.
+The answer must quote the conversation.
+Code checks that the quote is really there.
+The catch is that other guards are stronger on other axes: zero LLM calls per check, formal guarantees, defense against injected instructions, and public code.

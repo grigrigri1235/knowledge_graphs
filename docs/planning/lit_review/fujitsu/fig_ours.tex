@@ -1,0 +1,39 @@
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\small, >=Stealth, node distance=5mm and 7mm,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt, minimum height=9mm},
+  code/.style={box, fill=blue!8},
+  llm/.style={box, fill=orange!15},
+  rule/.style={box, fill=gray!12},
+  ok/.style={box, fill=green!12, minimum width=20mm},
+  no/.style={box, fill=red!12, minimum width=20mm},
+  lab/.style={font=\scriptsize\itshape, text=black!65}
+]
+\node[box, text width=17mm] (call) {write\\tool call};
+\node[code, text width=44mm, above right=1mm and 9mm of call.east, anchor=south west] (cf)
+  {\textbf{code facts}\\{\scriptsize call arguments, database replay,\\tool log, message structure}};
+\node[code, text width=16mm, below right=1mm and 9mm of call.east, anchor=north west] (pick)
+  {code picks\\messages};
+\node[llm, text width=17mm, right=4mm of pick] (q) {tiny yes/no\\question};
+\node[code, text width=15mm, right=4mm of q] (quote) {quote\\check};
+\node[rule, text width=18mm, right=10mm of quote.east |- call.east, anchor=west] (rules)
+  {\textbf{rules}\\{\scriptsize shared with TGR}};
+\node[ok, above right=1mm and 8mm of rules.east, anchor=south west] (allow) {allow};
+\node[no, below right=1mm and 8mm of rules.east, anchor=north west] (block) {block +\\fix message};
+\draw[->] (call.east) -- ++(4mm,0) |- (cf.west);
+\draw[->] (call.east) -- ++(4mm,0) |- (pick.west);
+\draw[->] (pick) -- (q);
+\draw[->] (q) -- (quote);
+\draw[->] (cf.east) -| ([xshift=-5mm]rules.west) -- (rules.west);
+\draw[->] (quote.east) -| ([xshift=-5mm]rules.west) -- (rules.west);
+\draw[->] (rules.east) -- ++(4mm,0) |- (allow.west);
+\draw[->] (rules.east) -- ++(4mm,0) |- (block.west);
+\node[lab, above=0mm of cf] {most facts};
+\node[lab, below=1mm of q, text width=60mm, align=center]
+  {meaning facts (consent, reason, complaint)\\answer must quote the chat; default is usually ``no''};
+\end{tikzpicture}}
+\caption{Our guard's check. Code sets most facts. Facts that need the conversation's meaning come from a tiny yes/no question. Code checks the quoted evidence. The rules are the same as in TGR (Rules + Judge). There, one large LLM judge sets every fact.}
+\label{fig:ours}
+\end{figure}

@@ -1,0 +1,130 @@
+\section{Order and obligations}
+These methods write rules over the sequence of calls.
+Typical rules are ``look up the record before you cancel it'' or ``confirm before you write''.
+Most check the tool log and the database with code or a solver.
+Few can read what the user said.
+
+\subsection*{Agent-C \cite{g2:agentc}}
+\textbf{How it works.}
+Rules are written in a small language of temporal logic: \texttt{Before}, \texttt{After}, \texttt{Seq} and quantifiers.
+A rule can use call arguments, earlier outputs and database state.
+The database is read through query functions that developers write.
+Each proposed call is added to the trace.
+Then the Z3 solver (a logic checker) tests it.
+On open-weight models the call is also repaired during decoding, token by token.
+On closed models the agent is re-prompted with the broken constraint.
+After repeated failures it emits an error no-op.
+
+\textbf{Weakness and trade-offs.}
+Consent goes through an \texttt{action\_confirmed} tool that the agent calls itself.
+So the guard checks that the call exists, not that the user agreed (paper states).
+No rule can read the user's words, so a stated reason or a complaint cannot be expressed (our inference).
+In the main experiments, experts write the specs and the query functions for each domain.
+The hours are not reported (paper states).
+The ``100\% conformance'' is measured against the authors' own spec (paper states).
+The harm set is 17 adversarial tasks per domain, written by the authors (paper states).
+Wall time rose about 44\% on Qwen3-32B (results show).
+Token-level repair needs open weights (paper states).
+The public repository holds only a placeholder README (docs state).
+
+\textbf{Ours.}
+Our guard answers consent, reason and complaint facts with a small yes/no question.
+The answer must quote the conversation.
+Code checks the quote.
+Agent-C is stronger on three points.
+Its check path has no LLM call.
+It has a soundness result relative to the spec.
+It repairs a call at token level on open models.
+
+\textbf{Idea to take.}
+Write our tool-log order facts as \texttt{Before} predicates over the tool log.
+One general form would then cover ``read before write'' and similar order rules.
+
+\subsection*{AgentSpec \cite{g2:agentspec}}
+\textbf{How it works.}
+A rule has a trigger, a list of checks and an enforcement.
+Triggers fire before an action, after a state change, or at the end of the run.
+Each check is a Python function over the user input, the trajectory and the current action.
+Enforcement can stop the run, ask the user, run a corrective action, or let the LLM reflect.
+Rules are hand-written, or an LLM writes them from natural-language requirements.
+
+\textbf{Weakness and trade-offs.}
+Someone must write the rules and the check code for each domain.
+No hours are reported (paper states).
+Checks are code, so ``the user confirmed'' has no native home (our inference).
+LLM-written rules reached 70.96\% recall on embodied tasks and missed unlisted cases (results show).
+The paper has no customer-service domain and no $\tau$-bench (our reading of the paper).
+
+\textbf{Ours.}
+Meaning facts go through the quoted yes/no question.
+AgentSpec is stronger in three ways.
+Its code-only checks take about 1 to 3 ms (results show).
+They need no LLM call.
+Its enforcement is richer.
+It has a hook at the end of the run, while we check only before writes.
+
+\textbf{Idea to take.}
+Add a finish-time hook.
+It would catch steps promised but never done, such as a promised refund that never ran.
+No before-write check can catch a missing action.
+
+\subsection*{Reason Less, Verify More (RLVM) \cite{g2:rlvm}}
+\textbf{How it works.}
+Four hand-coded gates run before calls that change data.
+Each is a read-only function of the tool name, the arguments and the database state.
+They cover cancellation eligibility, baggage allowance, passenger count, and ``the record was read earlier in this session''.
+A rejected call returns a structured reason to the agent.
+There is no LLM call.
+Its main results are on $\tau^2$-bench airline only.
+Retail and BFCL appear only as negative controls.
+
+\textbf{Weakness and trade-offs.}
+Coverage is four gates in one domain.
+Rules that need the user's words are out of scope (paper states).
+The authors wrote the gates by hand, with no method for a new domain (our reading of the paper).
+Gate quality is uneven.
+The baggage gate fired 42 times.
+Forty of those were false blocks (results show).
+A gate that throws an error lets the call through (paper states).
+The code is promised ``upon publication'' (paper states).
+
+\textbf{Ours.}
+Our rules cover both domains.
+Meaning facts have a checked path.
+RLVM is stronger on three points.
+It uses no LLM, so it is deterministic and free at check time.
+It repeats runs over 15 disjoint seeds with significance tests.
+It shows a large gain for a weak agent (+12.4 points; results show).
+
+\textbf{Idea to take.}
+Report a per-gate table for our own rules.
+For each rule it lists how often it fired, how many fires were false blocks, and what changes when that rule is left out.
+
+\subsection*{Soteria \cite{g2:soteria}}
+\textbf{How it works.}
+Soteria is a full agent loop, not a drop-in guard.
+A planner LLM writes a plan as a state machine.
+Dafny (a program verifier) and Z3 check that the plan meets tool preconditions and policy assertions.
+A runtime monitor then checks every call against specs written as Python formulas over the call trace.
+A blocked call returns a repair hint and a list of remaining steps.
+An LLM drafts the specs from the policy.
+The authors validate them by hand.
+
+\textbf{Weakness and trade-offs.}
+The authors report a few hours of manual validation per benchmark (paper states).
+None of the 29 airline specs in the repository reads a user message (docs state).
+The retail rule on the cancel reason checks the argument the agent wrote, not what the user said (docs state).
+Cost per task was higher than every baseline on $\tau^2$-bench (results show).
+In a five-run check (GPT-5.4-mini, airline), its confidence intervals overlapped with AgentSpec (results show).
+
+\textbf{Ours.}
+Our rules were not validated by a person.
+Meaning facts have a checked path.
+We add no planner.
+Soteria is stronger on formal guarantees over its spec set.
+It also has a recovery path after a block, a deterministic monitor and public code.
+It covers three benchmarks and four model families.
+
+\textbf{Idea to take.}
+Give every rule a short repair hint next to its description.
+When one argument breaks the rule, name that argument.

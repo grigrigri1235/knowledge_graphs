@@ -1,0 +1,146 @@
+\section{Consent, commitments and logic checks}
+These four methods share two themes.
+Some tie a write to what the user approved.
+Others check the rules themselves with logic or a solver.
+LedgerAgent and NOMOS use no LLM inside the check.
+LeanGuard and Solver-aided are hybrids: an LLM sets some facts, and logic decides.
+
+\subsection*{LedgerAgent \cite{g3:ledgeragent}}
+\textbf{How it works.}
+Plain code builds a ledger from tool results and from the user's replies to proposed changes.
+No language model is involved in the ledger.
+Each proposed change becomes a commitment.
+A commitment holds the exact calls, the change as the user saw it, the reply, and a status.
+A controller checks every write.
+It runs a hand-written rule per tool and recomputes consequences, such as a refund amount.
+A write that needs approval passes only if it matches an answered commitment with the same recomputed consequences.
+The agent LLM itself decides whether the user approved.
+A fixed list of cue words (``only'', ``wait'') holds back the call once.
+
+\textbf{Weakness and trade-offs.}
+Facts that need the meaning of a user message are left to the acting agent (paper states).
+The paper says most remaining violations depend on reading user statements (paper states).
+The cue-word veto is crude (our inference).
+On $\tau^2$-bench the rules are written by hand for each domain (paper states).
+Rules that depend on user wording were dropped (paper states).
+It adds a proposal turn to the conversation.
+So it is an agent design, not a drop-in guard (our inference).
+It needs extra user turns and more tokens per conversation (results show).
+No public code is known.
+
+\textbf{Ours.}
+Our guard leaves the conversation protocol unchanged.
+Meaning facts such as consent are set by code plus a tiny yes/no question with a quote that code checks.
+But LedgerAgent is stronger on one point.
+It makes zero LLM calls in the check.
+It ties a yes to the exact change shown.
+Our consent question asks only whether the user said go ahead.
+
+\textbf{Idea to take.}
+Store what the user was shown.
+Then require the executed call and its recomputed consequences to match it.
+Code can do this with no new model call.
+
+\subsection*{NOMOS \cite{g3:nomos}}
+\textbf{How it works.}
+An LLM reads the written policy once and proposes rules.
+Plain code then checks each candidate rule against the tool schemas.
+It looks for rules that block themselves, cannot be reached, read an argument the tool lacks, or can never hold.
+At run time a pure-code gate allows or blocks each call from a fact store.
+Facts come only from tool results and the user's own turns, never from agent text.
+Each confirmation is used up by one write.
+
+\textbf{Weakness and trade-offs.}
+Meaning facts are thin, since there is no LLM at run time (our inference).
+How confirmation is set from user turns is not explained in the paper (not known).
+A human builds 34 named predicates across the three $\tau^2$-bench domains, plus two tables per domain (paper states).
+Hours are not reported (not known).
+Single-use confirmations over-block.
+Most refusals its judge accepted were used-up confirmations (results show).
+Clauses were taken from only part of the policy, so some violations are gaps (results show).
+The compiler is proprietary (paper states).
+Only artifacts are public, such as rule sets, a checker and audit sheets, under a non-commercial licence (docs state).
+
+\textbf{Ours.}
+Our rules come from the baseline unchanged.
+No check like NOMOS's has been run on them.
+So NOMOS is stronger on rule quality.
+It also makes zero LLM calls at run time.
+It has injection results and checks rules at build time.
+Ours is stronger on conversation facts.
+These use tiny quote-checked questions.
+
+\textbf{Idea to take.}
+Run NOMOS-style code checks once on our inherited rules.
+They need only our fact list and the tool schemas.
+The result is a list of dead, clashing or over-wide rules, each with the clause that triggers it.
+Without such checks, 8 of 14 airline rules in NOMOS were inoperable (paper states).
+Single-use consent also fits the LedgerAgent idea above.
+But its false blocks would need to be measured.
+
+\subsection*{LeanGuard \cite{g3:leanguard}}
+\textbf{How it works.}
+An LLM sets the consent fact.
+Formal logic decides everything else.
+Policies are written as predicates in Lean 4 (a proof assistant), with past-time operators such as ``once'' and ``since''.
+A theorem, checked at build time, shows that every allow satisfies the policy.
+This holds only relative to the written policy and trusted inputs.
+A domain adapter reads the live database and derives the facts.
+For consent, a separate model call at temperature 0 reads the proposal and the dialogue.
+Approval is tied to the exact call and database revision.
+It is used once.
+The authors say the step from dialogue to consent lies outside the verified part.
+
+\textbf{Weakness and trade-offs.}
+Consent rests on a model call whose model and prompt are not published (paper states).
+Reasons and complaints are not modeled (our inference).
+An LLM drafts the Lean rules and humans review them.
+Review hours are not reported (not known).
+Coverage is only the part of policy that tools can enforce (paper states).
+Two rules are stricter than the benchmark policy (paper states).
+Task success falls slightly below no guard on average (results show).
+Benign success falls sharply on the other suite it tests (results show).
+The Lean toolchain is heavy: the theorem file takes 43 to 50 seconds to compile (paper states).
+Dollar cost and admission latency are not reported (not known).
+
+\textbf{Ours.}
+We cover more meaning facts, such as a stated reason or a complaint, with tiny quote-checked questions.
+Our rules were not reviewed by a person.
+LeanGuard is stronger on guarantees.
+An allow implies the policy holds, relative to the spec and trusted inputs.
+It has public MIT code, replay-checked determinism, an injection result, and more benchmarks.
+Its code targets $\tau^2$-bench, not the original $\tau$-bench (docs state).
+
+\textbf{Idea to take.}
+Log blocks caused by an unknown fact apart from blocks caused by a rule.
+Also report the reason for each block, using a taxonomy like theirs.
+This shows how often the meaning questions cause a block.
+
+\subsection*{Solver-aided policy checking \cite{g3:solveraided}}
+\textbf{How it works.}
+An LLM sets every fact.
+A solver decides.
+The policy is written as SMT constraints (logic formulas a solver can check) for Z3, one check per tool.
+They were drafted with an AWS tool and then tuned by hand.
+Before each checked tool call, an LLM reads the conversation and the call and fills in values for that check.
+If Z3 finds the check fails, the failed rules go back to the agent.
+
+\textbf{Weakness and trade-offs.}
+Every fact comes from one LLM step, including database facts.
+Its accuracy is not measured (not known).
+Meaning facts are squeezed into fixed value lists (paper states).
+There is no quote and no unclear state (our inference).
+Three automatic ways to write the constraints failed.
+The one used needed manual tuning, done by running the benchmark (paper states).
+That tuning on the test tasks is a possible leak (our inference).
+The test is one domain and 50 tasks, with no cost, latency or false-block count (paper states).
+
+\textbf{Ours.}
+This has the same shape as our baseline, with Z3 in place of Python.
+Ours sets database, argument and tool-log facts by code.
+Only meaning facts go to the model, with a stated default and a quote check.
+A solver is stronger for arithmetic, time limits and ``is there any way this call is allowed'' queries.
+
+\textbf{Idea to take.}
+Audit our inherited rules for ``only if'' that was read as ``if''.
+The authors name this as a failure of rules compiled by an LLM.
