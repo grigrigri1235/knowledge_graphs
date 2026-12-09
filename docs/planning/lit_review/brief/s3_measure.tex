@@ -1,0 +1,29 @@
+\section{Directions that measure and report}
+
+\textbf{Answer.} Four directions measure and report instead of changing the guard. Time and price each check (6), ablate the 26 question facts (7), run outside guards as arms (8), and name the baseline behind each gain (9). Three of them are cheap and need no new method; the arms need ports.
+
+\subsection{Direction 6: latency and cost per check}
+This is our weakest point. Deterministic guards report microseconds to milliseconds and \$0 per check. Our 6--10\% is a ratio per conversation, not a time. Measure milliseconds per check (code path and question path), LLM calls per check and dollars per check. Cost: low, by replaying logged conversations.
+
+\subsection{Direction 7: cheap ablations}
+Hold the 98 rules and the 40 code facts fixed, and set the 26 question facts three other ways (Figure~\ref{fig:d4}): keyword lists \cite{forge}, nothing at all \cite{toolguard}, or the agent's own say-so \cite{agentc}. This shows exactly what the tiny questions buy. It also stands in for guards whose code is closed. Cost: low, since all the code is ours.
+
+\input{fig_d4}
+
+
+\subsection{Direction 8: outside arms}
+Almost every outside guard runs on $\tau^2$, so published numbers cannot share a table with ours. Each arm needs a port to v1, or ours moves to $\tau^2$. In order of what each isolates:
+FORGE \cite{forge}, a deterministic logic guard with keyword matchers, tests keywords against our questions (Apache-2.0; medium port).
+ToolGuard \cite{toolguard}, where an LLM compiles the policy into plain code, tests dropping the meaning rules (Apache-2.0; low to medium port).
+LedgerAgent \cite{ledgeragent} tests code-bound consent against ours; it has no code, so a guard-only rewrite is about 1--2k lines (our estimate).
+PolicyGuard \cite{policyguard}, one LLM verifier call per write, is a second LLM-guard contrast; it has no licence, so ask its authors.
+Agent-C \cite{agentc} is the only other guard on $\tau$-bench v1, but its repository is a placeholder; recheck it before the deadline.
+The minimum credible set is Rules + Judge, FORGE, ToolGuard and the three ablations.
+
+\subsection{Direction 9: name the baseline}
+One result gives two different gains (Figure~\ref{fig:d5}). Against Rules + Judge, our success gains (report figures) are +0.017, +0.031 and +0.143; against no guard they are +0.006, +0.031 and +0.061. The paper must say, for every gain, which baseline it uses. Cost: an editing pass on the outline.
+
+\input{fig_d5}
+
+\subsection{What to read before the brainstorm}
+First \texttt{lit\_review/00\_our\_method.md}, one page on our guard and the axes used to score others. Then \texttt{review.md} \S6 (what to take into our guard) and \S8 (arm ranking). Optionally skim \S1--2, the summary and the table of 22 guards.

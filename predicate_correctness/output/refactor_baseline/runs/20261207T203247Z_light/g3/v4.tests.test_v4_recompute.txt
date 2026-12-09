@@ -1,0 +1,42 @@
+test_b1v4_two_arms_points_equal (v4.tests.test_v4_recompute.TestAgainstMetrics.test_b1v4_two_arms_points_equal) ... ok
+test_b2v4_all_points_equal (v4.tests.test_v4_recompute.TestAgainstMetrics.test_b2v4_all_points_equal) ... ok
+test_b3v4_all_points_equal (v4.tests.test_v4_recompute.TestAgainstMetrics.test_b3v4_all_points_equal) ... ok
+test_b3v4_fill_line_replaced_points_equal (v4.tests.test_v4_recompute.TestAgainstMetrics.test_b3v4_fill_line_replaced_points_equal)
+P10: a v3 baseline line on a fill task is left out by both scripts (the live line wins). ... ok
+test_hv4_all_points_equal (v4.tests.test_v4_recompute.TestAgainstMetrics.test_hv4_all_points_equal) ... ok
+test_overlap_and_missing_refused_by_both (v4.tests.test_v4_recompute.TestAgainstMetrics.test_overlap_and_missing_refused_by_both) ... ok
+test_same_bootstrap_draw (v4.tests.test_v4_recompute.TestAgainstMetrics.test_same_bootstrap_draw) ... ok
+test_all_pass_clearly (v4.tests.test_v4_recompute.TestClaims.test_all_pass_clearly) ... ok
+test_backups_not_read (v4.tests.test_v4_recompute.TestClaims.test_backups_not_read) ... ok
+test_complete_group_rule_and_latest_line (v4.tests.test_v4_recompute.TestClaims.test_complete_group_rule_and_latest_line) ... ok
+test_main_claim_point_hand_computed (v4.tests.test_v4_recompute.TestClaims.test_main_claim_point_hand_computed) ... ok
+test_mixed_steps_refused_and_test66_refused (v4.tests.test_v4_recompute.TestClaims.test_mixed_steps_refused_and_test66_refused) ... ok
+test_outside_task_list_not_counted (v4.tests.test_v4_recompute.TestClaims.test_outside_task_list_not_counted) ... ok
+test_blocks_per_write_and_strictness (v4.tests.test_v4_recompute.TestGuardMetrics.test_blocks_per_write_and_strictness) ... ok
+test_cost_error_line_uses_usage_roles (v4.tests.test_v4_recompute.TestGuardMetrics.test_cost_error_line_uses_usage_roles) ... ok
+test_llm_calls_share_and_cost (v4.tests.test_v4_recompute.TestGuardMetrics.test_llm_calls_share_and_cost) ... ok
+test_harm_outcome_view (v4.tests.test_v4_recompute.TestHarm.test_harm_outcome_view) ... ok
+test_refusal_task_and_unscored (v4.tests.test_v4_recompute.TestHarm.test_refusal_task_and_unscored) ... ok
+test_bootstrap_constant_and_seed (v4.tests.test_v4_recompute.TestHelpers.test_bootstrap_constant_and_seed) ... ok
+test_bootstrap_matches_manual_loop (v4.tests.test_v4_recompute.TestHelpers.test_bootstrap_matches_manual_loop) ... ok
+test_bootstrap_stratified_by_domain (v4.tests.test_v4_recompute.TestHelpers.test_bootstrap_stratified_by_domain) ... ok
+test_harm_cells (v4.tests.test_v4_recompute.TestHelpers.test_harm_cells) ... ok
+test_identity_ignores_list_order_and_pairs (v4.tests.test_v4_recompute.TestHelpers.test_identity_ignores_list_order_and_pairs) ... ok
+test_main_cells (v4.tests.test_v4_recompute.TestHelpers.test_main_cells) ... ok
+test_percentile_linear (v4.tests.test_v4_recompute.TestHelpers.test_percentile_linear) ... ok
+test_real_task_files_refusal_count_and_cross_check (v4.tests.test_v4_recompute.TestHelpers.test_real_task_files_refusal_count_and_cross_check) ... ok
+test_task_file_parser (v4.tests.test_v4_recompute.TestHelpers.test_task_file_parser) ... ok
+test_call_arguments_from_message (v4.tests.test_v4_recompute.TestSafety.test_call_arguments_from_message) ... ok
+test_cut_off_last_line_skipped_middle_refused (v4.tests.test_v4_recompute.TestSafety.test_cut_off_last_line_skipped_middle_refused) ... ok
+test_dev20_step_refused (v4.tests.test_v4_recompute.TestSafety.test_dev20_step_refused)
+The retail-dev-20 side check is dropped (user decision): DEV20v4 (and its old names) are unknown steps. ... ok
+test_points_names_and_values (v4.tests.test_v4_recompute.TestSafety.test_points_names_and_values) ... ok
+test_refused_exit_code (v4.tests.test_v4_recompute.TestSafety.test_refused_exit_code) ... ok
+test_safety_clean_and_cli (v4.tests.test_v4_recompute.TestSafety.test_safety_clean_and_cli) ... ok
+test_safety_counts (v4.tests.test_v4_recompute.TestSafety.test_safety_counts) ... ok
+test_v4_step_names_accepted (v4.tests.test_v4_recompute.TestSafety.test_v4_step_names_accepted) ... ok
+
+----------------------------------------------------------------------
+Ran 35 tests in 56.182s
+
+OK

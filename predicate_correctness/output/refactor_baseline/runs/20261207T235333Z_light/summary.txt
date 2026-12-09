@@ -1,0 +1,7 @@
+proof gates: mode=light  stamp=20261207T235333Z  dir=output/refactor_baseline/runs/20261207T235333Z_light
+GATE             RESULT  SECS  DETAIL
+PRE              PASS      0  answers store sha ok (a945fecaf)
+G3               PASS    113  694 tests (baseline 694), 22 modules (baseline 21), 0 skips
+G1:standin       PASS     64  rows c59687f9eaa5 = baseline
+G1:saved         PASS     87  rows 544ad5e6cc0f = baseline
+OVERALL: PASS

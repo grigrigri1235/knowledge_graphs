@@ -1,0 +1,4 @@
+PRE	PASS	0	answers store sha ok (a945fecaf)
+G1b	PASS	45	details json + md equal baseline
+G2	PASS	156	12 json byte-identical, 4 metrics.md + report.md equal
+G4	PASS	11	units ok (B1v4:1 B2v4:4 B3v4:1 Hv4:1), 0 shard logs equal baseline, diff skipped for: B1v4 B2v4 B3v4 Hv4

@@ -1,0 +1,20 @@
+test_child_can_import_tracker (tests.test_env.ChildEnvTest.test_child_can_import_tracker) ... ok
+test_child_env (tests.test_env.ChildEnvTest.test_child_env) ... ok
+test_constants_under_root (tests.test_env.PathsTest.test_constants_under_root) ... ok
+test_data_and_out (tests.test_env.PathsTest.test_data_and_out) ... ok
+test_out_known_steps_exist_on_disk_or_are_known (tests.test_env.PathsTest.test_out_known_steps_exist_on_disk_or_are_known) ... ok
+test_out_rejects_unknown_step_and_escape (tests.test_env.PathsTest.test_out_rejects_unknown_step_and_escape) ... ok
+test_root_is_project_dir (tests.test_env.PathsTest.test_root_is_project_dir) ... ok
+test_tgr_root_is_single_constant_under_root (tests.test_env.PathsTest.test_tgr_root_is_single_constant_under_root) ... ok
+test_default_and_override (tests.test_env.PythonTest.test_default_and_override) ... ok
+test_unknown_kind (tests.test_env.PythonTest.test_unknown_kind) ... ok
+test_litellm_default_not_overridden (tests.test_env.SetupImportsTest.test_litellm_default_not_overridden) ... ok
+test_tau_idempotent_and_leaves_front_alone (tests.test_env.SetupImportsTest.test_tau_idempotent_and_leaves_front_alone) ... ok
+test_tgr_idempotent_and_order (tests.test_env.SetupImportsTest.test_tgr_idempotent_and_order) ... ok
+test_tgr_keeps_existing_entry_where_it_is (tests.test_env.SetupImportsTest.test_tgr_keeps_existing_entry_where_it_is) ... ok
+test_unknown_kind (tests.test_env.SetupImportsTest.test_unknown_kind) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.134s
+
+OK

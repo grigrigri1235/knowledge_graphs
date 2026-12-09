@@ -1,0 +1,5 @@
+proof gates: mode=full PARTIAL(G4)  stamp=20261207T232742Z  dir=output/refactor_baseline/runs/20261207T232742Z_full
+GATE             RESULT  SECS  DETAIL
+PRE              PASS      0  answers store sha ok (a945fecaf)
+G4               FAIL     25  B1v4 shard 0/1 log differs from baseline; B2v4 shard 0/4 log differs from baseline; B2v4 shard 1/4 log differs from baseline; B2v4 shard 2/4 log differs from baseline; B2v4 shard 3/4 log differs from baseline; B3v4 shard 0/1 log differs from baseline; Hv4 shard 0/1 log differs from baseline
+OVERALL: FAIL (partial run: not a full proof)

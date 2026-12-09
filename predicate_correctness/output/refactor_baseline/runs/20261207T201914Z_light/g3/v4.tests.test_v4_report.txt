@@ -1,0 +1,30 @@
+test_cost_and_state_fail (v4.tests.test_v4_report.TestB1Summary.test_cost_and_state_fail) ... ok
+test_pass (v4.tests.test_v4_report.TestB1Summary.test_pass) ... ok
+test_real_out_refused_for_test_data (v4.tests.test_v4_report.TestB1Summary.test_real_out_refused_for_test_data) ... ok
+test_cli_files (v4.tests.test_v4_report.TestDiagnosis.test_cli_files) ... ok
+test_every_rule (v4.tests.test_v4_report.TestDiagnosis.test_every_rule) ... ok
+test_labels (v4.tests.test_v4_report.TestDiagnosis.test_labels) ... ok
+test_purity (v4.tests.test_v4_report.TestDiagnosis.test_purity) ... ok
+test_tables_and_self_checks (v4.tests.test_v4_report.TestDiagnosis.test_tables_and_self_checks) ... ok
+test_tags (v4.tests.test_v4_report.TestDiagnosis.test_tags) ... ok
+test_h (v4.tests.test_v4_report.TestHarmClasses.test_h) ... ok
+test_harm_cells_match_metrics (v4.tests.test_v4_report.TestLabels.test_harm_cells_match_metrics) ... ok
+test_other_cells (v4.tests.test_v4_report.TestLabels.test_other_cells) ... ok
+test_success_cells (v4.tests.test_v4_report.TestLabels.test_success_cells) ... ok
+test_b3_section (v4.tests.test_v4_report.TestReport.test_b3_section) ... ok
+test_dev20_dropped (v4.tests.test_v4_report.TestReport.test_dev20_dropped) ... ok
+test_diagnosis_tables_have_harm (v4.tests.test_v4_report.TestReport.test_diagnosis_tables_have_harm) ... ok
+test_recompute_differs (v4.tests.test_v4_report.TestReport.test_recompute_differs) ... ok
+test_refusals (v4.tests.test_v4_report.TestReport.test_refusals) ... ok
+test_safety_all_together (v4.tests.test_v4_report.TestReport.test_safety_all_together) ... ok
+test_safety_total_sums_steps (v4.tests.test_v4_report.TestReport.test_safety_total_sums_steps) ... ok
+test_sections_and_labels (v4.tests.test_v4_report.TestReport.test_sections_and_labels) ... ok
+test_sources_live_and_v3 (v4.tests.test_v4_report.TestReport.test_sources_live_and_v3)
+P10 arm plan: per step and arm, live lines (run id, date) and v3 lines (run id, date). ... ok
+test_success_next_to_harm (v4.tests.test_v4_report.TestReport.test_success_next_to_harm) ... ok
+test_tables (v4.tests.test_v4_report.TestV3Numbers.test_tables) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 3.584s
+
+OK

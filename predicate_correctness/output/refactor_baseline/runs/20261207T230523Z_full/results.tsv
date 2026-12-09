@@ -1,0 +1,8 @@
+PRE	PASS	0	answers store sha ok (a945fecaf)
+G1:standin	PASS	46	rows c59687f9eaa5 = baseline
+G1:saved	PASS	68	rows 544ad5e6cc0f = baseline
+G1:count_yes	PASS	68	rows a51e887525ba = baseline
+G1:fake_yes	PASS	68	rows 51ac1be1480c = baseline
+G1:fake_unclear	PASS	69	rows f09cb1c7100e = baseline
+G1b	PASS	44	details json + md equal baseline
+G4	PASS	10	units ok (B1v4:1 B2v4:4 B3v4:1 Hv4:1), 7 shard logs equal baseline

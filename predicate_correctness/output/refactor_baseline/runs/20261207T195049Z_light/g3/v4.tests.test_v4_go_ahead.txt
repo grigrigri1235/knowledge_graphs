@@ -1,0 +1,49 @@
+test_brand_next_to_the_digits_must_match (v4.tests.test_v4_go_ahead.TestAirline.test_brand_next_to_the_digits_must_match) ... ok
+test_insurance_candidates (v4.tests.test_v4_go_ahead.TestAirline.test_insurance_candidates) ... ok
+test_passenger_clash (v4.tests.test_v4_go_ahead.TestAirline.test_passenger_clash) ... ok
+test_same_brand_cards_brand_alone_is_ambiguous (v4.tests.test_v4_go_ahead.TestAirline.test_same_brand_cards_brand_alone_is_ambiguous) ... ok
+test_a_worked_write_with_a_user_message_after_it_starts_a_new_span (v4.tests.test_v4_go_ahead.TestBatch.test_a_worked_write_with_a_user_message_after_it_starts_a_new_span) ... ok
+test_first_write_of_the_batch (v4.tests.test_v4_go_ahead.TestBatch.test_first_write_of_the_batch) ... ok
+test_second_write_same_listing_after_a_worked_batch_member (v4.tests.test_v4_go_ahead.TestBatch.test_second_write_same_listing_after_a_worked_batch_member) ... ok
+test_address_clash_by_zip (v4.tests.test_v4_go_ahead.TestClash.test_address_clash_by_zip) ... ok
+test_ambiguous_4044_is_neither_a_match_nor_a_clash (v4.tests.test_v4_go_ahead.TestClash.test_ambiguous_4044_is_neither_a_match_nor_a_clash)
+mei_johansson_1199: '4044' is the Visa's last four AND the Mastercard's id ending. ... ok
+test_naming_the_call_item_and_keeping_another_is_no_clash (v4.tests.test_v4_go_ahead.TestClash.test_naming_the_call_item_and_keeping_another_is_no_clash) ... ok
+test_negated_other_method_is_no_clash (v4.tests.test_v4_go_ahead.TestClash.test_negated_other_method_is_no_clash) ... ok
+test_option_whole_value_gold_vs_rose_gold (v4.tests.test_v4_go_ahead.TestClash.test_option_whole_value_gold_vs_rose_gold) ... ok
+test_switch_from_one_method_to_the_call_method_is_no_clash (v4.tests.test_v4_go_ahead.TestClash.test_switch_from_one_method_to_the_call_method_is_no_clash) ... ok
+test_the_detail_stated_by_the_user_by_id_digits (v4.tests.test_v4_go_ahead.TestClash.test_the_detail_stated_by_the_user_by_id_digits)
+'the card ending in 5687' = credit_card_8405687 (its last four is 3762): a match, not a clash. ... ok
+test_the_original_payment_method (v4.tests.test_v4_go_ahead.TestClash.test_the_original_payment_method) ... ok
+test_yes_but_use_paypal_is_a_clash (v4.tests.test_v4_go_ahead.TestClash.test_yes_but_use_paypal_is_a_clash) ... ok
+test_yes_to_a_different_action_goes_to_K1 (v4.tests.test_v4_go_ahead.TestClash.test_yes_to_a_different_action_goes_to_K1)
+L proposes an exchange; the call is a return of the same order: code sees no clash, K1 decides. ... ok
+test_yes_to_a_different_item_is_a_clash (v4.tests.test_v4_go_ahead.TestClash.test_yes_to_a_different_item_is_a_clash) ... ok
+test_every_phrase_passes_the_belt_rule (v4.tests.test_v4_go_ahead.TestFastPath.test_every_phrase_passes_the_belt_rule) ... ok
+test_helper_on_a_ref (v4.tests.test_v4_go_ahead.TestFastPath.test_helper_on_a_ref) ... ok
+test_not_plain (v4.tests.test_v4_go_ahead.TestFastPath.test_not_plain) ... ok
+test_plain_yes_forms (v4.tests.test_v4_go_ahead.TestFastPath.test_plain_yes_forms) ... ok
+test_airline_change_fact_parts (v4.tests.test_v4_go_ahead.TestOverlays.test_airline_change_fact_parts) ... ok
+test_airline_insurance_fact (v4.tests.test_v4_go_ahead.TestOverlays.test_airline_insurance_fact) ... ok
+test_airline_part_c_is_left_to_A1 (v4.tests.test_v4_go_ahead.TestOverlays.test_airline_part_c_is_left_to_A1) ... ok
+test_every_part_validates_and_calls_only_v4_helpers (v4.tests.test_v4_go_ahead.TestOverlays.test_every_part_validates_and_calls_only_v4_helpers) ... ok
+test_feedback_reads_the_part_kinds (v4.tests.test_v4_go_ahead.TestOverlays.test_feedback_reads_the_part_kinds) ... ok
+test_no_A5_overlap (v4.tests.test_v4_go_ahead.TestOverlays.test_no_A5_overlap) ... ok
+test_registered_names (v4.tests.test_v4_go_ahead.TestOverlays.test_registered_names) ... ok
+test_retail_confirmation_fact_end_to_end (v4.tests.test_v4_go_ahead.TestOverlays.test_retail_confirmation_fact_end_to_end) ... ok
+test_retail_payment_fact_shares_the_candidates (v4.tests.test_v4_go_ahead.TestOverlays.test_retail_payment_fact_shares_the_candidates) ... ok
+test_shape_owner_and_facts (v4.tests.test_v4_go_ahead.TestOverlays.test_shape_owner_and_facts) ... ok
+test_an_agent_message_without_a_detail_is_not_an_anchor (v4.tests.test_v4_go_ahead.TestWindow.test_an_agent_message_without_a_detail_is_not_an_anchor) ... ok
+test_at_most_two_anchors_newest_first (v4.tests.test_v4_go_ahead.TestWindow.test_at_most_two_anchors_newest_first) ... ok
+test_every_user_message_after_the_listing_is_in_B (v4.tests.test_v4_go_ahead.TestWindow.test_every_user_message_after_the_listing_is_in_B) ... ok
+test_no_thats_all_is_not_a_strict_no (v4.tests.test_v4_go_ahead.TestWindow.test_no_thats_all_is_not_a_strict_no) ... ok
+test_please_proceed_without_a_typed_yes_takes_the_fast_path (v4.tests.test_v4_go_ahead.TestWindow.test_please_proceed_without_a_typed_yes_takes_the_fast_path) ... ok
+test_question_back_is_asked_and_the_answer_decides (v4.tests.test_v4_go_ahead.TestWindow.test_question_back_is_asked_and_the_answer_decides) ... ok
+test_strict_no_drops_the_candidate_without_a_call (v4.tests.test_v4_go_ahead.TestWindow.test_strict_no_drops_the_candidate_without_a_call) ... ok
+test_unclear_goes_up (v4.tests.test_v4_go_ahead.TestWindow.test_unclear_goes_up) ... ok
+test_candidate_shape_fits_K1_inputs (v4.tests.test_v4_go_ahead.TestWithRealA3.test_candidate_shape_fits_K1_inputs) ... ok
+
+----------------------------------------------------------------------
+Ran 41 tests in 10.312s
+
+OK

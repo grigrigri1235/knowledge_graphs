@@ -1,0 +1,39 @@
+\section{Where we stand}
+
+\textbf{Answer.} Our guard is no worse than the judge-based baseline on success, at 6--10\% of its guard cost, and it alone reads meaning facts with narrow, checked questions. It loses on measured speed, formal guarantees, rule audits and injection defense.
+
+\subsection{The goal}
+We want a cheap policy guard for a tool-using customer-service agent. Before each write (cancel, book, return, change) the guard checks the call against the company policy. It allows the call, or blocks it with a fix-it message to the agent.
+
+\subsection{The baseline: Rules + Judge}
+The partner's guard (TGR, ``Rules + Judge'' in the paper) has 98 rules over 66 yes/no facts \cite{shieldagent}. At every check, one big LLM judge reads the last 24,000 characters and sets all 66 facts. It runs about 10 to 21 times per conversation and is not deterministic. A Claude agent wrote the rules and facts in one plain pass, with no method behind it, so they are not ground truth.
+
+\subsection{Our guard}
+Our guard keeps the 98 rules and the decision code. Only the way facts get their values changes (Figure~\ref{fig:d1}). Code alone sets 40 facts, from the call arguments, a replayed copy of the database, the tool log and the message structure. The other 26 facts use code plus one of 12 tiny yes/no questions, such as ``did the user say go ahead?''. Each question has a default answer and must quote its evidence, and code verifies the quote. Both keys must turn: the code part and the answer.
+
+\input{fig_d1}
+
+\subsection{Dev results}
+Our guard costs 6--10\% of the judge's guard cost (Table~\ref{tab:s1-dev}). With a strong agent, task success is not worse than Rules + Judge or no guard. With a weak agent it is clearly better than Rules + Judge. Harm (a conversation with a write the task did not expect) is an upper bound. With the weak agent it is clearly below no guard; with the strong agent the differences are unclear.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+test & success: ours & Rules + Judge & no guard & guard cost vs Rules + Judge \\
+\midrule
+B2$'$, 99 hard tasks $\times3$ & 0.673 & 0.657 & 0.667 & 0.10$\times$ \\
+B3$'$, 64 retail tasks with 3+ writes & 0.750 & 0.719 & 0.719 & 0.06$\times$ \\
+H, weak agent, 98 tasks & 0.622 & 0.480 & 0.561 & 0.06$\times$ \\
+\bottomrule
+\end{tabular}
+\caption{Dev results on $\tau$-bench v1, airline and retail. Cost is guard cost per conversation.}
+\label{tab:s1-dev}
+\end{table}
+
+\subsection{What the review found}
+No deterministic guard reads a meaning fact from the conversation with real understanding. Each dodges the problem. It drops the rules that need such facts \cite{toolguard}, matches keyword lists \cite{forge}, trusts the agent's own say-so \cite{agentc}, or asks one opaque LLM call. Ours asks one narrow, checked question per fact. The one outside study that looked (abstract only) found its errors in fact extraction, not in rule logic.
+
+Where others beat us: they make 0 LLM calls per check and measure latency (0.19\,ms median for a keyword-and-logic guard \cite{forge}). Some give formal guarantees or audit their rules before use \cite{nomos}; we inherit every rule error unchecked. Security guards defend against text injected into tool output \cite{camel}; we have no defense. A ledger guard binds consent to the exact call \cite{ledgeragent}. Others also run wider evaluations and publish their code. Figure~\ref{fig:d2} maps the nine directions that follow by cost and value.
+
+\input{fig_d2}

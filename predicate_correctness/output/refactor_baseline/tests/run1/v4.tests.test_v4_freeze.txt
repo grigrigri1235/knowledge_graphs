@@ -1,0 +1,15 @@
+test_bad_manifests (v4.tests.test_v4_freeze.TestFreeze.test_bad_manifests) ... ok
+test_change_and_missing_fail (v4.tests.test_v4_freeze.TestFreeze.test_change_and_missing_fail) ... ok
+test_default_manifest_path (v4.tests.test_v4_freeze.TestFreeze.test_default_manifest_path) ... ok
+test_files_from_list (v4.tests.test_v4_freeze.TestFreeze.test_files_from_list) ... ok
+test_write_refusals (v4.tests.test_v4_freeze.TestFreeze.test_write_refusals) ... ok
+test_write_then_check (v4.tests.test_v4_freeze.TestFreeze.test_write_then_check) ... ok
+test_a_manifest_without_a_runner_file_is_refused (v4.tests.test_v4_freeze.TestRunnerFiles.test_a_manifest_without_a_runner_file_is_refused) ... ok
+test_p9_scoring_files_required_and_docstring_names (v4.tests.test_v4_freeze.TestRunnerFiles.test_p9_scoring_files_required_and_docstring_names)
+audit P9 #4: the scoring files the gate, the metrics and the halfway stop use are frozen too; the usage text ... ok
+test_write_adds_every_runner_file_and_the_runner_accepts_it (v4.tests.test_v4_freeze.TestRunnerFiles.test_write_adds_every_runner_file_and_the_runner_accepts_it) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.352s
+
+OK

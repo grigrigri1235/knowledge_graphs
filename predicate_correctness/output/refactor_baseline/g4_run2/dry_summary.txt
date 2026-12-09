@@ -1,0 +1,12 @@
+B1v4 shard 0/1: ok, 4 units
+B1v4: units 4 = 4
+B2v4 shard 0/4: ok, 150 units
+B2v4 shard 1/4: ok, 150 units
+B2v4 shard 2/4: ok, 150 units
+B2v4 shard 3/4: ok, 144 units
+B2v4: units 594 = 594
+B3v4 shard 0/1: ok, 188 units
+B3v4: units 188 = 188
+Hv4 shard 0/1: ok, 594 units
+Hv4: units 594 = 594
+PASS

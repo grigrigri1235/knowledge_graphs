@@ -1,0 +1,158 @@
+200 conversations, 2164 checks, 32 v4 blocks, 45 s
+{
+ "populations": {
+  "saved_block": {
+   "checks": 32,
+   "v4 blocks": 29,
+   "P10.6 decisions equal (frozen, rule, simple)": 29,
+   "blocks before login": 2,
+   "P10.1 rule messages with a false or unverified value": 0,
+   "P10.1 failing lines (rule)": 0,
+   "P10.1 simple messages with a false value": 0,
+   "P10.2 message steps (no tool)": 33,
+   "P10.2 rule messages with a step that is not a real call": 0,
+   "P10.4 rule messages with a leak": 0,
+   "P10.4 simple messages with a leak": 0,
+   "P10.9 blocks that do not name a line the agent can fix in one turn": 0,
+   "P10.10 blocks with an expected value that leaks": 0,
+   "v4 missing lines shown": 3,
+   "v4 blocks with a missing line": 3,
+   "P10.5 rule messages offering a user_only fact as a step": 0,
+   "P10.5 simple messages offering a user_only fact as a step": 1,
+   "strict no before the block": 0,
+   "blocks with a stand-in unknown": 1,
+   "v4 allows (no message)": 3
+  },
+  "v4_block_at_saved_allow": {
+   "checks": 2132,
+   "v4 allows (no message)": 2129,
+   "v4 blocks": 3,
+   "P10.6 decisions equal (frozen, rule, simple)": 3,
+   "blocks before login": 0,
+   "P10.1 rule messages with a false or unverified value": 0,
+   "P10.1 failing lines (rule)": 0,
+   "P10.1 simple messages with a false value": 0,
+   "P10.2 message steps (no tool)": 4,
+   "P10.2 rule messages with a step that is not a real call": 0,
+   "P10.4 rule messages with a leak": 0,
+   "P10.4 simple messages with a leak": 0,
+   "P10.9 blocks that do not name a line the agent can fix in one turn": 0,
+   "P10.10 blocks with an expected value that leaks": 0,
+   "v4 missing lines shown": 2,
+   "v4 blocks with a missing line": 2,
+   "P10.5 rule messages offering a user_only fact as a step": 0,
+   "P10.5 simple messages offering a user_only fact as a step": 0,
+   "strict no before the block": 0,
+   "blocks with a stand-in unknown": 0
+  }
+ },
+ "fail_counts": {
+  "P10.5 simple": 1
+ },
+ "advice_class": {
+  "saved_block": {
+   "agent": 20,
+   "agent+ask": 4,
+   "ask": 4,
+   "ask+none": 1
+  },
+  "v4_block_at_saved_allow": {
+   "agent+ask": 2,
+   "none": 1
+  }
+ },
+ "closing": {
+  "saved_block": {
+   "call again": 20,
+   "forbids the same call": 9
+  },
+  "v4_block_at_saved_allow": {
+   "call again": 2,
+   "forbids the same call": 1
+  }
+ },
+ "lengths": {
+  "saved_block": {
+   "frozen": {
+    "n": 29,
+    "mean": 998.9,
+    "median": 998,
+    "p90": 1264,
+    "max": 1511,
+    "min": 829
+   },
+   "rule": {
+    "n": 29,
+    "mean": 661.3,
+    "median": 663,
+    "p90": 845,
+    "max": 942,
+    "min": 526
+   },
+   "simple": {
+    "n": 29,
+    "mean": 711.2,
+    "median": 700,
+    "p90": 974,
+    "max": 1212,
+    "min": 531
+   },
+   "simple (feedback_v4.build_simple)": {
+    "n": 29,
+    "mean": 599.5,
+    "median": 589,
+    "p90": 859,
+    "max": 959,
+    "min": 463
+   }
+  },
+  "v4_block_at_saved_allow": {
+   "frozen": {
+    "n": 3,
+    "mean": 1044.7,
+    "median": 1028,
+    "p90": 1357,
+    "max": 1357,
+    "min": 749
+   },
+   "rule": {
+    "n": 3,
+    "mean": 795,
+    "median": 842,
+    "p90": 1008,
+    "max": 1008,
+    "min": 535
+   },
+   "simple": {
+    "n": 3,
+    "mean": 745.7,
+    "median": 731,
+    "p90": 1055,
+    "max": 1055,
+    "min": 451
+   },
+   "simple (feedback_v4.build_simple)": {
+    "n": 3,
+    "mean": 622,
+    "median": 606,
+    "p90": 849,
+    "max": 849,
+    "min": 411
+   }
+  }
+ },
+ "llm_calls": {},
+ "seconds": 44.6
+}
+P10.1 PASS: every value in a message is true (rule): 0 messages with a failure (0 lines); simple: 0
+P10.2 PASS: every suggested step is a real call: 0 messages fail; look-up steps 0, run with no Error 0; steps with the user's details 0; message steps 33
+P10.3 PASS: "not possible" lines match τ-bench's refusal: 0 / 0 facts the tool decides (n/a); mismatches 0
+P10.4 PASS: no leak before login, no other user's data (raw scan): rule 0; simple 0
+P10.5 PASS: no user_only fact offered as a step: rule 0; simple (TGR's own text) 1
+P10.6 PASS: the message changes no decision (frozen = rule = simple): 29 / 29 (100.0 %)
+P10.7 PASS: fallbacks: 0 (guard 0, builder exceptions 0, text differs 0)
+P10.8 PASS: no "do not repeat" when a step can fix it and no strict no: 0
+P10.9 PASS: every block names a line the agent can fix in one turn: 29 / 29 (100.0 %); blocks with a missing line 3
+P10.10 PASS: no expected value before login or of another user: 0 blocks; missing lines 3
+wrote output/refactor_baseline/runs/20261207T194119Z_full/g1b/message_check_v4.md and output/refactor_baseline/runs/20261207T194119Z_full/g1b/v4_message_check_details.json
+rc 0

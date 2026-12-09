@@ -1,0 +1,33 @@
+{
+ "backend": "standin",
+ "backend_calls": 0,
+ "counted_keys": [],
+ "counts": {
+  "checks": 2164,
+  "conversations": 200
+ },
+ "dev_ledger": null,
+ "errors": [],
+ "judge_calls": {},
+ "limit": null,
+ "missing": [],
+ "network_events": 0,
+ "policy": null,
+ "problems": [],
+ "rows": 2164,
+ "rows_sha256": "12c8e72de3eca01ae1f48a06ba30c90c6937ccd20ac5b6c48fab90f52f47e09f",
+ "run_id": "v4dev_standin_20261207T193915Z",
+ "seconds": 46.7,
+ "selection": {},
+ "shards": 16,
+ "spend": null,
+ "store": {},
+ "stores_differ": false,
+ "walk": {
+  "walk: states": 1658,
+  "walk: verified with build_state": 165
+ },
+ "when": "2026-12-07 19:40 UTC",
+ "worker_seconds": 168.7,
+ "workers": 4
+}

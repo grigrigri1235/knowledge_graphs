@@ -1,0 +1,29 @@
+services:
+  hugo:
+    # Keep this version aligned with .tool-versions and CI's HUGO_VERSION.
+    image: ghcr.io/gohugoio/hugo:v0.166.0
+    user: root
+    init: true
+    working_dir: ${PWD}
+    entrypoint: ["sh", "scripts/docker-entrypoint.sh"]
+    command: ["make", "view", "HUGO_ARGS=--bind 0.0.0.0 --port ${HUGO_PORT:-1313} --poll 1s"]
+    ports:
+      - "127.0.0.1:${HUGO_PORT:-1313}:${HUGO_PORT:-1313}"
+    environment:
+      HUGO_CACHEDIR: /cache/hugo
+      GOPATH: /cache/go
+      npm_config_cache: /cache/npm
+      # Forward these only when set on the host.
+      HUGOxPARAMSxGITLAB_API_KEY:
+      HANDBOOK_SYNC_TOKEN:
+      WWW_GITLAB_COM_REF:
+    volumes:
+      - .:${PWD}
+      # Makefile supplies the original path for Git worktrees.
+      - ${HANDBOOK_GIT_COMMON_DIR:-./.git}:${HANDBOOK_GIT_COMMON_DIR:-/tmp/handbook-git}:ro
+      - node_modules:${PWD}/node_modules
+      - cache:/cache
+
+volumes:
+  node_modules:
+  cache:

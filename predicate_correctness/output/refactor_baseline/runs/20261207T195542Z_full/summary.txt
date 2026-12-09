@@ -1,0 +1,5 @@
+proof gates: mode=full PARTIAL(G4)  stamp=20261207T195542Z  dir=output/refactor_baseline/runs/20261207T195542Z_full
+GATE             RESULT  SECS  DETAIL
+PRE              PASS      0  answers store sha ok (a945fecaf)
+G4               PASS     13  units ok (B1v4:1 B2v4:4 B3v4:1 Hv4:1), 7 shard logs equal baseline
+OVERALL: PASS (partial run: not a full proof)

@@ -1,0 +1,4 @@
+github.com/google/docsy/theme v0.17.0 h1:eQaQcvg20bxI21nKylsERCK/xkCITj0Sqf3ae/NDRdo=
+github.com/google/docsy/theme v0.17.0/go.mod h1:NX/JqXCbZBn9Q2Hj7ez9Xeh9z4XcLiwmDYZXhB4RhRM=
+gitlab.com/gitlab-com/content-sites/docsy-gitlab v0.4.6 h1:f6lmYu7cj22IcchO8n7L9ri2mmhmaNWHgxI99ME9sX0=
+gitlab.com/gitlab-com/content-sites/docsy-gitlab v0.4.6/go.mod h1:WgWYs6GI47zDr+Q/1njsZkSVyLjO35XgpG4wcO775G8=

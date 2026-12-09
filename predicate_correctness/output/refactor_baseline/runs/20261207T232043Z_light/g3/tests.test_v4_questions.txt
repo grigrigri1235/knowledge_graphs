@@ -1,0 +1,34 @@
+test_a4_overlay_in_merge_layout (tests.test_v4_questions.TestDoc.test_a4_overlay_in_merge_layout) ... ok
+test_bad_on_unclear_and_missing_second (tests.test_v4_questions.TestDoc.test_bad_on_unclear_and_missing_second) ... ok
+test_changed_text_needs_new_hash (tests.test_v4_questions.TestDoc.test_changed_text_needs_new_hash) ... ok
+test_fixture_ok (tests.test_v4_questions.TestDoc.test_fixture_ok) ... ok
+test_system1_must_be_v3 (tests.test_v4_questions.TestDoc.test_system1_must_be_v3) ... ok
+test_ask_log_has_where_cached_or_not (tests.test_v4_questions.TestHook.test_ask_log_has_where_cached_or_not) ... ok
+test_chain_store_reads_v3_writes_v4 (tests.test_v4_questions.TestHook.test_chain_store_reads_v3_writes_v4) ... ok
+test_check_inputs (tests.test_v4_questions.TestHook.test_check_inputs) ... ok
+test_record_fields_and_wording_2 (tests.test_v4_questions.TestHook.test_record_fields_and_wording_2) ... ok
+test_refuses_project_answer_files (tests.test_v4_questions.TestHook.test_refuses_project_answer_files) ... ok
+test_saved_status_rederived_with_v4_check (tests.test_v4_questions.TestHook.test_saved_status_rederived_with_v4_check) ... ok
+test_where_per_thread_and_one_call_per_key (tests.test_v4_questions.TestHook.test_where_per_thread_and_one_call_per_key) ... ok
+test_changed_question_key_differs (tests.test_v4_questions.TestKeysAndRender.test_changed_question_key_differs) ... ok
+test_render_v2_few_shot_second_and_placeholders (tests.test_v4_questions.TestKeysAndRender.test_render_v2_few_shot_second_and_placeholders) ... ok
+test_schema_by_system_version (tests.test_v4_questions.TestKeysAndRender.test_schema_by_system_version) ... ok
+test_system1_render_byte_equal_to_v3 (tests.test_v4_questions.TestKeysAndRender.test_system1_render_byte_equal_to_v3) ... ok
+test_unchanged_questions_keep_v3_keys (tests.test_v4_questions.TestKeysAndRender.test_unchanged_questions_keep_v3_keys) ... ok
+test_answer_status (tests.test_v4_questions.TestQuote.test_answer_status) ... ok
+test_parse_keeps_missing (tests.test_v4_questions.TestQuote.test_parse_keeps_missing) ... ok
+test_pieces_in_the_same_source (tests.test_v4_questions.TestQuote.test_pieces_in_the_same_source) ... ok
+test_pieces_split_at_any_punctuation (tests.test_v4_questions.TestQuote.test_pieces_split_at_any_punctuation) ... ok
+test_no_network (tests.test_v4_questions.TestRealAndNetwork.test_no_network) ... ok
+test_real_answer_uses_question_schema (tests.test_v4_questions.TestRealAndNetwork.test_real_answer_uses_question_schema)
+RealBackendV4.answer with a stand-in client (built without __init__: no network, no budget words). ... ok
+test_real_refused_when_network_blocked (tests.test_v4_questions.TestRealAndNetwork.test_real_refused_when_network_blocked) ... ok
+test_real_refused_without_approval_flag (tests.test_v4_questions.TestRealAndNetwork.test_real_refused_without_approval_flag) ... ok
+test_exceptions_are_v3_classes (tests.test_v4_questions.TestReuse.test_exceptions_are_v3_classes) ... ok
+test_helpers_registered_v4_names_only (tests.test_v4_questions.TestReuse.test_helpers_registered_v4_names_only) ... ok
+test_reused_objects (tests.test_v4_questions.TestReuse.test_reused_objects) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 0.184s
+
+OK

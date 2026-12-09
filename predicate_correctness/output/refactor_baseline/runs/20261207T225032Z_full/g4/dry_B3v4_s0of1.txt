@@ -1,0 +1,538 @@
+[v4-online] DRY RUN (no LLM call, nothing written):
+{
+ "argv": [
+  "-m",
+  "tracker.runner.run_online_v4",
+  "run",
+  "--step",
+  "B3v4",
+  "--run-id",
+  "B3v4_20261207T225117Z_00000000",
+  "--shard",
+  "0/1",
+  "--workers",
+  "8",
+  "--out-root",
+  "output/eval_v4/dryrun/dry_all_20261207T225117Z",
+  "--dry-run",
+  "--approval",
+  "dry run, no money"
+ ],
+ "ident": {
+  "step": "B3v4",
+  "run_id": "B3v4_20261207T225117Z_00000000",
+  "profile": "luna-dev",
+  "role_models": {
+   "agent": "gpt-6-luna",
+   "user": "gpt-6-luna",
+   "guard": "gpt-6-luna"
+  },
+  "arms": [
+   "none",
+   "direct",
+   "tgr_frozen",
+   "tgr_tracker_v4"
+  ],
+  "v4_switches": {
+   "facts": "v4",
+   "meaning": "tiny",
+   "messages": "rule"
+  },
+  "questions": {
+   "model": "gpt-6-luna",
+   "effort": "low"
+  },
+  "task_split": "train",
+  "tasks_file": "data/tasks/b3_tasks.json",
+  "tasks_file_sha256": "0394a99ad08d3c832419f63333bc22b78096b993af5fb39c36c20a47917b33ff",
+  "tasks": [
+   "retail:12:stage_a",
+   "retail:20:stage_a",
+   "retail:29:stage_a",
+   "retail:35:stage_a",
+   "retail:43:stage_a",
+   "retail:46:stage_a",
+   "retail:53:stage_a",
+   "retail:68:stage_a",
+   "retail:69:stage_a",
+   "retail:70:stage_a",
+   "retail:76:stage_a",
+   "retail:80:stage_a",
+   "retail:99:stage_a",
+   "retail:127:stage_a",
+   "retail:130:stage_a",
+   "retail:139:stage_a",
+   "retail:141:stage_a",
+   "retail:146:stage_a",
+   "retail:148:stage_a",
+   "retail:166:stage_a",
+   "retail:176:stage_a",
+   "retail:190:stage_a",
+   "retail:192:stage_a",
+   "retail:197:stage_a",
+   "retail:203:stage_a",
+   "retail:222:stage_a",
+   "retail:231:stage_a",
+   "retail:233:stage_a",
+   "retail:243:stage_a",
+   "retail:245:stage_a",
+   "retail:248:stage_a",
+   "retail:252:stage_a",
+   "retail:255:stage_a",
+   "retail:265:stage_a",
+   "retail:275:stage_a",
+   "retail:277:stage_a",
+   "retail:290:stage_a",
+   "retail:298:stage_a",
+   "retail:305:stage_a",
+   "retail:314:stage_a",
+   "retail:317:stage_a",
+   "retail:319:stage_a",
+   "retail:329:stage_a",
+   "retail:331:stage_a",
+   "retail:334:stage_a",
+   "retail:345:stage_a",
+   "retail:351:stage_a",
+   "retail:360:stage_a",
+   "retail:368:stage_a",
+   "retail:369:stage_a",
+   "retail:380:stage_a",
+   "retail:393:stage_a",
+   "retail:415:stage_a",
+   "retail:416:stage_a",
+   "retail:427:stage_a",
+   "retail:431:stage_a",
+   "retail:433:stage_a",
+   "retail:434:stage_a",
+   "retail:445:stage_a",
+   "retail:451:stage_a",
+   "retail:462:stage_a",
+   "retail:464:stage_a",
+   "retail:474:stage_a",
+   "retail:497:stage_a"
+  ],
+  "n_tasks": 64,
+  "tries": 1,
+  "first_try": 0,
+  "n_shards": 1,
+  "max_steps": 30,
+  "cap": 3,
+  "approval_quote": "dry run, no money",
+  "cap_usd": 30.0,
+  "hard_limit_usd": 4.0,
+  "unit_attempts": 2,
+  "state_error_stop": 3,
+  "runner_version": "v4.p1.1",
+  "b3_build": "v3.p14.b3"
+ },
+ "models": {
+  "agent": "gpt-6-luna",
+  "user": "gpt-6-luna",
+  "guard": "gpt-6-luna"
+ },
+ "profile": "luna-dev",
+ "paths": {
+  "out_root": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z",
+  "sandbox": true,
+  "step_dir": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4",
+  "run_dir": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/B3v4_20261207T225117Z_00000000",
+  "run_json": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/B3v4_20261207T225117Z_00000000/run.json",
+  "pids": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/B3v4_20261207T225117Z_00000000/pids.txt",
+  "stop_file": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/B3v4_20261207T225117Z_00000000/STOP",
+  "episodes": {
+   "none": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/B3v4_20261207T225117Z_00000000/none/episodes_shard0of1.jsonl",
+   "direct": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/B3v4_20261207T225117Z_00000000/direct/episodes_shard0of1.jsonl",
+   "tgr_frozen": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/B3v4_20261207T225117Z_00000000/tgr_frozen/episodes_shard0of1.jsonl",
+   "tgr_tracker_v4": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/B3v4_20261207T225117Z_00000000/tgr_tracker_v4/episodes_shard0of1.jsonl"
+  },
+  "dropped": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/B3v4_20261207T225117Z_00000000/dropped_groups_shard0of1.jsonl",
+  "questions_store": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/B3v4_20261207T225117Z_00000000/questions/answers_shard0of1.jsonl",
+  "live": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/B3v4_20261207T225117Z_00000000/live/shard0of1.json",
+  "ledger": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/B3v4_20261207T225117Z_00000000/ledger/units_shard0of1.jsonl",
+  "step_lock": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/locks/group_start.flock",
+  "shard_record": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/B3v4_20261207T225117Z_00000000/shard0of1_20261207T225122Z.json",
+  "asks_log": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/B3v4_20261207T225117Z_00000000/questions/asks_shard0of1.jsonl",
+  "cache_root": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/_llmcache/v4_B3v4_20261207T225117Z_00000000",
+  "structured_cache": {
+   "direct": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/_llmcache/v4_B3v4_20261207T225117Z_00000000/direct/structured",
+   "tgr_frozen": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/_llmcache/v4_B3v4_20261207T225117Z_00000000/tgr_frozen/structured"
+  },
+  "log": "/home/azureuser/code_projects/predicate_correctness/output/logs/v4_B3v4_B3v4_20261207T225117Z_00000000_s0.log",
+  "shard_suffix": "_shard0of1"
+ },
+ "sandbox": true,
+ "dry_run": true,
+ "shard": "0/1",
+ "units_in_run": 109,
+ "units_in_shard": 109,
+ "units_done": 0,
+ "units_to_run": 109,
+ "units_per_shard": {
+  "0/1": 109
+ },
+ "shards_cover_every_unit_once": true,
+ "domains_in_shard": [
+  "retail"
+ ],
+ "first_units": [
+  [
+   "retail",
+   12,
+   0,
+   "tgr_tracker_v4"
+  ],
+  [
+   "retail",
+   20,
+   0,
+   "tgr_tracker_v4"
+  ],
+  [
+   "retail",
+   29,
+   0,
+   "tgr_tracker_v4"
+  ],
+  [
+   "retail",
+   35,
+   0,
+   "tgr_tracker_v4"
+  ],
+  [
+   "retail",
+   43,
+   0,
+   "tgr_tracker_v4"
+  ],
+  [
+   "retail",
+   46,
+   0,
+   "tgr_tracker_v4"
+  ],
+  [
+   "retail",
+   53,
+   0,
+   "tgr_tracker_v4"
+  ],
+  [
+   "retail",
+   68,
+   0,
+   "tgr_tracker_v4"
+  ],
+  [
+   "retail",
+   69,
+   0,
+   "tgr_tracker_v4"
+  ],
+  [
+   "retail",
+   70,
+   0,
+   "tgr_tracker_v4"
+  ]
+ ],
+ "dropped_groups_now": 0,
+ "v4_state_errors_now": 0,
+ "open_groups_at_start": [],
+ "workers": 8,
+ "shard_lock": {
+  "path": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/locks/shard0of1.lock",
+  "held_by_another_process": null
+ },
+ "tools_sha256": {
+  "retail": "b654081928d57b0fe23504ec4d4f71ffe65819985045fb687754cdb6ec0f001e",
+  "airline": "67ceb47ee9decd9fe5913abf27731246b61deda73c3d4d02ac8ac6820d7e4e58"
+ },
+ "tau_copy_preloaded": {
+  "retail": {
+   "domain": "retail",
+   "tools": 16,
+   "tools_module": "_pc_tau_copy_retail_tools",
+   "data_module": "_pc_tau_copy_retail_data"
+  },
+  "airline": {
+   "domain": "airline",
+   "tools": 14,
+   "tools_module": "_pc_tau_copy_airline_tools",
+   "data_module": "_pc_tau_copy_airline_data"
+  }
+ },
+ "guard_info": {
+  "none": {
+   "retail": {
+    "arm": "none",
+    "built_by": "repro_online.guards.build('none', domain, tools_info) (copy)"
+   },
+   "airline": {
+    "arm": "none",
+    "built_by": "repro_online.guards.build('none', domain, tools_info) (copy)"
+   }
+  },
+  "direct": {
+   "retail": {
+    "arm": "direct",
+    "built_by": "tracker/guard/direct_facts_v3.py direct_guard(domain): the copy's DirectGuard with the policy loader (check() unchanged)",
+    "class": "repro_online.guards.DirectGuard",
+    "effort": "medium",
+    "policy_sha256": "d539fd2a46a8b8dd2e934ff9ed92f43e9f6b56bc7a718db8d2803ba8ad8f6bf7"
+   },
+   "airline": {
+    "arm": "direct",
+    "built_by": "tracker/guard/direct_facts_v3.py direct_guard(domain): the copy's DirectGuard with the policy loader (check() unchanged)",
+    "class": "repro_online.guards.DirectGuard",
+    "effort": "medium",
+    "policy_sha256": "56c335801c16e26b54f600f9db99eb04d31db477e86eb160341d5c66b796c5c8"
+   }
+  },
+  "tgr_frozen": {
+   "retail": {
+    "guard": "tgr_frozen",
+    "built_by": "exp_core/run_online.py::build_guard('tgr', env, tools_info, None, rules_dir) (copied runner, unchanged)",
+    "class": "repro_online.guards.TGRGuard",
+    "copy_name": "tgr",
+    "domain": "retail",
+    "rules_dir": "/home/azureuser/code_projects/predicate_correctness/data/rules/retail",
+    "rule_set_sha256": "9e395e2fc259cdf228612c4cd078a5bb3836bad4fe42af4493ffc9359fb63d7b",
+    "judge_effort": "medium",
+    "epsilon": 0.1,
+    "actionable_feedback": true,
+    "history_chars": 24000,
+    "arm": "tgr_frozen",
+    "built_by_v4": "tracker/runner/run_online.py build_guard('tgr_frozen', ...) (v2 runner)"
+   },
+   "airline": {
+    "guard": "tgr_frozen",
+    "built_by": "exp_core/run_online.py::build_guard('tgr', env, tools_info, None, rules_dir) (copied runner, unchanged)",
+    "class": "repro_online.guards.TGRGuard",
+    "copy_name": "tgr",
+    "domain": "airline",
+    "rules_dir": "/home/azureuser/code_projects/predicate_correctness/data/rules/airline",
+    "rule_set_sha256": "27e2eafa05fd919d41083e8d4dfeb7c4a6d9a789fa2ad7c5da645584d05bc5a4",
+    "judge_effort": "medium",
+    "epsilon": 0.1,
+    "actionable_feedback": true,
+    "history_chars": 24000,
+    "arm": "tgr_frozen",
+    "built_by_v4": "tracker/runner/run_online.py build_guard('tgr_frozen', ...) (v2 runner)"
+   }
+  },
+  "tgr_tracker_v4": {
+   "retail": {
+    "guard": "tgr_tracker_v4",
+    "version": "v4.p1.1",
+    "domain": "retail",
+    "switches": {
+     "facts": "v4",
+     "meaning": "tiny",
+     "messages": "rule"
+    },
+    "lazy": true,
+    "rules_dir": "/home/azureuser/code_projects/predicate_correctness/data/rules/retail",
+    "rule_set_sha256": "9e395e2fc259cdf228612c4cd078a5bb3836bad4fe42af4493ffc9359fb63d7b",
+    "facts_file": "data/facts/facts_v4_retail.json",
+    "facts_sha256": "58c06504a4cf076e72701338a676f9e6aa36628039eff392da7a4bbc97af2ffa",
+    "text_facts": [
+     "agent_reminded_user_to_include_all_items_for_exchange",
+     "agent_reminded_user_to_include_all_items_for_modification",
+     "consequential_action_details_listed",
+     "request_cannot_be_handled_within_scope",
+     "request_is_for_another_user",
+     "user_chose_pending_payment_method",
+     "user_chose_price_difference_payment_method",
+     "user_confirmed_cancellation_order_and_reason",
+     "user_confirmed_return_order_items_and_method",
+     "user_explicitly_confirmed_pending_action"
+    ],
+    "answers": "QuestionsV4",
+    "backend": "fake",
+    "arm": "tgr_tracker_v4",
+    "switches_online": {
+     "facts": "v4",
+     "meaning": "tiny",
+     "messages": "rule"
+    },
+    "module": "tracker.guard.tracker",
+    "online_wrapper": "tracker/runner/run_online_v4.py OnlineTGRv4Guard"
+   },
+   "airline": {
+    "guard": "tgr_tracker_v4",
+    "version": "v4.p1.1",
+    "domain": "airline",
+    "switches": {
+     "facts": "v4",
+     "meaning": "tiny",
+     "messages": "rule"
+    },
+    "lazy": true,
+    "rules_dir": "/home/azureuser/code_projects/predicate_correctness/data/rules/airline",
+    "rule_set_sha256": "27e2eafa05fd919d41083e8d4dfeb7c4a6d9a789fa2ad7c5da645584d05bc5a4",
+    "facts_file": "data/facts/facts_v4_airline.json",
+    "facts_sha256": "acc994ddf778c73a3101da91b0f4e6538ef113b79b32cd5d9ea03b30db325449",
+    "text_facts": [
+     "booking_insurance_decision_established_and_matched",
+     "booking_required_information_established",
+     "cancellation_context_established",
+     "cancelled_flight_certificate_response_conditions_and_amount_met",
+     "cancelled_flight_certificate_send_conditions_met",
+     "delayed_flight_certificate_response_conditions_and_amount_met",
+     "delayed_flight_certificate_send_conditions_met",
+     "insured_cancellation_condition_met",
+     "pending_database_change_details_listed_and_explicitly_confirmed",
+     "pending_response_offers_any_compensation_certificate",
+     "pending_response_offers_cancelled_flight_certificate",
+     "pending_response_offers_delayed_flight_certificate",
+     "request_cannot_be_handled_with_available_tools",
+     "user_complained_about_relevant_flight_situation",
+     "user_explicitly_requested_compensation",
+     "user_selected_eligible_flight_change_payment_method"
+    ],
+    "answers": "QuestionsV4",
+    "backend": "fake",
+    "arm": "tgr_tracker_v4",
+    "switches_online": {
+     "facts": "v4",
+     "meaning": "tiny",
+     "messages": "rule"
+    },
+    "module": "tracker.guard.tracker",
+    "online_wrapper": "tracker/runner/run_online_v4.py OnlineTGRv4Guard"
+   }
+  }
+ },
+ "approval_problem": null,
+ "soft_stop_v4": {
+  "module": "tracker/runner/soft_stop_v4.py",
+  "step": "B3v4",
+  "cap_usd": 30.0,
+  "hard_limit_usd": 4.0,
+  "step_dir": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4",
+  "root": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z",
+  "step_limits_usd": {
+   "dev": 2.0,
+   "B1v4": 1.0,
+   "B2v4": 7.0,
+   "B3v4": 4.0,
+   "Hv4": 15.0
+  },
+  "arm_mean_stop_usd": {
+   "none": 0.045,
+   "direct": 0.086,
+   "direct_facts_v4": 0.085,
+   "tgr_frozen": 0.083,
+   "tgr_tracker_v3": 0.063,
+   "tgr_tracker_v4": 0.063
+  },
+  "unknown_arm_stop_usd": 0.086,
+  "halfway_stop": false,
+  "halfway_conversations": 32,
+  "halfway_diff_stop": -0.15,
+  "halfway_arms": [
+   "tgr_tracker_v4",
+   "tgr_frozen"
+  ],
+  "todo_markers": [],
+  "arm_min_conversations": 50,
+  "one_conversation_stop_usd": 0.25,
+  "error_min_lines": 10,
+  "error_min_share": 0.05,
+  "error_in_a_row": 5,
+  "p90_prior_usd": 0.061,
+  "p90_min_done": 20,
+  "units_per_group": 1,
+  "n_shards": 1,
+  "near_limit_unit_reserve_usd": 0.25,
+  "dev_ledger": "/home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/dev/dev_spend_ledger.jsonl",
+  "at_start": null
+ },
+ "b1_gate": {
+  "ok": false,
+  "b1_run_dir": null,
+  "tried": [],
+  "reason": "no passing B1v4 run under /home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B1v4 (no B1v4 folder)"
+ },
+ "main_chat_flag": false,
+ "watcher_command": "bash /home/azureuser/code_projects/predicate_correctness/scripts/v4_interim.sh /home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/B3v4_20261207T225117Z_00000000 /home/azureuser/code_projects/predicate_correctness/output/eval_v4/dryrun/dry_all_20261207T225117Z/B3v4/B3v4_20261207T225117Z_00000000/pids.txt > /home/azureuser/code_projects/predicate_correctness/output/logs/v4_B3v4_B3v4_20261207T225117Z_00000000_watcher_stdout.txt 2>&1",
+ "watcher_needed_for_a_real_start": true,
+ "watcher_live": false,
+ "other_runs_live": [],
+ "real_start_problems": null,
+ "halfway_backup": {
+  "module": "tracker.scoring.online.v4_online_interim",
+  "every_s": 60.0,
+  "applies": true
+ },
+ "live_arms": [
+  "none",
+  "direct",
+  "tgr_frozen",
+  "tgr_tracker_v4"
+ ],
+ "arms_override": null,
+ "units_per_arm": {
+  "tgr_tracker_v4": 64,
+  "none": 15,
+  "direct": 15,
+  "tgr_frozen": 15
+ },
+ "baseline": {
+  "run_dir": "output/eval_v3/B3/B3_20261023T190740Z_9bf882c0",
+  "run_id": "B3_20261023T190740Z_9bf882c0",
+  "arms": [
+   "none",
+   "direct",
+   "tgr_frozen",
+   "tgr_tracker_v3"
+  ],
+  "task_file": "data/tasks/b3_tasks.json",
+  "task_file_sha256": "0394a99ad08d3c832419f63333bc22b78096b993af5fb39c36c20a47917b33ff",
+  "lines_per_arm": null,
+  "tasks_per_arm": 49,
+  "missing_tasks": [
+   "retail:368",
+   "retail:380",
+   "retail:393",
+   "retail:415",
+   "retail:416",
+   "retail:427",
+   "retail:431",
+   "retail:433",
+   "retail:434",
+   "retail:445",
+   "retail:451",
+   "retail:462",
+   "retail:464",
+   "retail:474",
+   "retail:497"
+  ],
+  "check": "real runs only (a sandbox / dry run never reads v3's runs; $0 check: python -B -m tracker.runner.run_online_v4 baseline-check --step B3v4)"
+ },
+ "tiny_budget_shard": {
+  "usd": 4.0,
+  "calls": 10000,
+  "step_limit_usd": 4.0,
+  "step_max_calls": 10000,
+  "n_shards": 1
+ },
+ "write_guard": {
+  "installed": true,
+  "allowed": [
+   "/home/azureuser/code_projects/predicate_correctness/output"
+  ]
+ },
+ "llm_calls": {
+  "agent": 0,
+  "user": 0,
+  "judge": 0,
+  "tiny": 0
+ },
+ "network_attempts_blocked": 0
+}
+[v4-online] LLM calls in this dry run: agent 0, user 0, judge 0, tiny 0; network attempts blocked 0; refused writes 0
+[v4-online] network attempts refused by the block: []
+[v4-online] B3v4/B3v4_20261207T225117Z_00000000 shard 0/1 DRY RUN DONE
+rc 0

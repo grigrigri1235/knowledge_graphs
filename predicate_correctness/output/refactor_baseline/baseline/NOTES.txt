@@ -1,0 +1,2 @@
+baseline g4: module tracker.guard.tgr_tracker_v4 -> tracker.guard.tracker (P4b.1 rename, 2026-12-07)
+baseline g4: soft_stop_v4.py -> soft_stop.py label (P4d)

@@ -1,0 +1,49 @@
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\tikzset{font=\small,
+  st/.style={draw, rounded corners, fill=orange!15, minimum height=10mm, align=center},
+  ck/.style={draw, rounded corners, fill=green!15, minimum height=8mm, align=center},
+  io/.style={draw, rounded corners, fill=gray!10, minimum height=10mm, align=center},
+  rl/.style={draw, rounded corners, fill=blue!6, minimum height=10mm, align=center},
+  bad/.style={draw, rounded corners, fill=red!10, minimum height=8mm, align=center},
+  note/.style={font=\footnotesize, align=left, text=black!70},
+  badge/.style={circle, draw, thick, inner sep=1.2pt, font=\footnotesize\bfseries, minimum size=5.5mm},
+  arr/.style={-{Stealth[length=2mm]}, thick}}
+\fill[green!8] (0.1,4.0) rectangle (3.6,7.0);
+\node[font=\footnotesize\itshape] at (1.8,6.75) {do first};
+\draw[gray, dashed] (5,2.2)--(5,7); \draw[gray, dashed] (0,3.5)--(10,3.5);
+\draw[arr] (0,2.2)--(10.3,2.2); \draw[arr] (0,2.2)--(0,7.3);
+\node at (5,1.6) {cost to do};
+\node[font=\footnotesize] at (0.5,1.9) {low}; \node[font=\footnotesize] at (9.6,1.9) {high};
+\node[rotate=90] at (-0.6,4.7) {value};
+\node[font=\footnotesize] at (-0.35,2.6) {low}; \node[font=\footnotesize] at (-0.35,6.6) {high};
+\newcommand{\pt}[6]{\node[badge, fill=#5!#6, #4] (p#1) at (#2,#3) {#1};}
+\pt{6}{1.2}{6.2}{dashed}{blue}{20}
+\pt{1}{1.6}{5.2}{solid}{orange}{30}
+\pt{7}{2.9}{4.5}{solid}{blue}{20}
+\pt{9}{0.8}{3.0}{dashed}{blue}{20}
+\pt{2}{4.2}{5.7}{dashed}{orange}{30}
+\pt{5}{4.6}{3.1}{dashed}{orange}{30}
+\pt{4}{6.6}{4.1}{dashed}{orange}{30}
+\pt{3}{7.6}{2.9}{dashed}{orange}{30}
+\pt{8}{8.6}{5.6}{solid}{blue}{20}
+\node[note, anchor=west] at (p6.east) {measure latency\\+ cost per check};
+\node[note, anchor=west] at (p1.east) {commitment match};
+\node[note, anchor=north] at (p7.south) {cheap ablations};
+\node[note, anchor=west] at (p9.east) {state the baseline};
+\node[note, anchor=west, fill=white, inner sep=1pt] at ([xshift=0.5mm]p2.east) {audit the 98 rules};
+\node[note, anchor=north east] at (p5.south) {injection test};
+\node[note, anchor=south] at (p4.north) {obligation + order checks};
+\node[note, anchor=north] at (p3.south) {provenance tags};
+\node[note, anchor=north] at (p8.south) {outside arms};
+\node[badge, fill=orange!30, minimum size=3mm, inner sep=0pt] (l1) at (6.3,7.0) {};
+\node[badge, fill=blue!20, minimum size=3mm, inner sep=0pt] (l2) at (6.3,6.5) {};
+\node[badge, dashed, minimum size=3mm, inner sep=0pt] (l3) at (6.3,6.0) {};
+\node[note, anchor=west] at (l1.east) {changes the guard (Section 2)};
+\node[note, anchor=west] at (l2.east) {measures or reports (Section 3)};
+\node[note, anchor=west] at (l3.east) {position is our guess};
+\end{tikzpicture}
+\caption{The nine directions by rough cost and value. All positions are our estimates, not measurements; dashed circles also have no sourced cost. Confirm them before acting. Start in the top-left corner.}
+\label{fig:d2}
+\end{figure}

@@ -1,0 +1,24 @@
+test_live_only_arms (tests.test_session.TestArms.test_live_only_arms) ... ok
+test_names (tests.test_session.TestArms.test_names) ... ok
+test_tracker_arm_is_a_session (tests.test_session.TestArms.test_tracker_arm_is_a_session) ... /home/azureuser/code_projects/predicate_correctness/vendor/tgr/method_tgr/runtime.py:159: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/azureuser/code_projects/predicate_correctness/data/rules/retail/rule_set.json' mode='r' encoding='utf-8'>
+  return json.load(open(path, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_unknown_arm (tests.test_session.TestArms.test_unknown_arm) ... ok
+test_capture_has_no_memory_across_checks (tests.test_session.TestBlockMemory.test_capture_has_no_memory_across_checks) ... ok
+test_live_memory_on_the_conversation (tests.test_session.TestBlockMemory.test_live_memory_on_the_conversation) ... ok
+test_offline_escape_after_two_tiny_blocks (tests.test_session.TestBlockMemory.test_offline_escape_after_two_tiny_blocks) ... ok
+test_offline_memory_is_per_conversation (tests.test_session.TestBlockMemory.test_offline_memory_is_per_conversation) ... ok
+test_capture_defaults (tests.test_session.TestOpen.test_capture_defaults) ... ok
+test_live_switches (tests.test_session.TestOpen.test_live_switches) ... ok
+test_offline_meaning_follows_answers (tests.test_session.TestOpen.test_offline_meaning_follows_answers) ... ok
+test_refusals (tests.test_session.TestOpen.test_refusals) ... ok
+test_capture_keeps_message_inputs (tests.test_session.TestRecord.test_capture_keeps_message_inputs) ... ok
+test_messages_switch_per_check (tests.test_session.TestRecord.test_messages_switch_per_check) ... ok
+test_offline_without_capture_keeps_nothing (tests.test_session.TestRecord.test_offline_without_capture_keeps_nothing) ... ok
+test_shape (tests.test_session.TestRecord.test_shape) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 4.170s
+
+OK

@@ -1,0 +1,5 @@
+proof gates: mode=full PARTIAL(G2)  stamp=20261207T235301Z  dir=output/refactor_baseline/runs/20261207T235301Z_full
+GATE             RESULT  SECS  DETAIL
+PRE              PASS      0  answers store sha ok (a945fecaf)
+G2               FAIL    280  B1v4_recompute.json differs; B2v4_metrics.json differs; B2v4_recompute.json differs; B3v4_metrics.json differs; B3v4_recompute.json differs; Hv4_recompute.json differs; report.md md differs at filtered line 35: base '- v3 numbers: /home/azureuser/code_projects/docs/reports/tracker_v3_report.md: [Errno 2] N' | new '- v3 numbers: /home/azureuser/code_projects/.claude/worktrees/agent-a4fe192487350244f/docs'
+OVERALL: FAIL (partial run: not a full proof)

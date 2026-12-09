@@ -1,0 +1,4 @@
+PRE	PASS	0	answers store sha ok (a945fecaf)
+G3	FAIL	96	2 module(s) failed: v3.tests.test_no_gold_import v4.tests.test_v4_run_online ; 678 tests (baseline 722), 21 modules (baseline 23), 0 skips; test count differs from baseline: ok only if tests were deleted on purpose
+G1:standin	FAIL	1	exit 1 (see output/refactor_baseline/runs/20261207T201631Z_light/g1_standin/stdout.log)
+G1:saved	FAIL	1	exit 1 (see output/refactor_baseline/runs/20261207T201631Z_light/g1_saved/stdout.log)

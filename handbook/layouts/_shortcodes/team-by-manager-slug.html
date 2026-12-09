@@ -1,0 +1,66 @@
+{{- /* team-by-manager-slug is a handy little shortcode
+  that allows you to display a filtered list of all the team members fetched from
+  the `www-gitlab-com` repository -
+  https://gitlab.com/gitlab-com/www-gitlab-com/-/tree/master/data/team_members/person
+
+  This information is fetched and concatenated into `data/public/team.yml` which
+  this shortcode then filters.
+
+  Usage:
+  {{ team-by-member-slug manager="managerslug" team="teamregex" }}
+
+  - `managerslug` must match the respective `reports_to` value
+  - `teamregex` will filter based on the `role` value
+
+  */}}
+
+{{- $members := slice }}
+{{- $manager := dict }}
+{{- $managerSlug := "" }}
+
+{{- /* Get params. */}}
+{{- with (.Get 0) }}
+  {{- $managerSlug = . }}
+{{- else }}
+  {{- with (.Get "manager") }}
+    {{- $managerSlug = . }}
+  {{- else }}
+    {{- errorf "The %q shortcode requires a single positional argument for manger slug."}}
+  {{- end }}
+{{- end }}
+
+{{- $manager = index (where hugo.Data.public.team "slug" "eq" $managerSlug) 0 }}
+{{- if $manager.slug }}
+  {{- $members = where hugo.Data.public.team "reports_to" "eq" $managerSlug }}
+{{- end }}
+
+{{- with (.Get "team") }}
+  {{ $members = where $members "role" "like" . }}
+{{- end }}
+
+{{- with (.Get "department") }}
+  {{- $departmentMembers := where $members "departments" "intersect" (slice .) }}
+  {{- $tagMembers := where $members "team_tags" "intersect" (slice .) }}
+  {{- $members = $departmentMembers | append $tagMembers | uniq }}
+{{- end }}
+
+<table>
+    <thead>
+        <th>Name</th>
+        <th>Role</th>
+    </thead>
+    <tbody>
+        {{- with $manager }}
+        <tr>
+          <td>{{ partial "member/with-gitlab-link" . }}</td>
+          <td>{{ .role | safe.HTML }}</td>
+        </tr>
+        {{- end }}
+        {{- range $members }}
+          <tr>
+              <td>{{ partial "member/with-gitlab-link" . }}</td>
+              <td>{{ .role | safe.HTML }}</td>
+          </tr>
+        {{- end }}
+    </tbody>
+</table>

@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/azureuser/code_projects/.claude/worktrees/agent-ac1d0edcb59064345/predicate_correctness/v4/scoring/v4_offline_eval.py", line 1287, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/azureuser/code_projects/.claude/worktrees/agent-ac1d0edcb59064345/predicate_correctness/v4/scoring/v4_offline_eval.py", line 1266, in main
+    check_manifest()
+  File "/home/azureuser/code_projects/.claude/worktrees/agent-ac1d0edcb59064345/predicate_correctness/v3/state_tracker/frozen.py", line 213, in check_manifest
+    raise ManifestChanged(f"eval v2 frozen data changed ({path}): " + "; ".join(parts),
+v3.state_tracker.frozen.ManifestChanged: eval v2 frozen data changed (/home/azureuser/code_projects/.claude/worktrees/agent-ac1d0edcb59064345/predicate_correctness/output/eval_v3/manifest_eval_v2_data.sha256): 1 changed: base/state_tracker/replay.py
+rc 1

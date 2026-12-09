@@ -1,0 +1,79 @@
+test_airline_k13 (tests.test_v4_feedback.TestAdvice.test_airline_k13) ... ok
+test_airline_listing_and_go_ahead (tests.test_v4_feedback.TestAdvice.test_airline_listing_and_go_ahead) ... ok
+test_clash_names_both_values (tests.test_v4_feedback.TestAdvice.test_clash_names_both_values) ... ok
+test_clash_record_from_user (tests.test_v4_feedback.TestAdvice.test_clash_record_from_user) ... ok
+test_do_not_repeat_only_when_no_step (tests.test_v4_feedback.TestAdvice.test_do_not_repeat_only_when_no_step) ... ok
+test_k13_tools_line (tests.test_v4_feedback.TestAdvice.test_k13_tools_line) ... ok
+test_k1_go_ahead (tests.test_v4_feedback.TestAdvice.test_k1_go_ahead) ... ok
+test_k3_exact_sentence (tests.test_v4_feedback.TestAdvice.test_k3_exact_sentence) ... ok
+test_k6_ask_why_never_suggests (tests.test_v4_feedback.TestAdvice.test_k6_ask_why_never_suggests) ... ok
+test_k7_ask_why (tests.test_v4_feedback.TestAdvice.test_k7_ask_why) ... ok
+test_payment_ask (tests.test_v4_feedback.TestAdvice.test_payment_ask) ... ok
+test_request_tools_helpers (tests.test_v4_feedback.TestAdvice.test_request_tools_helpers) ... ok
+test_strict_no_turns_asks_into_no (tests.test_v4_feedback.TestAdvice.test_strict_no_turns_asks_into_no) ... ok
+test_transfer_falls_back_to_the_called_tools (tests.test_v4_feedback.TestAdvice.test_transfer_falls_back_to_the_called_tools)
+Fix 2: no request words a tool does: the write tools the agent already called name the tool. ... ok
+test_transfer_names_the_tools_of_the_newest_request (tests.test_v4_feedback.TestAdvice.test_transfer_names_the_tools_of_the_newest_request)
+Fix 2: the transfer line names the tool(s) from the newest user message whose words a tool does (newest ... ok
+test_v4_line_drops_the_generic_step_line (tests.test_v4_feedback.TestAdvice.test_v4_line_drops_the_generic_step_line)
+Fix 1 (P10.9, partner.luna_train_v5|airline/5/2|16): the listing + go-ahead lines cover the fact, so v3's ... ok
+/home/azureuser/code_projects/.claude/worktrees/agent-a4fe192487350244f/predicate_correctness/tracker/scoring/offline/v4_message_check.py:764: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/azureuser/code_projects/.claude/worktrees/agent-a4fe192487350244f/predicate_correctness/data/rules/airline/rule_set.json' mode='r' encoding='utf-8'>
+  self.rule_set = {d: json.load(open(env.rule_set_path(d), encoding="utf-8")) for d in env.DOMAINS}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/azureuser/code_projects/.claude/worktrees/agent-a4fe192487350244f/predicate_correctness/tracker/scoring/offline/v4_message_check.py:764: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/azureuser/code_projects/.claude/worktrees/agent-a4fe192487350244f/predicate_correctness/data/rules/retail/rule_set.json' mode='r' encoding='utf-8'>
+  self.rule_set = {d: json.load(open(env.rule_set_path(d), encoding="utf-8")) for d in env.DOMAINS}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/azureuser/code_projects/.claude/worktrees/agent-a4fe192487350244f/predicate_correctness/tracker/scoring/offline/v4_message_check.py:765: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/azureuser/code_projects/.claude/worktrees/agent-a4fe192487350244f/predicate_correctness/data/rule_tables/rule_table_airline.json' mode='r' encoding='utf-8'>
+  self.table = {d: json.load(open(FF.rule_table_path(d), encoding="utf-8")) for d in env.DOMAINS}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/azureuser/code_projects/.claude/worktrees/agent-a4fe192487350244f/predicate_correctness/tracker/scoring/offline/v4_message_check.py:765: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/azureuser/code_projects/.claude/worktrees/agent-a4fe192487350244f/predicate_correctness/data/rule_tables/rule_table_retail.json' mode='r' encoding='utf-8'>
+  self.table = {d: json.load(open(FF.rule_table_path(d), encoding="utf-8")) for d in env.DOMAINS}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/azureuser/code_projects/.claude/worktrees/agent-a4fe192487350244f/predicate_correctness/tracker/scoring/offline/v4_message_check.py:362: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/azureuser/code_projects/.claude/worktrees/agent-a4fe192487350244f/predicate_correctness/data/rules/airline/rule_set.json' mode='r' encoding='utf-8'>
+  rs = json.load(open(env.rule_set_path(domain), encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/azureuser/code_projects/.claude/worktrees/agent-a4fe192487350244f/predicate_correctness/tracker/scoring/offline/v4_message_check.py:362: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/azureuser/code_projects/.claude/worktrees/agent-a4fe192487350244f/predicate_correctness/data/rules/retail/rule_set.json' mode='r' encoding='utf-8'>
+  rs = json.load(open(env.rule_set_path(domain), encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_p1010_catches_a_leak (tests.test_v4_feedback.TestMessageCheck.test_p1010_catches_a_leak) ... ok
+test_p109_generic_line_fails (tests.test_v4_feedback.TestMessageCheck.test_p109_generic_line_fails) ... ok
+test_transfer_line_parses_and_quote_is_checked (tests.test_v4_feedback.TestMessageCheck.test_transfer_line_parses_and_quote_is_checked) ... ok
+test_v4_lines_parse_and_pass (tests.test_v4_feedback.TestMessageCheck.test_v4_lines_parse_and_pass) ... ok
+test_value_check_catches_a_wrong_value (tests.test_v4_feedback.TestMessageCheck.test_value_check_catches_a_wrong_value) ... ok
+test_card (tests.test_v4_feedback.TestMissingLines.test_card) ... ok
+test_card_id_only_record (tests.test_v4_feedback.TestMissingLines.test_card_id_only_record) ... ok
+test_hidden_before_login (tests.test_v4_feedback.TestMissingLines.test_hidden_before_login) ... ok
+test_listing_says_another_value (tests.test_v4_feedback.TestMissingLines.test_listing_says_another_value) ... ok
+test_llm_text_never_shown (tests.test_v4_feedback.TestMissingLines.test_llm_text_never_shown) ... ok
+test_order_id (tests.test_v4_feedback.TestMissingLines.test_order_id) ... ok
+test_other_users_card_hidden_on_own_order (tests.test_v4_feedback.TestMissingLines.test_other_users_card_hidden_on_own_order) ... ok
+test_other_users_order_hidden (tests.test_v4_feedback.TestMissingLines.test_other_users_order_hidden) ... ok
+test_fact_file_is_v4 (tests.test_v4_feedback.TestModule.test_fact_file_is_v4) ... ok
+test_missing_records_formats (tests.test_v4_feedback.TestModule.test_missing_records_formats) ... ok
+test_part_kinds (tests.test_v4_feedback.TestModule.test_part_kinds) ... ok
+test_payment_parts (tests.test_v4_feedback.TestModule.test_payment_parts) ... ok
+test_version (tests.test_v4_feedback.TestModule.test_version) ... ok
+test_bad_inputs (tests.test_v4_feedback.TestPortBadInput.test_bad_inputs) ... ok
+test_guard_missing_argument (tests.test_v4_feedback.TestPortBadInput.test_guard_missing_argument) ... ok
+test_first_line_is_tgr_own (tests.test_v4_feedback.TestPortFirstLineAndPolicy.test_first_line_is_tgr_own) ... ok
+test_never_the_predicate_descriptions (tests.test_v4_feedback.TestPortFirstLineAndPolicy.test_never_the_predicate_descriptions) ... ok
+test_policy_quotes_the_cited_sentences (tests.test_v4_feedback.TestPortFirstLineAndPolicy.test_policy_quotes_the_cited_sentences) ... ok
+test_before_login_no_database_value (tests.test_v4_feedback.TestPortSafety.test_before_login_no_database_value) ... ok
+test_no_judge_text (tests.test_v4_feedback.TestPortSafety.test_no_judge_text) ... ok
+test_other_users_record_hidden (tests.test_v4_feedback.TestPortSafety.test_other_users_record_hidden) ... ok
+test_business_not_looked_up (tests.test_v4_feedback.TestPortSeveralWays.test_business_not_looked_up) ... ok
+test_no_way_left (tests.test_v4_feedback.TestPortSeveralWays.test_no_way_left) ... ok
+test_inputs_unchanged_and_same_twice (tests.test_v4_feedback.TestPortSimpleAndPure.test_inputs_unchanged_and_same_twice) ... ok
+test_simple (tests.test_v4_feedback.TestPortSimpleAndPure.test_simple) ... ok
+test_lazy_skip (tests.test_v4_feedback.TestPortUnknown.test_lazy_skip) ... ok
+test_stand_in_unknown (tests.test_v4_feedback.TestPortUnknown.test_stand_in_unknown) ... ok
+test_agent_login_then_call_again (tests.test_v4_feedback.TestPortWhoAndClosing.test_agent_login_then_call_again) ... ok
+test_lookup_then_call_again (tests.test_v4_feedback.TestPortWhoAndClosing.test_lookup_then_call_again) ... ok
+test_negated_agent_fact_reply (tests.test_v4_feedback.TestPortWhoAndClosing.test_negated_agent_fact_reply) ... ok
+test_one_rule_fixable_one_not (tests.test_v4_feedback.TestPortWhoAndClosing.test_one_rule_fixable_one_not) ... ok
+test_user_only_never_a_step (tests.test_v4_feedback.TestPortWhoAndClosing.test_user_only_never_a_step) ... ok
+
+----------------------------------------------------------------------
+Ran 53 tests in 17.755s
+
+OK

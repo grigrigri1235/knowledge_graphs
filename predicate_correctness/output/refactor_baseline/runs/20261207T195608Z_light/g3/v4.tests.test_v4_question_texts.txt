@@ -1,0 +1,30 @@
+test_airline_refused_items_cite_sentences (v4.tests.test_v4_question_texts.TestDomainTexts.test_airline_refused_items_cite_sentences) ... ok
+test_every_v1_tool_is_described (v4.tests.test_v4_question_texts.TestDomainTexts.test_every_v1_tool_is_described) ... ok
+test_retail_keeps_nothing_else (v4.tests.test_v4_question_texts.TestDomainTexts.test_retail_keeps_nothing_else) ... ok
+test_example_inputs_are_known (v4.tests.test_v4_question_texts.TestFewShot.test_example_inputs_are_known) ... ok
+test_examples_exact (v4.tests.test_v4_question_texts.TestFewShot.test_examples_exact) ... ok
+test_no_real_v1_id (v4.tests.test_v4_question_texts.TestFewShot.test_no_real_v1_id) ... ok
+test_quotes_pass_the_quote_check (v4.tests.test_v4_question_texts.TestFewShot.test_quotes_pass_the_quote_check) ... ok
+test_where_the_table_says (v4.tests.test_v4_question_texts.TestFewShot.test_where_the_table_says) ... ok
+test_overlay_format (v4.tests.test_v4_question_texts.TestShape.test_overlay_format) ... ok
+test_question_set_is_the_table (v4.tests.test_v4_question_texts.TestShape.test_question_set_is_the_table) ... ok
+test_removed (v4.tests.test_v4_question_texts.TestShape.test_removed) ... ok
+test_second_wording_validates (v4.tests.test_v4_question_texts.TestShape.test_second_wording_validates) ... ok
+test_v3_validator_accepts_the_merged_questions (v4.tests.test_v4_question_texts.TestShape.test_v3_validator_accepts_the_merged_questions) ... ok
+test_versions_are_new (v4.tests.test_v4_question_texts.TestShape.test_versions_are_new) ... ok
+test_accepted_answers (v4.tests.test_v4_question_texts.TestTexts.test_accepted_answers) ... ok
+test_d13_nothing_new_default (v4.tests.test_v4_question_texts.TestTexts.test_d13_nothing_new_default)
+D13: every question that reads user messages, except agreement (K1) and the reason questions whose own ... ok
+test_defaults_are_in_the_text (v4.tests.test_v4_question_texts.TestTexts.test_defaults_are_in_the_text) ... ok
+test_facts_match_section2 (v4.tests.test_v4_question_texts.TestTexts.test_facts_match_section2) ... ok
+test_inputs (v4.tests.test_v4_question_texts.TestTexts.test_inputs) ... ok
+test_on_unclear (v4.tests.test_v4_question_texts.TestTexts.test_on_unclear) ... ok
+test_second_exact (v4.tests.test_v4_question_texts.TestTexts.test_second_exact) ... ok
+test_system_version_2 (v4.tests.test_v4_question_texts.TestTexts.test_system_version_2) ... ok
+test_text_exact (v4.tests.test_v4_question_texts.TestTexts.test_text_exact) ... ok
+test_window_exact (v4.tests.test_v4_question_texts.TestTexts.test_window_exact) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.327s
+
+OK

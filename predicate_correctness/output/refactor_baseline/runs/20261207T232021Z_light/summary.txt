@@ -1,0 +1,6 @@
+proof gates: mode=light PARTIAL(G1)  stamp=20261207T232021Z  dir=output/refactor_baseline/runs/20261207T232021Z_light
+GATE             RESULT  SECS  DETAIL
+PRE              PASS      0  answers store sha ok (a945fecaf)
+G1:standin       PASS     96  rows c59687f9eaa5 = baseline
+G1:saved         PASS    122  rows 544ad5e6cc0f = baseline
+OVERALL: PASS (partial run: not a full proof)

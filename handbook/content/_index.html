@@ -1,0 +1,27 @@
+---
+title: The GitLab Handbook
+description: "GitLab's Handbook is a public guide that documents nearly every aspect of how the company operates offering a blueprint for remote work and ways of working."
+---
+
+{{< blocks/section type="container" color="white" height="min" >}}
+{{< /blocks/section >}}
+
+<!-- Render the landing-page cards from data/toc.yaml. -->
+{{< homepage-data-toc >}}
+
+{{< blocks/section color="dark" type="row" >}}
+{{% include "includes/take-gitlab-for-a-spin.md" %}}
+
+{{< /blocks/section >}}
+
+<script>
+    $( document ).ready(function(event) {
+        d = docsearch({
+          container: "#docsearch-1",
+          appId: '3IIMMA8IDY',
+          apiKey: '71feb3efa6044f78ab6b8a7422e727b7',
+          indexName: 'handbook-gitlab',
+          maxResultsPerGroup: 20
+        });
+    })
+</script>

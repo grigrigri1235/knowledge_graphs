@@ -1,0 +1,33 @@
+{
+ "backend": "fake",
+ "backend_calls": 7184,
+ "counted_keys": [],
+ "counts": {
+  "checks": 2164,
+  "conversations": 200
+ },
+ "dev_ledger": null,
+ "errors": [],
+ "judge_calls": {},
+ "limit": null,
+ "missing": [],
+ "network_events": 0,
+ "policy": "unclear",
+ "problems": [],
+ "rows": 2164,
+ "rows_sha256": "474e91098517f1e3dba45d591037222c5f2eb59bab4707781b7bc6473ebd2eec",
+ "run_id": "v4dev_fake_unclear_20261208T000416Z",
+ "seconds": 67.5,
+ "selection": {},
+ "shards": 16,
+ "spend": null,
+ "store": {},
+ "stores_differ": false,
+ "walk": {
+  "walk: states": 1658,
+  "walk: verified with build_state": 165
+ },
+ "when": "2026-12-08 00:05 UTC",
+ "worker_seconds": 253.2,
+ "workers": 4
+}

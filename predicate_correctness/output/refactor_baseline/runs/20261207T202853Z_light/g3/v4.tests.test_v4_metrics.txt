@@ -1,0 +1,46 @@
+test_chain (v4.tests.test_v4_metrics.TestAfterRun.test_chain) ... ok
+test_harm_compare_and_words (v4.tests.test_v4_metrics.TestHarm.test_harm_compare_and_words) ... ok
+test_outcome_view (v4.tests.test_v4_metrics.TestHarm.test_outcome_view) ... ok
+test_cost_thresholds_per_step (v4.tests.test_v4_metrics.TestInterim.test_cost_thresholds_per_step) ... ok
+test_halfway_and_stop_file (v4.tests.test_v4_metrics.TestInterim.test_halfway_and_stop_file) ... ok
+test_state_errors (v4.tests.test_v4_metrics.TestInterim.test_state_errors) ... ok
+test_complete_groups_and_latest (v4.tests.test_v4_metrics.TestLoading.test_complete_groups_and_latest) ... ok
+test_paths_refused (v4.tests.test_v4_metrics.TestLoading.test_paths_refused) ... ok
+test_step_task_files (v4.tests.test_v4_metrics.TestLoading.test_step_task_files) ... ok
+test_test_group_refused (v4.tests.test_v4_metrics.TestLoading.test_test_group_refused) ... ok
+test_v3_steps_refused (v4.tests.test_v4_metrics.TestLoading.test_v3_steps_refused) ... ok
+test_arguments_from_message_not_kwargs (v4.tests.test_v4_metrics.TestP7Fixes.test_arguments_from_message_not_kwargs)
+The trap: attempts[i].kwargs changed in place after the call. The message's arguments are used. ... ok
+test_bootstrap_draw_is_the_documented_one (v4.tests.test_v4_metrics.TestP7Fixes.test_bootstrap_draw_is_the_documented_one) ... ok
+test_compare_points_words_and_ranges (v4.tests.test_v4_metrics.TestP7Fixes.test_compare_points_words_and_ranges) ... ok
+test_denominators (v4.tests.test_v4_metrics.TestP7Fixes.test_denominators) ... ok
+test_read_jsonl_cut_last_line (v4.tests.test_v4_metrics.TestP7Fixes.test_read_jsonl_cut_last_line) ... ok
+test_render_md_val_train_shown_only (v4.tests.test_v4_metrics.TestP7Fixes.test_render_md_val_train_shown_only) ... ok
+test_run_doc_with_cut_last_line (v4.tests.test_v4_metrics.TestP7Fixes.test_run_doc_with_cut_last_line) ... ok
+test_task_expected_from_all_latest_lines (v4.tests.test_v4_metrics.TestP7Fixes.test_task_expected_from_all_latest_lines)
+A task whose only line with reward_info.actions is in an incomplete group is still scored. ... ok
+test_b3_fill_live_wins (v4.tests.test_v4_metrics.TestPooling.test_b3_fill_live_wins)
+B3v4: the old arms are live on the fill tasks; a baseline line there is left out (the live line wins). ... ok
+test_baseline_checks (v4.tests.test_v4_metrics.TestPooling.test_baseline_checks) ... ok
+test_missing_baseline_unit_refused (v4.tests.test_v4_metrics.TestPooling.test_missing_baseline_unit_refused) ... ok
+test_other_v3_arms_and_logs_never_opened (v4.tests.test_v4_metrics.TestPooling.test_other_v3_arms_and_logs_never_opened) ... ok
+test_overlap_refused (v4.tests.test_v4_metrics.TestPooling.test_overlap_refused) ... ok
+test_sources_and_pairing (v4.tests.test_v4_metrics.TestPooling.test_sources_and_pairing) ... ok
+test_b2v4_end_to_end (v4.tests.test_v4_metrics.TestReport.test_b2v4_end_to_end) ... ok
+test_cli_and_compare_points (v4.tests.test_v4_metrics.TestReport.test_cli_and_compare_points) ... ok
+test_other_steps (v4.tests.test_v4_metrics.TestReport.test_other_steps) ... ok
+test_refusals (v4.tests.test_v4_metrics.TestReport.test_refusals) ... ok
+test_safety_counts_every_v4_line (v4.tests.test_v4_metrics.TestReport.test_safety_counts_every_v4_line) ... ok
+test_bootstrap (v4.tests.test_v4_metrics.TestStats.test_bootstrap) ... ok
+test_bucket (v4.tests.test_v4_metrics.TestStats.test_bucket) ... ok
+test_reading_every_cell (v4.tests.test_v4_metrics.TestStats.test_reading_every_cell) ... ok
+test_blocks_per_write (v4.tests.test_v4_metrics.TestWritesAndCalls.test_blocks_per_write) ... ok
+test_calls_and_llm_share (v4.tests.test_v4_metrics.TestWritesAndCalls.test_calls_and_llm_share) ... ok
+test_different_write_pairs (v4.tests.test_v4_metrics.TestWritesAndCalls.test_different_write_pairs) ... ok
+test_strictness_warning (v4.tests.test_v4_metrics.TestWritesAndCalls.test_strictness_warning) ... ok
+test_unclear (v4.tests.test_v4_metrics.TestWritesAndCalls.test_unclear) ... ok
+
+----------------------------------------------------------------------
+Ran 38 tests in 7.893s
+
+OK

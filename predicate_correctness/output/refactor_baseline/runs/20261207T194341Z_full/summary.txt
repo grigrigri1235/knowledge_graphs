@@ -1,0 +1,5 @@
+proof gates: mode=full PARTIAL(G2)  stamp=20261207T194341Z  dir=output/refactor_baseline/runs/20261207T194341Z_full
+GATE             RESULT  SECS  DETAIL
+PRE              PASS      0  answers store sha ok (a945fecaf)
+G2               PASS    155  12 json byte-identical, 4 metrics.md + report.md equal
+OVERALL: PASS (partial run: not a full proof)

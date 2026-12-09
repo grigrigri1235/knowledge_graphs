@@ -1,0 +1,2 @@
+[v4-online-metrics] SUMMARY: B1v4: success / harm direct_facts_v4 0.500 / 0.500, tgr_tracker_v4 1.000 / 0.000; safety bad 0; strictness None; complete groups 2
+[v4-online-metrics] wrote output/refactor_baseline/runs/20261207T222731Z_full/g2/B1v4_metrics.json and output/refactor_baseline/runs/20261207T222731Z_full/g2/B1v4_metrics.md

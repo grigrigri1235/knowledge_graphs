@@ -1,0 +1,4 @@
+PRE	PASS	0	answers store sha ok (a945fecaf)
+G1b	FAIL	46	md md differs at filtered line 4: base '**Facts at each block:** the v4 guard (`v4/guard/tgr_tracker_v4.py`, facts = v4, meaning =' | new '**Facts at each block:** the v4 guard (`tracker/guard/tgr_tracker_v4.py`, facts = v4, mean'
+G2	FAIL	156	B1v4_recompute.json differs; B2v4_recompute.json differs; B3v4_recompute.json differs; Hv4_recompute.json differs
+G4	PASS	10	units ok (B1v4:1 B2v4:4 B3v4:1 Hv4:1), 0 shard logs equal baseline, diff skipped for: B1v4 B2v4 B3v4 Hv4

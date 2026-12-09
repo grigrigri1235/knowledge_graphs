@@ -1,0 +1,25 @@
+test_allowances_are_live (v3.tests.test_no_gold_import.TestDetectors.test_allowances_are_live)
+Every allowance names an existing file and still matches it (no stale allowance). ... ok
+test_allowed_text (v3.tests.test_no_gold_import.TestDetectors.test_allowed_text)
+ALLOWED_TEXT removes only its exact substrings; a real gold path in the same file is still a hit. ... ok
+test_gold_constants (v3.tests.test_no_gold_import.TestDetectors.test_gold_constants) ... ok
+test_import_hits (v3.tests.test_no_gold_import.TestDetectors.test_import_hits) ... ok
+test_runtime_v3_extra_catches_planted_import (v3.tests.test_no_gold_import.TestDetectors.test_runtime_v3_extra_catches_planted_import)
+The run-time check of the v3 files outside SCAN_DIRS flags a v3 scoring module that loads another one. ... ok
+test_text_hits (v3.tests.test_no_gold_import.TestDetectors.test_text_hits) ... ok
+test_v3_patterns_are_scanned (v3.tests.test_no_gold_import.TestDetectors.test_v3_patterns_are_scanned)
+In a planted tree, every v3 file pattern is scanned and the rest of the scoring and tests folders is not. ... ok
+test_v3_scoring_allowance (v3.tests.test_no_gold_import.TestDetectors.test_v3_scoring_allowance) ... ok
+test_every_v3_file_is_scanned (v3.tests.test_no_gold_import.TestNoGoldInTrackerOrGuard.test_every_v3_file_is_scanned) ... ok
+test_no_gold_imports (v3.tests.test_no_gold_import.TestNoGoldInTrackerOrGuard.test_no_gold_imports) ... ok
+test_no_gold_path_parts (v3.tests.test_no_gold_import.TestNoGoldInTrackerOrGuard.test_no_gold_path_parts) ... ok
+test_no_gold_paths_in_text (v3.tests.test_no_gold_import.TestNoGoldInTrackerOrGuard.test_no_gold_paths_in_text) ... ok
+test_runtime_imports_and_reads (v3.tests.test_no_gold_import.TestNoGoldInTrackerOrGuard.test_runtime_imports_and_reads) ... ok
+test_runtime_imports_and_reads_v3_extra (v3.tests.test_no_gold_import.TestNoGoldInTrackerOrGuard.test_runtime_imports_and_reads_v3_extra)
+Importing every v3 module outside SCAN_DIRS loads no gold module and no scoring module other than ... ok
+test_scan_dirs_exist (v3.tests.test_no_gold_import.TestNoGoldInTrackerOrGuard.test_scan_dirs_exist) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 4.588s
+
+OK

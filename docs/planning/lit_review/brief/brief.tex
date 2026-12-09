@@ -1,0 +1,22 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,booktabs,xcolor,hyperref,tikz}
+\usetikzlibrary{positioning,shapes.geometric,arrows.meta}
+\hypersetup{colorlinks,urlcolor=blue!60!black}
+\title{Improving our guard: brief before the brainstorm}
+\date{2026-12-09}
+\begin{document}
+\maketitle
+
+\noindent\textbf{Answer.} Our guard is already no worse than the partner's judge-based guard on task success, at 6--10\% of its guard cost, and it is the only reviewed guard that reads meaning facts (consent, reason, complaint) with narrow, code-checked questions. Its weak points are elsewhere: no latency number, unaudited inherited rules, no injection defense, and consent only partly tied to the exact call. Nine directions follow. Five change the guard (Section~2) and four measure and report (Section~3). We propose to start with the cheap ones that close real gaps: measure latency and cost per check (6), match each write to the call the user approved (1), and run three ablations of the tiny questions (7). These are proposals to agree in the brainstorm, not decisions.
+
+\input{s1_stand}
+\input{s2_guard}
+\input{s3_measure}
+
+\begingroup\small
+\begin{thebibliography}{99}\setlength{\itemsep}{0pt}
+\input{refs}
+\end{thebibliography}
+\endgroup
+\end{document}

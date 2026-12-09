@@ -1,0 +1,56 @@
+{
+ "backend": "saved",
+ "backend_calls": 0,
+ "counted_keys": [],
+ "counts": {
+  "checks": 2164,
+  "conversations": 200
+ },
+ "dev_ledger": null,
+ "errors": [],
+ "judge_calls": {},
+ "limit": null,
+ "missing": [],
+ "network_events": 0,
+ "policy": null,
+ "problems": [],
+ "rows": 2164,
+ "rows_sha256": "dace5d2ebc26b86ad9accd3baf9266069eefefe177f12fa9c4386a7b2877b96e",
+ "run_id": "v4dev_saved_20261208T163632Z",
+ "seconds": 66.2,
+ "selection": {},
+ "shards": 16,
+ "spend": null,
+ "store": {
+  "stores": [
+   {
+    "bad_lines": 0,
+    "bytes": 3871699,
+    "duplicate_keys": 0,
+    "exists": true,
+    "kept": 991,
+    "lines": 991,
+    "partial_last_line": 0,
+    "path": "output/eval_v4/questions_answers_v4.jsonl",
+    "sha256": "a945fecafb1eb3eaf296cf6891b89c0ed458b798e49139d002c54a12fb737958",
+    "status": {
+     "no": 586,
+     "not_added": 8,
+     "quote_failed": 1,
+     "unclear": 17,
+     "yes": 379
+    }
+   }
+  ],
+  "v4_keys_sha256": "b152273483cdd79ecf5ebdf3c58349c228e661a0116b26af19bb5f2e0ec2d449",
+  "v4_records": 991
+ },
+ "stores_differ": false,
+ "walk": {
+  "walk: states": 1658,
+  "walk: verified with build_state": 165
+ },
+ "when": "2026-12-08 16:37 UTC",
+ "worker_seconds": 249.0,
+ "workers": 4
+}

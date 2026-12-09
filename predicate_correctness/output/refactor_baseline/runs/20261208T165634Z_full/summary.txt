@@ -1,0 +1,13 @@
+proof gates: mode=full  stamp=20261208T165634Z  dir=output/refactor_baseline/runs/20261208T165634Z_full
+GATE             RESULT  SECS  DETAIL
+PRE              PASS      0  answers store sha ok (a945fecaf)
+G3               PASS     86  694 tests (baseline 694), 23 modules (baseline 23), 0 skips
+G1:standin       PASS     47  rows c59687f9eaa5 = baseline
+G1:saved         PASS     67  rows 544ad5e6cc0f = baseline
+G1:count_yes     PASS     68  rows a51e887525ba = baseline
+G1:fake_yes      PASS     68  rows 51ac1be1480c = baseline
+G1:fake_unclear  PASS     70  rows f09cb1c7100e = baseline
+G1b              PASS     45  details json + md equal baseline
+G2               PASS    155  12 json byte-identical, 4 metrics.md + report.md equal
+G4               PASS     10  units ok (B1v4:1 B2v4:4 B3v4:1 Hv4:1), 7 shard logs equal baseline
+OVERALL: PASS

@@ -1,0 +1,11 @@
+test_b1_new_run (tests.test_run_arms.NewArmSetRun.test_b1_new_run) ... ok
+test_b2v4_new_run_drops_the_v3_baseline_arm (tests.test_run_arms.NewArmSetRun.test_b2v4_new_run_drops_the_v3_baseline_arm) ... ok
+test_hv4_new_run_complete_groups (tests.test_run_arms.NewArmSetRun.test_hv4_new_run_complete_groups) ... ok
+test_no_run_json_keys_falls_back (tests.test_run_arms.NewArmSetRun.test_no_run_json_keys_falls_back) ... ok
+test_old_run_json_gives_the_old_plan (tests.test_run_arms.NewArmSetRun.test_old_run_json_gives_the_old_plan) ... ok
+test_runs_with_different_plans_refused (tests.test_run_arms.NewArmSetRun.test_runs_with_different_plans_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.068s
+
+OK

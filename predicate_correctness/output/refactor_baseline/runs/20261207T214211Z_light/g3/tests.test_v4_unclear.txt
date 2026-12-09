@@ -1,0 +1,28 @@
+test_lines (tests.test_v4_unclear.TestActionLine.test_lines) ... ok
+test_k13_still_unclear_allows_and_logs (tests.test_v4_unclear.TestAllowAndLog.test_k13_still_unclear_allows_and_logs) ... ok
+test_k16_second_wording_decides (tests.test_v4_unclear.TestAllowAndLog.test_k16_second_wording_decides) ... ok
+test_k4_allow_value_false (tests.test_v4_unclear.TestAllowAndLog.test_k4_allow_value_false) ... ok
+test_policy_mismatch_is_a_build_error (tests.test_v4_unclear.TestAllowAndLog.test_policy_mismatch_is_a_build_error) ... ok
+test_yes_elsewhere_wins_over_unclear (tests.test_v4_unclear.TestAllowAndLog.test_yes_elsewhere_wins_over_unclear) ... ok
+test_items_and_follows (tests.test_v4_unclear.TestFirstYes.test_items_and_follows) ... ok
+test_k17_not_yes_no (tests.test_v4_unclear.TestFirstYes.test_k17_not_yes_no) ... ok
+test_k1_pairs_with_reply_list (tests.test_v4_unclear.TestFirstYes.test_k1_pairs_with_reply_list) ... ok
+test_no_yes_false_and_limit (tests.test_v4_unclear.TestFirstYes.test_no_yes_false_and_limit) ... ok
+test_standin_hook_no_reask (tests.test_v4_unclear.TestFirstYes.test_standin_hook_no_reask) ... ok
+test_bad_value (tests.test_v4_unclear.TestInsurance.test_bad_value) ... ok
+test_first_decided_answer_wins (tests.test_v4_unclear.TestInsurance.test_first_decided_answer_wins) ... ok
+test_not_said_everywhere_false (tests.test_v4_unclear.TestInsurance.test_not_said_everywhere_false) ... ok
+test_unclear_reask_then_next_candidate (tests.test_v4_unclear.TestInsurance.test_unclear_reask_then_next_candidate) ... ok
+test_amounts_from_offer_sentences (tests.test_v4_unclear.TestOffer.test_amounts_from_offer_sentences) ... ok
+test_kind_both_by_quote_words_else_true (tests.test_v4_unclear.TestOffer.test_kind_both_by_quote_words_else_true) ... ok
+test_kind_from_database_without_call (tests.test_v4_unclear.TestOffer.test_kind_from_database_without_call) ... ok
+test_clear_first_answer_no_reask (tests.test_v4_unclear.TestReask.test_clear_first_answer_no_reask) ... ok
+test_failed_quote_and_bad_output_count_as_unclear (tests.test_v4_unclear.TestReask.test_failed_quote_and_bad_output_count_as_unclear) ... ok
+test_no_message_no_question (tests.test_v4_unclear.TestReask.test_no_message_no_question) ... ok
+test_write_check_still_unclear_blocks_and_counts (tests.test_v4_unclear.TestReask.test_write_check_still_unclear_blocks_and_counts) ... ok
+test_write_check_unclear_then_yes (tests.test_v4_unclear.TestReask.test_write_check_unclear_then_yes) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.028s
+
+OK

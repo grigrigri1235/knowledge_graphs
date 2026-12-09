@@ -1,0 +1,51 @@
+# frozen_string_literal: true
+
+return unless helper.ci?
+
+codeowners_path = '.gitlab/CODEOWNERS'
+protected_sections = ['[Job Families]', '[SOX-Documents]', '[Controlled-Documents]']
+
+base_ref = if ENV['CI_MERGE_REQUEST_TARGET_BRANCH_NAME']
+             "origin/#{ENV['CI_MERGE_REQUEST_TARGET_BRANCH_NAME']}"
+           else
+             'HEAD~1'
+           end
+
+base_commit = `git merge-base HEAD #{base_ref} 2>/dev/null`.strip
+return if base_commit.empty?
+
+base_content = `git show #{base_commit}:#{codeowners_path} 2>/dev/null`
+head_content = `git show HEAD:#{codeowners_path} 2>/dev/null`
+
+section_text = lambda do |content, section_name|
+  return '' if content.nil? || content.empty?
+
+  lines = content.lines
+  start_index = lines.index { |line| line.strip == section_name }
+  return '' unless start_index
+
+  block = []
+  index = start_index + 1
+
+  while index < lines.length
+    current_line = lines[index]
+    break if current_line.strip.start_with?('[') && current_line.strip.end_with?(']')
+
+    block << current_line
+    index += 1
+  end
+
+  block.join
+end
+
+changed_sections = protected_sections.select do |section_name|
+  section_text.call(base_content, section_name) != section_text.call(head_content, section_name)
+end
+
+return if changed_sections.empty?
+
+fail(
+  "The following protected CODEOWNERS sections changed between the merge base and the MR head: " \
+  "#{changed_sections.join(', ')}. Changes to [Job Families], [SOX-Documents], and " \
+  "[Controlled-Documents] are not allowed in this merge request."
+)

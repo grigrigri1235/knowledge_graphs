@@ -1,0 +1,49 @@
+test_bad_switches_are_refused (tests.test_v4_guard.TestBuild.test_bad_switches_are_refused) ... /home/azureuser/code_projects/predicate_correctness/vendor/tgr/method_tgr/runtime.py:159: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/azureuser/code_projects/predicate_correctness/data/rules/retail/rule_set.json' mode='r' encoding='utf-8'>
+  return json.load(open(path, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_build_both_domains (tests.test_v4_guard.TestBuild.test_build_both_domains) ... /home/azureuser/code_projects/predicate_correctness/vendor/tgr/method_tgr/runtime.py:159: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/azureuser/code_projects/predicate_correctness/data/rules/airline/rule_set.json' mode='r' encoding='utf-8'>
+  return json.load(open(path, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_fact_file_checks (tests.test_v4_guard.TestBuild.test_fact_file_checks) ... ok
+test_offline_variants_registered (tests.test_v4_guard.TestBuild.test_offline_variants_registered) ... ok
+test_text_facts_of (tests.test_v4_guard.TestBuild.test_text_facts_of) ... ok
+test_write_key (tests.test_v4_guard.TestBuild.test_write_key) ... ok
+test_blocks_survive_a_cap_override_of_another_key (tests.test_v4_guard.TestEscape.test_blocks_survive_a_cap_override_of_another_key) ... ok
+test_cap_override (tests.test_v4_guard.TestEscape.test_cap_override) ... ok
+test_escape_candidate_order_and_counts (tests.test_v4_guard.TestEscape.test_escape_candidate_order_and_counts) ... ok
+test_fires_after_two_tiny_blocks_on_one_key (tests.test_v4_guard.TestEscape.test_fires_after_two_tiny_blocks_on_one_key) ... ok
+test_memory_made_when_missing (tests.test_v4_guard.TestEscape.test_memory_made_when_missing) ... ok
+test_no_escape_when_already_true (tests.test_v4_guard.TestEscape.test_no_escape_when_already_true) ... ok
+test_not_across_episodes (tests.test_v4_guard.TestEscape.test_not_across_episodes) ... ok
+test_not_across_threads (tests.test_v4_guard.TestEscape.test_not_across_threads) ... ok
+test_not_after_an_allowed_check_of_the_key (tests.test_v4_guard.TestEscape.test_not_after_an_allowed_check_of_the_key) ... ok
+test_not_after_database_only_blocks (tests.test_v4_guard.TestEscape.test_not_after_database_only_blocks) ... ok
+test_not_after_the_write_ran (tests.test_v4_guard.TestEscape.test_not_after_the_write_ran) ... ok
+test_not_on_a_state_error (tests.test_v4_guard.TestEscape.test_not_on_a_state_error) ... ok
+test_not_on_one_block_each_of_two_keys (tests.test_v4_guard.TestEscape.test_not_on_one_block_each_of_two_keys) ... ok
+test_survives_retries (tests.test_v4_guard.TestEscape.test_survives_retries)
+TGR.step retries a failed _step: a failed attempt leaves no memory entry, the retried one leaves one. ... ok
+test_fixtures_are_v3_copies (tests.test_v4_guard.TestFixtures.test_fixtures_are_v3_copies) ... ok
+test_failed_real_call_is_a_fact_error (tests.test_v4_guard.TestHardStops.test_failed_real_call_is_a_fact_error) ... ok
+test_hard_stops_propagate (tests.test_v4_guard.TestHardStops.test_hard_stops_propagate) ... ok
+test_no_llm_call (tests.test_v4_guard.TestHardStops.test_no_llm_call) ... ok
+test_counting_hook (tests.test_v4_guard.TestHooksAndLazy.test_counting_hook) ... ok
+test_lazy_counts_and_decisions (tests.test_v4_guard.TestHooksAndLazy.test_lazy_counts_and_decisions) ... ok
+test_probe_takes_v4_keywords (tests.test_v4_guard.TestHooksAndLazy.test_probe_takes_v4_keywords) ... ok
+test_reask_and_unclear_allowed_from_notes (tests.test_v4_guard.TestHooksAndLazy.test_reask_and_unclear_allowed_from_notes) ... ok
+test_reask_from_the_ask_log_without_notes (tests.test_v4_guard.TestHooksAndLazy.test_reask_from_the_ask_log_without_notes) ... ok
+test_second_wording_answer_decides (tests.test_v4_guard.TestHooksAndLazy.test_second_wording_answer_decides) ... ok
+test_blocking_facts_on_a_non_write_block (tests.test_v4_guard.TestRecord.test_blocking_facts_on_a_non_write_block) ... ok
+test_database_only_block (tests.test_v4_guard.TestRecord.test_database_only_block) ... ok
+test_layout_of_a_block_and_an_allow (tests.test_v4_guard.TestRecord.test_layout_of_a_block_and_an_allow) ... ok
+test_no_fact_record (tests.test_v4_guard.TestRecord.test_no_fact_record) ... ok
+test_rule_message_uses_feedback_v4 (tests.test_v4_guard.TestV3Reused.test_rule_message_uses_feedback_v4) ... ok
+test_rule_message_with_the_real_feedback_v4 (tests.test_v4_guard.TestV3Reused.test_rule_message_with_the_real_feedback_v4) ... ok
+test_same_code_objects (tests.test_v4_guard.TestV3Reused.test_same_code_objects) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 17.837s
+
+OK

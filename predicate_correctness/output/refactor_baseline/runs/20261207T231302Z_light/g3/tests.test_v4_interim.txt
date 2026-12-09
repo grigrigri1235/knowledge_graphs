@@ -1,0 +1,20 @@
+test_bad_line_in_the_middle_raises (tests.test_v4_interim.TestCutOffShard.test_bad_line_in_the_middle_raises) ... ok
+test_cut_off_last_line_skipped (tests.test_v4_interim.TestCutOffShard.test_cut_off_last_line_skipped) ... ok
+test_one_file_fires_alone (tests.test_v4_interim.TestErrorsPerArmFile.test_one_file_fires_alone) ... ok
+test_pooled_would_fire_per_file_does_not (tests.test_v4_interim.TestErrorsPerArmFile.test_pooled_would_fire_per_file_does_not) ... ok
+test_streak_per_file (tests.test_v4_interim.TestErrorsPerArmFile.test_streak_per_file) ... ok
+test_cli_writes_stop_and_keeps_line_format (tests.test_v4_interim.TestHalfwayOnce.test_cli_writes_stop_and_keeps_line_format) ... ok
+test_not_reached_saves_nothing_and_no_file_flag (tests.test_v4_interim.TestHalfwayOnce.test_not_reached_saves_nothing_and_no_file_flag) ... ok
+test_saved_decision_of_another_step_refused (tests.test_v4_interim.TestHalfwayOnce.test_saved_decision_of_another_step_refused) ... ok
+test_second_call_returns_saved_even_with_more_lines (tests.test_v4_interim.TestHalfwayOnce.test_second_call_returns_saved_even_with_more_lines) ... ok
+test_tie_fires_and_no_rule_for_h (tests.test_v4_interim.TestHalfwayOnce.test_tie_fires_and_no_rule_for_h) ... ok
+test_dropped_group_left_out (tests.test_v4_interim.TestLateLook.test_dropped_group_left_out) ... ok
+test_late_look_equals_on_time_look (tests.test_v4_interim.TestLateLook.test_late_look_equals_on_time_look) ... ok
+test_no_ledger_is_deterministic (tests.test_v4_interim.TestLateLook.test_no_ledger_is_deterministic) ... ok
+test_b3_fill_frozen_live_and_error_left_out (tests.test_v4_interim.TestPooledHalfway.test_b3_fill_frozen_live_and_error_left_out) ... ok
+test_live_old_arm_refused (tests.test_v4_interim.TestPooledHalfway.test_live_old_arm_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.157s
+
+OK

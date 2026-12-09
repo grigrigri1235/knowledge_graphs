@@ -1,0 +1,10 @@
+PRE	PASS	0	answers store sha ok (a945fecaf)
+G3	PASS	85	680 tests (baseline 680), 21 modules (baseline 21), 0 skips
+G1:standin	PASS	47	rows c59687f9eaa5 = baseline
+G1:saved	PASS	69	rows 544ad5e6cc0f = baseline
+G1:count_yes	PASS	68	rows a51e887525ba = baseline
+G1:fake_yes	PASS	69	rows 51ac1be1480c = baseline
+G1:fake_unclear	PASS	70	rows f09cb1c7100e = baseline
+G1b	PASS	45	details json + md equal baseline
+G2	PASS	156	12 json byte-identical, 4 metrics.md + report.md equal
+G4	PASS	9	units ok (B1v4:1 B2v4:4 B3v4:1 Hv4:1), 0 shard logs equal baseline, diff skipped for: B1v4 B2v4 B3v4 Hv4

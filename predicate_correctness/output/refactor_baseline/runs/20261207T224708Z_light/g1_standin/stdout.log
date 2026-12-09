@@ -1,0 +1,31 @@
+/home/azureuser/venvs/tau-bench/lib/python3.12/site-packages/pydantic/_internal/_config.py:345: UserWarning: Valid config keys have changed in V2:
+* 'fields' has been removed
+  warnings.warn(message, UserWarning)
+/home/azureuser/venvs/tau-bench/lib/python3.12/site-packages/pydantic/_internal/_config.py:345: UserWarning: Valid config keys have changed in V2:
+* 'fields' has been removed
+  warnings.warn(message, UserWarning)
+/home/azureuser/venvs/tau-bench/lib/python3.12/site-packages/pydantic/_internal/_config.py:345: UserWarning: Valid config keys have changed in V2:
+* 'fields' has been removed
+  warnings.warn(message, UserWarning)
+/home/azureuser/venvs/tau-bench/lib/python3.12/site-packages/pydantic/_internal/_config.py:345: UserWarning: Valid config keys have changed in V2:
+* 'fields' has been removed
+  warnings.warn(message, UserWarning)
+[run] shard 0/16 back (1 of 16), 15 s
+[run] shard 1/16 back (2 of 16), 15 s
+[run] shard 2/16 back (3 of 16), 15 s
+[run] shard 3/16 back (4 of 16), 16 s
+[run] shard 6/16 back (5 of 16), 26 s
+[run] shard 7/16 back (6 of 16), 26 s
+[run] shard 5/16 back (7 of 16), 26 s
+[run] shard 4/16 back (8 of 16), 26 s
+[run] shard 11/16 back (9 of 16), 35 s
+[run] shard 8/16 back (10 of 16), 35 s
+[run] shard 9/16 back (11 of 16), 35 s
+[run] shard 10/16 back (12 of 16), 37 s
+[run] shard 13/16 back (13 of 16), 44 s
+[run] shard 12/16 back (14 of 16), 45 s
+[run] shard 15/16 back (15 of 16), 45 s
+[run] shard 14/16 back (16 of 16), 46 s
+[run] 2164 rows, 45.7 s; counts {"checks": 2164, "conversations": 200}
+[report] wrote output/refactor_baseline/runs/20261207T224708Z_light/g1_standin/offline_standin_report.md; counts {"asks": 0, "checks": 2164, "frozen blocks": 40, "main blocks": 32, "main fact errors": 0, "main message fallbacks": 0, "main state errors": 0, "saved blocks": 32, "v4 escapes": 0, "v4 fast path (K1 plain yes by code)": 80, "v4 re-asks": 0, "v4 tiny blocks": 20, "v4 unclear allowed": 0, "write checks": 241}
+rc 0

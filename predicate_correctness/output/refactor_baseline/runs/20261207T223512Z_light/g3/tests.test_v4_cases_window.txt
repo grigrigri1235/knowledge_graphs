@@ -1,0 +1,10 @@
+test_case_without_conversation_is_asked_as_given (tests.test_v4_cases_window.TestK3Window.test_case_without_conversation_is_asked_as_given) ... ok
+test_no_candidate_is_no_without_a_call (tests.test_v4_cases_window.TestK3Window.test_no_candidate_is_no_without_a_call) ... ok
+test_reminder_after_the_order_id_is_kept_newest_last (tests.test_v4_cases_window.TestK3Window.test_reminder_after_the_order_id_is_kept_newest_last) ... ok
+test_reminder_before_the_order_id_is_left_out (tests.test_v4_cases_window.TestK3Window.test_reminder_before_the_order_id_is_left_out) ... ok
+test_window_messages_are_asked (tests.test_v4_cases_window.TestK3Window.test_window_messages_are_asked) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.189s
+
+OK

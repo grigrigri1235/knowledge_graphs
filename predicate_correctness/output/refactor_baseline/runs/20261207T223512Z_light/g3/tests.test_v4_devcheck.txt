@@ -1,0 +1,83 @@
+test_ask_case_first_yes_newest_first_and_reask (tests.test_v4_devcheck.TestCases.test_ask_case_first_yes_newest_first_and_reask) ... ok
+test_inputs (tests.test_v4_devcheck.TestCases.test_inputs) ... ok
+test_load_and_sides (tests.test_v4_devcheck.TestCases.test_load_and_sides) ... ok
+test_main_refuses_real (tests.test_v4_devcheck.TestCases.test_main_refuses_real) ... REFUSED: the real backend runs only from the main chat (--i-am-the-main-chat)
+ok
+test_run_cases_fake_hook (tests.test_v4_devcheck.TestCases.test_run_cases_fake_hook) ... ok
+test_score_marks (tests.test_v4_devcheck.TestCases.test_score_marks) ... ok
+test_expect_policy_scores_everything (tests.test_v4_devcheck.TestCasesWithQuestionsV4.test_expect_policy_scores_everything) ... ok
+test_count_and_price (tests.test_v4_devcheck.TestDevAnswers.test_count_and_price) ... ok
+test_few_shot (tests.test_v4_devcheck.TestDevAnswers.test_few_shot) ... ok
+test_base_qid (tests.test_v4_devcheck.TestDevCheckMarks.test_base_qid) ... ok
+test_evaluate_and_render (tests.test_v4_devcheck.TestDevCheckMarks.test_evaluate_and_render) ... ok
+test_messages (tests.test_v4_devcheck.TestDevCheckMarks.test_messages) ... ok
+test_patterns_counts_only (tests.test_v4_devcheck.TestDevCheckMarks.test_patterns_counts_only) ... ok
+test_state_errors (tests.test_v4_devcheck.TestDevCheckMarks.test_state_errors) ... ok
+test_tiny_ratio (tests.test_v4_devcheck.TestDevCheckMarks.test_tiny_ratio) ... ok
+test_two_keys (tests.test_v4_devcheck.TestDevCheckMarks.test_two_keys) ... ok
+test_unclear_counts_a_key_once (tests.test_v4_devcheck.TestDevCheckMarks.test_unclear_counts_a_key_once) ... ok
+test_unclear_share (tests.test_v4_devcheck.TestDevCheckMarks.test_unclear_share) ... ok
+test_validity (tests.test_v4_devcheck.TestDevCheckMarks.test_validity) ... ok
+test_answer_files_count_too (tests.test_v4_devcheck.TestDevLedger.test_answer_files_count_too) ... [dev ledger] spent $1.2000 of $2.00, 3 of 5,100 calls; this run: max $0.8000, max 5,097 calls (cut to what is left)
+ok
+test_earlier_runs_cut_this_runs_budget (tests.test_v4_devcheck.TestDevLedger.test_earlier_runs_cut_this_runs_budget) ... [dev ledger] spent $1.5000 of $2.00, 5,000 of 5,100 calls; this run: max $0.5000, max 100 calls (cut to what is left)
+ok
+test_empty_ledger_gives_the_full_limits (tests.test_v4_devcheck.TestDevLedger.test_empty_ledger_gives_the_full_limits) ... [dev ledger] spent $0.0000 of $2.00, 0 of 5,100 calls; this run: max $2.0000, max 5,100 calls
+ok
+test_install_needs_the_lock (tests.test_v4_devcheck.TestDevLedger.test_install_needs_the_lock) ... ok
+test_ledger_write_failure_stops_before_the_call (tests.test_v4_devcheck.TestDevLedger.test_ledger_write_failure_stops_before_the_call) ... [dev ledger] spent $0.0000 of $2.00, 0 of 5,100 calls; this run: max $2.0000, max 5,100 calls
+ok
+test_limits_hold_across_runs (tests.test_v4_devcheck.TestDevLedger.test_limits_hold_across_runs) ... [dev ledger] spent $0.0000 of $2.00, 5,098 of 5,100 calls; this run: max $2.0000, max 2 calls (cut to what is left)
+ok
+test_nothing_left_refused (tests.test_v4_devcheck.TestDevLedger.test_nothing_left_refused) ... ok
+test_open_and_cut_lines_count_in_full (tests.test_v4_devcheck.TestDevLedger.test_open_and_cut_lines_count_in_full) ... ok
+test_refused_above_the_limits_outright (tests.test_v4_devcheck.TestDevLedger.test_refused_above_the_limits_outright) ... ok
+test_reserve_is_written_before_the_call (tests.test_v4_devcheck.TestDevLedger.test_reserve_is_written_before_the_call) ... [dev ledger] spent $0.0000 of $2.00, 0 of 5,100 calls; this run: max $2.0000, max 5,100 calls
+ok
+test_second_run_at_once_refused (tests.test_v4_devcheck.TestDevLedger.test_second_run_at_once_refused) ... ok
+test_count_hook_reads_v3_lazily (tests.test_v4_devcheck.TestDevOnlyStore.test_count_hook_reads_v3_lazily) ... ok
+test_keep_set_filters_while_reading (tests.test_v4_devcheck.TestDevOnlyStore.test_keep_set_filters_while_reading) ... ok
+test_nothing_kept_until_asked (tests.test_v4_devcheck.TestDevOnlyStore.test_nothing_kept_until_asked) ... ok
+test_v3_file_never_loaded_whole (tests.test_v4_devcheck.TestDevOnlyStore.test_v3_file_never_loaded_whole) ... ok
+test_words (tests.test_v4_devcheck.TestFakePolicy.test_words) ... ok
+test_capture_wraps_feedback (tests.test_v4_devcheck.TestFixCheck.test_capture_wraps_feedback) ... ok
+test_no_capture_is_a_failure (tests.test_v4_devcheck.TestFixCheck.test_no_capture_is_a_failure) ... ok
+test_approval_words_on_a_free_backend_refused (tests.test_v4_devcheck.TestRealFlags.test_approval_words_on_a_free_backend_refused) ... ok
+test_real_accepted_with_every_flag (tests.test_v4_devcheck.TestRealFlags.test_real_accepted_with_every_flag) ... [dev ledger] spent $0.0000 of $2.00, 0 of 5,100 calls; this run: max $1.5000, max 100 calls
+ok
+test_real_refused_above_the_dev_limit (tests.test_v4_devcheck.TestRealFlags.test_real_refused_above_the_dev_limit) ... ok
+test_real_refused_without_main_chat (tests.test_v4_devcheck.TestRealFlags.test_real_refused_without_main_chat) ... ok
+test_real_refused_without_words_or_calls (tests.test_v4_devcheck.TestRealFlags.test_real_refused_without_words_or_calls) ... ok
+test_refused_class_is_v3s (tests.test_v4_devcheck.TestRealFlags.test_refused_class_is_v3s) ... ok
+test_zero_backends_need_nothing (tests.test_v4_devcheck.TestRealFlags.test_zero_backends_need_nothing) ... ok
+test_block_memory_is_kept_per_conversation (tests.test_v4_devcheck.TestRunGuard.test_block_memory_is_kept_per_conversation) ... ok
+test_conv_rows_refuses_holdout (tests.test_v4_devcheck.TestRunGuard.test_conv_rows_refuses_holdout) ... ok
+test_main_refuses_real_without_flags (tests.test_v4_devcheck.TestRunGuard.test_main_refuses_real_without_flags) ... REFUSED: the real backend runs only from the main chat (--i-am-the-main-chat)
+ok
+test_outputs_never_under_eval_v3 (tests.test_v4_devcheck.TestRunGuard.test_outputs_never_under_eval_v3) ... ok
+test_parse_args_limits (tests.test_v4_devcheck.TestRunGuard.test_parse_args_limits) ... usage: python -B -m tracker.scoring.offline.v4_offline_eval
+       [-h] [--backend {fake,standin,saved,count,real}]
+       [--policy {yes,no,unclear,bad_quote}] [--phases PHASES]
+       [--workers WORKERS] [--shards SHARDS] [--limit LIMIT]
+       [--verify-every VERIFY_EVERY] [--no-frozen] [--out-dir OUT_DIR]
+       [--i-am-the-main-chat] [--approved APPROVED] [--max-usd MAX_USD]
+       [--max-calls MAX_CALLS]
+python -B -m tracker.scoring.offline.v4_offline_eval: error: --workers must be 1 to 8
+usage: python -B -m tracker.scoring.offline.v4_offline_eval
+       [-h] [--backend {fake,standin,saved,count,real}]
+       [--policy {yes,no,unclear,bad_quote}] [--phases PHASES]
+       [--workers WORKERS] [--shards SHARDS] [--limit LIMIT]
+       [--verify-every VERIFY_EVERY] [--no-frozen] [--out-dir OUT_DIR]
+       [--i-am-the-main-chat] [--approved APPROVED] [--max-usd MAX_USD]
+       [--max-calls MAX_CALLS]
+python -B -m tracker.scoring.offline.v4_offline_eval: error: --limit must be 1 to 50 (the p12a set; never more)
+ok
+test_short_v4 (tests.test_v4_devcheck.TestRunGuard.test_short_v4) ... ok
+test_asks_since_filters_by_where (tests.test_v4_devcheck.TestStoresAndAsks.test_asks_since_filters_by_where) ... ok
+test_merged_first_wins (tests.test_v4_devcheck.TestStoresAndAsks.test_merged_first_wins) ... ok
+test_store_only_counts_missing (tests.test_v4_devcheck.TestStoresAndAsks.test_store_only_counts_missing) ... ok
+
+----------------------------------------------------------------------
+Ran 53 tests in 1.234s
+
+OK

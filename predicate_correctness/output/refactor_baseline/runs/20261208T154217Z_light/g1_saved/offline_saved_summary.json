@@ -1,0 +1,102 @@
+{
+ "audit": {
+  "frozen": {
+   "allow_tool_refuses": 5,
+   "allowed_unwanted": 6,
+   "delayed": 16,
+   "right_allow": 189,
+   "too_strict": 2,
+   "too_strict (order-blind matcher)": 2,
+   "unclear_near_allow": 18,
+   "unclear_near_block": 4,
+   "unclear_other_block": 1,
+   "write checks": 241
+  },
+  "saved": {
+   "allow_tool_refuses": 5,
+   "allowed_unwanted": 6,
+   "delayed": 16,
+   "right_allow": 191,
+   "unclear_near_allow": 18,
+   "unclear_near_block": 4,
+   "unclear_other_block": 1,
+   "write checks": 241
+  },
+  "v3": {
+   "allow_tool_refuses": 5,
+   "allowed_unwanted": 7,
+   "delayed": 10,
+   "right_allow": 191,
+   "too_strict": 4,
+   "too_strict (order-blind matcher)": 4,
+   "unclear_done_before": 2,
+   "unclear_near_allow": 19,
+   "unclear_near_block": 3,
+   "write checks": 241
+  }
+ },
+ "blocks_by_tool": {
+  "cancel_reservation": {
+   "main blocks": 1
+  },
+  "exchange_delivered_order_items": {
+   "main blocks": 2
+  },
+  "modify_pending_order_items": {
+   "main blocks": 8
+  },
+  "modify_pending_order_payment": {
+   "main blocks": 1
+  },
+  "respond": {
+   "main blocks": 3
+  },
+  "transfer_to_human_agents": {
+   "main blocks": 15
+  },
+  "update_reservation_baggages": {
+   "main blocks": 3
+  },
+  "update_reservation_flights": {
+   "main blocks": 3
+  },
+  "update_reservation_passengers": {
+   "main blocks": 1
+  }
+ },
+ "classes": {
+  "good": 4,
+  "good|block_to_allow": 4,
+  "suspect": 3,
+  "suspect|allow_to_block": 3,
+  "undecided": 32,
+  "undecided: confirmation_only": 9,
+  "undecided: no_outcome_label": 23,
+  "undecided|allow_to_block": 19,
+  "undecided|block_to_allow": 13
+ },
+ "counts": {
+  "asks": 1366,
+  "checks": 2164,
+  "frozen blocks": 40,
+  "main blocks": 37,
+  "main fact errors": 0,
+  "main message fallbacks": 0,
+  "main state errors": 0,
+  "main vs stand-in decisions differ": 33,
+  "saved blocks": 32,
+  "stand-in blocks": 32,
+  "stand-in state errors": 0,
+  "v4 escapes": 0,
+  "v4 fast path (K1 plain yes by code)": 80,
+  "v4 re-asks": 3,
+  "v4 tiny blocks": 18,
+  "v4 unclear allowed": 1,
+  "write checks": 241
+ },
+ "missing_lines_at_blocks": {
+  "checked bags": 1,
+  "payment method": 3,
+  "payment method for the price difference": 1
+ }
+}

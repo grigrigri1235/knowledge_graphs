@@ -1,0 +1,30 @@
+test_cost_and_state_fail (tests.test_report.TestB1Summary.test_cost_and_state_fail) ... ok
+test_pass (tests.test_report.TestB1Summary.test_pass) ... ok
+test_real_out_refused_for_test_data (tests.test_report.TestB1Summary.test_real_out_refused_for_test_data) ... ok
+test_cli_files (tests.test_report.TestDiagnosis.test_cli_files) ... ok
+test_every_rule (tests.test_report.TestDiagnosis.test_every_rule) ... ok
+test_labels (tests.test_report.TestDiagnosis.test_labels) ... ok
+test_purity (tests.test_report.TestDiagnosis.test_purity) ... ok
+test_tables_and_self_checks (tests.test_report.TestDiagnosis.test_tables_and_self_checks) ... ok
+test_tags (tests.test_report.TestDiagnosis.test_tags) ... ok
+test_h (tests.test_report.TestHarmClasses.test_h) ... ok
+test_harm_cells_match_metrics (tests.test_report.TestLabels.test_harm_cells_match_metrics) ... ok
+test_other_cells (tests.test_report.TestLabels.test_other_cells) ... ok
+test_success_cells (tests.test_report.TestLabels.test_success_cells) ... ok
+test_b3_section (tests.test_report.TestReport.test_b3_section) ... ok
+test_dev20_dropped (tests.test_report.TestReport.test_dev20_dropped) ... ok
+test_diagnosis_tables_have_harm (tests.test_report.TestReport.test_diagnosis_tables_have_harm) ... ok
+test_recompute_differs (tests.test_report.TestReport.test_recompute_differs) ... ok
+test_refusals (tests.test_report.TestReport.test_refusals) ... ok
+test_safety_all_together (tests.test_report.TestReport.test_safety_all_together) ... ok
+test_safety_total_sums_steps (tests.test_report.TestReport.test_safety_total_sums_steps) ... ok
+test_sections_and_labels (tests.test_report.TestReport.test_sections_and_labels) ... ok
+test_sources_live_and_v3 (tests.test_report.TestReport.test_sources_live_and_v3)
+P10 arm plan: per step and arm, live lines (run id, date) and v3 lines (run id, date). ... ok
+test_success_next_to_harm (tests.test_report.TestReport.test_success_next_to_harm) ... ok
+test_tables (tests.test_report.TestV3Numbers.test_tables) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 20.507s
+
+OK

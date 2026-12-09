@@ -1,0 +1,3 @@
+PRE	PASS	0	answers store sha ok (a945fecaf)
+G1b	PASS	47	details json + md equal baseline
+G4	PASS	11	units ok (B1v4:1 B2v4:4 B3v4:1 Hv4:1), 7 shard logs equal baseline

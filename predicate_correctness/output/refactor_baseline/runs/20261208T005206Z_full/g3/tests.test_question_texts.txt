@@ -1,0 +1,30 @@
+test_airline_refused_items_cite_sentences (tests.test_question_texts.TestDomainTexts.test_airline_refused_items_cite_sentences) ... ok
+test_every_v1_tool_is_described (tests.test_question_texts.TestDomainTexts.test_every_v1_tool_is_described) ... ok
+test_retail_keeps_nothing_else (tests.test_question_texts.TestDomainTexts.test_retail_keeps_nothing_else) ... ok
+test_example_inputs_are_known (tests.test_question_texts.TestFewShot.test_example_inputs_are_known) ... ok
+test_examples_exact (tests.test_question_texts.TestFewShot.test_examples_exact) ... ok
+test_no_real_v1_id (tests.test_question_texts.TestFewShot.test_no_real_v1_id) ... ok
+test_quotes_pass_the_quote_check (tests.test_question_texts.TestFewShot.test_quotes_pass_the_quote_check) ... ok
+test_where_the_table_says (tests.test_question_texts.TestFewShot.test_where_the_table_says) ... ok
+test_overlay_format (tests.test_question_texts.TestShape.test_overlay_format) ... ok
+test_question_set_is_the_table (tests.test_question_texts.TestShape.test_question_set_is_the_table) ... ok
+test_removed (tests.test_question_texts.TestShape.test_removed) ... ok
+test_second_wording_validates (tests.test_question_texts.TestShape.test_second_wording_validates) ... ok
+test_v3_validator_accepts_the_merged_questions (tests.test_question_texts.TestShape.test_v3_validator_accepts_the_merged_questions) ... ok
+test_versions_are_new (tests.test_question_texts.TestShape.test_versions_are_new) ... ok
+test_accepted_answers (tests.test_question_texts.TestTexts.test_accepted_answers) ... ok
+test_d13_nothing_new_default (tests.test_question_texts.TestTexts.test_d13_nothing_new_default)
+D13: every question that reads user messages, except agreement (K1) and the reason questions whose own ... ok
+test_defaults_are_in_the_text (tests.test_question_texts.TestTexts.test_defaults_are_in_the_text) ... ok
+test_facts_match_section2 (tests.test_question_texts.TestTexts.test_facts_match_section2) ... ok
+test_inputs (tests.test_question_texts.TestTexts.test_inputs) ... ok
+test_on_unclear (tests.test_question_texts.TestTexts.test_on_unclear) ... ok
+test_second_exact (tests.test_question_texts.TestTexts.test_second_exact) ... ok
+test_system_version_2 (tests.test_question_texts.TestTexts.test_system_version_2) ... ok
+test_text_exact (tests.test_question_texts.TestTexts.test_text_exact) ... ok
+test_window_exact (tests.test_question_texts.TestTexts.test_window_exact) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.310s
+
+OK

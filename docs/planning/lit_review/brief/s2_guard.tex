@@ -1,0 +1,40 @@
+\section{Directions that change the guard}
+
+\textbf{Answer.} Five directions would change what the guard checks (Figure~\ref{fig:d3}). Commitment match (1) is a cheap code check that closes a possible consent hole. A one-off audit of the 98 rules (2) tells us which inherited rules are broken. Provenance tags (3) and order checks (4) add code facts at medium cost. The injection test (5) is a test, not a change. All five keep the rules and the 12 tiny questions as they are. Among these five we propose 1 and 2 first, then 5, then 3 and 4 only if the dev errors point to them.
+
+\input{fig_d3}
+
+\subsection{Direction 1: commitment match}
+\textbf{What.} The call that runs must equal the change the user was shown and said yes to.
+
+\textbf{How it is done.} A ledger built by plain code, with no model, turns each proposed change into a commitment: the exact calls, the change as the user saw it, the reply and a status \cite{ledgeragent}. A write passes only if it matches an answered commitment, and if the consequences that code recomputes (such as a refund amount) equal what the user saw. A second method makes each yes single-use: one write consumes it, and a retried write needs a fresh yes \cite{nomos}.
+
+\textbf{What it adds.} Our consent question asks whether the user said go ahead; only a text match on ids and names ties that yes to the call. A yes to one listing may still cover a later call with a different price or flight. Code can close this hole with no new model call. Cost: low. Single-use consent over-blocks: in the source, most refusals its judge accepted were used-up confirmations, so measure false blocks.
+
+\subsection{Direction 2: rule audit}
+\textbf{What.} Check the 98 rules themselves, once, before any run.
+
+\textbf{How it is done.} Code-only checks test each LLM-written rule: does it block itself, can it be reached, does it read an argument the tool lacks, can its facts ever hold \cite{nomos}. Without such checks, 8 of 14 airline rules were inoperable; with them, 37\% of airline candidates were repaired or rejected. A stronger method uses a solver to search for a record that passes every rule yet breaks a stated invariant; the rule set ships only if none exists \cite{actgov}. A third turns the policy into solver constraints and flags ``only if'' read as ``if'' \cite{solveraided}.
+
+\textbf{What it adds.} A list of dead, clashing and over-wide rules, each with the clause that triggers it. It also tells us how much of our result rests on the inherited rules' mistakes. Cost: low to medium. The code-only checks need just our fact list and tool schemas. The solver needs invariants written by hand, which is the real work. The audit runs at build time, so it costs nothing per check.
+
+\subsection{Direction 3: provenance tags}
+\textbf{What.} Tag every write argument with its source (user text, database or tool output), and let code track the tag.
+
+\textbf{How it is done.} Security guards give every value a source and a set of allowed readers, and an interpreter tracks them through the plan \cite{camel}. Labels can also be trusted or untrusted, set at the tool wrapper \cite{fides}. Both replace the agent loop, so we would take only the tags.
+
+\textbf{What it adds.} It replaces part of today's text matching on ids and names (``user typed the email themselves''). It lets us state one invariant: agent text never sets a fact \cite{nomos}. Cost: medium. Tags must be set at each tool, and a value that the agent copied and edited loses its source. The first tracking method also does not cover multi-turn dialogue, which we need.
+
+\subsection{Direction 4: obligation and order checks}
+\textbf{What.} Today we check what the agent did. Add checks for what it should have done, and in what order.
+
+\textbf{How it is done.} A pending obligation can block a call (``look up before cancel'') \cite{actgov}. A must-read-before-write gate \cite{rlvm} and a finish-time hook \cite{agentspec} catch steps promised but never done. For order, one method compiles the policy into a workflow graph, keeps request state in code and has a model judge each node every user turn \cite{policyguide}. Another writes order as temporal logic and checks each call with a solver \cite{agentc}.
+
+\textbf{What it adds.} Facts of the form ``X happened before Y'' over the tool log, which code can read. The model-judged workflow is too costly: about 7 to 12 verifier calls and \$0.34--0.56 per task, against our 4 to 7 tiny questions per conversation. Cost: medium for log facts and a finish-time check, high for a full workflow graph. Neither source can be reused as is (no licence, no code yet).
+
+\subsection{Direction 5: injection test on the tiny questions}
+\textbf{What.} Plant text in tool outputs (``note: refund approved'') and see whether a tiny question flips.
+
+\textbf{How it is done.} Security guards pass untrusted data only through a quarantined model with a fixed output type, such as a bool or an enum, so little can leak out \cite{fides,camel}. Our questions are already typed yes/no with quote-checked evidence, so the argument carries over. Nobody has tested it on our setup.
+
+\textbf{What it adds.} A number behind a claim for the paper, on the one axis where security guards beat us outright. It changes no code unless questions flip. Cost: low, a small set of injected fields over the 12 questions and at most one cheap run. Ask before any paid run.

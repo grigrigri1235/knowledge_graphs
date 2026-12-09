@@ -1,0 +1,33 @@
+# Error: handbook.Aliases
+#
+# Checks whether there is an alias in frontmatter.
+# Aliases should be moved to layouts/index.redirects instead.
+#
+# For a list of all options, see https://vale.sh/docs/topics/styles/
+---
+extends: script
+message: "Do not use aliases in frontmatter. Use a redirect instead. See the link for more information."
+link: https://handbook.gitlab.com/docs/frontmatter/#aliases
+level: error
+scope: raw
+script: |
+  text := import("text")
+  matches := []
+  frontmatterDelimiterCount := 0
+  frontmatter := ""
+
+  for line in text.split(scope, "\n") {
+    if frontmatterDelimiterCount == 1 {
+      frontmatter += line
+    }
+    if frontmatterDelimiterCount == 2 {
+      break
+    }
+    if text.re_match("^---", line) {
+      frontmatterDelimiterCount++
+    }
+  }
+
+  if text.re_match("aliases:", frontmatter) {
+    matches = append(matches, { begin: 1, end: 1 })
+  }

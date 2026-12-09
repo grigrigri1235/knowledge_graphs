@@ -1,0 +1,46 @@
+test_chain (tests.test_metrics.TestAfterRun.test_chain) ... ok
+test_harm_compare_and_words (tests.test_metrics.TestHarm.test_harm_compare_and_words) ... ok
+test_outcome_view (tests.test_metrics.TestHarm.test_outcome_view) ... ok
+test_cost_thresholds_per_step (tests.test_metrics.TestInterim.test_cost_thresholds_per_step) ... ok
+test_halfway_and_stop_file (tests.test_metrics.TestInterim.test_halfway_and_stop_file) ... ok
+test_state_errors (tests.test_metrics.TestInterim.test_state_errors) ... ok
+test_complete_groups_and_latest (tests.test_metrics.TestLoading.test_complete_groups_and_latest) ... ok
+test_paths_refused (tests.test_metrics.TestLoading.test_paths_refused) ... ok
+test_step_task_files (tests.test_metrics.TestLoading.test_step_task_files) ... ok
+test_test_group_refused (tests.test_metrics.TestLoading.test_test_group_refused) ... ok
+test_v3_steps_refused (tests.test_metrics.TestLoading.test_v3_steps_refused) ... ok
+test_arguments_from_message_not_kwargs (tests.test_metrics.TestP7Fixes.test_arguments_from_message_not_kwargs)
+The trap: attempts[i].kwargs changed in place after the call. The message's arguments are used. ... ok
+test_bootstrap_draw_is_the_documented_one (tests.test_metrics.TestP7Fixes.test_bootstrap_draw_is_the_documented_one) ... ok
+test_compare_points_words_and_ranges (tests.test_metrics.TestP7Fixes.test_compare_points_words_and_ranges) ... ok
+test_denominators (tests.test_metrics.TestP7Fixes.test_denominators) ... ok
+test_read_jsonl_cut_last_line (tests.test_metrics.TestP7Fixes.test_read_jsonl_cut_last_line) ... ok
+test_render_md_val_train_shown_only (tests.test_metrics.TestP7Fixes.test_render_md_val_train_shown_only) ... ok
+test_run_doc_with_cut_last_line (tests.test_metrics.TestP7Fixes.test_run_doc_with_cut_last_line) ... ok
+test_task_expected_from_all_latest_lines (tests.test_metrics.TestP7Fixes.test_task_expected_from_all_latest_lines)
+A task whose only line with reward_info.actions is in an incomplete group is still scored. ... ok
+test_b3_fill_live_wins (tests.test_metrics.TestPooling.test_b3_fill_live_wins)
+B3v4: the old arms are live on the fill tasks; a baseline line there is left out (the live line wins). ... ok
+test_baseline_checks (tests.test_metrics.TestPooling.test_baseline_checks) ... ok
+test_missing_baseline_unit_refused (tests.test_metrics.TestPooling.test_missing_baseline_unit_refused) ... ok
+test_other_v3_arms_and_logs_never_opened (tests.test_metrics.TestPooling.test_other_v3_arms_and_logs_never_opened) ... ok
+test_overlap_refused (tests.test_metrics.TestPooling.test_overlap_refused) ... ok
+test_sources_and_pairing (tests.test_metrics.TestPooling.test_sources_and_pairing) ... ok
+test_b2v4_end_to_end (tests.test_metrics.TestReport.test_b2v4_end_to_end) ... ok
+test_cli_and_compare_points (tests.test_metrics.TestReport.test_cli_and_compare_points) ... ok
+test_other_steps (tests.test_metrics.TestReport.test_other_steps) ... ok
+test_refusals (tests.test_metrics.TestReport.test_refusals) ... ok
+test_safety_counts_every_v4_line (tests.test_metrics.TestReport.test_safety_counts_every_v4_line) ... ok
+test_bootstrap (tests.test_metrics.TestStats.test_bootstrap) ... ok
+test_bucket (tests.test_metrics.TestStats.test_bucket) ... ok
+test_reading_every_cell (tests.test_metrics.TestStats.test_reading_every_cell) ... ok
+test_blocks_per_write (tests.test_metrics.TestWritesAndCalls.test_blocks_per_write) ... ok
+test_calls_and_llm_share (tests.test_metrics.TestWritesAndCalls.test_calls_and_llm_share) ... ok
+test_different_write_pairs (tests.test_metrics.TestWritesAndCalls.test_different_write_pairs) ... ok
+test_strictness_warning (tests.test_metrics.TestWritesAndCalls.test_strictness_warning) ... ok
+test_unclear (tests.test_metrics.TestWritesAndCalls.test_unclear) ... ok
+
+----------------------------------------------------------------------
+Ran 38 tests in 7.903s
+
+OK

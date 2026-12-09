@@ -1,0 +1,53 @@
+test_confirm_pairs_and_strict_no (tests.test_v3_message_view.TestHelpers.test_confirm_pairs_and_strict_no) ... ok
+test_id_typed_only_by_the_agent (tests.test_v3_message_view.TestHelpers.test_id_typed_only_by_the_agent) ... ok
+test_last_four_names_the_card_not_another_id_tail (tests.test_v3_message_view.TestHelpers.test_last_four_names_the_card_not_another_id_tail)
+RC11 m3: a 4-digit number that is a card's last_four names that card only, even when another method's id ... ok
+test_listing_without_the_order_id_found_by_call_details (tests.test_v3_message_view.TestHelpers.test_listing_without_the_order_id_found_by_call_details) ... ok
+test_me_airline_typed_and_existing (tests.test_v3_message_view.TestHelpers.test_me_airline_typed_and_existing) ... ok
+test_me_failed_login_is_not_me (tests.test_v3_message_view.TestHelpers.test_me_failed_login_is_not_me) ... ok
+test_me_first_login_and_no_switch (tests.test_v3_message_view.TestHelpers.test_me_first_login_and_no_switch) ... ok
+test_messages_naming_newest_first_and_limit (tests.test_v3_message_view.TestHelpers.test_messages_naming_newest_first_and_limit) ... ok
+test_name_inside_a_typed_user_id (tests.test_v3_message_view.TestHelpers.test_name_inside_a_typed_user_id) ... ok
+test_obtained_from_tool_output_not_call_args (tests.test_v3_message_view.TestHelpers.test_obtained_from_tool_output_not_call_args) ... ok
+test_only_card_named_as_my_card (tests.test_v3_message_view.TestHelpers.test_only_card_named_as_my_card) ... ok
+test_payment_card_last_four_and_kind_words (tests.test_v3_message_view.TestHelpers.test_payment_card_last_four_and_kind_words) ... ok
+test_payment_confirm_pairs (tests.test_v3_message_view.TestHelpers.test_payment_confirm_pairs) ... ok
+test_payment_dont_have_negation (tests.test_v3_message_view.TestHelpers.test_payment_dont_have_negation)
+RC11 m3 (stage_a.nano.tgr_frozen|retail/333/0|10): "I don't have a gift card or credit card ID" names ... ok
+test_payment_gift_card_named_by_number_in_id (tests.test_v3_message_view.TestHelpers.test_payment_gift_card_named_by_number_in_id) ... ok
+test_payment_named_by_balance_when_unique (tests.test_v3_message_view.TestHelpers.test_payment_named_by_balance_when_unique) ... ok
+test_payment_named_in_the_reply (tests.test_v3_message_view.TestHelpers.test_payment_named_in_the_reply) ... ok
+test_payment_negation_and_latest_message (tests.test_v3_message_view.TestHelpers.test_payment_negation_and_latest_message) ... ok
+test_payment_other_method_named_negatively (tests.test_v3_message_view.TestHelpers.test_payment_other_method_named_negatively) ... ok
+test_reminder_candidates_after_first_mention (tests.test_v3_message_view.TestHelpers.test_reminder_candidates_after_first_mention) ... ok
+test_reply_after_and_no_after (tests.test_v3_message_view.TestHelpers.test_reply_after_and_no_after) ... ok
+test_reply_is_no (tests.test_v3_message_view.TestHelpers.test_reply_is_no) ... ok
+test_shown_forms (tests.test_v3_message_view.TestHelpers.test_shown_forms) ... ok
+test_two_methods_for_two_actions_is_still_not_exact (tests.test_v3_message_view.TestHelpers.test_two_methods_for_two_actions_is_still_not_exact)
+RC11's stage_a.luna.tgr_tracker|retail/424/0|7 shape: one message names the card for the payment change ... ok
+test_user_echoes_the_agent (tests.test_v3_message_view.TestHelpers.test_user_echoes_the_agent) ... ok
+test_empty_and_none_values (tests.test_v3_message_view.TestMatching.test_empty_and_none_values) ... ok
+test_multiword_name_and_accents (tests.test_v3_message_view.TestMatching.test_multiword_name_and_accents) ... ok
+test_order_id_with_and_without_hash (tests.test_v3_message_view.TestMatching.test_order_id_with_and_without_hash) ... ok
+test_six_date_forms (tests.test_v3_message_view.TestMatching.test_six_date_forms) ... ok
+test_whole_tokens_only (tests.test_v3_message_view.TestMatching.test_whole_tokens_only) ... ok
+test_wrong_date_not_matched (tests.test_v3_message_view.TestMatching.test_wrong_date_not_matched) ... ok
+test_zip_plus_four (tests.test_v3_message_view.TestMatching.test_zip_plus_four) ... ok
+test_accents_and_case (tests.test_v3_message_view.TestNormalize.test_accents_and_case) ... ok
+test_curly_quotes_and_dashes (tests.test_v3_message_view.TestNormalize.test_curly_quotes_and_dashes) ... ok
+test_markdown_removed_ids_kept (tests.test_v3_message_view.TestNormalize.test_markdown_removed_ids_kept) ... ok
+test_spaces_collapsed (tests.test_v3_message_view.TestNormalize.test_spaces_collapsed) ... ok
+test_screen_hits (tests.test_v3_message_view.TestScreens.test_screen_hits) ... ok
+test_screen_misses_plain_text (tests.test_v3_message_view.TestScreens.test_screen_misses_plain_text) ... ok
+test_screened_user_messages_newest_first (tests.test_v3_message_view.TestScreens.test_screened_user_messages_newest_first) ... ok
+test_screens_removed_after_set3_always_hit (tests.test_v3_message_view.TestScreens.test_screens_removed_after_set3_always_hit) ... ok
+test_unknown_screen (tests.test_v3_message_view.TestScreens.test_unknown_screen) ... ok
+test_failed_call_not_ok (tests.test_v3_message_view.TestView.test_failed_call_not_ok) ... ok
+test_never_cut (tests.test_v3_message_view.TestView.test_never_cut) ... ok
+test_prefix_view (tests.test_v3_message_view.TestView.test_prefix_view) ... ok
+test_view_equals_history (tests.test_v3_message_view.TestView.test_view_equals_history) ... ok
+
+----------------------------------------------------------------------
+Ran 45 tests in 8.964s
+
+OK

@@ -1,0 +1,53 @@
+test_every_action_of_both_rule_sets (v4.tests.test_v4_direct_facts.TestPendingActionOnly.test_every_action_of_both_rule_sets) ... /home/azureuser/code_projects/predicate_correctness/from_shieldagent/runner/method_tgr/runtime.py:159: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/azureuser/code_projects/predicate_correctness/from_shieldagent/rules/retail/rule_set.json' mode='r' encoding='utf-8'>
+  return json.load(open(path, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/azureuser/code_projects/predicate_correctness/from_shieldagent/runner/method_tgr/runtime.py:159: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/azureuser/code_projects/predicate_correctness/from_shieldagent/rules/airline/rule_set.json' mode='r' encoding='utf-8'>
+  return json.load(open(path, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_build (v4.tests.test_v4_direct_facts.TestProvider.test_build) ... /home/azureuser/code_projects/predicate_correctness/from_shieldagent/runner/repro_runtime/prompts.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/azureuser/code_projects/predicate_correctness/from_shieldagent/runner/repro_runtime/prompts/direct.md' mode='r' encoding='utf-8'>
+  text = open(os.path.join(PROMPT_DIR, f"{name}.md"), encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_failure_gives_direct_prompt (v4.tests.test_v4_direct_facts.TestProvider.test_failure_gives_direct_prompt) ... ok
+test_switch_and_injection (v4.tests.test_v4_direct_facts.TestProvider.test_switch_and_injection) ... ok
+test_each_membership (v4.tests.test_v4_direct_facts.TestRegression.test_each_membership) ... ok
+test_gold_user_regular_member_line (v4.tests.test_v4_direct_facts.TestRegression.test_gold_user_regular_member_line) ... 
+[v4 direct_facts] made-up gold user aarav_davis_1257, reservation G72XE6
+--- v3 block ---
+Facts checked by code (reliable):
+(computed by code from the database, the tool-call log, the call's arguments and the message structure of the whole conversation)
+- compensation is prohibited for relevant reservation: false
+  - message structure (false): The user U is a regular member (membership 'regular' in the database). For send_certificate U is the call's user_id; for respond, U is an obtained user id: it…
+  - message structure (true): U's relevant reservations: reservations of U that are named in the conversation: the user typed its id, or a worked get_reservation_details, update_reservation…
+--- v4 block ---
+Facts checked by code (reliable):
+(computed by code from the database, the tool-call log, the call's arguments and the message structure of the whole conversation)
+- compensation is prohibited for relevant reservation: NO
+  (YES only when: a AND b)
+  - part a = NO: is it so that "The user U is a regular member (membership 'regular' in the database)"? NO (message structure)
+    user aarav_davis_1257: membership = "gold"
+  - part b = YES: is it so that "U's relevant reservations: reservations of U that are named in the conversation: the user typed its id, or a worked get_reservation_details, update_reservation…"? YES (message structure)
+    flight HAT083: dates.2024-05-24.status = "available"
+    flight HAT236: dates.2024-05-24.status = "available"
+    reservation G72XE6: user_id = "aarav_davis_1257"
+    reservation G72XE6: insurance = "no"
+    reservation G72XE6: cabin = "economy"
+  (a record that does not belong to the identified user is not shown)
+ok
+test_constants_and_code_facts (v4.tests.test_v4_direct_facts.TestSameAsV3.test_constants_and_code_facts) ... ok
+test_prompt_is_v3s_but_for_the_block (v4.tests.test_v4_direct_facts.TestSameAsV3.test_prompt_is_v3s_but_for_the_block) ... ok
+test_every_sign_combination (v4.tests.test_v4_direct_facts.TestSigns.test_every_sign_combination)
+All true / false / unknown values of the AND fact's two parts and of the fact itself. ... ok
+test_made_up_after_login (v4.tests.test_v4_direct_facts.TestSigns.test_made_up_after_login) ... ok
+test_made_up_before_login (v4.tests.test_v4_direct_facts.TestSigns.test_made_up_before_login) ... ok
+test_v3_shows_the_bug_on_the_same_made_up_state (v4.tests.test_v4_direct_facts.TestSigns.test_v3_shows_the_bug_on_the_same_made_up_state)
+The same made-up state in v3's wording: the false part's text sits on a line without NO (the bug). ... ok
+test_zz_no_client_no_network (v4.tests.test_v4_direct_facts.TestZeroCalls.test_zz_no_client_no_network) ... 
+[v4 direct_facts tests] counts: {"action blocks checked": 42, "fake LLM calls": 34, "false parts shown with NO": 26, "parts not run (no text)": 8, "prompt pairs compared": 16}
+ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 10.820s
+
+OK

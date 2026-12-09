@@ -1,0 +1,20 @@
+test_b1_new_run (tests.test_run_arms.NewArmSetRun.test_b1_new_run) ... ok
+test_b2v4_new_run_drops_the_v3_baseline_arm (tests.test_run_arms.NewArmSetRun.test_b2v4_new_run_drops_the_v3_baseline_arm) ... ok
+test_hv4_new_run_complete_groups (tests.test_run_arms.NewArmSetRun.test_hv4_new_run_complete_groups) ... ok
+test_no_run_json_keys_falls_back (tests.test_run_arms.NewArmSetRun.test_no_run_json_keys_falls_back) ... ok
+test_old_run_json_gives_the_old_plan (tests.test_run_arms.NewArmSetRun.test_old_run_json_gives_the_old_plan) ... ok
+test_runs_with_different_plans_refused (tests.test_run_arms.NewArmSetRun.test_runs_with_different_plans_refused) ... ok
+test_b1_new_run_passes_both_checks (tests.test_run_arms.RunnerAndScoringAgree.test_b1_new_run_passes_both_checks) ... /home/azureuser/venvs/tau-bench/lib/python3.12/site-packages/pydantic/_internal/_config.py:295: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.10/migration/
+  warnings.warn(DEPRECATION_MESSAGE, DeprecationWarning)
+/home/azureuser/venvs/tau-bench/lib/python3.12/site-packages/pydantic/_internal/_config.py:345: UserWarning: Valid config keys have changed in V2:
+* 'fields' has been removed
+  warnings.warn(message, UserWarning)
+ok
+test_b1_old_two_arm_run_is_refused_by_the_gate (tests.test_run_arms.RunnerAndScoringAgree.test_b1_old_two_arm_run_is_refused_by_the_gate)
+An old B1v4 run (live direct_facts_v4 + tgr_tracker_v4, 4 conversations): b1_summary scores it on its own ... ok
+test_halfway_group_arms_match (tests.test_run_arms.RunnerAndScoringAgree.test_halfway_group_arms_match) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 12.481s
+
+OK

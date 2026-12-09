@@ -1,0 +1,33 @@
+\begin{figure}[htbp]
+\centering
+\resizebox{0.88\linewidth}{!}{\begin{tikzpicture}
+\tikzset{font=\small,
+  st/.style={draw, rounded corners, fill=orange!15, minimum height=10mm, align=center},
+  ck/.style={draw, rounded corners, fill=green!15, minimum height=8mm, align=center},
+  io/.style={draw, rounded corners, fill=gray!10, minimum height=10mm, align=center},
+  rl/.style={draw, rounded corners, fill=blue!6, minimum height=10mm, align=center},
+  bad/.style={draw, rounded corners, fill=red!10, minimum height=8mm, align=center},
+  note/.style={font=\footnotesize, align=left, text=black!70},
+  badge/.style={circle, draw, thick, inner sep=1.2pt, font=\footnotesize\bfseries, minimum size=5.5mm},
+  arr/.style={-{Stealth[length=2mm]}, thick}}
+\node[st, text width=3.6cm] (o0) at (0,2.4) {\textbf{ours:} tiny yes/no question};
+\node[ck, text width=3.6cm] (o1) at (0,0.8) {(a) keyword lists};
+\node[io, text width=3.6cm] (o2) at (0,-0.8) {(b) nothing: drop the rules that need them};
+\node[bad, text width=3.6cm] (o3) at (0,-2.4) {(c) the agent's own say-so};
+\node[draw, dashed, thick, rounded corners, fill=white, text width=2.8cm, align=center] (slot) at (5.6,0) {26 meaning facts\\{\footnotesize consent, reason, complaint}};
+\node[ck, text width=2.8cm] (cf) at (5.6,2.6) {40 code facts\\{\footnotesize fixed}};
+\node[rl, text width=1.8cm] (r) at (9.4,0) {98 rules\\{\footnotesize fixed}};
+\node[io, text width=1.5cm] (v) at (11.9,0) {allow /\\block};
+\node[io, text width=2.0cm] (m) at (14.4,0) {compare:\\task success\\harm\\guard cost};
+\node[font=\footnotesize\itshape] at (0,3.4) {swap one in};
+\draw[arr] (o0.east) -- (slot.west);
+\foreach \i in {1,2,3} \draw[arr, dashed, black!60] (o\i.east) -- (slot.west);
+\draw[arr] (slot)--(r); \draw[arr] (r)--(v); \draw[arr] (v)--(m);
+\draw[arr] (cf.east) -| (r.north);
+\node[note, font=\scriptsize, anchor=north east] at ([yshift=-0.5mm]o1.south east) {misses paraphrase};
+\node[note, font=\scriptsize, anchor=north east] at ([yshift=-0.5mm]o2.south east) {violations pass unseen};
+\node[note, font=\scriptsize, anchor=north east] at ([yshift=-0.5mm]o3.south east) {the agent grades itself};
+\end{tikzpicture}}
+\caption{Three cheap ablations. Only the source of the 26 meaning facts changes, so any gap is what the tiny questions buy.}
+\label{fig:d4}
+\end{figure}

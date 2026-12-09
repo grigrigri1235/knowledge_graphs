@@ -1,0 +1,29 @@
+test_globs_cover_the_v3_code (v4.tests.test_v4_v3_untouched.TestCoverage.test_globs_cover_the_v3_code) ... ok
+test_old_layout_mapping (v4.tests.test_v4_v3_untouched.TestCoverage.test_old_layout_mapping) ... ok
+test_changed_byte (v4.tests.test_v4_v3_untouched.TestDetectorsCatchPlantedChanges.test_changed_byte) ... ok
+test_changed_v3_file (v4.tests.test_v4_v3_untouched.TestDetectorsCatchPlantedChanges.test_changed_v3_file) ... ok
+test_clean_tree_passes (v4.tests.test_v4_v3_untouched.TestDetectorsCatchPlantedChanges.test_clean_tree_passes) ... ok
+test_missing_file (v4.tests.test_v4_v3_untouched.TestDetectorsCatchPlantedChanges.test_missing_file) ... ok
+test_newer_file_is_caught (v4.tests.test_v4_v3_untouched.TestDetectorsCatchPlantedChanges.test_newer_file_is_caught) ... ok
+test_newer_output_file_is_caught_exempt_one_is_not (v4.tests.test_v4_v3_untouched.TestDetectorsCatchPlantedChanges.test_newer_output_file_is_caught_exempt_one_is_not) ... ok
+test_table_parser (v4.tests.test_v4_v3_untouched.TestDetectorsCatchPlantedChanges.test_table_parser) ... ok
+test_b3_build_files (v4.tests.test_v4_v3_untouched.TestFreezeTable.test_b3_build_files) ... ok
+test_every_freeze_file_matches (v4.tests.test_v4_v3_untouched.TestFreezeTable.test_every_freeze_file_matches)
+Every file of the v3 freeze exists and has its (re-baselined) pinned sha. ... ok
+test_freeze_md_itself (v4.tests.test_v4_v3_untouched.TestFreezeTable.test_freeze_md_itself) ... ok
+test_table_has_19_files (v4.tests.test_v4_v3_untouched.TestFreezeTable.test_table_has_19_files) ... ok
+test_exemptions_are_narrow (v4.tests.test_v4_v3_untouched.TestOutputFileTimes.test_exemptions_are_narrow) ... ok
+test_no_output_file_newer_than_v4_start (v4.tests.test_v4_v3_untouched.TestOutputFileTimes.test_no_output_file_newer_than_v4_start) ... ok
+test_scratch_skip_is_narrow (v4.tests.test_v4_v3_untouched.TestOutputFileTimes.test_scratch_skip_is_narrow) ... ok
+test_every_pinned_file_matches (v4.tests.test_v4_v3_untouched.TestPinnedV3Files.test_every_pinned_file_matches) ... ok
+test_no_unpinned_v3_file (v4.tests.test_v4_v3_untouched.TestPinnedV3Files.test_no_unpinned_v3_file) ... ok
+test_pins_agree_with_the_records (v4.tests.test_v4_v3_untouched.TestPinnedV3Files.test_pins_agree_with_the_records)
+A freeze row keeps its freeze sha unless its pin is marked as re-baselined (then the sha moved). ... ok
+test_pre_registered_task_files_not_rebaselined (v4.tests.test_v4_v3_untouched.TestPinnedV3Files.test_pre_registered_task_files_not_rebaselined) ... ok
+test_check_frozen_v3 (v4.tests.test_v4_v3_untouched.TestV3GuardAndV2Manifest.test_check_frozen_v3) ... ok
+test_eval_v2_manifest (v4.tests.test_v4_v3_untouched.TestV3GuardAndV2Manifest.test_eval_v2_manifest) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 1.392s
+
+OK

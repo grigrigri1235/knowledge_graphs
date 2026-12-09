@@ -1,0 +1,101 @@
+{
+ "audit": {
+  "frozen": {
+   "allow_tool_refuses": 5,
+   "allowed_unwanted": 6,
+   "delayed": 16,
+   "right_allow": 189,
+   "too_strict": 2,
+   "too_strict (order-blind matcher)": 2,
+   "unclear_near_allow": 18,
+   "unclear_near_block": 4,
+   "unclear_other_block": 1,
+   "write checks": 241
+  },
+  "saved": {
+   "allow_tool_refuses": 5,
+   "allowed_unwanted": 6,
+   "delayed": 16,
+   "right_allow": 191,
+   "unclear_near_allow": 18,
+   "unclear_near_block": 4,
+   "unclear_other_block": 1,
+   "write checks": 241
+  },
+  "v3": {
+   "allow_tool_refuses": 5,
+   "allowed_unwanted": 7,
+   "right_allow": 200,
+   "too_strict": 6,
+   "too_strict (order-blind matcher)": 6,
+   "unclear_done_before": 1,
+   "unclear_near_allow": 15,
+   "unclear_near_block": 7,
+   "write checks": 241
+  }
+ },
+ "blocks_by_tool": {
+  "book_reservation": {
+   "main blocks": 8
+  },
+  "cancel_reservation": {
+   "main blocks": 1
+  },
+  "find_user_id_by_email": {
+   "main blocks": 5
+  },
+  "find_user_id_by_name_zip": {
+   "main blocks": 6
+  },
+  "get_product_details": {
+   "main blocks": 11
+  },
+  "modify_pending_order_items": {
+   "main blocks": 1
+  },
+  "respond": {
+   "main blocks": 226
+  },
+  "update_reservation_baggages": {
+   "main blocks": 3
+  },
+  "update_reservation_flights": {
+   "main blocks": 1
+  }
+ },
+ "classes": {
+  "good": 13,
+  "good|block_to_allow": 13,
+  "suspect": 2,
+  "suspect|allow_to_block": 2,
+  "undecided": 267,
+  "undecided: confirmation_only": 12,
+  "undecided: no_outcome_label": 255,
+  "undecided|allow_to_block": 254,
+  "undecided|block_to_allow": 13
+ },
+ "counts": {
+  "asks": 3329,
+  "checks": 2164,
+  "frozen blocks": 40,
+  "main blocks": 262,
+  "main fact errors": 0,
+  "main message fallbacks": 0,
+  "main state errors": 0,
+  "main vs stand-in decisions differ": 278,
+  "saved blocks": 32,
+  "stand-in blocks": 32,
+  "stand-in state errors": 0,
+  "v4 escapes": 0,
+  "v4 fast path (K1 plain yes by code)": 80,
+  "v4 re-asks": 0,
+  "v4 tiny blocks": 13,
+  "v4 unclear allowed": 0,
+  "write checks": 241
+ },
+ "missing_lines_at_blocks": {
+  "checked bags": 1,
+  "payment method": 3,
+  "payment method for the price difference": 1
+ }
+}

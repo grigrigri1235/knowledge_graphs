@@ -1,0 +1,8 @@
+PRE	PASS	0	answers store sha ok (a945fecaf)
+G1:standin	PASS	47	rows c59687f9eaa5 = baseline
+G1:saved	PASS	68	rows 544ad5e6cc0f = baseline
+G1:count_yes	PASS	69	rows a51e887525ba = baseline
+G1:fake_yes	PASS	68	rows 51ac1be1480c = baseline
+G1:fake_unclear	PASS	68	rows f09cb1c7100e = baseline
+G1b	PASS	45	details json + md equal baseline
+G2	FAIL	154	B1v4_recompute.json differs; B2v4_metrics.json differs; B2v4_recompute.json differs; B3v4_metrics.json differs; B3v4_recompute.json differs; Hv4_recompute.json differs; report.md md differs at filtered line 35: base '- v3 numbers: /home/azureuser/code_projects/docs/reports/tracker_v3_report.md: [Errno 2] N' | new '- v3 numbers: /home/azureuser/code_projects/.claude/worktrees/agent-a4fe192487350244f/docs'

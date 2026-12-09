@@ -1,0 +1,8 @@
+test_reader_refuses_other_paths (tests.test_v4_form_check.FormCheckPurity.test_reader_refuses_other_paths) ... ok
+test_run_opens_only_db_and_wiki (tests.test_v4_form_check.FormCheckPurity.test_run_opens_only_db_and_wiki) ... ok
+test_source_has_no_task_access (tests.test_v4_form_check.FormCheckPurity.test_source_has_no_task_access) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.277s
+
+OK

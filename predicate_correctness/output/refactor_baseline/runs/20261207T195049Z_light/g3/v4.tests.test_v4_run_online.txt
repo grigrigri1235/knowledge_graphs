@@ -1,0 +1,94 @@
+/home/azureuser/venvs/tau-bench/lib/python3.12/site-packages/pydantic/_internal/_config.py:345: UserWarning: Valid config keys have changed in V2:
+* 'fields' has been removed
+  warnings.warn(message, UserWarning)
+test_arms (v4.tests.test_v4_run_online.TestArmsAndSteps.test_arms) ... ok
+test_limits_and_cap (v4.tests.test_v4_run_online.TestArmsAndSteps.test_limits_and_cap) ... ok
+test_steps_profiles_and_models (v4.tests.test_v4_run_online.TestArmsAndSteps.test_steps_profiles_and_models) ... ok
+test_thresholds_from_the_preregistration (v4.tests.test_v4_run_online.TestArmsAndSteps.test_thresholds_from_the_preregistration) ... ok
+test_gate_rules (v4.tests.test_v4_run_online.TestB1Gate.test_gate_rules) ... ok
+test_real_section_13_check_on_a_sandbox_b1_folder (v4.tests.test_v4_run_online.TestB1Gate.test_real_section_13_check_on_a_sandbox_b1_folder)
+The real v4/scoring/v4_b1_summary.py check on a made-up sandbox B1v4 folder (the sandbox's only way past the ... ok
+test_b2_and_h_refused_without_b1 (v4.tests.test_v4_run_online.TestB1GateInASandbox.test_b2_and_h_refused_without_b1) ... ok
+test_cp_counts_once_mv_is_refused (v4.tests.test_v4_run_online.TestBackupsByCopy.test_cp_counts_once_mv_is_refused) ... ok
+test_step_start_counts_other_live_steps (v4.tests.test_v4_run_online.TestCapWithLiveSteps.test_step_start_counts_other_live_steps) ... ok
+test_no_dev20_anywhere (v4.tests.test_v4_run_online.TestDroppedDev20.test_no_dev20_anywhere) ... ok
+test_refused_with_a_clear_message (v4.tests.test_v4_run_online.TestDroppedDev20.test_refused_with_a_clear_message) ... ok
+test_every_step (v4.tests.test_v4_run_online.TestDryRuns.test_every_step) ... {"B1v4": {"units_in_run": 4, "units_per_shard": {"0/1": 4}}, "B2v4": {"units_in_run": 594, "units_per_shard": {"0/6": 102, "1/6": 102, "2/6": 102, "3/6": 96, "4/6": 96, "5/6": 96}}, "B3v4": {"units_in_run": 188, "units_per_shard": {"0/6": 34, "1/6": 30, "2/6": 34, "3/6": 34, "4/6": 28, "5/6": 28}}, "Hv4": {"units_in_run": 594, "units_per_shard": {"0/6": 102, "1/6": 102, "2/6": 102, "3/6": 96, "4/6": 96, "5/6": 96}}}
+ok
+test_rerun_once_then_drop (v4.tests.test_v4_run_online.TestGroupPool.test_rerun_once_then_drop) ... ok
+test_stop_lets_open_groups_finish (v4.tests.test_v4_run_online.TestGroupPool.test_stop_lets_open_groups_finish) ... ok
+test_group_lock_around_can_start_and_live (v4.tests.test_v4_run_online.TestGroupPoolShardRace.test_group_lock_around_can_start_and_live) ... ok
+test_near_the_limit_a_unit_in_flight_counts_025 (v4.tests.test_v4_run_online.TestGroupPoolShardRace.test_near_the_limit_a_unit_in_flight_counts_025)
+audit P9 #3: when what is left is under 2 x p90 x shards, each unit in flight is reserved at $0.25. ... ok
+test_soft_stop_unit_check_counts_money_in_flight (v4.tests.test_v4_run_online.TestGroupPoolShardRace.test_soft_stop_unit_check_counts_money_in_flight) ... ok
+test_step_flock_excludes_threads_and_processes (v4.tests.test_v4_run_online.TestGroupPoolShardRace.test_step_flock_excludes_threads_and_processes) ... ok
+test_unit_check_gets_the_running_units (v4.tests.test_v4_run_online.TestGroupPoolShardRace.test_unit_check_gets_the_running_units) ... ok
+test_dead_or_foreign_pids_mean_no_check (v4.tests.test_v4_run_online.TestHalfwayWatcher.test_dead_or_foreign_pids_mean_no_check) ... ok
+test_existing_stop_and_default_pids_file (v4.tests.test_v4_run_online.TestHalfwayWatcher.test_existing_stop_and_default_pids_file) ... ok
+test_failing_check_exits_4 (v4.tests.test_v4_run_online.TestHalfwayWatcher.test_failing_check_exits_4) ... ok
+test_failing_check_never_overwrites_a_stop (v4.tests.test_v4_run_online.TestHalfwayWatcher.test_failing_check_never_overwrites_a_stop) ... ok
+test_no_live_pid_ends_it (v4.tests.test_v4_run_online.TestHalfwayWatcher.test_no_live_pid_ends_it) ... ok
+test_no_pids_file_exits_3 (v4.tests.test_v4_run_online.TestHalfwayWatcher.test_no_pids_file_exits_3) ... ok
+test_refusals (v4.tests.test_v4_run_online.TestHalfwayWatcher.test_refusals) ... ok
+test_runner_gives_the_watcher_command (v4.tests.test_v4_run_online.TestHalfwayWatcher.test_runner_gives_the_watcher_command) ... ok
+test_stop_file_ends_it (v4.tests.test_v4_run_online.TestHalfwayWatcher.test_stop_file_ends_it) ... ok
+test_test_overrides_only_in_a_dry_run_folder (v4.tests.test_v4_run_online.TestHalfwayWatcher.test_test_overrides_only_in_a_dry_run_folder)
+audit P9 #1b: V4_INTERIM_CMD / _PY / _CMD_MARK / _EVERY are obeyed only under output/eval_v4/dryrun/; for a ... ok
+test_approval_words (v4.tests.test_v4_run_online.TestIdsAndPaths.test_approval_words) ... ok
+test_paths (v4.tests.test_v4_run_online.TestIdsAndPaths.test_paths) ... ok
+test_run_ids (v4.tests.test_v4_run_online.TestIdsAndPaths.test_run_ids) ... ok
+test_orphans_count (v4.tests.test_v4_run_online.TestKilledShardSpend.test_orphans_count) ... ok
+test_arms_flag_is_sandbox_only (v4.tests.test_v4_run_online.TestP10ArmPlan.test_arms_flag_is_sandbox_only) ... ok
+test_b2_baseline_counts (v4.tests.test_v4_run_online.TestP10ArmPlan.test_b2_baseline_counts) ... ok
+test_b3_baseline_keys (v4.tests.test_v4_run_online.TestP10ArmPlan.test_b3_baseline_keys) ... ok
+test_baselines_recorded (v4.tests.test_v4_run_online.TestP10ArmPlan.test_baselines_recorded) ... ok
+test_halfway_backup_uses_the_interim_once_only_decision (v4.tests.test_v4_run_online.TestP9Fixes.test_halfway_backup_uses_the_interim_once_only_decision) ... ok
+test_one_run_id_per_step_and_pids_matched_to_their_run (v4.tests.test_v4_run_online.TestP9Fixes.test_one_run_id_per_step_and_pids_matched_to_their_run) ... ok
+test_open_group_unit_checks_hold_the_step_flock (v4.tests.test_v4_run_online.TestP9Fixes.test_open_group_unit_checks_hold_the_step_flock) ... ok
+test_real_b2_start_without_a_watcher_is_refused_first (v4.tests.test_v4_run_online.TestP9Fixes.test_real_b2_start_without_a_watcher_is_refused_first)
+In process, the real path: refused by the watcher rule right after the main-chat flag, before the write ... ok
+test_runner_wires_the_backup_between_groups (v4.tests.test_v4_run_online.TestP9Fixes.test_runner_wires_the_backup_between_groups) ... ok
+test_v4_total_takes_the_dev_ledger_when_it_is_higher (v4.tests.test_v4_run_online.TestP9Fixes.test_v4_total_takes_the_dev_ledger_when_it_is_higher) ... ok
+test_watcher_live_and_real_start_problems (v4.tests.test_v4_run_online.TestP9Fixes.test_watcher_live_and_real_start_problems) ... ok
+test_b1_check (v4.tests.test_v4_run_online.TestRecords.test_b1_check) ... ok
+test_tracker_part_and_state_errors (v4.tests.test_v4_run_online.TestRecords.test_tracker_part_and_state_errors) ... ok
+test_approved_alias (v4.tests.test_v4_run_online.TestRefusalsBeforeTheRunner.test_approved_alias) ... ok
+test_real_path_needs_the_main_chat_flag (v4.tests.test_v4_run_online.TestRefusalsBeforeTheRunner.test_real_path_needs_the_main_chat_flag)
+audit P7 #1: not a sandbox and not --dry-run -> refused without --i-am-the-main-chat (before the write ... ok
+test_refusals (v4.tests.test_v4_run_online.TestRefusalsBeforeTheRunner.test_refusals) ... usage: python -m unittest run [-h] --step {B1v4,B2v4,B3v4,Hv4} --run-id RUN_ID
+                              [--shard SHARD] [--workers WORKERS]
+                              [--approval APPROVAL] [--task-ids TASK_IDS]
+                              [--tries TRIES] [--arms ARMS]
+                              [--out-root OUT_ROOT] [--dry-run]
+                              [--i-am-the-main-chat]
+python -m unittest run: error: argument --step: invalid choice: 'B2' (choose from B1v4, B2v4, B3v4, Hv4)
+usage: python -m unittest [-h]
+                          {tasks-file,b3-tasks-file,new-id,run,baseline-check,b1-check}
+                          ...
+python -m unittest: error: unrecognized arguments: --b2v-approved
+ok
+test_tiny_budget_is_split_across_shards (v4.tests.test_v4_run_online.TestRefusalsBeforeTheRunner.test_tiny_budget_is_split_across_shards)
+audit P7 #4: the shards' tiny-question budgets add up to at most the step's. ... ok
+test_same_plan_resumes_and_another_is_refused (v4.tests.test_v4_run_online.TestResumePlan.test_same_plan_resumes_and_another_is_refused) ... ok
+test_sandbox_b1 (v4.tests.test_v4_run_online.TestSandboxB1.test_sandbox_b1) ... ok
+test_second_process_and_moved_backup_exit_before_any_call (v4.tests.test_v4_run_online.TestShardLockAndMovedBackup.test_second_process_and_moved_backup_exit_before_any_call) ... ok
+test_cost_rules (v4.tests.test_v4_run_online.TestSoftStop.test_cost_rules) ... ok
+test_halfway (v4.tests.test_v4_run_online.TestSoftStop.test_halfway) ... ok
+test_limits_in_a_folder (v4.tests.test_v4_run_online.TestSoftStop.test_limits_in_a_folder) ... ok
+test_questions_files_count (v4.tests.test_v4_run_online.TestSoftStop.test_questions_files_count) ... ok
+test_soft_stop_object_halfway_default_reports_only (v4.tests.test_v4_run_online.TestSoftStop.test_soft_stop_object_halfway_default_reports_only) ... ok
+test_step_start_and_reserve (v4.tests.test_v4_run_online.TestSoftStop.test_step_start_and_reserve) ... ok
+test_task_files_unchanged (v4.tests.test_v4_run_online.TestTaskFileShas.test_task_files_unchanged) ... ok
+test_fresh_builds_equal_v3s_files (v4.tests.test_v4_run_online.TestTasks.test_fresh_builds_equal_v3s_files) ... ok
+test_online_file_is_v3s_and_read_only (v4.tests.test_v4_run_online.TestTasks.test_online_file_is_v3s_and_read_only) ... ok
+test_partner_test_66_refused (v4.tests.test_v4_run_online.TestTasks.test_partner_test_66_refused) ... ok
+test_units_of_every_step (v4.tests.test_v4_run_online.TestTasks.test_units_of_every_step) ... ok
+test_ask_log_lines (v4.tests.test_v4_run_online.TestWhereAndConversationId.test_ask_log_lines) ... ok
+test_make_answers_hook_real_questions_v4 (v4.tests.test_v4_run_online.TestWhereAndConversationId.test_make_answers_hook_real_questions_v4) ... ok
+test_real_backend_needs_the_approval_flag (v4.tests.test_v4_run_online.TestWhereAndConversationId.test_real_backend_needs_the_approval_flag) ... ok
+test_where_per_unit_and_per_check_per_thread (v4.tests.test_v4_run_online.TestWhereAndConversationId.test_where_per_unit_and_per_check_per_thread) ... ok
+
+----------------------------------------------------------------------
+Ran 68 tests in 35.994s
+
+OK

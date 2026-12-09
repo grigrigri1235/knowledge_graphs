@@ -1,0 +1,140 @@
+locale: en-US
+title: The GitLab Handbook
+
+enableRobotsTXT: true
+enableGitInfo: true
+
+sitemap:
+  changefreq: monthly
+  filename: sitemap.xml
+  priority: 0.5
+
+params:
+  title: The GitLab Handbook
+  social:
+    twitter: GitLab
+  defaultContentLanguage: en
+  locale: en-US
+  description: Learn more about GitLab and what makes us tick.
+  search:
+    algolia:
+      appId: 3IIMMA8IDY
+      apiKey: 71feb3efa6044f78ab6b8a7422e727b7
+      indexName: handbook-gitlab
+  images:
+      - images/gitlab-cover.png
+  branch: main
+  project: gitlab-com/content-sites/handbook
+  repoid: 42817607
+  plantuml:
+    enable: true
+    # svg: true
+  mermaid:
+    enable: true
+  offlineSearch: false
+  ui:
+    sidebar_menu_compact: false
+    sidebar_menu_foldable: true
+    sidebar_cache_limit: 1000
+    sidebar_menu_truncate: 125
+    navbar_logo: true
+    navbar_theme: dark
+    footer_about_disable: true
+    showLightDarkModeMenu: true
+  copyright: "GitLab"
+  privacy_policy: https://about.gitlab.com/privacy/
+  links:
+    user:
+      - name: "Slack"
+        url: "https://gitlab.slack.com/archives/C81PT2ALD"
+        icon: "fab fa-slack"
+        desc: "#handbook on Slack"
+      - name: "Repository"
+        url: "https://gitlab.com/gitlab-com/content-sites/handbook"
+        icon: "fa-solid fa-code-branch"
+        desc: "GitLab project"
+      - name: "Edit the site"
+        url: "/docs/development"
+        icon: "fa-solid fa-edit"
+        desc: "Contribute to the handbook"
+    developer: []
+
+caches:
+  getresource:
+    dir: :cacheDir/:project
+    maxAge: 24h
+
+staticDir:
+        - data
+        - static
+menu:
+  main:
+    - weight: -2
+      name: GitLab
+      url: https://about.gitlab.com/
+      pre: '<i class="fab fa-gitlab"></i>'
+
+mediaTypes:
+  text/netlify:
+    delimiter: ""
+    suffixes: [ "" ]
+outputs:
+  home: [ "HTML", "REDIRECTS" ]
+  section: [ "HTML" ]
+outputformats:
+  redirects:
+    baseName: "_redirects"
+    isPlainText: true
+    mediaType: "text/netlify"
+    notAlternative: true
+
+markup:
+  goldmark:
+    renderHooks:
+      link:
+        useEmbedded: fallback
+    parser:
+      attribute:
+        block: true
+    renderer:
+      unsafe: true
+  highlight:
+    tabWidth: 2
+    noClasses: false
+  tableOfContents:
+    startLevel: 2
+    endLevel: 4
+    ordered: false
+
+security:
+  # Hugo 0.162.0+ denies HTML content files by default; explicitly allow our authored HTML.
+  # https://github.com/gohugoio/hugo/security/advisories/GHSA-c54g-xjwj-8g82
+  # Keep Markdown allowed alongside HTML.
+  allowContent: ["text/html", "text/markdown"]
+  funcs:
+    getenv: [ "^HUGO_", "PERISCOPE_EMBED_API_KEY", "PUBLIC_HANDBOOK_REF" ]
+
+canonifyURLs: true
+pluralizeListTitles: false
+enableEmoji: true
+
+module:
+  proxy: https://proxy.golang.org
+  hugoVersion:
+    extended: true
+    min: 0.166.0
+  imports:
+  - path: gitlab.com/gitlab-com/content-sites/docsy-gitlab
+    disable: false
+  # Docsy 0.16.0+ requires the relocated /theme module import.
+  # https://www.docsy.dev/blog/2026/0.16.0/
+  - path: github.com/google/docsy/theme
+    disable: false
+
+# Ignore build errors
+ignoreErrors:
+  # Do not fail to build when we fail to fetch a tweet
+  # https://gitlab.com/gitlab-com/content-sites/handbook/-/issues/178
+  - error-tweet-failed
+
+timeout: "300s" # Extend hugo timeout
