@@ -1,55 +1,63 @@
 # Next time: start here
 
-## Main focus: Fujitsu's next steps (contact: Mor; meeting with Eran and Avi)
-1. **Renewed literature review** on papers that implemented a Deterministic Governance suite. Owner: Eran. **Current step.**
-2. **Define the paper's contribution.** Fujitsu thinks it is not sharp enough yet. Owner: Eran, then Fujitsu.
-3. **Task definition** (Eran + Fujitsu):
-   - (a) Agentic tools enforcement: given the trajectory history plus the next tool call, is there a policy violation? (the classic enforcement definition).
-   - (b) Agentic utility conditioned by policy: agent quality at completing tasks, given it violates no policy during execution.
-   - Mor says our current experiments target (b). Mor attached an example from the data: a task completed while violating a policy. Realistic, possibly an interesting task.
-4. **General timeline up to paper submission.** Owner: Eran.
-5. **Find a relevant ICLR workshop.** Owner: Fujitsu. Not announced yet; deadline probably 1 Feb 2027.
+## Where we stopped (2026-12-09)
+Item 1 (lit review for Fujitsu) has a finished draft, pushed in commit `b9bbbce`:
+`docs/planning/lit_review/fujitsu/main.pdf` (11 pages: ~8.5 main body, 1 appendix, refs).
+- How it was made: `fujitsu/plan.md` (plan), `writer_brief.md` (rules for writers), `council/tally.md` (3-of-5 cut votes), `review_notes.md` (fact fixes + open doubts).
+- The user has NOT yet read the final PDF. Ask for their notes before anything is sent to Fujitsu. Sending is the user's call.
+- Open doubts (in `review_notes.md`): how NOMOS gets consent from user turns is our reading; LeanGuard's model/prompt is unpublished; PolicyGuard's dollar range is our own sum.
 
-**Order:** finish item 1 as a deliverable for Fujitsu, then 3, then 2, then 4.
-- `docs/planning/lit_review/brief/brief.pdf` is an INTERNAL pre-brainstorm brief (improvement directions, our weak points). Do not send it to Fujitsu. An outward-facing lit review is still needed.
-- **Open question for Eran (unanswered):** which task is the paper's main task, (a) or (b)? Recommendation given: (a) as main, with our results as the downstream "does not hurt success" effect. (a) needs per-call violation labels; our "unexpected write" signal is only a proxy.
-- **No measurement now.** Eran does not want latency, cost or ablation runs for the moment.
+**Framing correction (important for the paper).** It is false that "no deterministic guard reads meaning facts". Several read consent narrowly: keywords, a fixed CONFIRM reply, the agent's own report, user-turn cues (NOMOS), or an LLM call outside the proof (LeanGuard). Reasons and complaints are mostly dropped, left to the agent, or sent to one broad LLM call. So our gap is narrower: reading consent, reasons and complaints with small, checked yes/no questions. `review.md` and `brief/` still carry the old claim.
 
-## The project
-- **Goal:** a cheap policy guard for tool-using LLM agents (customer service). It checks each write against the policy before the write runs.
-- **Baseline:** TGR ("Rules + Judge"), the partner's guard. It has 98 rules over 66 facts, and one big LLM judge sets every fact. A Claude agent wrote the rules and facts in one plain pass, with no method behind it, so they are not ground truth. Code: `predicate_correctness/vendor/tgr/`.
-- **Our guard** ("tracker v4" in the code) uses the same rules. Code alone sets 40 of the facts; the other 26 use code plus one of 12 tiny yes/no LLM questions.
-- **Dev results** (τ-bench v1, airline + retail): our guard costs 6-10% of what TGR costs, and task success is not worse. Report: `docs/reports/tracker_v4_report.md`. These are the (b)-type results.
-- **Paper:** `docs/reports/paper/outline_method.tex`. Decision log: `docs/planning/paper/brainstorm.md` §15 (the newest row wins).
+## What to do next (user's order: 1, then 3, then 2, then 4)
+1. **Lit review:** get the user's notes on `main.pdf`, fix them, recompile (`conda run -n graph_project_env tectonic main.tex` in `fujitsu/`).
+2. **Task definition (item 3).** Brainstorm/grill with the user. Main open question: is the paper's main task (a) per-call violation detection or (b) task success given no violation? Earlier recommendation: (a) as main, (b) as the "does not hurt success" result.
+   - Discussed in chat: the meeting's "F1" = precision/recall of a per-call violation detector against true labels. It is not circular: labels are made offline with the full trajectory (slow, costly), the guard decides live before the call. Label sources: people label a sample; violations built in on purpose (change one call in a clean trajectory); a strong LLM offline plus human spot checks. Labels must not come from our 98 rules (an LLM wrote them; they are not ground truth).
+   - τ-bench grades only the final database state, so "succeeded but violated" is invisible to it (Mor's example). Per-call labels serve both (a) and (b).
+   - arXiv 2612.05202 reports false-allow / false-deny rates per tool call: a usable model for (a). See `fujitsu/sources/arxiv_2612_05202.md`.
+   - Not checked: whether a benchmark with per-call violation labels already exists. Worth one search agent.
+3. **Contribution (item 2):** sharpen using the corrected gap above.
+4. **Timeline to submission (item 4).** ICLR workshop deadline likely 1 Feb 2027 (Fujitsu finds the workshop).
 
-## Read first
-- `docs/planning/lit_review/review.md`: 22 guards compared with ours. §6 has the "take into our guard" list and the arm ranking.
-- `docs/planning/lit_review/guards/*.md`: one note per guard, with its sources. `00_our_method.md` is a one-page brief of our guard. `01_candidates.md`, `02_other_methods.md` and `03_citation_check.md` hold the open and unverified items.
-- **Main finding:** no deterministic guard reads facts that need the conversation's meaning (consent, stated reason, complaint). Those guards beat ours on 0 LLM calls per check, measured latency, formal guarantees and prompt-injection defense.
+## Fujitsu's next-steps email (contact: Mor; meeting with Eran and Avi)
+1. Renewed lit review on Deterministic Governance suites (Eran). Draft done.
+2. Define the paper's contribution (Eran, then Fujitsu).
+3. Task definition (Eran + Fujitsu): (a) given history + next tool call, is there a violation? (b) agent quality given no violation during execution. Mor says our experiments target (b), and attached a realistic example of a task completed while violating policy.
+4. General timeline to submission (Eran).
+5. Find an ICLR workshop (Fujitsu). Not announced yet.
 
-## Later ideas for improving the guard (not the agenda)
-See `docs/planning/lit_review/review.md` §6 (commitment match, rule audit by solver, provenance tags, obligation checks, injection tests, arms such as FORGE and ToolGuard). Related: `docs/planning/rule_building/summary.pdf` (building rules from policy text; its algorithm grill is pending).
+## The project (short)
+- Cheap policy guard for tool-using customer-service agents. It checks each write before it runs.
+- Baseline TGR ("Rules + Judge"): 98 rules over 66 facts, one big LLM judge sets every fact. A Claude agent wrote the rules in one pass; not audited. Code: `predicate_correctness/vendor/tgr/`.
+- Our guard ("tracker v4"): same rules; code sets 40 facts, the other 26 use code + 12 tiny yes/no questions with code-checked quotes.
+- Dev results (τ-bench v1): far cheaper than TGR, success not worse. `docs/reports/tracker_v4_report.md`. These are (b)-type results.
+- Paper: `docs/reports/paper/outline_method.tex`. Decision log: `docs/planning/paper/brainstorm.md` §15 (newest row wins).
+- No measurement runs for now (no latency/cost/ablation), per the user.
+
+## Sources
+- `docs/planning/lit_review/review.md` (22 guards vs ours), `guards/*.md` (one note per guard), `00_our_method.md`.
+- `docs/planning/lit_review/brief/brief.pdf`: INTERNAL, never send. The user read up to Direction 5. Directions 6-9 (measurement) are unread.
+- `fujitsu/sources/`: scouting notes on Microsoft Agent Governance Toolkit, AWS AgentCore Policy, arXiv 2612.05202, plus the coverage audit and probe.
 
 ## Open
-- `docs/planning/lit_review/`, `handbook/`, `predicate_correctness/output/refactor_baseline/` and `docs/planning/lit_review/brief_overleaf.zip` are uncommitted. Ask the user before committing.
+- Uncommitted: `next_time.md`, `docs/planning/lit_review/brief_overleaf.zip`, a deleted `Zone.Identifier` file. Ask before committing.
 - Before any paid run: rerun B1v4 (2 conversations), then read `docs/planning/reorg_2026_12/findings/J_behaviour_changes.md`.
-- The reply email to Omer is not sent yet: `docs/planning/paper/email_omer_reply.txt`.
+- Reply email to Omer not sent: `docs/planning/paper/email_omer_reply.txt`.
 
 ## How the user wants work done
-- Grill first, then a plan (.md + .html), then **stop for approval** before any edit or run. No paid call or push without asking.
-- **Writing:** follow `docs/planning/rule_building/latent_thinking.pdf`: the answer first, short plain prose in numbered parts, few bullets, diagrams, numbered citations [1]. Name methods, not papers or tools: the user wants to learn and get inspired. Keep it short.
-- **Research agents:** Fable 5.2 (medium) leads write the search questions. Many Sonnet 5.5 (medium) searchers each write a short note with URLs, from at most 8 sources. Opus 5.5 (medium) filters. Writers come next (Opus if Sonnet is too weak), then an Opus review. Bound every task tightly and use low effort for mechanical work. Parallel agents must work on disjoint files.
-- Search notes can attach the wrong URL to an idea. Have an agent check the links against the arXiv abstract pages.
+- Grill first, then a plan (.md + compiled .tex with diagrams), then stop for approval before any edit or run. No paid call or push without asking.
+- Very short chat messages. Writing style: user's CLAUDE.md (point first, one idea per sentence, plain words, flat tone).
+- Delegate heavily. Pattern that worked: Sonnet 5.5 medium for reading/writing parts in parallel on disjoint files; Opus 5.5 medium for judging, merging and review; councils of 3 Opus + 2 Fable 5.2 (medium) with 3-of-5 majority for cut decisions.
+- Search notes can attach wrong URLs: check against arXiv abstract pages.
 
 ## Env
-- Code install: `~/venvs/tau-bench/bin/python -m pip install -e predicate_correctness --no-deps`. Proof checks: `predicate_correctness/scripts/proof_gates.sh light|full`. Maps: `codebase_structure.md`, `GLOSSARY.md`.
-- Paid runs use Azure AI Foundry with a managed identity, so they only work on this VM.
 - LaTeX: `conda run -n graph_project_env tectonic file.tex`.
-- `git push` from a Claude shell may fail with a stale VS Code login link. The user then pushes from a new terminal.
+- Code install: `~/venvs/tau-bench/bin/python -m pip install -e predicate_correctness --no-deps`. Proof checks: `predicate_correctness/scripts/proof_gates.sh light|full`. Maps: `codebase_structure.md`, `GLOSSARY.md`.
+- Paid runs use Azure AI Foundry with a managed identity: this VM only.
+- `git push` from a Claude shell worked this session; if it fails with a stale VS Code login link, the user pushes from a new terminal.
 
 ## Suggested skills
-- `grilling`: to start the task-definition and contribution brainstorm.
-- `deep-research` / `research`: for the outward-facing lit review.
+- `grilling`: task definition (item 3) and contribution (item 2).
+- `research`: one bounded search for benchmarks with per-call violation labels.
 - `workflow-authoring`: before any multi-agent run.
-- `codebase-design`, `code-review`: if changes touch `tracker/`.
-- `handoff`: at the end (it writes to this file).
+- `handoff`: at the end of the session.
