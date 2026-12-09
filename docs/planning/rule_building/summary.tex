@@ -11,7 +11,7 @@
 \noindent\textbf{Answer.} Yes, a program can build the guard's rules from the policy text. Do it in four steps: pull rules out of each sentence, merge names that mean the same thing, store each rule as a node in a small graph, and compile that graph into a plain map from tool to rules. The language model only proposes; plain code checks every step \cite{L1-6}. Models write precise rules but miss some \cite{L1-5}, so a check that every rule sentence produced a rule is required \cite{L1-13}.
 
 \section*{The problem}
-Today a person reads the airline and retail policies and writes the guard by hand: 98 rules over 66 yes/no facts. We want a program to do this. The input is a sentence such as ``basic economy cannot be changed''. The output must be a rule the guard can run: who may or must not do what, under which facts, with which exceptions.
+Today a Claude agent reads the airline and retail policies once and writes the guard: 98 rules over 66 yes/no facts. It is a single plain pass, with no method behind it. We want a proper method for this. The input is a sentence such as ``basic economy cannot be changed''. The output must be a rule the guard can run: who may or must not do what, under which facts, with which exceptions.
 
 Three things make it hard. First, a model invents rules and, worse, silently skips some \cite{L1-5}. Second, one thing shows up under many names (``change flight'', ``modify the reservation''), so facts multiply unless we merge them, and a wrong merge can turn ``may'' into ``must not''. Third, many sentences talk about a field, not a tool (``basic economy'' is a cabin value), so it is not obvious which tool call the rule limits. Numbers come from search snippets and are not verified.
 
@@ -38,7 +38,7 @@ Three things make it hard. First, a model invents rules and, worse, silently ski
 \node[ck, below=5mm of a] (ca) {cover every sentence; solver};
 \node[ck, below=5mm of b] (cb) {same kind only; ``never together''};
 \node[ck, below=5mm of c] (cc) {facts from\\closed list};
-\node[ck, below=5mm of d] (cd) {score links on\\98 hand rules};
+\node[ck, below=5mm of d] (cd) {score links on\\98 current rules};
 \foreach \x/\y in {in/a,a/b,b/c,c/d,d/g} \draw[arr] (\x)--(\y);
 \foreach \x in {a,b,c,d} \draw[arr, dashed, green!50!black] (\x)--(c\x);
 \end{tikzpicture}
