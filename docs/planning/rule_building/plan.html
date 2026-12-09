@@ -1,0 +1,45 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rule-building research plan</title>
+<style>body{font-family:system-ui;max-width:960px;margin:2em auto;color:#222}h1{margin-bottom:.2em}
+.v{background:#e8f5e9;border-left:5px solid #2e7d32;padding:.8em 1em;margin:1em 0}
+.flow{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin:1.5em 0}
+.s{flex:1;min-width:120px;border-radius:10px;padding:.7em;color:#fff;text-align:center;font-size:.9em}
+.s b{display:block;font-size:1.6em}.arr{align-self:center;font-size:1.5em;color:#999}
+.fable{background:#6a1b9a}.sonnet{background:#1565c0}.opus{background:#c62828}.me{background:#555}
+.leads{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.lead{border:2px solid #6a1b9a;border-radius:10px;padding:.8em}
+.lead h3{margin:.1em 0;color:#6a1b9a}.dots span{display:inline-block;width:14px;height:14px;border-radius:50%;background:#1565c0;margin:2px}
+svg text{font-size:13px}.open{background:#fff3e0;border-left:5px solid #ef6c00;padding:.8em 1em}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px}th{background:#f5f5f5}</style></head><body>
+<h1>Rule building: lit research plan</h1>
+<div class="v"><b>Verdict:</b> 28 agents in a pipeline. They find ideas for turning a policy into guard rules automatically. <b>No code, no benchmark yet.</b></div>
+
+<h2>The flow</h2>
+<div class="flow">
+<div class="s fable"><b>3</b>Fable leads<br>write questions</div><div class="arr">→</div>
+<div class="s sonnet"><b>18</b>Sonnet searchers<br>note + sources</div><div class="arr">→</div>
+<div class="s opus"><b>3</b>Opus filters<br>drop + tag</div><div class="arr">→</div>
+<div class="s sonnet"><b>3</b>Sonnet writers<br>.tex sections</div><div class="arr">→</div>
+<div class="s opus"><b>1</b>Opus reviewer</div><div class="arr">→</div>
+<div class="s me"><b>me</b>assemble, compile, handoff</div></div>
+<p>All agents run at <b>medium</b> effort. Each lead's pipeline runs on its own, so they finish in parallel.</p>
+
+<h2>Three leads</h2>
+<div class="leads">
+<div class="lead"><h3>L1 Extract</h3>Policy text → rules: legal NLP, ODRL/XACML, deontic logic, LLM rule mining<div class="dots"><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+<div class="lead"><h3>L2 Merge + graph</h3>Entity resolution, union-find, KG building, ERD schema<div class="dots"><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+<div class="lead"><h3>L3 Retrieve (maybe)</h3>Search-engine algorithms: BM25, PageRank, fetching the rules that apply to a step<div class="dots"><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+</div>
+
+<h2>The raw idea (not binding)</h2>
+<svg width="620" height="130"><rect x="10" y="45" width="130" height="40" rx="6" fill="#e3f2fd" stroke="#1565c0"/><text x="75" y="70" text-anchor="middle">Agent (merged)</text>
+<polygon points="310,30 380,65 310,100 240,65" fill="#fff3e0" stroke="#ef6c00"/><text x="310" y="62" text-anchor="middle">only if</text><text x="310" y="78" text-anchor="middle">&lt;24h</text>
+<rect x="470" y="45" width="140" height="40" rx="6" fill="#e3f2fd" stroke="#1565c0"/><text x="540" y="70" text-anchor="middle">Reservation</text>
+<line x1="140" y1="65" x2="240" y2="65" stroke="#333"/><line x1="380" y1="65" x2="470" y2="65" stroke="#333" marker-end="url(#a)"/><text x="190" y="57" text-anchor="middle">cancel</text>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0L8,4L0,8z"/></marker></defs></svg>
+
+<h2>Bounds</h2>
+<table><tr><th>Agent</th><th>Cap</th></tr><tr><td>Lead</td><td>6 questions, no search</td></tr><tr><td>Searcher</td><td>≤8 sources, ≤300-word note</td></tr><tr><td>Filter</td><td>kept list + step tag</td></tr><tr><td>Writer</td><td>1 section, summary.html style</td></tr></table>
+
+<h2>Output: <code>docs/planning/rule_building/</code></h2>
+<p><code>questions/</code> · <code>notes/</code> · <code>filtered/</code> · <code>summary.tex</code> + PDF</p>
+<div class="open"><b>Open:</b> No LaTeX found in <code>graph_project_env</code> or <code>shieldagent-poc</code>. Which env should compile it? Or may I install tectonic? <b>Next time:</b> grill the algorithm.</div>
+</body></html>

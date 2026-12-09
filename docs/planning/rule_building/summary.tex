@@ -1,0 +1,48 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,booktabs,xcolor,hyperref,tikz}
+\usetikzlibrary{positioning,shapes.geometric,arrows.meta}
+\hypersetup{colorlinks,urlcolor=blue!60!black}
+\title{Rule building: lit research}
+\date{2026-12-09}
+\begin{document}
+\maketitle
+\paragraph{Verdict.}
+\textbf{Building the rules automatically is feasible as a four-step pipeline: extract, merge, graph, compile back to rules. The LLM proposes; code validates.}
+\begin{itemize}
+\item \textbf{Your idea (per noun: may/must/must-not + condition) is the standard shape.} It matches the norm records in legal NLP and ODRL.
+\item \textbf{Union-find is risky on its own.} One false merge chains whole clusters. Put strict filters and an LLM split check in front of it.
+\item \textbf{The ERD diamond = a Norm hub node.} Neo4j is optional; JSON or networkx is enough at our size.
+\item \textbf{Retrieval is not needed at guard time.} With about 100 rules, key them by tool name. Use search methods only at build time, to link clauses to tools and to check recall.
+\item \textbf{Recall is the weak spot.} LLM rule writers miss rules (AgentSpec, embodied agents: P 95.6 / R 71.0), so a coverage check is mandatory.
+\end{itemize}
+\noindent\textit{Caveat: numbers come from search snippets and are not verified. Sources are linked for a later deep read.}
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}\toprule
+Section & Topic & Main take \\\midrule
+L1 & Extract & fixed schema, per-sentence chain, closed fact list \\
+L2 & Merge + graph & cheap merge cascade, Norm hub nodes \\
+L3 & Terms, link, retrieve & static tool$\to$rules map; DNF over shared facts \\\bottomrule
+\end{tabular}\end{center}
+\paragraph{Pipeline.}
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm, every node/.style={draw, rounded corners, fill=blue!8, minimum height=8mm, font=\small, align=center}]
+\node (a) {1. Extract\\entities, norms};
+\node[right=of a] (b) {2. Merge\\nouns, actions, conditions};
+\node[right=of b] (c) {3. Graph\\Norm hub nodes};
+\node[right=of c] (d) {4. Retrieve\\+ compile to rules};
+\draw[->, thick] (a)--(b);
+\draw[->, thick] (b)--(c);
+\draw[->, thick] (c)--(d);
+\end{tikzpicture}
+\end{center}
+
+\clearpage
+\input{sections/L1}
+\clearpage
+\input{sections/L2}
+\clearpage
+\input{sections/L3}
+\end{document}

@@ -17,6 +17,7 @@ dependencies:
   - matplotlib     
   - networkx       
   - sympy          
+  - conda-forge::tectonic
   - pip:
       - openai           
       - azure-identity   
