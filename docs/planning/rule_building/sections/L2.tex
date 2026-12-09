@@ -1,37 +1,160 @@
-\section{L2: Merge and graph: from extracted rules to a norm graph}
+\section{L2: Merging entities and building a rule graph}
 
-\noindent\textbf{Answer.} Merge entities with a cheap, type-blocked cascade and a split check, not bare union-find. Then store each rule as a Norm node that points to shared, named conditions, and compile the graph back to guard rules. L1 covers extraction and L3 covers guard-time lookup, so this part only covers what happens in between.
+\noindent\textbf{Answer.} Merge names in cheap steps, compare only things of the same kind, and let a cautious judge say ``no'' by default. Group with a method that cannot chain, and keep words like ``basic'' or ``pending'' apart on purpose. Then make each rule a small node that points to shared, named conditions, and read the guard rules straight back off that graph.
 
-\subsection*{1 The problem}
-Extraction (L1) runs on each sentence alone, so the same thing comes out under many names: ``change flight'' and ``flight change'', ``basic economy'' and ``economy''. If these stay apart, the 98 rules repeat the same condition in slightly different words, and the 66 boolean facts grow without end. If they are merged too eagerly, the result is worse. The words ``may'' and ``must not'' sit close together in embedding space, and one wrong merge can flip a rule from allowed to forbidden. Union-find (join anything that looks similar, then take the connected groups) is simple, but one false link joins two whole groups. So the task is to merge enough to get shared facts, but never merge across a modality, a state or a threshold.
+\subsection{The problem}
 
-\subsection*{2 What exists}
-Extract-Define-Canonicalize (EDC, 2024, \href{https://arxiv.org/abs/2404.03868}{arXiv}) has the LLM write a one-sentence definition for each mention, embeds the definitions, retrieves close candidates, and lets the LLM pick or merge. It works on a few hundred mentions and beats raw-string similarity. A cheaper cascade for one small document (cascade entity resolution, KGGen, Mo et al., 2025, \href{https://arxiv.org/abs/2502.09956}{arXiv}) tries normalized string match first, then embedding candidates inside the same type, then one batched LLM confirmation, then human review. LLM matching with type blocking (Wang et al., 2024, \href{https://arxiv.org/abs/2405.16884}{arXiv}) cuts the number of pairs and has the judge answer ``no match'' by default, which favors precision. iText2KG (2024, \href{https://arxiv.org/abs/2409.03284}{arXiv}) merges by a similarity threshold, and this is the failure we want to avoid.
+Extraction (L1) reads one policy sentence at a time. So the same thing comes out under many names. One sentence says ``change flight'', another says ``flight change'', a third says ``modify the reservation''. If these stay apart, the same condition is written three times in slightly different words, and our list of 66 yes/no facts keeps growing.
 
-To stop chaining, constrained clustering (Baumann et al., 2022, \href{https://arxiv.org/abs/2212.14437}{arXiv}) adds soft must-link and cannot-link pairs, which stay feasible when they conflict. Clustering for entity resolution (Baas et al., 2021, \href{https://arxiv.org/abs/2104.12589}{arXiv}) shows that average-link or complete-link clustering avoids chaining, and it is cheap at our size. An LLM checker-splitter (ImCoref-CeS, Luo et al., 2025, \href{https://arxiv.org/abs/2510.10241}{arXiv}) then checks each finished cluster and splits the bad ones. For conditions, the policy-to-rules loop P2T (2025, \href{https://arxiv.org/abs/2512.04408}{arXiv}) does semantic dedup and an optional SAT/SMT check for redundancy among rules.
+Merging too much is worse. ``Basic economy'' is not ``economy'': one cannot be changed, the other can. ``The agent may cancel'' and ``the agent must not cancel'' use almost the same words, so they look alike to a similarity score (our guess, not a measured result). One wrong merge can turn an allowed action into a forbidden one. So the job is narrow: merge enough to get shared facts, but never merge across a ``may''/``must not'', a state word, or a number. Figure~\ref{fig:l2-before} shows a good merge and a bad one.
 
-For the graph, ODRL (W3C, \href{https://www.w3.org/TR/odrl-model/}{model}) makes a Permission, Prohibition or Duty node the hub. It links to the action, the asset, the party and a named Constraint. FLINT (\href{https://homepages.cwi.nl/~storm/publications/calculemus.pdf}{Calculemus paper}) writes an act with actor, object, precondition, and what it creates and ends, and defines a compound condition once as a named Fact. That is exactly our shape: many rules share one fact. OLG++ (2025, \href{https://arxiv.org/pdf/2507.05488}{arXiv}) shows the Neo4j version. Neo4j has no edge on an edge, so the norm becomes a node.
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\small, node distance=3mm and 8mm,
+  m/.style={draw, rounded corners, fill=gray!10, minimum height=6mm, inner sep=3pt},
+  ok/.style={draw, rounded corners, fill=green!15, minimum height=7mm, inner sep=4pt, align=center},
+  bad/.style={draw, rounded corners, fill=red!15, minimum height=7mm, inner sep=4pt, align=center},
+  arr/.style={-{Stealth[length=2mm]}}]
+\node[m] (a1) {change flight};
+\node[m, below=of a1] (a2) {flight change};
+\node[m, below=of a2] (a3) {modify reservation};
+\node[ok, right=12mm of a2] (A) {one action:\\\texttt{change\_flight}};
+\draw[arr] (a1)--(A); \draw[arr] (a2)--(A); \draw[arr] (a3)--(A);
+\node[m, right=22mm of A, yshift=5mm] (b1) {basic economy};
+\node[m, below=of b1] (b2) {economy};
+\node[bad, right=10mm of b1, yshift=-4.5mm] (B) {one class:\\\texttt{economy}};
+\draw[arr, red] (b1)--(B); \draw[arr, red] (b2)--(B);
+\node[below=3mm of A, font=\footnotesize, text=green!40!black, align=center] {good: same act,\\three wordings};
+\node[below=3mm of B, font=\footnotesize, text=red!60!black, align=center] {bad: ``basic economy cannot\\be changed'' now hits all economy};
+\end{tikzpicture}
+\caption{Left: a merge we want. Right: a merge that silently changes a rule.}
+\label{fig:l2-before}
+\end{figure}
 
-\begin{center}
-\begin{tikzpicture}[>=stealth, font=\small, every node/.style={align=center}]
-\node[draw, rounded corners, fill=blue!8, minimum height=8mm] (e) {Entity\\(user)};
-\node[draw, diamond, aspect=2, fill=orange!20, right=14mm of e] (n) {Norm\\must-not};
-\node[draw, rounded corners, fill=green!10, right=14mm of n] (x) {Act\\(cancel)};
-\node[draw, rounded corners, fill=red!10, below=10mm of n] (c) {Condition\\(named fact)};
-\node[draw, diamond, aspect=2, fill=orange!20, left=14mm of c] (n2) {Norm\\may};
-\draw[->] (e)--node[above]{\scriptsize SUBJECT}(n);
-\draw[->] (n)--node[above]{\scriptsize ACTION}(x);
-\draw[->] (n)--node[right]{\scriptsize IF}(c);
-\draw[->] (n2)--node[below]{\scriptsize IF}(c);
+\subsection{Describe each name before comparing}
+
+The simplest merge is exact name match: two items merge only if their names are the same after cleanup. Some popular text-to-graph systems do just this \cite{L2-5}. It is free, but ``change flight'' and ``flight change'' stay apart.
+
+A better trick is to compare meanings, not strings. One method asks the model to write a one-sentence definition for every extracted item, then turns each definition into a vector and finds the closest few \cite{L2-1}. The model then sees the item, its definition and the close candidates, and either picks one or says ``new''. It needs no training and runs as a short prompt loop, which fits a few hundred mentions \cite{L2-1}. For us, ``flight change'' might get the definition ``the user moves an existing booking to another flight'', which lands right next to ``change flight''.
+
+We can also fix the nouns before we start. One line of work builds the domain model from an existing database schema and lets the text only add to it \cite{L2-17}. Our agents already have tool signatures and database records: user, reservation, order, item. If these are the fixed nouns, the policy text only has to add actions and conditions, and there is much less to merge.
+
+\subsection{Compare only what can match, with a cautious judge}
+
+Comparing every pair is slow and invites mistakes. With $n$ items there are about $n^2/2$ pairs, so work on clustering with a language model first narrows the candidates by vector closeness and only then asks the model \cite{L2-19}. A second filter is the kind of thing: an action is compared only with actions, a noun only with nouns, a condition only with conditions. This is called blocking.
+
+The judge itself can be asked in a few ways: ``are these two the same?'', ``which of these two is closer?'', or ``which item in this list is it?'' \cite{L2-3}. We want the judge to answer ``no match'' unless it is sure, since a missed merge costs one extra fact while a wrong merge can flip a rule.
+
+A plain cutoff on similarity is the thing to avoid. One incremental graph builder merges a new item into the best old one if their cosine similarity is above 0.7 \cite{L2-4}. Its follow-up code uses 0.8 for entities and 0.7 for relations \cite{L2-4}. A fixed number cannot tell ``may cancel'' from ``must not cancel''. Another builder instead lets the model cluster entities and edges in repeated rounds, and reports a less scattered graph \cite{L2-2}.
+
+Putting these together gives a cascade (our idea; no paper tests it on one small document). Each step is cheaper than the next, and each only sees what the last one could not settle (Figure~\ref{fig:l2-cascade}). We add one hard rule of our own: two actions merge only if they have the same actor and the same ``may''/``must''/``must not''.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\small, node distance=5mm,
+  s/.style={draw, rounded corners, fill=blue!8, minimum height=10mm, text width=21mm, align=center, inner sep=3pt},
+  h/.style={draw, rounded corners, fill=orange!20, minimum height=10mm, text width=17mm, align=center, inner sep=3pt},
+  arr/.style={-{Stealth[length=2mm]}}]
+\node[s] (s1) {1. clean names,\\exact match};
+\node[s, right=of s1] (s2) {2. definition\\vectors, same\\kind only \cite{L2-1}};
+\node[s, right=of s2] (s3) {3. model judge,\\default ``no''\\\cite{L2-3}};
+\node[s, right=of s3] (s4) {4. same actor\\and same\\may/must not};
+\node[h, right=of s4] (s5) {5. human\\checks the\\merge log};
+\draw[arr] (s1)--(s2); \draw[arr] (s2)--(s3); \draw[arr] (s3)--(s4); \draw[arr] (s4)--(s5);
+\node[below=1mm of s1, font=\footnotesize] {free};
+\node[below=1mm of s3, font=\footnotesize] {one batched call};
+\node[below=1mm of s5, font=\footnotesize] {few items};
+\end{tikzpicture}
+\caption{The merge cascade (our idea). Cheap steps first; the human sees only the merges that remain.}
+\label{fig:l2-cascade}
+\end{figure}
+
+\subsection{From pairs to groups without chaining}
+
+The judge answers about pairs. We still need groups. The obvious way is union-find: link every accepted pair, then take each connected group. The weak point is chaining \cite{L2-6,L2-18}. Say the judge links ``economy'' to ``economy seat'', and, by one mistake, ``economy seat'' to ``basic economy seat''. Union-find now puts all three in one group, and the basic-economy rule leaks to every economy ticket (Figure~\ref{fig:l2-chain}).
+
+Three fixes help. First, group by average or full agreement instead of single links: an item joins a group only if it is close to most or all members, not just one \cite{L2-6,L2-18}. At our size this is cheap. Second, add ``never together'' pairs. Constrained clustering takes ``must link'' and ``cannot link'' pairs; when they are soft, with a confidence, a conflict does not break the run \cite{L2-7}. We would seed ``cannot link'' from state and modifier words such as pending, delivered and basic (our idea). ``Basic economy'' then becomes a child node of ``economy'', not a copy of it. Third, check each finished group once more. One method gives every cluster to a model checker and lets it split groups that do not belong together \cite{L2-8}.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\small, node distance=4mm and 12mm,
+  n/.style={draw, circle, fill=blue!8, minimum size=8mm, inner sep=1pt, align=center, font=\footnotesize},
+  arr/.style={-{Stealth[length=2mm]}}]
+\node[n] (e) {economy};
+\node[n, right=of e] (es) {economy\\seat};
+\node[n, right=of es] (b) {basic\\econ.};
+\draw[thick] (e)--node[above, font=\footnotesize]{ok}(es);
+\draw[thick, red] (es)--node[above, font=\footnotesize]{mistake}(b);
+\node[below=3mm of es, font=\footnotesize, text=red!60!black] {union-find: all three become one};
+\node[n, right=22mm of b] (e2) {economy};
+\node[n, right=of e2] (es2) {economy\\seat};
+\node[n, below=10mm of e2, xshift=10mm] (b2) {basic\\econ.};
+\draw[thick] (e2)--(es2);
+\draw[thick, dashed, red] (b2)--node[left, font=\footnotesize]{cannot link}(e2);
+\draw[arr] (b2)--node[right, font=\footnotesize]{child of}(es2);
+\end{tikzpicture}
+\caption{Left: one bad link chains two groups. Right: a ``cannot link'' from the word ``basic'' keeps them apart, and basic economy becomes a child node.}
+\label{fig:l2-chain}
+\end{figure}
+
+\subsection{Turning conditions into shared facts}
+
+Conditions need the same care, plus care about numbers. The cleanest idea is a closed list. One method breaks the regulation into small atomic constraints, removes duplicates, and lets plain code throw out any formula that uses a predicate not in the list \cite{L1-9}. Our 66 facts can be that list. The risk is that a truly new condition is dropped without a word, so every drop must be logged.
+
+To map a clause onto the list, one method works in two steps: the model first translates the clause into facts from a seed list, then a second check asks whether the clause really implies that formula \cite{L2-11}. It reports precision 0.91 and recall 0.88 with no training \cite{L2-11}. For us: ``refunds are allowed if the booking was made in the last day'' should map to \texttt{within\_24h}, and the check confirms that ``last day'' means 24 hours.
+
+A full policy-to-rules loop adds a schema check, a model judge, a repair step, removal of near-duplicate rules, and an optional solver check that finds rules that conflict or repeat \cite{L1-17}. A solver here is a program that can prove ``these two rules can never both fire'' or ``this rule is covered by that one''. The known weak spot is dedup: two conditions that differ only in a number can be merged \cite{L1-17}. Our fix (our idea) is to treat the number as part of the fact's identity. ``Within 24 hours'' and ``within 48 hours'' are both built from one measured value, \texttt{hours\_since\_booking}, but become two named facts, \texttt{within\_24h} and \texttt{within\_48h}, and the merge step never joins facts whose numbers differ.
+
+An older rule-based method shows the opposite failure. It turns each sentence into subject--verb--object and calls two facts the same only if those three match, reaching 0.96 accuracy on fact types \cite{L2-16}. But it splits paraphrases that share a verb and ignores numbers \cite{L2-16}. Exceptions (``unless the flight was cancelled by the airline'') are best kept as a separate rule that wins over the general one, not folded into its condition \cite{L1-20}.
+
+\subsection{The rule as a node in a graph}
+
+Once names and facts are merged, where does a rule live? A graph edge can only join two things, but a rule joins an actor, an action, an object, a ``may''/``must not'', and several conditions. The standard answer is to make the rule itself a node.
+
+The W3C rights language does exactly this: a Permission, Prohibition or Duty node links to the action, the thing acted on, the party, and a constraint \cite{L1-2}. The constraints there are usually unnamed, so to share them they need names \cite{L1-2}. A legal norm language goes one step further. It writes each act as actor, object, precondition, and what the act creates or ends, and it defines a compound condition once as a named fact that many acts reuse \cite{L2-14}. That is our shape: 66 facts feeding 98 rules. A 2025 legal question-answering system stores such norms in a property graph, with the norm as a node and its exceptions as nodes too, and answers questions with graph queries \cite{L2-15}.
+
+Figure~\ref{fig:l2-graph} shows the pattern on our policy. Two rules share the one fact \texttt{basic\_economy}, so if its meaning ever changes, it changes in one place. Reading the graph back is direct (our idea): one norm node plus its IF facts is one guard rule. Because every fact is in the closed list \cite{L1-9}, the result is already in the guard's format. A graph database is optional; the same nodes fit in a JSON file.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\small, node distance=6mm and 14mm,
+  e/.style={draw, rounded corners, fill=blue!8, minimum height=8mm, align=center},
+  nm/.style={draw, diamond, aspect=2.2, fill=orange!20, align=center, inner sep=1pt, font=\footnotesize},
+  a/.style={draw, rounded corners, fill=green!12, minimum height=8mm, align=center},
+  c/.style={draw, rounded corners, fill=red!10, minimum height=8mm, align=center, font=\ttfamily\footnotesize},
+  arr/.style={-{Stealth[length=2mm]}}, lab/.style={font=\scriptsize}]
+\node[e] (u) {user};
+\node[nm, right=of u, yshift=14mm] (n1) {may};
+\node[nm, right=of u] (n2) {must not};
+\node[nm, right=of u, yshift=-14mm] (n3) {may};
+\node[a, right=of n1] (x1) {cancel\\reservation};
+\node[a, right=of n2, yshift=-7mm] (x2) {change\\flight};
+\node[c, right=48mm of n1] (c1) {within\_24h};
+\node[c, right=48mm of n3, yshift=7mm] (c2) {basic\_economy};
+\draw[arr] (u)--node[lab, above left]{SUBJECT}(n1);
+\draw[arr] (u)--(n2);
+\draw[arr] (u)--node[lab, below left]{SUBJECT}(n3);
+\draw[arr] (n1)--node[lab, above]{ACTION}(x1);
+\draw[arr] (n2)--(x2);
+\draw[arr] (n3)--node[lab, below, sloped]{ACTION}(x2);
+\draw[arr] (n1) to[bend left=20] node[lab, above]{IF}(c1);
+\draw[arr] (n2) to[bend left=25] node[lab, above, pos=0.8]{IF}(c2);
+\draw[arr, dashed] (n3) to[bend right=20] node[lab, below]{IF NOT}(c2);
 \end{tikzpicture}
 
-\small Figure 1\quad The graph shape (ODRL, FLINT, OLG++). A Norm node holds the modality. Many norms share one named Condition.
-\end{center}
+\vspace{2mm}
+{\footnotesize\ttfamily
+rule 1: user may cancel\_reservation IF within\_24h\\
+rule 2: user must not change\_flight IF basic\_economy\\
+rule 3: user may change\_flight IF NOT basic\_economy}
+\caption{Each rule is a diamond node. Facts are shared nodes. Reading each diamond with its IF edges gives one guard rule (bottom).}
+\label{fig:l2-graph}
+\end{figure}
 
-\subsection*{3 What we take}
-We take the cascade from the 2025 cascade paper, with EDC definitions as the embedding text. Mentions are blocked by type, so nouns, actions and conditions never compete, and the judge defaults to ``no match''. We then run average-link clustering instead of bare union-find, and finish with the checker-splitter. Three guards are our own inference and have no paper behind them, so they need testing. First, two actions merge only if actor and modality match, which guards against the iText2KG failure. Second, state and modifier words (pending, delivered, basic) seed cannot-links in the constrained clustering, and ``basic economy'' becomes a subtype node of ``economy''. Third, conditions merge by embedding and entailment check (P2T), but never across a threshold, which is the P2T dedup failure; each threshold is already its own named fact such as \texttt{within\_24h} (L1). The SMT audit from L1 then looks for redundant or conflicting rules after the merge.
+\subsection{What we take}
 
-For the graph, one Norm node plus its IF conditions equals one guard rule over the closed fact list. The L1 signature validator keeps every condition inside the closed fact list, so compiling back is direct; this step is our inference. Neo4j is optional here. The same node shape works in plain JSON. Looking up norms by actor and action is the OLG++ idea, but at 98 rules it is a nicety, and L3 shows a static tool-to-rules map is enough.
+For names, we run the cascade of Figure~\ref{fig:l2-cascade}. The nouns come fixed from the tool and database schema \cite{L2-17}. Each mention gets a written definition and is compared only with its own kind \cite{L2-1}, and the judge says ``no'' unless sure \cite{L2-3}. We avoid a plain similarity cutoff \cite{L2-4}. Groups are built by average agreement \cite{L2-6}, with soft ``cannot link'' pairs \cite{L2-7}, and each group is checked once more and split if needed \cite{L2-8}.
 
-\subsection*{4 Open risks}
-The three guards are untested. Actor-and-modality merging, modifier cannot-links and the threshold rule are our inference, so we should score them on the 98 rules and 66 facts we already have as the gold set. The merge may also hide real gaps: a condition that matches no existing fact is dropped or folded into a wrong one. Every dropped or merged condition must be logged and reviewed by a human, or new facts never appear.
+For conditions, we map clauses onto the 66 facts by translate-then-check \cite{L2-11}, drop and log anything outside the list \cite{L1-9}, and run a solver pass for conflicts and repeats \cite{L1-17}. Exceptions stay as rules that win over others \cite{L1-20}. For the graph, every rule is a node that points to shared named facts \cite{L1-2,L2-14,L2-15}, stored as JSON.
+
+Four pieces are our own ideas and need testing: the same-actor, same-modality rule for actions; ``cannot link'' seeded from words like basic and pending; never merging facts whose numbers differ; and reading rules back off the graph. We test them the simple way: run the pipeline on the policy and score the result against the 98 rules and 66 facts we already have.
