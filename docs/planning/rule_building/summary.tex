@@ -13,20 +13,20 @@
 \section*{The problem}
 Today a person reads the airline and retail policies and writes the guard by hand: 98 rules over 66 yes/no facts. We want a program to do this. The input is a sentence such as ``basic economy cannot be changed''. The output must be a rule the guard can run: who may or must not do what, under which facts, with which exceptions.
 
-Three things make it hard. First, a model invents rules and, worse, silently skips some \cite{L1-5}. Second, one thing shows up under many names (``change flight'', ``modify the reservation''), so facts multiply unless we merge them, and a wrong merge can turn ``may'' into ``must not''. Third, many sentences talk about a field, not a tool (``basic economy'' is a cabin value), so it is not obvious which tool call the rule limits. All numbers below come from search snippets and are not verified; the sources are listed at the end for a later deep read.
+Three things make it hard. First, a model invents rules and, worse, silently skips some \cite{L1-5}. Second, one thing shows up under many names (``change flight'', ``modify the reservation''), so facts multiply unless we merge them, and a wrong merge can turn ``may'' into ``must not''. Third, many sentences talk about a field, not a tool (``basic economy'' is a cabin value), so it is not obvious which tool call the rule limits. Numbers come from search snippets and are not verified.
 
 \section*{What we found}
-\textbf{Step 1, extract (Section L1).} Access-control standards have used the same rule shape for twenty years: a target, an AND of yes/no conditions, an effect, and ``deny if nothing allows'' \cite{L1-1,L1-2}. We fill that shape one sentence at a time with a short chain of small prompts, each easy to check \cite{L1-4}. The model only proposes; code repairs or rejects \cite{L1-6}. The list of facts stays closed: a rule that uses an unknown fact is dropped, and a person signs off on new facts \cite{L1-9,L1-10,L1-11}. ``Unless'' clauses become separate rules that beat the main rule \cite{L1-20}. Then cheap checks run without an answer key: cite the source sentence, cover every rule sentence, ask a solver for clashes, extract several times, and translate back to text \cite{L1-13,L1-14,L1-15,L1-16}.
+\textbf{Extract (L1).} Fill one fixed rule shape, one sentence at a time; the model proposes, code checks against a closed list of facts \cite{L1-1,L1-6}. Then check coverage and clashes without an answer key \cite{L1-13,L1-14}.
 
-\textbf{Steps 2 and 3, merge and graph (Section L2).} Give each name a one-line definition and compare meanings, not strings \cite{L2-1}. Compare only things of the same kind, and let a cautious model judge say ``no'' unless sure \cite{L2-3}. Do not link pairs blindly into groups: one bad link chains two whole groups together \cite{L2-6,L2-18}. Group by average agreement, add ``never together'' pairs for words like ``basic'' and ``pending'' \cite{L2-7}, and let a model split groups that look wrong \cite{L2-8}. Each rule then becomes its own node that points to shared, named conditions \cite{L1-2,L2-14,L2-15}. At our size a JSON file is enough.
+\textbf{Merge and graph (L2).} Compare meanings of same-kind names, group without chaining, and make each rule a node over shared, named facts \cite{L2-1,L2-6,L2-14}.
 
-\textbf{Step 4, link and compile (Section L3).} At about 100 rules, the guard should not search for rules by meaning: in one test on the airline benchmark, the right rule came first in only 7\% of states \cite{L3-21}. Filing each rule under the tool it governs has no miss \cite{L1-22,L3-19}. Search still helps at build time: simple word counts find terms the model skipped \cite{L3-2,L3-3}, and keyword plus meaning search, followed by a model check, links each clause to its tool \cite{L3-8,L3-13}. A clause that names only a field reaches every tool that touches that field \cite{L3-14}.
+\textbf{Link and compile (L3).} File each rule under the tool it governs; search only at build time, to link clauses to tools \cite{L1-22,L3-8,L3-21}.
 
 \begin{figure}[h]
 \centering
-\begin{tikzpicture}[font=\small, node distance=6mm,
-  st/.style={draw, rounded corners, fill=orange!15, minimum height=10mm, text width=2.8cm, align=center},
-  ck/.style={draw, rounded corners, fill=green!15, minimum height=8mm, text width=2.8cm, align=center, font=\footnotesize},
+\begin{tikzpicture}[font=\small, node distance=5mm,
+  st/.style={draw, rounded corners, fill=orange!15, minimum height=10mm, text width=2.3cm, align=center},
+  ck/.style={draw, rounded corners, fill=green!15, minimum height=8mm, text width=2.3cm, align=center, font=\footnotesize},
   io/.style={draw, rounded corners, fill=gray!10, minimum height=10mm, align=center},
   arr/.style={-{Stealth[length=2mm]}, thick}]
 \node[io] (in) {policy\\text};
@@ -34,25 +34,21 @@ Three things make it hard. First, a model invents rules and, worse, silently ski
 \node[st, right=of a] (b) {2. Merge\\same names};
 \node[st, right=of b] (c) {3. Graph\\rule = node};
 \node[st, right=of c] (d) {4. Link + compile\\tool $\to$ rules};
-\node[ck, below=5mm of a] (ca) {cover every sentence;\\solver; round trip};
-\node[ck, below=5mm of b] (cb) {same kind only;\\``never together''};
+\node[io, right=of d] (g) {guard\\(no search)};
+\node[ck, below=5mm of a] (ca) {cover every sentence; solver};
+\node[ck, below=5mm of b] (cb) {same kind only; ``never together''};
 \node[ck, below=5mm of c] (cc) {facts from\\closed list};
 \node[ck, below=5mm of d] (cd) {score links on\\98 hand rules};
-\node[io, below=5mm of in] (g) {guard\\(no search)};
-\foreach \x/\y in {in/a,a/b,b/c,c/d} \draw[arr] (\x)--(\y);
+\foreach \x/\y in {in/a,a/b,b/c,c/d,d/g} \draw[arr] (\x)--(\y);
 \foreach \x in {a,b,c,d} \draw[arr, dashed, green!50!black] (\x)--(c\x);
-\draw[arr] (cd.south) -- ++(0,-4mm) -| (g.south);
 \end{tikzpicture}
 \caption{The pipeline. Orange: the model proposes. Green: code checks. The guard only reads the final tool-to-rules map.}
 \end{figure}
 
 \clearpage
 \input{sections/L1}
-\clearpage
 \input{sections/L2}
-\clearpage
 \input{sections/L3}
-\clearpage
 \begin{thebibliography}{99}
 \input{sections/L1_bib}
 \input{sections/L2_bib}

@@ -2,17 +2,13 @@
 
 \textbf{Answer.} Fix one small rule shape, fill it one sentence at a time in small steps, and let the model only propose: plain code checks, rejects or repairs every rule. Models write precise rules but miss many, so we must also check that every rule sentence produced a rule.
 
-\subsection{The problem}
+\textbf{The problem.} Input: a sentence such as ``a reservation can be cancelled only if booked within 24 hours''. Output: a record the guard can run. A model invents rules, skips rules, and misreads passives (``can be cancelled'', by whom?) and ``unless'' clauses.
 
-Today a person reads the airline and retail policies and writes 98 rules over 66 yes/no facts by hand. We want a program to do this. The input is a sentence such as ``a reservation can be cancelled only if it was booked within the last 24 hours''. The output must be a record the guard can run: who may do what, under which facts, with which exceptions.
+\subsection{Method 1: one fixed rule shape}
 
-Three things go wrong when a language model does this. It invents rules the text never says. It skips rules it should have found. And it misreads passive sentences (``can be cancelled'', by whom?) and ``unless'' clauses. So we need a fixed target shape, small steps that can each be checked, and checks after extraction. Merging records is L2, and fetching rules at run time is L3. Here we only turn text into records.
+Access-control standards share one shape: a target (who does what to which thing), an AND of yes/no conditions, an effect, and ``deny if nothing allows'' \cite{L1-1,L1-2}. One standard also has a duty tied to the action \cite{L1-1}: ``ask the user for an explicit yes before changing the booking''. Our record has seven slots (Figure~\ref{fig:l1-shape}). Conditions map straight onto our 66 facts.
 
-\subsection{Method 1: pick one fixed rule shape first}
-
-Access-control standards have described rules the same way for twenty years. A rule has a target (who does what to which thing), a set of conditions that must all be true, and an effect: allow or deny. Anything no rule allows is denied \cite{L1-1}. A second standard uses the same shape, with fixed words for ``may'', ``must'' and ``must not'', and says outright that what is not listed is forbidden \cite{L1-2}. The first standard also has a duty that must happen together with the action \cite{L1-1}. That is exactly ``ask the user for an explicit yes before you change the booking''.
-
-So our record has seven slots: modality, actor, action, object, conditions, exceptions, and an optional consequence. Figure~\ref{fig:l1-shape} shows one sentence before and after. Because conditions are an AND of yes/no facts, they map straight onto our 66 facts. The guard then only computes ``allow if all facts are true''.
+Passives hide the actor, and confusing ``may'' with ``must'' is the main error \cite{L1-3}. Fix: rewrite first. ``Basic economy cannot be changed'' $\to$ ``the agent must not change a basic economy booking''.
 
 \begin{figure}[h]
 \centering
@@ -24,84 +20,21 @@ So our record has seven slots: modality, actor, action, object, conditions, exce
 \node[rec, right=1.2cm of s] (r) {\texttt{modality: may}\\ \texttt{actor: agent}\\ \texttt{action: cancel}\\ \texttt{object: reservation}\\ \texttt{conditions: [booked\_within\_24h]}\\ \texttt{exceptions: [airline\_cancelled]}\\ \texttt{consequence: confirm\_with\_user}};
 \draw[arr] (s) -- node[above]{extract} (r);
 \end{tikzpicture}
-\caption{Before and after. One sentence becomes one record with fixed slots. Every condition is a named yes/no fact.}
+\caption{One sentence becomes one record with fixed slots. Every condition is a named yes/no fact.}
 \label{fig:l1-shape}
 \end{figure}
 
-A study of modality in contracts adds one warning \cite{L1-3}. Each ``may'' or ``must'' belongs to a party, and passive sentences hide that party. ``Basic economy cannot be changed'' binds the agent, but the sentence never says so. That study found that confusing obligation with permission, and missing a hidden actor, were the main errors \cite{L1-3}. The cheap fix: first rewrite each passive sentence so it names the actor (``the agent must not change a basic economy booking''), then extract.
+\subsection{Method 2: small steps; the model only proposes}
 
-\subsection{Method 2: extract one sentence at a time, in small steps}
+Run a fixed prompt chain per sentence: actor, modality, condition and exception, write, validate, repair; quality peaked within about three repair rounds \cite{L1-4}. When a rule is wrong we see which step broke. Then plain code repairs or rejects each candidate: on an airline policy, 79 candidates became 10 kept rules \cite{L1-6}. Rules in a trigger/check/action form were 95.6\% precise but found only 71.0\% of hand-written rules \cite{L1-5}. Hence the coverage check below.
 
-One approach does not ask the model for all rules at once. It runs a fixed chain of prompts on each sentence \cite{L1-4}. Step 1 finds the actor. Step 2 tags the modality from cue words (``shall'', ``may'', ``must not'', ``cannot''). Step 3 pulls out the condition and the exception. Step 4 writes one record. Step 5 validates it, and step 6 repairs it if it fails. In that work, quality peaked within about three repair rounds \cite{L1-4}. Each step has a small, checkable output, so when a rule is wrong we can see which step broke.
+\subsection{Method 3: a closed list of facts}
 
-Older non-model pipelines used the same steps: split clauses, tag the modality, label who does what to whom \cite{L1-3}. Tagging modality was the easy part. Finding the right actor and the right attributes was the hard part. One such tagger found the attributes of the subject and the object of a sentence with high accuracy (F1 about 0.96 and 0.91) \cite{L1-23}. A newer variant does the same with a prompted model and turns each sentence into attribute-based access rules \cite{L1-8}. For us, the nouns in a sentence (``reservation'', ``cabin'', ``order'') are where candidate facts come from.
-
-\begin{figure}[h]
-\centering
-\begin{tikzpicture}[node distance=5mm, font=\small,
-  box/.style={draw, rounded corners, align=center, minimum height=8mm, inner sep=3pt},
-  llm/.style={box, fill=orange!15},
-  code/.style={box, fill=green!15},
-  arr/.style={-{Stealth[length=2mm]}}]
-\node[box] (s) {sentence};
-\node[llm, right=of s] (a) {1 actor};
-\node[llm, right=of a] (m) {2 modality};
-\node[llm, right=of m] (c) {3 condition\\+ exception};
-\node[llm, right=of c] (w) {4 write\\record};
-\node[code, right=of w] (v) {5 validate};
-\node[box, right=of v] (o) {record};
-\draw[arr] (s)--(a); \draw[arr] (a)--(m); \draw[arr] (m)--(c); \draw[arr] (c)--(w); \draw[arr] (w)--(v); \draw[arr] (v)--(o);
-\draw[arr] (v.south) -- ++(0,-5mm) -| node[pos=0.25, below]{6 fail: repair (about 3 rounds)} (c.south);
-\end{tikzpicture}
-\caption{The per-sentence chain. Orange steps are model calls, green is plain code. A failed check sends the record back.}
-\label{fig:l1-chain}
-\end{figure}
-
-A second idea is to let the model only propose \cite{L1-6}. The model writes candidate rules. Plain code then repairs what it can, rejects the rest, and runs static checks. On an airline policy, 79 candidates shrank to 10 kept rules \cite{L1-6}. This is cheap and every decision can be audited. The same work warns that checking one rule at a time misses clashes between two rules \cite{L1-6}.
-
-A third idea is to cut the policy by tool \cite{L1-7}. First map each policy piece to the tool it governs (cancel, change flight, return item). Then build one guard per tool. This was tested on the same airline benchmark we use \cite{L1-7}. A related approach groups extracted rules by action type, so at run time only the rules for the current action are loaded \cite{L1-22}.
-
-A last idea gives each rule three fixed slots: a trigger (which tool call), a check (which facts), and an action (block, ask, allow) \cite{L1-5}. Rules written by a model in this form were precise, 95.6\%, but found only 71.0\% of the rules a person wrote \cite{L1-5}. That gap is the reason for our coverage check below.
-
-\subsection{Method 3: keep the list of facts closed}
-
-If the model may invent any fact name, we get ``in\_24h'', ``within\_one\_day'' and ``recent\_booking'' for one fact, and some facts no code can compute. Four ideas keep the list under control.
-
-\emph{Only known facts.} Generate candidate rules, then drop any rule that uses a fact not found in the tool or API schema \cite{L1-9}. A fact must be readable from a tool argument or a database field, or it is out.
-
-\emph{A registry.} The model may only use facts from a fixed list \cite{L1-10}. A new domain gets a new list. For us the list comes from the tool signatures and database fields, so ``cabin'' and ``class'' become one entry. The type (yes/no, number, choice) comes from the field type.
-
-\emph{Propose, check, repair.} To grow the list, the model proposes a new fact with a name, a definition and an arity. A syntax check returns an error message, and the model repairs \cite{L1-11}. A person signs off on each new fact.
-
-\emph{Learn the words from the text.} Another approach first reads the document and finds its kinds of things and its relations, then builds a grammar so that rule output can only use those \cite{L1-12}. This lets the list grow from the policy itself instead of by hand.
-
-\begin{figure}[h]
-\centering
-\begin{tikzpicture}[node distance=6mm, font=\small,
-  box/.style={draw, rounded corners, align=center, minimum height=8mm, inner sep=3pt},
-  arr/.style={-{Stealth[length=2mm]}}]
-\node[box, fill=gray!10] (src) {tool args +\\DB fields};
-\node[box, fill=blue!6, right=of src] (reg) {registry\\\texttt{cabin\_class}\\\texttt{booked\_within\_24h}\\\texttt{has\_insurance}};
-\node[box, fill=orange!15, right=1.4cm of reg, yshift=8mm] (p1) {\texttt{cabin\_class}};
-\node[box, fill=orange!15, right=1.4cm of reg, yshift=-8mm] (p2) {\texttt{is\_vip\_customer}};
-\node[box, right=of p1, fill=green!15] (ok) {keep};
-\node[box, right=of p2, fill=red!15] (no) {reject $\to$ human};
-\draw[arr] (src)--(reg);
-\draw[arr] (reg)--node[pos=0.6, above, sloped]{match}(p1);
-\draw[arr, dashed] (reg)--node[pos=0.6, below, sloped]{no match}(p2);
-\draw[arr] (p1)--(ok); \draw[arr] (p2)--(no);
-\end{tikzpicture}
-\caption{Closed fact list. Facts the model proposes are checked against a registry built from data we can read. Unknown names go to a person.}
-\label{fig:l1-registry}
-\end{figure}
-
-One gap has no source: numbers and times. Our idea (no citation) is to turn each threshold into a named fact before the guard sees it. ``Within 24 hours'' becomes \texttt{booked\_within\_24h}, computed by code from the booking time. The extractor only writes the fact name, the comparison and the bound. The guard stays pure yes/no.
+Otherwise one fact appears as \texttt{in\_24h}, \texttt{within\_one\_day} and \texttt{recent\_booking}. Drop any rule that uses a fact not in the tool or API schema \cite{L1-9}; keep a registry of allowed facts built from tool arguments and database fields \cite{L1-10}. To add a fact, the model proposes name and definition, a syntax check returns errors, the model repairs \cite{L1-11}, and a person signs off. Example: \texttt{is\_vip\_customer} has no field behind it, so it is rejected. Thresholds become named facts (our idea): ``within 24 hours'' $\to$ \texttt{booked\_within\_24h}, computed by code.
 
 \subsection{Method 4: exceptions as separate rules}
 
-``Unless'' is where models fail most. Models flip the polarity of exceptions \cite{L1-19}. In a legal question-answering study, misread exceptions were a recurring error \cite{L1-26}. One benchmark says frontier models collapse on chains like ``A unless B unless C'' \cite{L1-25}, but its authors sell the alternative, so we treat that number with care.
-
-Legal logic handles this by writing the exception as its own rule, plus an edge that says ``this rule beats that one'' \cite{L1-20}. One clause stays one rule, and the priority is explicit. A model-plus-reasoner approach also treats exceptions as rules that override \cite{L1-21}. At build time we can then flatten (our inference): each rule fires when its condition holds and no stronger rule fires. This is safe as long as the priority edges have no cycle, which is a cheap check. Cross-references such as ``subject to the change policy'' become edges in the same way (our idea).
+Models flip the polarity of ``unless'' \cite{L1-19}. Legal logic writes each exception as its own rule plus a ``beats'' edge \cite{L1-20}. At build time we flatten (our inference); this is safe if the edges have no cycle (Figure~\ref{fig:l1-exc}).
 
 \begin{figure}[h]
 \centering
@@ -116,47 +49,17 @@ Legal logic handles this by writing the exception as its own rule, plus an edge 
 \node[box, right=1.8cm of g, fill=blue!6, text width=4.2cm] (f) {flattened:\\deny cancel if NOT \texttt{booked\_within\_24h} AND NOT (\texttt{airline\_cancelled} OR \texttt{has\_insurance})};
 \draw[arr, dashed] (g) -- node[above]{build} (f);
 \end{tikzpicture}
-\caption{Exceptions as their own rules with ``beats'' edges, then flattened into one yes/no formula at build time.}
+\caption{Exceptions as their own rules with ``beats'' edges, flattened into one yes/no formula at build time.}
 \label{fig:l1-exc}
 \end{figure}
 
-\subsection{Method 5: check rules without an answer key}
+\subsection{Method 5: checks without an answer key}
 
-We have no gold rule set for a new policy, so checks must work without one. They run cheapest first (Figure~\ref{fig:l1-gates}).
+Cheapest first; any failure goes to repair or a person.
+\emph{Cite and cover:} each rule cites its sentence, and each sentence with ``must/may/not'' yields a rule; one system reached 82.6\% of sentences with 3.2\% invented rules \cite{L1-13}.
+\emph{Solver audit:} ask a solver whether rules clash, repeat, or can never fire \cite{L1-14}; seconds at our size.
+\emph{Extract three times:} disagreement marks an ambiguous sentence \cite{L1-15}.
+\emph{Round trip:} rule $\to$ text $\to$ rule must match; with repair, agreement rose from 45--61\% to 83--85\% \cite{L1-16}.
+\emph{Tests:} generate scenarios from the policy, flipping each ``unless'' fact \cite{L1-17,L1-19}.
 
-\emph{Cite the sentence.} Each rule must point to the sentence it came from. A rule with no source is invented. \emph{Cover every sentence.} Each sentence with ``must'', ``may'' or ``not'' must yield at least one rule. A sentence with no rule is a miss. One system that does both covered 82.6\% of sentences with 3.2\% invented rules \cite{L1-13}. Such coverage numbers depend on how complete the reference is, so they can look better than they are \cite{L1-24}.
-
-\emph{Solver audit.} Write all rules as logic and ask a solver: can they all hold together, is any rule never able to fire, does any rule repeat another, do two rules clash \cite{L1-14}. At 66 facts and 98 rules this takes seconds. It cannot prove the rules match the text.
-
-\emph{Extract three times.} Run extraction several times and compare. Where runs disagree, the sentence is ambiguous \cite{L1-15}. This cannot catch an error the model makes every time.
-
-\emph{Round trip.} Turn the rule back into text, extract it again, and check that both rules are the same. With repair, agreement rose from 45--61\% to 83--85\% on traffic rules \cite{L1-16}. This catches a wrong condition or a flipped ``may''.
-
-\emph{Tests from the text.} Generate scenarios from the policy, run them through the rules, and judge the result \cite{L1-17}. The same can be done with a solver per tool call \cite{L1-18}. Add focused tests that flip each ``unless'' fact, since that is the known weak spot \cite{L1-19}. This gives us a rule-accuracy number on our benchmark.
-
-\begin{figure}[h]
-\centering
-\begin{tikzpicture}[node distance=4mm, font=\small,
-  g/.style={draw, rounded corners, align=center, minimum height=9mm, text width=1.55cm, inner sep=2pt, fill=green!12},
-  arr/.style={-{Stealth[length=2mm]}}]
-\node[draw, rounded corners, minimum height=9mm] (in) {rules};
-\node[g, right=of in] (a) {cite\\sentence};
-\node[g, right=of a] (b) {cover\\sentences};
-\node[g, right=of b] (c) {solver\\audit};
-\node[g, right=of c] (d) {3 runs\\agree};
-\node[g, right=of d] (e) {round\\trip};
-\node[g, right=of e] (f) {tests,\\flip ``unless''};
-\node[draw, rounded corners, fill=red!10, below=8mm of c, xshift=1cm] (h) {repair or human reads the diff};
-\draw[arr] (in)--(a); \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e); \draw[arr] (e)--(f);
-\foreach \n in {a,b,c,d,e,f} \draw[arr, dashed, red!60] (\n.south) -- (h);
-\node[above=1mm of b, xshift=-6mm, font=\scriptsize, gray] {cheap $\longrightarrow$ costly};
-\end{tikzpicture}
-\caption{Gate order, cheapest first. Any failure goes to repair or to a person.}
-\label{fig:l1-gates}
-\end{figure}
-
-\subsection{What we take}
-
-We use the seven-slot record \cite{L1-1,L1-2}, rewrite passives to name the actor \cite{L1-3}, and run the per-sentence chain \cite{L1-4}, grouped by tool \cite{L1-7}. The model only proposes; code repairs or rejects \cite{L1-6}. The 66 facts become a registry built from tool signatures and database fields, and any rule using an unknown fact is dropped \cite{L1-9,L1-10}. New facts go through propose-check-repair and a person signs off \cite{L1-11}. Thresholds become named facts (our idea). Exceptions are separate rules with ``beats'' edges \cite{L1-20}, flattened at build time (our inference). Then the gates of Figure~\ref{fig:l1-gates} run \cite{L1-13,L1-14,L1-15,L1-16,L1-17,L1-19}.
-
-The main risk is missed rules. The best numbers we found are 71.0\% of rules \cite{L1-5} and 82.6\% of sentences \cite{L1-13}. The coverage gate finds a sentence with no rule, but not a second rule hidden in a sentence that already has one. Only the solver audit sees two rules that clash \cite{L1-6,L1-14}. All numbers come from search snippets, and we have not rerun any of these methods on our benchmark.
+\textbf{Risk.} Missed rules. Coverage finds a sentence with no rule, not a second rule hidden in a covered one.

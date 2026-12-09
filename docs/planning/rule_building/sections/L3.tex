@@ -2,60 +2,18 @@
 
 \textbf{Answer.} With about 100 rules, the guard should not search for rules by meaning. File every rule under the tool it governs, and check all rules for the called tool. Search methods are still useful, but only at build time: to find the terms of the policy, and to link each clause to its tool.
 
-\subsection{The problem}
+\textbf{The problem.} Each clause must be tied to the tool call it limits. Many name only a field: ``basic economy cannot be changed'' is about \texttt{cabin}, not a tool. A missed link is a rule that never fires, silently.
 
-L1 turns sentences into rule records, and L2 merges them into one set of facts. Two jobs remain around them. At build time, each clause must be tied to the tool call it limits. At guard time, when the agent calls a tool, the guard must find the rules that apply, fast and without missing one.
+\subsection{Method 1: find the terms}
 
-The link is the hard part. Many clauses do not name an action. ``Basic economy flights cannot be changed'' talks about a cabin class, a field in the booking. Which tool it limits (update the flights? change the cabin?) is only implied. A missed link means a rule that never fires, and nobody notices. The same is true one step earlier: a term the extractor never noticed (``travel insurance'') becomes a fact that never exists.
+Score words and phrases by simple counts in the one document (frequency, position, neighbours) \cite{L3-2}, and by how much more common they are than in ordinary English \cite{L3-3}: ``basic economy'' is rare in news, frequent here. A model asked for key phrases does no better and varies run to run \cite{L3-6}. So compare both lists: a term on the plain list the model never turned into a fact (``insurance'') is flagged for review.
 
-So this section has three method families: find the terms, link clauses to tools, and organize the rules so the guard can check them quickly. A last part explains why we do not search for rules at guard time.
+\subsection{Method 2: link each clause to its tool}
 
-\subsection{Method 1: find the terms of the policy}
-
-Before a model extracts facts, it helps to have a plain list of the words the policy cares about. This list is cheap, the same on every run, and lets us check the model's work.
-
-The first way needs only the one document. It scores each word and short phrase by simple counts: how often it appears, where it first appears, how many different words sit next to it, and whether it starts with a capital letter \cite{L3-1,L3-2}. No training and no other text are needed, and phrases of several words come out whole. On its test sets it beat older graph-based and stop-word-based keyword methods \cite{L3-2}. Its weak spot is that it ranks by frequency, so a rare but important term can end up low.
-
-The second way compares the policy to ordinary English. A word that is much more common in the policy than in general text is likely a domain term. ``Cabin'' and ``basic economy'' are rare in news but frequent in an airline policy, so they rise to the top \cite{L3-5}. This works even when the background text is a different genre from the policy, so any large English sample will do \cite{L3-3}.
-
-The third idea is a single rule from older term extraction: keep the longest noun phrase with its modifiers \cite{L3-4}. ``Basic economy'' must stay apart from ``economy'', because the two have different rules. The full scoring from that work needs large counts and is weak on a text of a few pages \cite{L3-4}, so we take only the rule.
-
-Why not just ask a language model for the terms? One study found that a model asked to list key phrases did no better than the simple statistical methods on exact matches \cite{L3-6}. A later study with looser matching favoured the models \cite{L3-7}. Both agree on one danger: the model's answer changes with the prompt and from run to run, and it can silently leave out an entity \cite{L3-6}.
-
-So we use both and compare them (Figure~\ref{fig:l3-terms}). Every term on the plain list that the model did not turn into a fact is flagged. Rank is only a hint, never a filter: in our policies, rare words like ``insurance'' and ``certificate'' carry key rules.
-
-\begin{figure}[h]
-\centering
-\begin{tikzpicture}[font=\small, node distance=6mm and 10mm,
-  box/.style={draw, rounded corners, align=center, inner sep=5pt, fill=blue!6},
-  pol/.style={draw, rounded corners, align=center, inner sep=5pt, fill=gray!10},
-  flag/.style={draw, rounded corners, align=center, inner sep=5pt, fill=red!10},
-  ok/.style={draw, rounded corners, align=center, inner sep=5pt, fill=green!10},
-  arr/.style={-{Stealth[length=2mm]}, thick}]
-\node[pol] (p) {policy\\text};
-\node[box, right=of p, yshift=8mm] (a) {plain list\\(counts, vs.\ English,\\longest phrase)};
-\node[box, right=of p, yshift=-8mm] (b) {model list\\(terms it turned\\into facts)};
-\node[ok, right=18mm of a] (m) {on both:\\ok};
-\node[flag, right=18mm of b] (f) {plain list only:\\``insurance''\\$\Rightarrow$ flag, review};
-\draw[arr] (p)--(a);
-\draw[arr] (p)--(b);
-\draw[arr] (a)--(m);
-\draw[arr] (b)--(m);
-\draw[arr] (a)--(f);
-\end{tikzpicture}
-\caption{Two term lists, compared. A term the model skipped becomes a visible to-do instead of a silent gap.}
-\label{fig:l3-terms}
-\end{figure}
-
-\subsection{Method 2: link each clause to the tool it governs}
-
-Now each clause must point to one or more tools, or to data fields that tools read. Three ideas help: give each tool more text to match, shortlist then confirm, and follow links through fields.
-
-\paragraph{Give each tool a rich description.} A tool name like \texttt{update\_reservation\_flights} has few words to match against a sentence. Work on tool search found that writing out more text per tool raises search scores \cite{L3-10}. Work on turning questions into database queries does the same for tables and columns, and calls it schema linking \cite{L3-11,L3-12}. So for each tool we write a card: the name, its description, its argument names and types, the allowed values (``basic\_economy, economy, business''), one or two example calls, and a few model-written lines on ``when would a policy mention this''. Each data field gets its path, a sample value and a short gloss, for example ``user.membership: gold / silver / regular''.
-
-\paragraph{Shortlist, then confirm.} Two kinds of search can find candidate tools for a clause. Keyword search scores word overlap. Meaning search compares sentence embeddings, so ``cancel'' can still match a tool called \texttt{cancel\_reservation} with different wording around it. On large tool catalogs, meaning search found more right tools than keyword search: 61 vs.\ 41 in the top 10 in one study \cite{L3-9}, and 0.625 vs.\ 0.549 in the top 15 in another \cite{L3-8}. No single search method won on every data set \cite{L3-8}. In older work on linking requirement documents to code, simple word-vector matching did about as well as fancier methods, and adding a second method on top helped \cite{L3-13}. Our catalog is only tens of tools, so we use both searches to shortlist 3 to 5 tools per clause, then ask a model to accept or reject each one against the tool's arguments (our idea). A cheap code check drops a link if the clause's facts do not fit the tool's argument types (our idea).
-
-\paragraph{Follow links through fields.} When a clause names no action, link it to the field it talks about, and from the field to every tool that reads or writes that field. One study on linking requirements to code found that these two-step links fill gaps that direct links miss \cite{L3-14}. Figure~\ref{fig:l3-trans} shows our case. ``Basic economy cannot be changed'' matches no tool directly. It does match the field \texttt{cabin}, and two tools change flights or cabin, so the clause reaches both.
+\emph{Rich tool cards.} More text per tool raises search scores \cite{L3-10}: name, description, arguments, allowed values (``basic\_economy, economy, business''), example calls.
+\emph{Shortlist, then confirm.} Keyword plus meaning search; neither wins everywhere \cite{L3-8}, and combining two methods helps \cite{L3-13}. Shortlist 3--5 tools per clause, then a model accepts or rejects each (our idea).
+\emph{Links through fields.} A clause that names a field reaches every tool that writes that field; such two-step links fill gaps direct links miss \cite{L3-14} (Figure~\ref{fig:l3-trans}).
+\emph{Free answer key.} The 98 hand rules already give the right tool per clause.
 
 \begin{figure}[h]
 \centering
@@ -73,25 +31,15 @@ Now each clause must point to one or more tools, or to data fields that tools re
 \draw[arr] (f)--node[below left, font=\scriptsize]{written by}(t2);
 \draw[arr, dashed, red!70!black] (c) to[bend left=35] node[above, font=\scriptsize]{direct match: none} (t1);
 \end{tikzpicture}
-\caption{A two-step link. The clause names no tool, but it names a field, and the field leads to every tool that changes it.}
+\caption{A two-step link. The clause names no tool, but its field leads to every tool that changes it.}
 \label{fig:l3-trans}
 \end{figure}
 
-A related idea builds a graph of noun phrases, with an edge for each relation a model reads from the text, and an extra edge between phrases that mean the same thing \cite{L3-15}. For us, the same-meaning edges (``booking'' and ``reservation'') are a soft merge, before the hard merge of L2.
+\subsection{Method 3: a lookup, not a search, at guard time}
 
-\paragraph{Test the linker.} The 98 hand-written rules already say which tool each clause governs. That is a free answer key: for each clause, we check whether the right tool is in the shortlist, with no new labeling. We also write test cases for the links most likely to go wrong (our idea): synonyms (``cancel'' vs.\ \texttt{cancel\_reservation}), sibling tools (book, modify, update), a clause that names a field but no action, the same field name on two objects (user payment vs.\ reservation payment), one clause for many tools, and ``unless'' clauses that match the same tool as the main clause.
+File rule checks under the action they guard and run only those: 64.7\% fewer model queries \cite{L1-22}. A policy engine indexes rules on exact keys such as the tool name and checks the rest one by one \cite{L3-19}. Each rule is an OR of ANDs of (possibly negated) facts \cite{L3-18}; each fact test is computed once and shared by all rules that need it \cite{L3-17} (Figure~\ref{fig:l3-map}).
 
-\subsection{Method 3: organize rules so the guard checks fast}
-
-At guard time the question is simple: the agent calls a tool, which rules must hold? We answer it with a lookup, not a search.
-
-\paragraph{File rules under the tool.} One guard design files its rule checks under the action they guard, and runs only the checks for the called action. It reports 64.7\% fewer model queries and 58.2\% less time than its baselines \cite{L1-22}. A widely used policy engine does a similar thing: it indexes rules only on exact-match keys, such as the tool name, and checks all other conditions one by one for the rules that pass \cite{L3-19}. The tool name is our exact key; everything else is a condition.
-
-\paragraph{Write each rule as an OR of ANDs.} Each rule becomes one or more groups of facts that must all be true, each fact either plain or negated (``not basic economy''). A rule with an ``or'' becomes two groups that share one rule ID. Database work on matching many such rules fast uses exactly this shape, with an index from each fact to the groups that use it \cite{L3-18}.
-
-\paragraph{Share each fact test.} A classic rule engine builds one node for each single test, and every rule that needs that test reads the same node, so the test runs once \cite{L3-17}. We keep this sharing. We skip the rest of that engine, the parts that join objects, because our facts are plain yes/no values. An even simpler trick counts how many of a rule's facts are true and fires when the count is full \cite{L3-25}; an AND that stops at the first false fact does the same job.
-
-Figure~\ref{fig:l3-map} shows the whole layout: three small maps and one bucket of global rules that apply to every call. Each fact is computed at most once per step and cached. The reverse map (fact to rules) tells us which rules a fact touches.
+Why not search? On the airline benchmark, policy search put the governing rule first in only 7\% of states \cite{L3-21}. And 100 rules are a few thousand tokens; on small sets, giving the model everything ties with or beats search \cite{L3-22}.
 
 \begin{figure}[h]
 \centering
@@ -122,45 +70,4 @@ Figure~\ref{fig:l3-map} shows the whole layout: three small maps and one bucket 
 \label{fig:l3-map}
 \end{figure}
 
-\subsection{Why we do not search for rules at guard time}
-
-A tempting design embeds the tool call and pulls the ``closest'' rules. A study on an airline agent benchmark tested this kind of policy search before each action. The exact rule that governed the action came first in only 7\% of states \cite{L3-21}. With the retrieved rules, a small model judged actions about as well as with the right rule (F1 0.58 vs.\ 0.60), far above random rules (0.32) or no rules (0.21) \cite{L3-21}. So search helps a model reason, but it often misses the exact rule, and a guard cannot afford a miss. No method there came near full recall \cite{L3-21}.
-
-At our size there is also no need to search. 100 rules are a few thousand tokens. On small sets of documents, giving the model everything tends to tie with or beat search \cite{L3-22}. And the tool map from Method 3 has no miss for any rule filed under a tool.
-
-Three search tricks are still worth knowing, in case some text matching stays, for example for the global rules. The first works on the rule side: write example questions for each document ahead of time and add them to its text. On a web search benchmark this raised the share of right answers in the top 1000 from 85.3\% to 89.3\% \cite{L3-23}. For us, the ``questions'' would be example tool calls that break or follow each rule, which double as free test cases. The second works on the query side: have a model write a short made-up passage that would answer the query, and search with that instead \cite{L3-24}. For us, the tool call becomes one sentence: ``the agent cancels a basic economy booking made 3 days ago''. The third walks the graph: start from the entities in the call, spread a score along the edges, and pull in rules a few steps away, like an exception linked only through a field \cite{L3-16}. Figure~\ref{fig:l3-ppr} shows the idea. On 100 to 200 nodes this takes milliseconds.
-
-\begin{figure}[h]
-\centering
-\begin{tikzpicture}[font=\small, node distance=5mm and 14mm,
-  sd/.style={draw, circle, fill=red!20, inner sep=2pt, align=center, minimum size=12mm},
-  nd/.style={draw, circle, fill=orange!15, inner sep=2pt, align=center, minimum size=12mm},
-  rl/.style={draw, rounded corners, fill=green!10, inner sep=4pt, align=center},
-  arr/.style={-{Stealth[length=2mm]}, thick}]
-\node[sd] (s) {\scriptsize reser-\\[-2pt]\scriptsize vation};
-\node[nd, right=of s, yshift=8mm] (c) {\scriptsize cabin};
-\node[nd, right=of s, yshift=-8mm] (i) {\scriptsize insur-\\[-2pt]\scriptsize ance};
-\node[rl, right=of c] (r1) {basic economy\\cannot change};
-\node[rl, right=of i] (r2) {exception:\\insured may cancel};
-\draw[arr] (s)--(c);
-\draw[arr] (s)--(i);
-\draw[arr] (c)--(r1);
-\draw[arr, line width=1.6pt, red!60!black] (i)--(r2);
-\node[below=8mm of r2.west, anchor=west, font=\scriptsize, red!60!black] {thick: exception edge, high weight};
-\node[below=1mm of s, font=\scriptsize] {seed: in the call};
-\end{tikzpicture}
-\caption{Spreading a score from the call's entities. Heavy exception edges pull in exception rules two steps away.}
-\label{fig:l3-ppr}
-\end{figure}
-
-All three give only modest gains (the first: about 4 points of recall \cite{L3-23}). None replaces the tool map; each must beat it on our test cases before we adopt it.
-
-\subsection{What we take}
-
-At guard time: no search. A tool-to-rules map, a rule-to-facts map, a fact-to-rules map, and a small bucket of global rules \cite{L1-22,L3-19}. Each rule is an OR of ANDs of yes/no facts, negation is just a negated fact \cite{L3-18}, each fact is computed once per step \cite{L3-17}, and each AND stops at its first false fact.
-
-At build time for terms: a plain list from counts and from comparison with general English \cite{L3-1,L3-3}, keeping the longest phrase \cite{L3-4}, joined with the model's list. Every plain-list term the model did not use is flagged for review \cite{L3-6}.
-
-At build time for links: a rich card per tool and per field \cite{L3-10,L3-11}, a shortlist from keyword plus meaning search \cite{L3-8,L3-13}, a model that confirms each link (our idea), and two-step links through fields \cite{L3-14}. We score the linker on the 98 hand rules, which give the right tool for each clause for free, plus our list of likely wrong links (our idea).
-
-The main open risk is the link itself. A clause that governs a field but names no action may reach no tool, and two-step links only partly fix this. The rule-side test calls, query sentences and graph walk wait for a head-to-head test against the plain tool map.
+\textbf{Risk.} The link itself: a clause about a field may reach no tool; two-step links only partly fix this.
