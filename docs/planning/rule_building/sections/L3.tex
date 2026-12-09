@@ -1,125 +1,43 @@
-\section{L3: Term extraction, clause linking, rule indexing (extract, merge, graph, retrieve)}
+\section{L3: Terms, clause-to-tool linking, retrieval of rules}
 
-\paragraph{Verdict.}
-\textbf{At about 100 rules, do not retrieve semantically at guard time. Key rules by tool name and check every rule for the called tool.}
-Use retrieval-style methods only at build time, to link policy clauses to tools and DB fields and to cross-check the LLM extraction.
-Compile the graph into DNF rules over the 66 facts. Each distinct fact test is one shared node, computed once per step.
+\noindent\textbf{Answer.} At about 100 rules, do not retrieve rules by meaning at guard time. Key each rule by tool name and check every rule for the called tool. Use search-style methods only at build time, to link policy clauses to tools and to cross-check the LLM extraction.
 
-\subsection*{Where each idea fits}
+\subsection*{1 The problem}
+Two jobs sit around the extraction covered in L1 and the merge and graph covered in L2. At build time, each clause must be linked to the tool it governs, and no entity may be skipped. At guard time, when the agent calls a tool, we must find the rules that apply. The link is hard because a clause often does not name an action. ``Basic economy cannot be changed'' governs a field, and the tool is only implied. A missed link means a missed rule, and a missed rule is silent.
 
-\begin{center}
-\begin{tabular}{@{}llll@{}}
-\toprule
-Step & Build time & Guard time & Source \\
-\midrule
-Extract & YAKE, contrastive score, longest phrase, clause linker & -- & ideas 1--7 \\
-Merge & shared fact nodes (alpha-node sharing) & -- & idea 8 \\
-Graph & synonym edges, transitive links, DNF target & -- & ideas 9--11 \\
-Retrieve & doc2query test cases, optional PageRank & static tool $\to$ rules map & ideas 12--18 \\
-\bottomrule
-\end{tabular}
-\end{center}
+\subsection*{2 What exists}
+\paragraph{Finding terms.}
+YAKE (\href{https://github.com/LIAAD/yake}{YAKE}) ranks multi-word terms from one document, with no corpus and no training. It is statistical, so rare terms can rank low. A contrastive score against general English (ComputeTerm 2020, \href{https://preview.aclanthology.org/fix_video/2020.computerm-1.1.pdf}{link}) lifts policy words such as ``cabin'' and ``basic economy'', even when the background text is from another genre. The C-value method (\href{https://link.springer.com/article/10.1007/s007999900023}{C-value}) gives one useful rule: keep the longest modifier-noun phrase, so ``basic economy'' stays apart from ``economy''. Its scoring is weak on a few pages, so we take only that rule. A study of keyphrase tools against LLMs (2023, \href{https://arxiv.org/html/2312.15156v2}{link}) found that LLM extraction can skip an entity and is not clearly better than YAKE. Rare terms like ``insurance'' and ``certificate'' are often the critical ones.
 
-\subsection*{1. Extract: find every entity, link clauses to tools}
+\paragraph{Linking clauses to tools.}
+Text-to-SQL schema linking (2025, \href{https://arxiv.org/pdf/2609.08327}{schema enrichment}) first enriches each table or column with its name, description, argument types, enum values, example calls and short LLM paraphrases. The text then has something to match. A hybrid linker for traceability (2025, \href{https://arxiv.org/pdf/2503.01763}{hybrid linking}) takes the top few candidates from BM25 and dense search, then lets an LLM confirm or reject each one. It beats either search alone, and plain vector-space matching is a fine cheap baseline. TRIAD (2023, \href{https://arxiv.org/pdf/2312.16854}{link}) adds transitive links: clause to field to tool. This fills the gap when a clause governs a condition but names no action. HippoRAG (2024, \href{https://arxiv.org/abs/2405.14831}{link}) builds a graph of noun phrases from LLM triples, with relation edges and synonym edges. Synonym edges act as a soft merge before the clustering in L2.
 
-\begin{itemize}
-\item \textbf{Seed term candidates with YAKE.}
-  One document, no corpus, no training, multi-word terms. It is statistical, so rare terms can score low
-  (\href{https://github.com/LIAAD/yake}{YAKE}).
-\item \textbf{Score terms against a general-English background.}
-  The contrastive (weirdness) score surfaces policy words like ``cabin'' and ``basic economy''. It works even with a genre-mismatched background
-  (\href{https://preview.aclanthology.org/fix_video/2020.computerm-1.1.pdf}{ComputeTerm 2020}).
-\item \textbf{Keep the longest modifier+noun phrase.}
-  Do not collapse ``basic economy'' into ``economy''. Take only the nesting rule; C-value scoring is weak on a few-page text
-  (\href{https://link.springer.com/article/10.1007/s007999900023}{C-value}).
-\item \textbf{Union the deterministic list with the LLM list. Rank is not a filter.}
-  Flag every deterministic term the LLM did not map to a fact. LLM extraction can silently skip an entity, and rare terms (``insurance'', ``certificate'') are often the critical ones
-  (\href{https://arxiv.org/html/2312.15156v2}{keyphrase vs LLM}).
-\item \textbf{Enrich each tool and DB field before linking.}
-  Text: name, description, arg names and types, enum values, 1--2 example calls, LLM ``when would a policy mention this'' paraphrases. Columns get path, value sample, gloss. This is the text-to-SQL schema-linking recipe
-  (\href{https://arxiv.org/pdf/2609.08327}{schema enrichment}).
-\item \textbf{Link clauses in two passes.}
-  Pass 1: BM25 + dense top-3 to 5 tools/fields per clause. Pass 2: an LLM confirms or rejects against the arg schema, gated by arg-type match. Hybrid beats either alone; plain VSM is a fine cheap baseline
-  (\href{https://arxiv.org/pdf/2503.01763}{hybrid linking}).
-\item \textbf{Score the linker with recall@k against the 98 existing rules.}
-  They are the gold tool-to-rule map. No labeling needed.
-\item \textbf{Turn known wrong-link types into test cases.}
-  Synonym gaps; sibling tools (book/modify/update); a clause that governs a field but names an action; same field name on two entities; one clause to many tools; ``unless'' clauses that match the positive clause's tool.
-  Partly our inference
-  (\href{https://arxiv.org/html/2408.05109v5}{RAG failure points}).
-\end{itemize}
-
-\subsection*{2. Merge: share conditions, not just nouns}
-
-\begin{itemize}
-\item \textbf{Dedupe conditions as shared single-fact nodes.}
-  In Rete, each distinct single-fact test is one alpha node used by every rule that needs it. This is your shared ``diamond''. Skip Rete joins: boolean facts have no variable binding
-  (\href{https://en.wikipedia.org/wiki/Rete_algorithm}{Rete}).
-\end{itemize}
-
-\subsection*{3. Graph: shape and target format}
-
-\begin{itemize}
-\item \textbf{Use noun-phrase nodes with relation edges and synonym edges.}
-  HippoRAG builds this from LLM OpenIE triples. Synonym edges are a soft entity merge before union-find
-  (\href{https://arxiv.org/abs/2405.14831}{HippoRAG}).
-\item \textbf{Add transitive links: clause $\to$ field $\to$ tool.}
-  This fills missing direct clause-to-tool links when a clause governs a condition, not an action name
-  (\href{https://arxiv.org/pdf/2312.16854}{TRIAD}).
-\item \textbf{Compile each rule to DNF over fact literals (+/--).}
-  Negation is a literal, not a separate index. A disjunction becomes separate conjunctions mapped to one rule ID
-  (\href{https://theory.stanford.edu/~sergei/papers/vldb09-indexing.pdf}{boolean expression indexing}).
-\end{itemize}
-
-\subsection*{4. Retrieve: key by tool, skip semantics}
-
-\begin{itemize}
-\item \textbf{Use a static tool $\to$ rules map plus a small always-on global bucket.}
-  ShieldAgent keys rule circuits by the invoked action. It reports 64.7\% fewer API queries and 58.2\% less time
-  (\href{https://arxiv.org/abs/2503.22738}{ShieldAgent}).
-\item \textbf{Semantic retrieval misses rules.}
-  On tau-bench airline the gold rule ranks first in only 7\% of states. No method reaches near-100\% recall. About 100 rules is a few thousand tokens, so passing all is cheap
-  (\href{https://arxiv.org/abs/2606.23937}{policy retrieval on tau-bench}).
-\item \textbf{Index only on equality; evaluate other facts lazily.}
-  Tool name is the cheap exact key. Everything else is a condition checked per candidate rule
-  (\href{https://www.openpolicyagent.org/docs/policy-performance}{OPA performance}).
-\item \textbf{Keep three maps.}
-  tool $\to$ candidate rules; rule $\to$ needed facts; fact $\to$ rules (reverse). Memoize facts per step; AND with early exit. A few lines of code, each fact computed at most once
-  (\href{https://theory.stanford.edu/~sergei/papers/vldb09-indexing.pdf}{boolean expression indexing}).
-\item \textbf{Optional: expand each rule offline, doc2query style.}
-  Generate violating and compliant example tool calls. This also yields synthetic recall@k tests. Gain is modest (+4 points), not near 100\%
-  (\href{https://arxiv.org/abs/1904.08375}{doc2query}).
-\item \textbf{Optional: render the tool call as one prose sentence (HyDE).}
-  Needed only if some text matching survives, e.g. global rules not keyed by tool
-  (\href{https://arxiv.org/abs/2212.10496}{HyDE}).
-\item \textbf{Optional: personalized PageRank from the call's entities.}
-  Directed weighted edges (exception edges high), capped hops. Pulls in exception rules linked only indirectly. Milliseconds at 100--200 nodes. Test against the plain tool map first
-  (\href{https://arxiv.org/abs/2502.14802}{PPR retrieval}).
-\end{itemize}
-
-\subsection*{Numbers}
+\paragraph{Storing and finding rules.}
+Rete (\href{https://en.wikipedia.org/wiki/Rete_algorithm}{Rete}) tests each single condition once, in a shared node used by every rule that needs it. We take this sharing and skip its joins, because boolean facts bind no variables. Boolean expression indexing (VLDB 2009, \href{https://theory.stanford.edu/~sergei/papers/vldb09-indexing.pdf}{link}) writes each rule as an OR of ANDs of fact literals, with negation as a literal. OPA (\href{https://www.openpolicyagent.org/docs/policy-performance}{performance guide}) indexes only on equality and checks the other conditions per candidate. ShieldAgent (2025, \href{https://arxiv.org/abs/2503.22738}{link}) keys its rule circuits by the invoked action. It reports 64.7\% fewer API queries and 58.2\% less time.
 
 \begin{center}
-\begin{tabular}{@{}lr@{}}
-\toprule
-Fact & Value \\
-\midrule
-Gold rule at rank 1, tau-bench airline & 7\% of states \\
-ShieldAgent, fewer API queries & 64.7\% \\
-ShieldAgent, less time & 58.2\% \\
-doc2query recall gain & +4 pts \\
-Our scale & 98 rules, 66 facts \\
-\bottomrule
-\end{tabular}
+\begin{tikzpicture}[node distance=7mm, every node/.style={draw, rounded corners, fill=blue!8, minimum height=8mm, font=\small, align=center}]
+\node (c) {policy\\clause};
+\node[right=of c] (l) {two-pass linker\\(BM25+dense, LLM)};
+\node[right=of l] (m) {tool $\to$ rules\\+ global bucket};
+\node[right=of m] (f) {shared fact nodes\\(memoized per step)};
+\node[below=5mm of l, fill=yellow!15] (g) {term list: YAKE,\\contrastive, LLM};
+\draw[->, thick] (c)--(l);
+\draw[->, thick] (l)--(m);
+\draw[->, thick] (m)--(f);
+\draw[->, thick, dashed] (g)--(l);
+\end{tikzpicture}
 \end{center}
+\noindent\textbf{Figure 1} Build time (left, linker and term list) fills a static map. Guard time (right) reads it with no search.
 
-\subsection*{Dropped}
+\subsection*{3 What we take}
+Semantic retrieval is the wrong tool at guard time. A study of policy retrieval on tau-bench airline (2026, \href{https://arxiv.org/abs/2606.23937}{link}) finds the gold rule ranked first in only 7\% of states, and no method nears full recall. Our 100 rules are a few thousand tokens, so passing all of them is cheap. A static map as in ShieldAgent has no retrieval miss.
 
-\begin{itemize}
-\item \textbf{Large-catalog and trained-retriever work does not fit our scale.}
-  BE-Tree, XACML decision diagrams, ToolBench/ToolRet numbers, Promptagator/InPars, learning-to-rank on tiny labels, tau-Knowledge.
-\item \textbf{Case-law and priority-order PageRank is off-topic.}
-  Legal citation graphs, requirements PageRank, documentation prioritization. Rule building needs all rules, not a ranked list.
-\item \textbf{Weak or unverified sources.}
-  PA3 numbers (secondary), Token Tax (ID unverified), notes with no content.
-\end{itemize}
+We build three maps and a global bucket. The maps are tool to candidate rules, rule to needed facts, and fact to rules. Facts are memoized per step and each rule stops at its first false fact (boolean expression indexing, 2009). A small always-on bucket holds rules not tied to a tool.
+
+For terms, we take the union of the YAKE, contrastive and LLM lists and treat rank only as a hint. Flag every term the LLM did not map to a fact. This turns the silent skip found in the 2023 keyphrase study into a visible to-do.
+
+We score the linker on the 98 hand rules. They are a free gold map from clause to tool, so recall at k needs no labeling. We add test cases from likely wrong links: synonym gaps, sibling tools (book, modify, update), one field on two entities, one clause for many tools, and ``unless'' clauses that match the positive clause's tool. This list is partly our inference, adapted from RAG failure points (2024, \href{https://arxiv.org/html/2408.05109v5}{link}).
+
+\subsection*{4 Open risks}
+Three optional ideas wait for a test against the plain tool map. doc2query (2019, \href{https://arxiv.org/abs/1904.08375}{link}) expands each rule with generated violating and compliant calls. It gives test cases for free, but its gain is modest (+4 points). HyDE (2022, \href{https://arxiv.org/abs/2212.10496}{link}) renders the tool call as one prose sentence, and matters only if some text matching survives for global rules. Personalized PageRank (2025, \href{https://arxiv.org/abs/2502.14802}{PPR retrieval}) from the call's entities, with heavy exception edges, could pull in exception rules linked only indirectly. It runs in milliseconds on 100 to 200 nodes. The main risk is the link itself: a clause that governs a field but names no action may reach no tool, and the transitive link from TRIAD is only a partial fix.

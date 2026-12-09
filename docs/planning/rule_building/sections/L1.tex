@@ -1,112 +1,50 @@
-\section{L1: Extract rules from policy text}
+\section{L1: Extract, policy text to rule records}
 
-\paragraph{Verdict.}
-\textbf{Use a fixed rule schema, a per-sentence prompt chain, and a closed fact list. The LLM only proposes. Code validates, rejects and repairs.}
-Your ``per noun: may / must / must-not plus condition'' idea is the standard shape in the literature.
-Published LLM rule writers show high precision but low recall (AgentSpec, embodied agents: P 95.6 / R 71.0), so a coverage check is mandatory.
-All numbers below come from search snippets and are unverified.
+\textbf{Answer.} Fix a small rule schema, run a per-sentence prompt chain that fills it, and let the model only propose: code checks, rejects and repairs every rule. Published rule writers are precise but miss rules, so a coverage check is required.
 
-\subsection*{1. Rule schema (the target of extraction)}
+\subsection*{1 The problem}
 
-\begin{itemize}
-\item \textbf{One rule = modality, actor, action, object, conditions, exceptions, consequence.}
-  XACML style: target, AND of boolean conditions, effect, default deny. Conditions map straight to our boolean facts
-  (\href{https://www.itu.int/dms_pubrec/itu-t/rec/x/T-REC-X.1144-202404-I!!TOC-HTM-E.htm}{ITU X.1144}).
-\item \textbf{Use ODRL names for modality; ``unlisted = prohibited''.}
-  Same shape, W3C vocabulary
-  (\href{https://www.w3.org/TR/odrl-model/}{ODRL model}).
-\item \textbf{Add an optional consequence slot.}
-  Covers ``must also do Y'' rules, such as confirm before acting
-  (\href{https://www.itu.int/dms_pubrec/itu-t/rec/x/T-REC-X.1144-202404-I!!TOC-HTM-E.htm}{ITU X.1144}).
-\item \textbf{Bind modality to a party and its trigger span.}
-  Normalize passives to expose the hidden actor. Passive or implicit actors are the main error
-  (\href{https://arxiv.org/pdf/2211.12752}{agent-specific modality}).
-\end{itemize}
+Today a person reads the airline and retail policies and writes 98 rules over 66 boolean facts by hand. We want a program to do this. The input is free text such as ``basic economy cannot be changed''. The output must be a record the guard can run: who may do what, under which conditions, with which exceptions. Two things go wrong. A language model invents rules the text never says, and it skips rules that it should have found. It also gets passives and ``unless'' clauses wrong. So the method needs a fixed target shape, small steps that can each be checked, and checks after extraction. Merging records is the topic of L2, and fetching rules at run time is L3. Here we only turn text into records.
 
-\subsection*{2. Extraction method}
+\subsection*{2 What exists}
 
-\begin{itemize}
-\item \textbf{Run a fixed prompt chain per sentence.}
-  Resolve actor, tag modality (shall / may / must-not cues), extract condition and exception, emit schema line, validate, repair. Each step is checkable alone
-  (\href{https://arxiv.org/pdf/2604.02276}{prompt chain}).
-\item \textbf{Best overall skeleton: LLM proposes, code repairs or rejects, static checks filter.}
-  Airline example: 79 candidates cut to 10
-  (\href{https://arxiv.org/pdf/2610.11030}{propose-and-verify}).
-\item \textbf{Chunk the policy by tool.}
-  Policy fragment, tool mapping, per-tool guard. Already tested on tau-bench airline
-  (\href{https://arxiv.org/abs/2507.16459}{tool-level guards}).
-\item \textbf{Use fixed slots: trigger, predicate, enforcement.}
-  Fits entity-condition-action
-  (\href{https://arxiv.org/abs/2503.18666}{rule DSL}).
-\item \textbf{Tag attributes per noun.}
-  Gives candidate facts for each subject and object, your per-entity idea
-  (\href{https://csrc.nist.gov/pubs/conference/2025/01/16/translating-natural-language-specifications/final}{NIST attribute tagging}).
-\item \textbf{Optionally induce sorts and predicates from text, then constrain output with a grammar.}
-  Lets the fact list grow from the policy
-  (\href{https://arxiv.org/abs/2602.04892}{induced sorts}).
-\end{itemize}
+\paragraph{The target shape.}
+The access-control standard XACML, as profiled in ITU X.1144 (2024, \href{https://www.itu.int/dms_pubrec/itu-t/rec/x/T-REC-X.1144-202404-I!!TOC-HTM-E.htm}{link}), describes a rule as a target, an AND of boolean conditions, an effect, and default deny. The conditions map directly to our boolean facts. W3C ODRL (\href{https://www.w3.org/TR/odrl-model/}{link}) has the same shape with standard names for may, must and must-not, and the rule ``what is not listed is prohibited''. ITU X.1144 also has a duty after an action, which we need for ``confirm with the user first''. A 2022 study of agent-specific modality (\href{https://arxiv.org/pdf/2211.12752}{link}) adds that each modality must be tied to a party, and that passive sentences hide the actor. Rewriting passives to name the actor fixes the most common error.
 
-\subsection*{3. Tie facts to our system}
+\paragraph{The extraction steps.}
+A 2026 prompt-chain paper (\href{https://arxiv.org/pdf/2604.02276}{link}) handles one sentence at a time: find the actor, tag the modality from cues such as ``shall'' and ``must not'', pull out the condition and exception, write one schema line, validate, repair. Each step is checkable alone. AgentSpec (2025, \href{https://arxiv.org/abs/2503.18666}{link}) uses fixed slots, trigger, predicate and enforcement, and its LLM-written rules reached precision 95.6 and recall 71.0 on embodied agents. The low recall is the warning behind our coverage check. A 2026 propose-and-verify paper (\href{https://arxiv.org/pdf/2610.11030}{link}) lets the model propose and code repair or reject; on an airline policy it cut 79 candidates to 10. A 2025 tool-level guard paper (\href{https://arxiv.org/abs/2507.16459}{link}) splits the policy by tool, one guard per tool, and tests this on tau-bench airline. A NIST 2025 study (\href{https://csrc.nist.gov/pubs/conference/2025/01/16/translating-natural-language-specifications/final}{link}) tags attributes on the subject and object nouns, which proposes candidate facts per noun.
 
-\begin{itemize}
-\item \textbf{Drop any predicate not in the tool or API schema.}
-  Every fact must be checkable from tool args or DB reads
-  (\href{https://arxiv.org/abs/2601.08196}{signature validator}).
-\item \textbf{Make our 66 facts a registry.}
-  Tool signatures plus DB fields are the vocabulary. Synonyms such as ``cabin'' and ``class'' merge into one entry
-  (\href{https://arxiv.org/pdf/2608.09028}{predicate registry}).
-\item \textbf{Grow the list with a loop; a human signs off.}
-  Propose name, definition, arity; syntax check; error message; repair
-  (\href{https://arxiv.org/pdf/2607.01585}{predicate loop}).
-\item \textbf{Turn thresholds into named facts upstream.}
-  ``Within 24h'' becomes \texttt{within\_24h} (name + comparator + bound). The guard stays pure boolean. This is the note author's inference, no source.
-\end{itemize}
+\paragraph{The fact list.}
+Three 2026 papers keep the vocabulary closed. A signature validator (\href{https://arxiv.org/abs/2601.08196}{link}) drops any predicate that is not in the tool schema. A predicate registry (\href{https://arxiv.org/pdf/2608.09028}{link}) lets the model use only registered predicates, so ``cabin'' and ``class'' become one entry. A propose-check-repair loop (\href{https://arxiv.org/pdf/2607.01585}{link}) grows the list: the model proposes a name, definition and arity, a syntax check answers, and the model repairs. Another paper (\href{https://arxiv.org/abs/2602.04892}{link}) induces sorts and predicates from the text and then constrains output with a grammar.
 
-\subsection*{4. Checks after extraction}
+\subsection*{3 What we take}
 
-\begin{table}[h]
+Figure~\ref{fig:l1} shows the pipeline. We use the ITU/ODRL record: modality, actor, action, object, conditions, exceptions, and an optional consequence. We run the prompt chain per sentence, grouped by tool as in the tool-level guard paper. The 66 facts become a registry built from tool signatures and database fields, and the signature validator rejects anything outside it. A human signs off on every new fact. The one idea without a source is ours: a threshold such as ``within 24h'' becomes a named fact \texttt{within\_24h} upstream, so the guard stays pure boolean.
+
+\begin{figure}[h]
 \centering
-\small
-\begin{tabular}{@{}rp{3.6cm}p{5.6cm}p{3.4cm}@{}}
-\toprule
-\# & Check & Catches & Cost / number \\
-\midrule
-1 & Span grounding & Invented rules (each rule cites its sentence) & Cheap; SAGE hallucination 3.2\% \\
-2 & Coverage & Missing rules (each normative sentence has $\ge 1$ rule) & Cheap; SAGE coverage 82.6\% \\
-3 & SMT audit (Z3) & Dead, duplicate, clashing rules & Cheap at 66 facts, 98 rules \\
-4 & 3-sample agreement & Ambiguous sentences, random errors & 3$\times$ extraction \\
-5 & Round-trip & Wrong condition or modality & 45--61\% $\to$ 83--85\% after repair \\
-6 & Auto tests from text & Rule accuracy on tau-bench scenarios & Gives a metric \\
-7 & Exception-flip tests & ``Unless'' polarity errors & Cheap, focused \\
-\bottomrule
-\end{tabular}
-\caption*{Sources: \href{https://arxiv.org/pdf/2609.17775}{SAGE} (1--2),
-\href{https://arxiv.org/pdf/2505.23835}{SMT audit} (3),
-\href{https://arxiv.org/html/2511.09008v1}{multi-sample} (4),
-\href{https://arxiv.org/abs/2604.25031}{round-trip} (5),
-\href{https://arxiv.org/abs/2512.04408}{P2T tests} and \href{https://arxiv.org/abs/2603.20449}{SMT scenarios} (6),
-\href{https://arxiv.org/pdf/2608.26832}{polarity flips} (7).}
-\end{table}
+\begin{tikzpicture}[node distance=7mm, font=\small,
+  box/.style={draw, rounded corners, align=center, minimum height=9mm, inner sep=4pt},
+  gate/.style={draw, rounded corners, align=center, minimum height=9mm, inner sep=4pt, fill=gray!15},
+  arr/.style={-{Stealth[length=2mm]}}]
+\node[box] (t) {policy\\sentence};
+\node[box, right=of t] (c) {prompt chain\\(LLM proposes)};
+\node[box, right=of c] (r) {rule record\\+ source span};
+\node[gate, right=of r] (g) {gates\\(code checks)};
+\node[box, right=of g] (o) {accepted\\rules};
+\node[box, below=7mm of c] (f) {fact registry\\(tools + DB fields)};
+\draw[arr] (t)--(c); \draw[arr] (c)--(r); \draw[arr] (r)--(g); \draw[arr] (g)--(o);
+\draw[arr] (f)--(c);
+\draw[arr] (g) |- node[pos=0.75, below]{fail: repair or human} (f.east);
+\end{tikzpicture}
+\caption{L1 pipeline. The model only writes records. Code accepts or rejects them against the registry and the gates.}
+\label{fig:l1}
+\end{figure}
 
-\begin{itemize}
-\item \textbf{Suggested gate order:} grounding, coverage, SMT audit, 3-sample agreement, round-trip, tests. Failures go to repair or human review of the diff.
-\item \textbf{Per-rule checks miss pairwise conflicts.} Only the SMT audit sees them.
-\end{itemize}
+The gates run in this order, cheap first. Each rule must cite its sentence, which catches invented rules (SAGE 2026, \href{https://arxiv.org/pdf/2609.17775}{link}). Each normative sentence must give at least one rule, which catches missing rules; SAGE reports coverage 82.6\% and hallucination 3.2\%. An SMT audit with Z3 (2025, \href{https://arxiv.org/pdf/2505.23835}{link}) finds dead, duplicate and clashing rules, which are cheap to check at 66 facts and 98 rules. Extracting three times and comparing (2025, \href{https://arxiv.org/html/2511.09008v1}{link}) flags ambiguous sentences. A round trip, rule to text and back to a rule, catches a wrong condition or modality; a 2026 paper (\href{https://arxiv.org/abs/2604.25031}{link}) lifts accuracy from 45--61\% to 83--85\% with repair. Last, tests built from the policy text (P2T 2025, \href{https://arxiv.org/abs/2512.04408}{link}; SMT scenarios 2026, \href{https://arxiv.org/abs/2603.20449}{link}) give a rule-accuracy metric on tau-bench, and flip tests on ``unless'' clauses (2026, \href{https://arxiv.org/pdf/2608.26832}{link}) target the known weak spot. Failures go to repair or to a human who reads the diff.
 
-\subsection*{5. Graph and retrieve hooks (kept ideas)}
+Two hooks pass to other sections. Exceptions are written as separate rules with a priority edge (exception over general rule), not as inline negation, as in a 2025 defeasible-rules paper (\href{https://arxiv.org/abs/2506.08899}{link}); one clause stays one rule. At build time we flatten them to ``fire = condition AND NOT (any exception)'', following the exceptions-as-overrides view of a 2025 paper (\href{https://www.arxiv.org/pdf/2510.01530}{link}); acyclic priority is a cheap check, and this flattening is our inference. Cross-references such as ``subject to section X'' become edges before flattening, also our inference. Grouping rules by tool is the static map used in L3.
 
-\begin{itemize}
-\item \textbf{Exceptions are separate rules with a priority edge} (\texttt{exc > general}). Source and detail in L2 \S1.
-\item \textbf{Flatten at build time:} fire = cond AND NOT (exc$_1$ OR \dots). First match wins on an acyclic priority graph. Acyclicity is a cheap check. Our inference
-  (\href{https://www.arxiv.org/pdf/2510.01530}{exceptions as overrides}).
-\item \textbf{Resolve cross-references (``subject to section X'') into edges before flattening.} Avoids dangling conditions. Our inference.
-\item \textbf{Group rules by tool.} Same as the static tool$\to$rules map in L3 \S4.
-\end{itemize}
+\subsection*{4 Open risks}
 
-\subsection*{Dropped}
-
-\begin{itemize}
-\item \textbf{Heavy or off-path formats:} LegalRuleML, full defeasible logic engine, Prolog prompts, Hohfeld counterparty slot.
-\item \textbf{Needs labeled data we lack:} trained deontic classifiers, fine-tuned SRL, Alohaly tagger.
-\item \textbf{Wrong fit:} GuardAgent (code per request, no stored rules), CLOVER (fixed vocabulary), evaluation-only benchmarks.
-\end{itemize}
+Recall is the main risk. AgentSpec shows 71.0 against 95.6 precision, and SAGE covers 82.6\% of sentences. The gates find a sentence with no rule, but not a rule hidden inside a sentence that already has another one. Per-rule checks also miss pairs: grounding and round trip look at one rule at a time, and only the SMT audit sees two rules that clash. We have not rerun any of these papers on tau-bench.

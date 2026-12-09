@@ -1,139 +1,37 @@
-\section{L2: From policy text to a rule graph (extract, merge, graph, retrieve)}
+\section{L2: Merge and graph: from extracted rules to a norm graph}
 
-\paragraph{Verdict.}
-\textbf{Build it as a four-step pipeline on one small document: extract against a closed vocabulary, merge with a cheap cascade, store norms as hub nodes, compile back to rules.}
-Your union-find idea is sound only behind strict filters. One false link chains clusters, so use average-link clustering plus an LLM split check instead.
-The ERD ``diamond'' maps cleanly to a \emph{Norm} node in a property graph. Neo4j is optional: the same shape works in plain JSON.
+\noindent\textbf{Answer.} Merge entities with a cheap, type-blocked cascade and a split check, not bare union-find. Then store each rule as a Norm node that points to shared, named conditions, and compile the graph back to guard rules. L1 covers extraction and L3 covers guard-time lookup, so this part only covers what happens in between.
 
-\subsection*{1. Extract}
+\subsection*{1 The problem}
+Extraction (L1) runs on each sentence alone, so the same thing comes out under many names: ``change flight'' and ``flight change'', ``basic economy'' and ``economy''. If these stay apart, the 98 rules repeat the same condition in slightly different words, and the 66 boolean facts grow without end. If they are merged too eagerly, the result is worse. The words ``may'' and ``must not'' sit close together in embedding space, and one wrong merge can flip a rule from allowed to forbidden. Union-find (join anything that looks similar, then take the connected groups) is simple, but one false link joins two whole groups. So the task is to merge enough to get shared facts, but never merge across a modality, a state or a threshold.
 
-\begin{itemize}
-\item \textbf{Fix the nouns from the tool schema first.}
-  Take user, reservation, order, item from tau-bench tool signatures and DB records. Policy text adds only conditions and actions
-  (\href{https://arxiv.org/pdf/2506.01232}{RIGOR}).
-\item \textbf{Use a closed fact vocabulary as the target.}
-  Same validator as L1 \S3; our 66 facts are the schema.
-  New here: log every dropped condition so a missing fact is visible, not silent
-  (\href{https://arxiv.org/pdf/2601.08196}{closed-schema distillation}).
-\item \textbf{Translate, then check entailment.}
-  The LLM maps each clause to atoms from a seed taxonomy, then an entailment check confirms it. Reported P/R is 0.91/0.88 with no training
-  (\href{https://arxiv.org/abs/2408.14830}{translate-then-entail}).
-\item \textbf{Run extraction N times and keep only stable elements.}
-  LLMs beat rule tools on ER extraction but vary run to run
-  (\href{https://webspace.science.uu.nl/~dalpi001/papers/chou-ayde-dalp-26-refsq.pdf}{Chou et al.}).
-\item \textbf{Seed with the free noun/verb/adjective pass.}
-  Noun = entity, verb = action, adjective = attribute. The LLM then refines the list
-  (\href{https://arxiv.org/pdf/2204.00932v2.pdf}{NL-to-ERD heuristics}).
-\item \textbf{Model ``unless / except'' as rule priority.}
-  Exceptions become defeasible superiority between rules, not hand-merged conditions
-  (\href{https://arxiv.org/abs/2506.08899}{defeasible rules}).
-\item \textbf{Copy the end-to-end loop.}
-  Schema check, LLM judge, repair, semantic dedup, optional SMT consistency check. SMT can flag conflicts among the 98 rules. Check details in L1 \S4
-  (\href{https://arxiv.org/abs/2512.04408}{P2T}).
-\item \textbf{Score against what we already have.}
-  Use the 66 facts and 98 rules as the gold set. Every eval in this area needs a human reference
-  (\href{https://link.springer.com/10.1007/s00766-025-00442-9}{ER eval study}).
-\end{itemize}
+\subsection*{2 What exists}
+Extract-Define-Canonicalize (EDC, 2024, \href{https://arxiv.org/abs/2404.03868}{arXiv}) has the LLM write a one-sentence definition for each mention, embeds the definitions, retrieves close candidates, and lets the LLM pick or merge. It works on a few hundred mentions and beats raw-string similarity. A cheaper cascade for one small document (cascade entity resolution, 2025, \href{https://arxiv.org/abs/2502.09956}{arXiv}) tries normalized string match first, then embedding candidates inside the same type, then one batched LLM confirmation, then human review. LLM matching with type blocking (2024, \href{https://arxiv.org/abs/2405.16884}{arXiv}) cuts the number of pairs and has the judge answer ``no match'' by default, which favors precision. iText2KG (2024, \href{https://arxiv.org/abs/2409.03284}{arXiv}) merges by a similarity threshold, and this is the failure we want to avoid.
 
-\subsection*{2. Merge (union-find, done safely)}
+To stop chaining, constrained clustering (2022, \href{https://arxiv.org/abs/2212.14437}{arXiv}) adds soft must-link and cannot-link pairs, which stay feasible when they conflict. Clustering for entity resolution (2021, \href{https://arxiv.org/abs/2104.12589}{arXiv}) shows that average-link or complete-link clustering avoids chaining, and it is cheap at our size. An LLM checker-splitter (2025, \href{https://arxiv.org/abs/2510.10241}{arXiv}) then checks each finished cluster and splits the bad ones. For conditions, the policy-to-rules loop P2T (2025, \href{https://arxiv.org/abs/2512.04408}{arXiv}) does semantic dedup and an optional SAT/SMT check for redundancy among rules.
 
-\begin{itemize}
-\item \textbf{Start with a cheap cascade.}
-  Normalized string match, then embedding candidates within a type, then one batched LLM confirm, then human review
-  (\href{https://arxiv.org/abs/2502.09956}{cascade ER}).
-\item \textbf{Block by type, and let the judge default to ``no match''.}
-  Nouns, actions and conditions never compete. This cuts pair cost and favors precision
-  (\href{https://arxiv.org/abs/2405.16884}{LLM ER blocking}).
-\item \textbf{Write a one-line definition per mention, then embed the definitions.}
-  Works on a few hundred mentions and beats raw-string similarity
-  (\href{https://arxiv.org/abs/2404.03868}{EDC}).
-\item \textbf{Merge actions only with the same actor and the same polarity.}
-  ``May'' and ``must not'' sit close in embedding space, so an over-merge could flip a rule. This guard is our inference
-  (risk source: \href{https://arxiv.org/abs/2409.03284}{iText2KG}).
-\item \textbf{Seed cannot-links from state words.}
-  ``Basic economy'' vs ``economy'', ``pending'' vs ``delivered''. The modifier becomes a subtype or state node. Soft constraints avoid infeasible clusterings
-  (\href{https://arxiv.org/abs/2212.14437}{constrained clustering}). Modifier seeding is our inference.
-\item \textbf{Prefer average-link clustering to bare union-find.}
-  One wrong link chains whole clusters. Average or complete link avoids this and is cheap at our size
-  (\href{https://arxiv.org/abs/2104.12589}{clustering for ER}).
-\item \textbf{Add an LLM checker-splitter after merging.}
-  It verifies each cluster and splits bad ones
-  (\href{https://arxiv.org/abs/2510.10241}{checker-splitter}).
-\item \textbf{Merge conditions, not thresholds.}
-  Embed, cluster, confirm by entailment. Keep numbers as typed parameters (\texttt{hours<=24}) outside the boolean fact, as in L1 \S3.
-  Then run a SAT/SMT redundancy check. Partly our inference, backed by \href{https://arxiv.org/abs/2512.04408}{P2T}.
-\end{itemize}
-
-\subsection*{3. Graph: the diamond becomes a Norm node}
+For the graph, ODRL (W3C, \href{https://www.w3.org/TR/odrl-model/}{model}) makes a Permission, Prohibition or Duty node the hub. It links to the action, the asset, the party and a named Constraint. FLINT (\href{https://homepages.cwi.nl/~storm/publications/calculemus.pdf}{Calculemus paper}) writes an act with actor, object, precondition, and what it creates and ends, and defines a compound condition once as a named Fact. That is exactly our shape: many rules share one fact. OLG++ (2025, \href{https://arxiv.org/pdf/2507.05488}{arXiv}) shows the Neo4j version. Neo4j has no edge on an edge, so the norm becomes a node.
 
 \begin{center}
 \begin{tikzpicture}[>=stealth, font=\small, every node/.style={align=center}]
 \node[draw, rounded corners, fill=blue!8, minimum height=8mm] (e) {Entity\\(user)};
 \node[draw, diamond, aspect=2, fill=orange!20, right=14mm of e] (n) {Norm\\must-not};
 \node[draw, rounded corners, fill=green!10, right=14mm of n] (x) {Act\\(cancel)};
-\node[draw, rounded corners, fill=red!10, below=10mm of n] (c) {Condition\\(fact ids)};
+\node[draw, rounded corners, fill=red!10, below=10mm of n] (c) {Condition\\(named fact)};
+\node[draw, diamond, aspect=2, fill=orange!20, left=14mm of c] (n2) {Norm\\may};
 \draw[->] (e)--node[above]{\scriptsize SUBJECT}(n);
 \draw[->] (n)--node[above]{\scriptsize ACTION}(x);
 \draw[->] (n)--node[right]{\scriptsize IF}(c);
+\draw[->] (n2)--node[below]{\scriptsize IF}(c);
 \end{tikzpicture}
+
+\small Figure 1\quad The graph shape (ODRL, FLINT, OLG++). A Norm node holds the modality. Many norms share one named Condition.
 \end{center}
 
-\begin{itemize}
-\item \textbf{Use a Norm hub node, as in ODRL.}
-  Permission, Prohibition or Duty links to action, asset, party and a named Constraint. Give constraints IDs so many norms can share them
-  (\href{https://www.w3.org/TR/odrl-model/}{ODRL model}).
-\item \textbf{FLINT frames match our facts-to-rules shape.}
-  An act has actor, object, precondition, creates, terminates. Compound conditions are defined once as a named Fact. This is the shared-condition diamond
-  (\href{https://homepages.cwi.nl/~storm/publications/calculemus.pdf}{FLINT}).
-\item \textbf{Reify for Neo4j.}
-  Neo4j has no edges on edges, so use (Entity)-[:SUBJECT]$\to$(Norm\{modality\})-[:ACTION]$\to$(Act) and (Norm)-[:IF]$\to$(Condition)
-  (\href{https://arxiv.org/pdf/2507.05488}{OLG++}).
-\item \textbf{Compile back to guard rules.}
-  One Norm node plus its IF conditions equals one rule over the closed fact vocabulary. Our inference
-  (\href{https://arxiv.org/pdf/2601.08196}{closed-schema distillation}).
-\end{itemize}
+\subsection*{3 What we take}
+We take the cascade from the 2025 cascade paper, with EDC definitions as the embedding text. Mentions are blocked by type, so nouns, actions and conditions never compete, and the judge defaults to ``no match''. We then run average-link clustering instead of bare union-find, and finish with the checker-splitter. Three guards are our own inference and have no paper behind them, so they need testing. First, two actions merge only if actor and modality match, which guards against the iText2KG failure. Second, state and modifier words (pending, delivered, basic) seed cannot-links in the constrained clustering, and ``basic economy'' becomes a subtype node of ``economy''. Third, conditions merge by embedding and entailment check (P2T), but never across a threshold, which is the P2T dedup failure; each threshold is already its own named fact such as \texttt{within\_24h} (L1). The SMT audit from L1 then looks for redundant or conflicting rules after the merge.
 
-\subsection*{4. Retrieve}
+For the graph, one Norm node plus its IF conditions equals one guard rule over the closed fact list. The L1 signature validator keeps every condition inside the closed fact list, so compiling back is direct; this step is our inference. Neo4j is optional here. The same node shape works in plain JSON. Looking up norms by actor and action is the OLG++ idea, but at 98 rules it is a nicety, and L3 shows a static tool-to-rules map is enough.
 
-\begin{itemize}
-\item \textbf{Look up norms by actor and action, not by scanning all rules.}
-  Property-graph queries return the relevant norms at guard time
-  (\href{https://arxiv.org/pdf/2507.05488}{OLG++}). With only 98 rules this is a nicety, not a need: L3 \S4 shows a static tool$\to$rules map is enough.
-\end{itemize}
-
-\subsection*{Which ideas, in what order}
-
-\begin{center}
-\small
-\begin{tabular}{@{}llp{6.2cm}l@{}}
-\toprule
-Step & Idea & Why it fits us & Cost \\
-\midrule
-Extract & Closed vocab + validator & 66 facts are the target; drops logged & low \\
-Extract & Translate-then-entail & P/R 0.91/0.88, no training & 1 LLM pass \\
-Extract & N-run stability vote & Cuts LLM variance & N passes \\
-Merge & Type-blocked cascade & One small doc, precision first & 1 batch call \\
-Merge & Same actor + polarity rule & Over-merge cannot flip a rule & free \\
-Merge & Average-link + splitter & Avoids union-find chaining & 1 check pass \\
-Graph & Norm hub (ODRL/FLINT) & Diamond = shared named condition & free \\
-Graph & Compile to rules & Closes loop to current guard & free \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\subsection*{What we dropped, and why}
-
-\begin{itemize}
-\item \textbf{Corpus-scale methods.} AMIE, CESI, COBRA, large-scale blocking: need many triples, training data or interactive queries. One policy doc is too small.
-\item \textbf{GraphRAG / LightRAG exact-name dedup.} Leaves near-duplicates such as ``change flight'' vs ``flight change''.
-\item \textbf{LegalRuleML, Symboleo.} XML-heavy or event-centric, with no graph storage. Defeasibility is covered by one idea above.
-\item \textbf{Surveys and pure benchmarks.} Nothing reusable beyond what is listed.
-\end{itemize}
-
-\subsection*{Open risks}
-
-\begin{itemize}
-\item \textbf{Three merge guards are our inference, not published results.} Actor+polarity merging, modifier cannot-links and typed thresholds need testing on our 98 rules.
-\item \textbf{The closed vocabulary may hide real gaps.} Dropped conditions must be reviewed by a human, or new facts never appear.
-\item \textbf{Neo4j adds little at this size.} Start with JSON and the same node shape. Move later if queries grow.
-\end{itemize}
+\subsection*{4 Open risks}
+The three guards are untested. Actor-and-modality merging, modifier cannot-links and the threshold rule are our inference, so we should score them on the 98 rules and 66 facts we already have as the gold set. The merge may also hide real gaps: a condition that matches no existing fact is dropped or folded into a wrong one. Every dropped or merged condition must be logged and reviewed by a human, or new facts never appear.

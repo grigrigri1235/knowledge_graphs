@@ -3,40 +3,35 @@
 \usepackage{amsmath,booktabs,xcolor,hyperref,tikz}
 \usetikzlibrary{positioning,shapes.geometric,arrows.meta}
 \hypersetup{colorlinks,urlcolor=blue!60!black}
-\title{Rule building: lit research}
+\title{Building the guard's rules from policy text: lit research summary}
 \date{2026-12-09}
 \begin{document}
 \maketitle
-\paragraph{Verdict.}
-\textbf{Building the rules automatically is feasible as a four-step pipeline: extract, merge, graph, compile back to rules. The LLM proposes; code validates.}
-\begin{itemize}
-\item \textbf{Your idea (per noun: may/must/must-not + condition) is the standard shape.} It matches the norm records in legal NLP and ODRL.
-\item \textbf{Union-find is risky on its own.} One false merge chains whole clusters. Put strict filters and an LLM split check in front of it.
-\item \textbf{The ERD diamond = a Norm hub node.} Neo4j is optional; JSON or networkx is enough at our size.
-\item \textbf{Retrieval is not needed at guard time.} With about 100 rules, key them by tool name. Use search methods only at build time, to link clauses to tools and to check recall.
-\item \textbf{Recall is the weak spot.} LLM rule writers miss rules (AgentSpec, embodied agents: P 95.6 / R 71.0), so a coverage check is mandatory.
-\end{itemize}
-\noindent\textit{Caveat: numbers come from search snippets and are not verified. Sources are linked for a later deep read.}
 
-\begin{center}\small
-\begin{tabular}{@{}lll@{}}\toprule
-Section & Topic & Main take \\\midrule
-L1 & Extract & fixed schema, per-sentence chain, closed fact list \\
-L2 & Merge + graph & cheap merge cascade, Norm hub nodes \\
-L3 & Terms, link, retrieve & static tool$\to$rules map; DNF over shared facts \\\bottomrule
-\end{tabular}\end{center}
-\paragraph{Pipeline.}
+\noindent\textbf{Answer.} Building the guard's rules from the policy text is feasible as a four-step pipeline: extract, merge, graph, then compile back to a static tool-to-rules map. The language model only proposes; code checks every rule, and a coverage check is required because model-written rules miss rules.
+
+\section*{1 The problem}
+Today a person reads the airline and retail policies of tau-bench and writes the guard by hand: 98 rules over 66 boolean facts. We want a program to do this. The input is free text such as ``basic economy cannot be changed''. The output must be a rule the guard can run: who may or must not do what, under which facts, with which exceptions. Three things make it hard. A model invents rules and, worse, silently skips some. The same thing appears under many names, so facts multiply unless they are merged, and a wrong merge can flip ``may'' into ``must not''. And a clause often governs a field rather than naming a tool, so linking it to the tool call it constrains is not obvious. Every number below comes from search snippets and is unverified; sources are linked for a later deep read.
+
+\section*{2 What we found}
+\textbf{Extract (L1).} The rule shape is standard: XACML as profiled in ITU X.1144 and W3C ODRL both use a target, an AND of boolean conditions, an effect and default deny, which is the per-noun may/must/must-not record we had in mind. A per-sentence prompt chain fills it, the model proposes and code repairs or rejects (propose-and-verify, 2026), and a closed predicate registry keeps the fact list closed, so every new fact needs human sign-off. The warning is recall: AgentSpec's model-written rules reach precision 95.6 but recall 71.0, so gates for grounding and coverage (SAGE), an SMT audit and round-trip checks follow extraction.
+
+\textbf{Merge and graph (L2).} Bare union-find is risky, since one false link joins two whole groups. A cheap cascade (string match, then embedding candidates within a type, then an LLM check) with EDC definitions, average-link clustering and an LLM checker-splitter is safer. Each rule then becomes a Norm hub node that points to shared, named conditions, the shape of ODRL, FLINT and OLG++. Neo4j is optional; JSON is enough at our size.
+
+\textbf{Link and retrieve (L3).} At about 100 rules, guard-time retrieval by meaning is the wrong tool: on tau-bench airline the gold rule ranks first in only 7\% of states. Keying rules by tool name, as ShieldAgent does, has no retrieval miss. Search-style methods belong at build time: YAKE and contrastive term lists catch entities the model skips, and a hybrid BM25-plus-dense linker with LLM confirmation links clauses to tools.
 
 \begin{center}
 \begin{tikzpicture}[node distance=6mm, every node/.style={draw, rounded corners, fill=blue!8, minimum height=8mm, font=\small, align=center}]
-\node (a) {1. Extract\\entities, norms};
-\node[right=of a] (b) {2. Merge\\nouns, actions, conditions};
-\node[right=of b] (c) {3. Graph\\Norm hub nodes};
-\node[right=of c] (d) {4. Retrieve\\+ compile to rules};
+\node (a) {1. Extract\\rule records (L1)};
+\node[right=of a] (b) {2. Merge\\nouns, actions, facts (L2)};
+\node[right=of b] (c) {3. Graph\\Norm hub nodes (L2)};
+\node[right=of c] (d) {4. Link + compile\\tool $\to$ rules (L3)};
 \draw[->, thick] (a)--(b);
 \draw[->, thick] (b)--(c);
 \draw[->, thick] (c)--(d);
 \end{tikzpicture}
+
+\small\textbf{Figure 1}\quad The pipeline. The model proposes at each step; code checks. The guard reads the final static map with no search.
 \end{center}
 
 \clearpage
