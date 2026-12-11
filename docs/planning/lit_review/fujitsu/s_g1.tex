@@ -17,15 +17,15 @@ A violation blocks the call and tells the agent to re-plan.
 
 \textbf{Weakness and trade-offs.}
 The released code and library have no conversation input.
-The library rejects a rule that needs the dialogue, and the paper repo marks such rules as skipped (docs state; our inference from the code).
+The library rejects a rule that needs the dialogue, and the paper repo marks such rules as skipped\src{3,4}.
 The paper text says chat history is an input.
 So what its end-to-end run actually did is not known.
-Confirmation before a write, a stated reason and an insurance offer are the skipped kinds (our inference from the code).
+Confirmation before a write, a stated reason and an insurance offer are the skipped kinds\src{4}.
 The generated code is unreliable.
-The share of passing tests ranges from about 0.3 to 0.8, depending on the generator model (paper states).
-Rule mapping gets worse when the policy has unrelated text added (paper states).
-The evaluation uses one benchmark, a few tools and a short policy (paper states).
-A human may review the mapped rules and the code (paper states).
+The share of passing tests ranges from about 0.3 to 0.8, depending on the generator model\src{1}.
+Rule mapping gets worse when the policy has unrelated text added\src{1}.
+The evaluation uses one benchmark, a few tools and a short policy\src{1}.
+A human may review the mapped rules and the code\src{1}.
 That is extra manual work.
 
 \textbf{Ours.}
@@ -47,17 +47,17 @@ The labels show in plain counts which rules need the conversation.
 FORGE records every message, tool call and result as a node in an event graph.
 Before each action, a Datalog engine (a rule language) checks the action against deny rules and its causal history.
 A deny returns a message and a suggestion to the agent.
-Facts about the dialogue come from hand-written C++ keyword matchers, such as a list of ``yes'' phrases (from the released code).
+Facts about the dialogue come from hand-written C++ keyword matchers, such as a list of ``yes'' phrases\src{4}.
 
 \textbf{Weakness and trade-offs.}
 The $\tau^2$-bench rules and matchers were written by hand.
 The effort is not reported (not known).
-The keyword lists miss paraphrases (our inference).
-The paper admits that one reason check did not recognize the phrasing in a failing task (paper states).
-Consent is accepted from any earlier user message, not tied to the latest request (paper states, in its appendix).
+The keyword lists miss paraphrases\src{5}.
+The paper admits that one reason check did not recognize the phrasing in a failing task\src{1}.
+Consent is accepted from any earlier user message, not tied to the latest request\src{1}.
 Automatic translation of the policy into rules is unreliable.
-Held-out reward varied widely over ten translations (results show).
-The guarantee holds only if every action is seen and recorded faithfully (paper states).
+Held-out reward varied widely over ten translations\src{2}.
+The guarantee holds only if every action is seen and recorded faithfully\src{1}.
 
 \textbf{Ours.}
 Our rules were written once by an LLM agent.
@@ -65,11 +65,11 @@ No person audited them.
 Our consent check reads the item shown and the user's reply, with a quoted answer.
 FORGE is stronger in several places.
 It makes no LLM call.
-It checks in under a millisecond (results show).
+It checks in under a millisecond\src{2}.
 It has a formal guarantee model.
 It was tested on all tasks of two domains with three frontier agents.
 Its code is public.
-On airline, pass\textasciicircum{}1 (the share of tasks solved on one try) rose from 74.7\% to 81.5\% (results show).
+On airline, \texttt{pass\textasciicircum{}1} (the share of tasks solved on one try) rose from 74.7\% to 81.5\%\src{2}.
 
 \textbf{Idea to take.}
 Report the guard's latency.
@@ -86,13 +86,13 @@ One author writes all of this per benchmark.
 
 \textbf{Weakness and trade-offs.}
 Rewriting the tools is manual work.
-It also changes the tool signatures (paper states).
+It also changes the tool signatures\src{1}.
 Meaning facts move to the acting agent.
 It passes a boolean that says whether the user's reason is covered.
-The tool trusts it as is, so it is a self-report (our inference from the paper's code).
-Rules such as ``no compensation unless asked'' are listed as not enforceable (paper states).
-Only airline was run on $\tau^2$-bench (Verified), with two models and 50 tasks (paper states).
-The utility gain is not significant (results show).
+The tool trusts it as is, so it is a self-report\src{4}.
+Rules such as ``no compensation unless asked'' are listed as not enforceable\src{1}.
+Only airline was run on $\tau^2$-bench (Verified), with two models and 50 tasks\src{1}.
+The utility gain is not significant\src{2}.
 
 \textbf{Ours.}
 We keep the tools and the user's way of talking unchanged.
@@ -100,7 +100,7 @@ We read meaning facts from the dialogue instead of asking the agent to assert th
 This method is stronger on determinism.
 Its guard makes no LLM calls.
 Its confirmation is exact when the user follows the protocol.
-It reports unsafe runs falling from 52\% to 0\% for GPT-4o (results show).
+It reports unsafe runs falling from 52\% to 0\% for GPT-4o\src{2}.
 
 \textbf{Idea to take.}
 Add a record-only mode.
@@ -123,11 +123,11 @@ An authoring service turns natural language into Cedar and validates it against 
 Rules see structured fields only.
 In the paper, dialogue facts such as urgency are set by patterns.
 How a confirmation token is detected is not described (not known).
-Recognition accuracy is not reported (our inference: paraphrase will break the patterns).
-The engine is stateless, so order across turns needs flags computed beforehand (paper states).
-The paper's test is an offline replay of fixed runs, with no task success and no false-block rate (paper states).
-In AWS, session history means recorded tool calls, not the dialogue (docs state; our inference).
-The caller supplies the session id, so a new session resets counts (docs state).
+Recognition accuracy is not reported\src{1}. Paraphrase will likely break the patterns\src{5}.
+The engine is stateless, so order across turns needs flags computed beforehand\src{1}.
+The paper's test is an offline replay of fixed runs, with no task success and no false-block rate\src{1}.
+In AWS, session history means recorded tool calls, not the dialogue\src{3,5}.
+The caller supplies the session id, so a new session resets counts\src{3}.
 No accuracy numbers for AWS are published (not known).
 
 \textbf{Ours.}
@@ -138,4 +138,4 @@ Ours use a yes/no answer with a checked quote.
 We also measure task success.
 These guards are stronger on formal checks of the compiled rules.
 They run on a production engine.
-They make zero LLM calls at run time, unless AWS's optional Guardrails scores are used (docs state).
+They make zero LLM calls at run time, unless AWS's optional Guardrails scores are used\src{3}.

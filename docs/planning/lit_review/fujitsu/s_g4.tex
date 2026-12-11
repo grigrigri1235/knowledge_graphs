@@ -24,25 +24,25 @@ Data may leave only to permitted readers.
 Both assume the user is trusted and tool data is not.
 In customer service the database is trusted.
 The user may push for something they are not owed.
-So ``the value came from the user'' says nothing about eligibility (our inference).
-Neither models facts from the meaning of the conversation, such as consent or a stated reason (our inference).
-The CaMeL paper lists text-only lies as a non-goal (paper states).
+So ``the value came from the user'' says nothing about eligibility\src{5}.
+Neither models facts from the meaning of the conversation, such as consent or a stated reason\src{5}.
+The CaMeL paper lists text-only lies as a non-goal\src{1}.
 CaMeL's policies are written by hand: 22 Python functions over four suites.
-The paper names this upkeep as its main limit (paper states).
+The paper names this upkeep as its main limit\src{1}.
 CaMeL handles one query and one plan.
-Multi-turn dialogue is not in the evaluated setting (our inference from the paper's setup).
+Multi-turn dialogue is not in the evaluated setting\src{5}.
 Both replace the agent loop.
-Enforcing their checks costs utility on AgentDojo, the injection benchmark both use (results show).
+Enforcing their checks costs utility on AgentDojo, the injection benchmark both use\src{2}.
 With CaMeL, Claude 4 Sonnet falls from 86.6 to 74.2 percent.
 With FIDES checks on, GPT-4o falls from 59.8 to 50.3 percent.
 CaMeL's policies fire on about a third of solved benign tasks.
-The paper notes user fatigue from the confirmation prompts (paper states).
-CaMeL costs about 2.7 to 2.8 times the tokens under attack, as a median for Claude 3.5 Sonnet (results show).
+The paper notes user fatigue from the confirmation prompts\src{1}.
+CaMeL costs about 2.7 to 2.8 times the tokens under attack, as a median for Claude 3.5 Sonnet\src{2}.
 FIDES token use, and latency and dollar cost for both, are not known.
 CaMeL's code is Apache-2.0 but unmaintained.
 FIDES has MIT code.
 But it is only a tutorial notebook.
-Neither runs on $\tau$-bench (docs state).
+Neither runs on $\tau$-bench\src{3}.
 
 \textbf{Ours.}
 Our guard wraps the existing agent and leaves its loop alone.
@@ -85,12 +85,12 @@ After each call, an LLM may propose an update.
 An SMT solver lets narrowing updates through and sends widening ones for approval.
 
 \textbf{Weakness and trade-offs.}
-It targets prompt injection, not an agent that breaks a business policy for an honest user (our inference from the threat model).
-The conditions see only arguments (our inference from the rule grammar).
+It targets prompt injection, not an agent that breaks a business policy for an honest user\src{5}.
+The conditions see only arguments\src{5}.
 So it cannot say ``the user confirmed'' or ``the order is pending''.
 It trusts the user query.
-That does not fit $\tau$-bench, where the user may ask for forbidden things (our inference).
-Hand-written rules cost human effort (paper states).
+That does not fit $\tau$-bench, where the user may ask for forbidden things\src{5}.
+Hand-written rules cost human effort\src{1}.
 The effort is not reported (not known).
 
 \textbf{Ours.}
@@ -110,5 +110,5 @@ It sends each write call to one verifier LLM of the same tier as the agent.
 The verifier gets the raw policy, the full dialogue and a per-tool checklist built by an LLM.
 Its ablation shows that the dialogue matters.
 It also shows that the raw policy plus the checklist blocks less than the checklist alone.
-Its overhead is roughly \$0.007 to \$0.016 per conversation (derived from the paper's reported totals).
-It has no licence file (docs state).
+Its overhead is roughly \$0.007 to \$0.016 per conversation\src{5}.
+It has no licence file\src{3}.

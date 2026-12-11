@@ -17,15 +17,15 @@ After repeated failures it emits an error no-op.
 
 \textbf{Weakness and trade-offs.}
 Consent goes through an \texttt{action\_confirmed} tool that the agent calls itself.
-So the guard checks that the call exists, not that the user agreed (paper states).
-No rule can read the user's words, so a stated reason or a complaint cannot be expressed (our inference).
+So the guard checks that the call exists, not that the user agreed\src{1}.
+No rule can read the user's words, so a stated reason or a complaint cannot be expressed\src{5}.
 In the main experiments, experts write the specs and the query functions for each domain.
-The hours are not reported (paper states).
-The ``100\% conformance'' is measured against the authors' own spec (paper states).
-The harm set is 17 adversarial tasks per domain, written by the authors (paper states).
-Wall time rose about 44\% on Qwen3-32B (results show).
-Token-level repair needs open weights (paper states).
-The public repository holds only a placeholder README (docs state).
+The hours are not reported\src{1}.
+The ``100\% conformance'' is measured against the authors' own spec\src{1}.
+The harm set is 17 adversarial tasks per domain, written by the authors\src{1}.
+Wall time rose about 44\% on Qwen3-32B\src{2}.
+Token-level repair needs open weights\src{1}.
+The public repository holds only a placeholder README\src{3}.
 
 \textbf{Ours.}
 Our guard answers consent, reason and complaint facts with a small yes/no question.
@@ -50,15 +50,15 @@ Rules are hand-written, or an LLM writes them from natural-language requirements
 
 \textbf{Weakness and trade-offs.}
 Someone must write the rules and the check code for each domain.
-No hours are reported (paper states).
-Checks are code, so ``the user confirmed'' has no native home (our inference).
-LLM-written rules reached 70.96\% recall on embodied tasks and missed unlisted cases (results show).
-The paper has no customer-service domain and no $\tau$-bench (our reading of the paper).
+No hours are reported\src{1}.
+Checks are code, so ``the user confirmed'' has no native home\src{5}.
+LLM-written rules reached 70.96\% recall on embodied tasks and missed unlisted cases\src{2}.
+The paper has no customer-service domain and no $\tau$-bench\src{5}.
 
 \textbf{Ours.}
 Meaning facts go through the quoted yes/no question.
 AgentSpec is stronger in three ways.
-Its code-only checks take about 1 to 3 ms (results show).
+Its code-only checks take about 1 to 3 ms\src{2}.
 They need no LLM call.
 Its enforcement is richer.
 It has a hook at the end of the run, while we check only before writes.
@@ -80,13 +80,13 @@ Retail and BFCL appear only as negative controls.
 
 \textbf{Weakness and trade-offs.}
 Coverage is four gates in one domain.
-Rules that need the user's words are out of scope (paper states).
-The authors wrote the gates by hand, with no method for a new domain (our reading of the paper).
+Rules that need the user's words are out of scope\src{1}.
+The authors wrote the gates by hand, with no method for a new domain\src{5}.
 Gate quality is uneven.
 The baggage gate fired 42 times.
-Forty of those were false blocks (results show).
-A gate that throws an error lets the call through (paper states).
-The code is promised ``upon publication'' (paper states).
+Forty of those were false blocks\src{2}.
+A gate that throws an error lets the call through\src{1}.
+The code is promised ``upon publication''\src{1}.
 
 \textbf{Ours.}
 Our rules cover both domains.
@@ -94,7 +94,7 @@ Meaning facts have a checked path.
 RLVM is stronger on three points.
 It uses no LLM, so it is deterministic and free at check time.
 It repeats runs over 15 disjoint seeds with significance tests.
-It shows a large gain for a weak agent (+12.4 points; results show).
+It shows a large gain for a weak agent (+12.4 points)\src{2}.
 
 \textbf{Idea to take.}
 Report a per-gate table for our own rules.
@@ -111,11 +111,11 @@ An LLM drafts the specs from the policy.
 The authors validate them by hand.
 
 \textbf{Weakness and trade-offs.}
-The authors report a few hours of manual validation per benchmark (paper states).
-None of the 29 airline specs in the repository reads a user message (docs state).
-The retail rule on the cancel reason checks the argument the agent wrote, not what the user said (docs state).
-Cost per task was higher than every baseline on $\tau^2$-bench (results show).
-In a five-run check (GPT-5.4-mini, airline), its confidence intervals overlapped with AgentSpec (results show).
+The authors report a few hours of manual validation per benchmark\src{1}.
+None of the 29 airline specs in the repository reads a user message\src{3}.
+The retail rule on the cancel reason checks the argument the agent wrote, not what the user said\src{3}.
+Cost per task was higher than every baseline on $\tau^2$-bench\src{2}.
+In a five-run check (GPT-5.4-mini, airline), its confidence intervals overlapped with AgentSpec\src{2}.
 
 \textbf{Ours.}
 Our rules were not validated by a person.

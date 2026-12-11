@@ -1,8 +1,14 @@
 \documentclass[11pt]{article}
-\usepackage[margin=2cm]{geometry}
 \usepackage{amsmath,booktabs,xcolor,hyperref,tikz,enumitem}
 \usetikzlibrary{positioning,arrows.meta,fit,shapes.geometric}
 \hypersetup{colorlinks,urlcolor=blue!60!black}
+\usepackage[margin=2cm,includefoot,footskip=26pt]{geometry}
+\usepackage{fancyhdr}
+% source markers: how we know a claim
+\newcommand{\src}[1]{\textsuperscript{\textcolor{gray!70!black}{#1}}}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\footnotesize\color{gray!70!black}How we know: \textsuperscript{1}\,the paper states it \quad \textsuperscript{2}\,its results show it \quad \textsuperscript{3}\,the docs state it \quad \textsuperscript{4}\,the released code shows it \quad \textsuperscript{5}\,our inference\\[2pt]\color{black}\thepage}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\footnotesize\color{gray!70!black}How we know: \textsuperscript{1}\,the paper states it \quad \textsuperscript{2}\,its results show it \quad \textsuperscript{3}\,the docs state it \quad \textsuperscript{4}\,the released code shows it \quad \textsuperscript{5}\,our inference\\[2pt]\color{black}\thepage}}
 \title{Deterministic governance of LLM agent tool calls: a review}
 \date{2026-12-09}
 \begin{document}

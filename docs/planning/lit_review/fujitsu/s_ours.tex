@@ -18,9 +18,9 @@ TGR builds on ShieldAgent~\cite{g0:shieldagent}.
 ShieldAgent has GPT-4o turn policy documents into temporal-logic rules over named facts.
 At run time an LLM sets the fact values with search and check tools.
 Generated model-checking code then tests the rules.
-It uses about 10 GPT-4o queries and over 30 seconds per sample (results show).
-It targets web agents, not customer-service dialogue (paper states).
-An LLM sets every fact anew at each check, so results can vary (our inference).
+It uses about 10 GPT-4o queries and over 30 seconds per sample\src{2}.
+It targets web agents, not customer-service dialogue\src{1}.
+An LLM sets every fact anew at each check, so results can vary\src{5}.
 So it is the lineage of our baseline, not a deterministic rival.
 
 \paragraph{How facts are set.}
