@@ -223,7 +223,7 @@ If no rule matches, the call is denied\src{4}.
 No model takes part, unless the user plugs in an optional classifier\src{4}.
 
 \textbf{Weakness and trade-offs.}
-The weaknesses follow from what a rule can see, who writes it, and what lies outside it.
+The weaknesses follow from what a rule can see and who writes it.
 
 First, and most important, a rule sees the call, not the conversation.
 It can only check whether exact words appear in the user's message\src{4}.
@@ -237,23 +237,11 @@ Most are written by hand, helped by generic rule packs\src{4}.
 The toolkit has no notion of which facts need meaning\src{4}.
 The rule writer must spot them and set up a classifier for each.
 If they do not, the rule falls back to word matching or is not written at all\src{5}.
-An optional LLM can draft simple rules over the tool name and its arguments, such as an amount limit\src{4}.
-But its rules may not read state, such as whether an order was delivered.
-And nothing checks that a drafted rule means what the policy meant\src{4}.
+An optional LLM can draft simple rules, but only about the call itself: the tool name and its arguments, such as ``the amount is under 500''\src{4}.
+Its drafts may not use facts from outside the call, such as the order's status in the database or what happened earlier in the session\src{4}.
 So porting to a new policy needs large human effort\src{5}.
 
-Third, some harms lie outside the rules by design\src{3}.
-Only tool calls are checked, so a false claim in the agent's reply, such as a wrong refund amount, passes.
-Each call is checked alone, so a harmful chain passes.
-For example, reading a customer file and sending an email are each allowed, but together they can leak the file.
-And the guard is a library inside the agent's own program, not a separate gateway like AWS.
-So a tool call that bypasses it is not checked\src{3,5}.
-
 No independent test of the toolkit was found.
-
-\textbf{Ours.}
-We read meaning facts with a checked yes/no question.
-It is stronger on maturity: open code, many framework adapters, audit and approvals.
 
 \textbf{Idea to take.}
 Give each rule a priority, so that when two rules collide, a clear order decides.
