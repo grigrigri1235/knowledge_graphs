@@ -19,6 +19,10 @@ Item 1 (lit review for Fujitsu) has a finished draft, pushed in commit `b9bbbce`
 3. **Contribution (item 2):** sharpen using the corrected gap above.
 4. **Timeline to submission (item 4).** ICLR workshop deadline likely 1 Feb 2027 (Fujitsu finds the workshop).
 
+## TODO
+- **Learn more about Cedar** (AWS rule language). Idea to check: AWS's plain-English converter returns "not translatable" for rules it cannot express. Those may be exactly the rules our tiny yes/no questions handle. Pitch: a Cedar-like engine for exact fields, our questions for the rest. Notes: `docs/planning/lit_review/fujitsu/sources/aws_policy.md`, `aws_practice.md`, `cedar_paper_flags.md`.
+- AWS also feeds ML scores into fixed rules as a number: the same shape as our guard. Useful to defend the design.
+
 ## Fujitsu's next-steps email (contact: Mor; meeting with Eran and Avi)
 1. Renewed lit review on Deterministic Governance suites (Eran). Draft done.
 2. Define the paper's contribution (Eran, then Fujitsu).

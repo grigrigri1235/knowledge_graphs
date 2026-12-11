@@ -194,11 +194,22 @@ Rules can also count past calls in the same session, for example ``at most three
 \textbf{Weakness and trade-offs.}
 The first weakness is the conversation.
 Rules can only test fields, so meaning has to become a flag first.
-In the paper, text patterns do this.
-Their accuracy is not reported\src{1}.
-Paraphrases will likely slip past them\src{5}.
-How the paper detects ``the user confirmed'' is not described.
+A separate piece of code sets these flags with word lists.
+For urgency it looks for words such as ``rush'', ``stat'' or ``asap''\src{1}.
+The paper does not say who wrote this code\src{1}.
+It is not in the public code\src{4}.
+Likely a person wrote it by hand\src{5}.
+How ``the user confirmed'' is detected is not described\src{1}.
+The accuracy of the flags is never measured.
+There is no held-out data and no test on new phrasing\src{1}.
+Comments in the rules refer to the curated benchmark traces, and the same traces are used for testing\src{1}.
+So the word lists are likely tuned to this benchmark\src{5}.
+Many meaning facts are simply left out.
+Whole policy parts, such as persona, clinical reasoning and refusing misuse, are dropped as needing an ``output classifier''\src{1}.
+So the method covers a meaning fact only when a word list can catch it\src{5}.
 In AWS, session history means recorded tool calls, not the dialogue\src{3,5}.
+AWS docs tell rule writers to avoid vague words such as ``reasonable''\src{3}.
+So consent, a stated reason or a complaint cannot be written as an AWS rule\src{5}.
 
 The second weakness is the test.
 The paper uses one benchmark, a medical records agent\src{1}.
@@ -206,6 +217,7 @@ It replays fixed runs offline.
 So it reports neither task success nor how often good calls are blocked\src{1}.
 How the rules behave on other policies is not known.
 AWS publishes no accuracy numbers.
+Independent reviews of AWS AgentCore Policy in real use are absent\src{5}.
 
 Smaller limits follow.
 The engine forgets everything between calls.
