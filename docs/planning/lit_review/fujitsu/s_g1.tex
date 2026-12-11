@@ -223,28 +223,33 @@ If no rule matches, the call is denied\src{4}.
 No model takes part, unless the user plugs in an optional classifier\src{4}.
 
 \textbf{Weakness and trade-offs.}
-The major weakness is the conversation.
-A rule can only check whether exact words appear in the user's message\src{4}.
+The weaknesses follow from what a rule can see, who writes it, and what lies outside it.
+
+First, and most important, a rule sees the call, not the conversation.
+It can only check whether exact words appear in the user's message\src{4}.
 So ``I want a refund'' and ``I do not want a refund'' both match the word ``refund''.
-To read meaning, a user can plug in a classifier or an LLM\src{4}.
-But then the verdict depends on a model, and the toolkit gives no check on its answer.
-The user must also build and test that classifier for each fact\src{5}.
+A user can plug in a classifier or an LLM to read meaning\src{4}.
+But the user must build and test that classifier for each fact\src{5}.
 So consent, a stated reason or a complaint are not handled out of the box.
 
-Porting to a new policy is not simple.
-People write most rules by hand, helped by generic rule packs\src{4}.
-An optional LLM can draft rules over the tool name and its arguments, such as an amount limit\src{4}.
-But its rules may not read state or history, such as whether an order was delivered\src{4}.
+Second, people write the rules.
+Most are written by hand, helped by generic rule packs\src{4}.
+The toolkit has no notion of which facts need meaning\src{4}.
+The rule writer must spot them and set up a classifier for each.
+If they do not, the rule falls back to word matching or is not written at all\src{5}.
+An optional LLM can draft simple rules over the tool name and its arguments, such as an amount limit\src{4}.
+But its rules may not read state, such as whether an order was delivered.
 And nothing checks that a drafted rule means what the policy meant\src{4}.
-So each new policy needs large human effort\src{5}.
+So porting to a new policy needs large human effort\src{5}.
 
-It also misses some harms by design\src{3}.
-False claims in the agent's reply, such as a wrong refund amount, are not checked, since only tool calls are.
-Chains of calls that are each allowed alone are not caught.
-For example, reading a customer file is allowed and sending an email is allowed, but together they can leak the file.
+Third, some harms lie outside the rules by design\src{3}.
+Only tool calls are checked, so a false claim in the agent's reply, such as a wrong refund amount, passes.
+Each call is checked alone, so a harmful chain passes.
+For example, reading a customer file and sending an email are each allowed, but together they can leak the file.
 And the guard is a library inside the agent's own program, not a separate gateway like AWS.
 So a tool call that bypasses it is not checked\src{3,5}.
-No independent test of it was found.
+
+No independent test of the toolkit was found.
 
 \textbf{Ours.}
 We read meaning facts with a checked yes/no question.
