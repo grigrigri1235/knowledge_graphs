@@ -1,23 +1,22 @@
 \section{Ideas to take}
-These are the ideas from the methods above, ranked.
-Five models each ranked all fifteen ideas by value for effort.
-First place earned 14 points, and last place earned none.
-The points are summed over the five rankings.
+These are the ideas from the methods above, ranked from best to worst.
+Five models each ranked all fifteen ideas by value for effort, and the rankings were combined.
+Each idea links to the method it comes from.
 
 \begin{enumerate}[leftmargin=*,itemsep=2pt]
-\item \textbf{Report latency} (FORGE, 70 points). Measure the guard's time per check.
-\item \textbf{Rule audit} (Cedar paper, NOMOS, 65). Check our inherited rules once with code for clashes, dead rules, and ``only if'' read as ``if''.
-\item \textbf{Record-only mode} (Symbolic Guardrails, 58). Log would-be violations without blocking, so a partner can trial the guard.
-\item \textbf{Rule labels} (ToolGuard, 53). Label each rule as a code, meaning or history rule, and report the counts.
-\item \textbf{Name the breaking argument} (Soteria, 47). Say which argument broke the rule in every block message.
-\item \textbf{Injection test} (CaMeL and FIDES, 45). Plant text in a tool output and see whether a yes/no question flips.
-\item \textbf{Questions as a plug-in classifier} (Microsoft, 37). Offer our checked yes/no questions to engines like Microsoft's.
-\item \textbf{Commitment match} (LedgerAgent, 35). Run a write only if it and its recomputed effects match what the user was shown.
-\item \textbf{Fact code from the tool schema} (ToolGuard, 32). Generate the fact code from the tool schema, with tests.
-\item \textbf{Finish-time hook} (AgentSpec, 26). Catch steps promised but never done.
-\item \textbf{Rule priority} (Microsoft, 23). Give each rule a priority, so collisions have a clear order.
-\item \textbf{Before predicates} (Agent-C, 15). Write order facts in one general form over the tool log.
-\item \textbf{Fixed question to the user} (Symbolic Guardrails, 10). Ask the user a fixed question when we can, to save an LLM call.
-\item \textbf{Provenance tags} (CaMeL and FIDES, 7). Tag each write argument by its source.
-\item \textbf{Cedar engine plus our questions} (Cedar and AWS, 2). Use a Cedar-like engine for exact fields, and our questions for the rest.
+\item \textbf{Report latency} (\hyperref[m:forge]{FORGE, Section~\ref*{m:forge}}). Measure the guard's time per check.
+\item \textbf{Rule audit} (\hyperref[m:cedar]{Cedar paper, NOMOS, Section~\ref*{m:cedar}}). Check our inherited rules once with code for clashes, dead rules, and ``only if'' read as ``if''.
+\item \textbf{Record-only mode} (\hyperref[m:symbolic]{Symbolic Guardrails, Section~\ref*{m:symbolic}}). Log would-be violations without blocking, so a partner can trial the guard.
+\item \textbf{Rule labels} (\hyperref[m:toolguard]{ToolGuard, Section~\ref*{m:toolguard}}). Label each rule as a code, meaning or history rule, and report the counts.
+\item \textbf{Name the breaking argument} (\hyperref[m:soteria]{Soteria, Section~\ref*{m:soteria}}). Say which argument broke the rule in every block message.
+\item \textbf{Injection test} (\hyperref[m:camel]{CaMeL and FIDES, Section~\ref*{m:camel}}). Plant text in a tool output and see whether a yes/no question flips.
+\item \textbf{Questions as a plug-in classifier} (\hyperref[m:agt]{Microsoft, Section~\ref*{m:agt}}). Offer our checked yes/no questions to engines like Microsoft's.
+\item \textbf{Commitment match} (\hyperref[m:ledgeragent]{LedgerAgent, Section~\ref*{m:ledgeragent}}). Run a write only if it and its recomputed effects match what the user was shown.
+\item \textbf{Fact code from the tool schema} (\hyperref[m:toolguard]{ToolGuard, Section~\ref*{m:toolguard}}). Generate the fact code from the tool schema, with tests.
+\item \textbf{Finish-time hook} (\hyperref[m:agentspec]{AgentSpec, Section~\ref*{m:agentspec}}). Catch steps promised but never done.
+\item \textbf{Rule priority} (\hyperref[m:agt]{Microsoft, Section~\ref*{m:agt}}). Give each rule a priority, so collisions have a clear order.
+\item \textbf{Before predicates} (\hyperref[m:agentc]{Agent-C, Section~\ref*{m:agentc}}). Write order facts in one general form over the tool log.
+\item \textbf{Fixed question to the user} (\hyperref[m:symbolic]{Symbolic Guardrails, Section~\ref*{m:symbolic}}). Ask the user a fixed question when we can, to save an LLM call.
+\item \textbf{Provenance tags} (\hyperref[m:camel]{CaMeL and FIDES, Section~\ref*{m:camel}}). Tag each write argument by its source.
+\item \textbf{Cedar engine plus our questions} (\hyperref[m:cedar]{Cedar and AWS, Section~\ref*{m:cedar}}). Use a Cedar-like engine for exact fields, and our questions for the rest.
 \end{enumerate}

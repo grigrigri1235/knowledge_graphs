@@ -139,10 +139,8 @@ only replaced step 3, the judge.
   about 10 judge calls per conversation. On long tasks it is about 21.
 - Not deterministic. The model takes no temperature or seed. The same check is a new random draw each time. Only a
   cache makes a repeat give the same answer.
-- Errors. In an earlier offline study, code and the judge disagreed on 262 of 6,690 fact values. A review found the
-  code right in 213 of the 216 reviewed cases, and the judge right in 2.
 
-These errors matter because most rules rest on a single fact. 82 of the 98 rules have one fact, so one wrong value
+Judge errors matter because most rules rest on a single fact. 82 of the 98 rules have one fact, so one wrong value
 flips the decision.
 
 Yet many facts need no LLM at all. "Is the order pending?" is written in the database. "Did the call ask for at most

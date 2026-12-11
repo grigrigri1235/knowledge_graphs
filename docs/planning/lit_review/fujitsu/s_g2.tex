@@ -5,6 +5,7 @@ Most check the tool log and the database with code or a solver.
 Few can read what the user said.
 
 \subsection*{Agent-C \cite{g2:agentc}}
+\phantomsection\label{m:agentc}
 \textbf{How it works.}
 Rules are written in a small language of temporal logic: \texttt{Before}, \texttt{After}, \texttt{Seq} and quantifiers.
 A rule can use call arguments, earlier outputs and database state.
@@ -42,6 +43,7 @@ Write our tool-log order facts as \texttt{Before} predicates over the tool log.
 One general form would then cover ``read before write'' and similar order rules.
 
 \subsection*{AgentSpec \cite{g2:agentspec}}
+\phantomsection\label{m:agentspec}
 \textbf{How it works.}
 A rule has a trigger, a list of checks and an enforcement.
 Triggers fire before an action, after a state change, or at the end of the run.
@@ -73,6 +75,7 @@ It would catch steps promised but never done, such as a promised refund that nev
 No before-write check can catch a missing action.
 
 \subsection*{Soteria \cite{g2:soteria}}
+\phantomsection\label{m:soteria}
 \textbf{How it works.}
 Soteria is a full agent loop, not a drop-in guard.
 A planner LLM writes a plan as a state machine.

@@ -39,7 +39,6 @@ Code name "tracker v4"; `[METHOD]` in the paper. Source: `docs/reports/tracker_v
 ## 4. Baseline "Rules + Judge" (TGR)
 - Same rules; one big LLM judge (gpt-6-luna medium) sets all facts at every check, reading the last 24,000 chars (§1.2, §6.2).
 - ~10 judge calls/conversation on B2', ~21 on B3', ~17 on H (§1.2, §7.2). No temperature/seed → not deterministic (§1.2).
-- Errors: offline, code right in 213 of 216 reviewed code-vs-judge disagreements; judge right in 2 (§1.2).
 
 ## 5. Results (τ-bench v1, airline + retail, §6-§7)
 Models: agent gpt-6-luna medium (H: gpt-5-nano); user sim, judge, Direct: gpt-6-luna medium; questions: gpt-6-luna low (§6.2).

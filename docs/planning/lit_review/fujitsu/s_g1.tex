@@ -7,6 +7,7 @@ One is how the rules are written.
 The other is how facts about the conversation are set.
 
 \subsection*{ToolGuard \cite{g1:toolguard}}
+\phantomsection\label{m:toolguard}
 \textbf{How it works.}
 An LLM reads the policy document and the tool specs at build time.
 It lists the policy items per tool, then writes one Python check per item.
@@ -45,6 +46,7 @@ Label each rule as a code rule, a meaning rule or a history rule.
 The labels show in plain counts which rules need the conversation.
 
 \subsection*{FORGE \cite{g1:forge}}
+\phantomsection\label{m:forge}
 \textbf{How it works.}
 FORGE records every message, tool call and result as a node in an event graph.
 Before each action, a Datalog engine (a rule language) checks the action against deny rules and its causal history.
@@ -85,6 +87,7 @@ FORGE reports its own.
 Ours is not measured.
 
 \subsection*{Symbolic Guardrails \cite{g1:symbolic}}
+\phantomsection\label{m:symbolic}
 \textbf{How it works.}
 The idea is simple: do not ask the model to judge a rule if code can check it.
 So the authors move the policy into the tools themselves.
@@ -150,6 +153,7 @@ A partner can then trial the guard before it blocks anything.
 Also: ask the user a fixed question when we can, to save an LLM call.
 
 \subsection*{Cedar-based guards: autoformalization \cite{g1:cedar} and AWS AgentCore Policy \cite{g1:aws}}
+\phantomsection\label{m:cedar}
 \textbf{What Cedar is.}
 Cedar is a small rule language from AWS.
 Each rule says \emph{permit} or \emph{forbid} an action, with conditions on its fields.
@@ -210,6 +214,7 @@ Without such checks, NOMOS \cite{g3:nomos} found 8 of 14 airline rules did not w
 Also check for ``only if'' that was read as ``if'' \cite{g3:solveraided}.
 
 \subsection*{Microsoft Agent Governance Toolkit \cite{g1:agt}}
+\phantomsection\label{m:agt}
 \textbf{How it works.}
 It is an open-source policy engine that sits in front of every tool call\src{4}.
 Each rule is a condition plus an action: allow, deny or ask a person.
