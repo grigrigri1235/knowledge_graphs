@@ -258,3 +258,22 @@ It is stronger on maturity: open code, many framework adapters, audit and approv
 \textbf{Idea to take.}
 Give each rule a priority, so that when two rules collide, a clear order decides.
 Offer our checked yes/no questions as a plug-in classifier for engines like this one.
+
+\textbf{Note: why not just use this toolkit?}
+A reader may ask why one should not take this toolkit and plug in one LLM classifier per fact.
+We see two differences.
+
+The first is porting.
+In the toolkit, the rules, the classifiers, their prompts and the facts are all hand work\src{4}.
+Only simple rules over the tool name and amounts can be drafted\src{4}.
+Our guard drafts its whole rule set from the policy text in one LLM call\src{4}.
+Our code facts and questions were written by LLM agents and checked by a person.
+Automating that step is planned, not done.
+
+The second is the yes/no questions.
+The toolkit's LLM classifier is a free-form judge with a label set the user picks\src{4}.
+It has no fixed question per fact, and nothing asks for or checks a quote from the conversation\src{4}.
+In our guard, each meaning fact has its own small yes/no question, and code checks the quoted evidence.
+
+What we have not yet shown is data.
+We still need to show that our checked questions beat a plain LLM classifier per fact, on accuracy, cost or stability.
