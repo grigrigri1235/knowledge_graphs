@@ -93,9 +93,9 @@ Cost per task was higher than every baseline on $\tau^2$-bench\src{2}.
 \textbf{Ours.}
 Our meaning facts have a checked path.
 We add no planner.
+Our block message already gives a fixed repair hint for each unmet fact\src{4}.
 Soteria is stronger on formal guarantees over its spec set, recovery after a block, and public code.
 It covers three benchmarks and four model families.
 
 \textbf{Idea to take.}
-Give every rule a short repair hint next to its description.
-When one argument breaks the rule, name that argument.
+Name the breaking argument in every block message; ours does this only partly.
