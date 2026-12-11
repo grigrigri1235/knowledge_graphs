@@ -152,88 +152,56 @@ Also: ask the user a fixed question when we can, to save an LLM call.
 \subsection*{Cedar-based guards: autoformalization \cite{g1:cedar} and AWS AgentCore Policy \cite{g1:aws}}
 \textbf{What Cedar is.}
 Cedar is a small rule language from AWS.
-It was made to answer one question: may this caller do this action?
-Each rule says \emph{permit} or \emph{forbid}, plus conditions on the action's fields.
-For example: forbid a refund when the amount is over 500.
-An engine reads all the rules for each request and returns allow or deny.
-Two defaults make it safe.
+Each rule says \emph{permit} or \emph{forbid} an action, with conditions on its fields.
+For example: forbid a refund over 500.
+An engine checks every request against the rules.
 If no rule permits the action, it is denied.
-If any rule forbids it, it is denied, even if another rule permits it.
-The engine is plain code, so the same request always gets the same answer.
+If any rule forbids it, it is denied.
+The engine is plain code, so it always gives the same answer.
 
-\textbf{How the autoformalization paper uses it.}
-The work has two phases, shown in Figure~\ref{fig:cedar}.
-
-At build time, an LLM writes the rules.
-It reads the agent's instructions, the policy text and the list of tools.
-Code turns the tool list into a schema: the actions and fields a rule may mention.
-Then two checkers read each draft.
-The first is code.
-It finds broken syntax, rules that contradict each other, and rules that can never fire.
-The second is another LLM.
-It grades whether each rule means what the policy meant.
-If either checker objects, the writer LLM gets the errors and tries again, up to three times\src{1}.
+\textbf{How the paper uses it.}
+There are two phases (Figure~\ref{fig:cedar}).
+At build time, an LLM writes the rules from the policy text and the tool list.
+A code checker catches broken syntax, contradictions and rules that never fire.
+A second LLM grades whether each rule means what the policy meant.
+On errors, the writer retries, up to three times\src{1}.
 
 At run time, no LLM is used.
-Before every tool call, the engine checks the call against the rules.
-If the engine fails, the call is blocked.
-The catch is that rules see only fields, not the conversation.
-So facts about the dialogue, such as ``the request is urgent'', are first turned into true/false flags.
-Text patterns set these flags from the user's messages\src{1}.
+The engine checks each tool call before it runs.
+Rules see only fields, so dialogue facts such as ``urgent'' first become true/false flags.
+Word lists set these flags\src{1}.
 
-\textbf{How AWS AgentCore Policy uses it.}
-It is the same run-time idea, sold as a managed service.
-A gateway sits between the agent and its tools.
-Every tool call passes through it, and the gateway runs the Cedar engine\src{3}.
-People write rules in plain English.
-A service turns them into Cedar and checks them against the tool schema\src{3}.
-Rules can also count past calls in the same session, for example ``at most three refunds''\src{3}.
+\textbf{How AWS uses it.}
+AWS sells the run-time part as a service.
+A gateway between the agent and its tools runs the engine on every call\src{3}.
+People write rules in plain English, and a service turns them into Cedar\src{3}.
 
 \input{fig_cedar}
 
 \textbf{Weakness and trade-offs.}
-The first weakness is the conversation.
-Rules can only test fields, so meaning has to become a flag first.
-A separate piece of code sets these flags with word lists.
-For urgency it looks for words such as ``rush'', ``stat'' or ``asap''\src{1}.
-The paper does not say who wrote this code\src{1}.
-It is not in the public code\src{4}.
-Likely a person wrote it by hand\src{5}.
-How ``the user confirmed'' is detected is not described\src{1}.
-The accuracy of the flags is never measured.
-There is no held-out data and no test on new phrasing\src{1}.
-Comments in the rules refer to the curated benchmark traces, and the same traces are used for testing\src{1}.
-So the word lists are likely tuned to this benchmark\src{5}.
-Many meaning facts are simply left out.
-Whole policy parts, such as persona, clinical reasoning and refusing misuse, are dropped as needing an ``output classifier''\src{1}.
-So the method covers a meaning fact only when a word list can catch it\src{5}.
-In AWS, session history means recorded tool calls, not the dialogue\src{3,5}.
-AWS docs tell rule writers to avoid vague words such as ``reasonable''\src{3}.
-So consent, a stated reason or a complaint cannot be written as an AWS rule\src{5}.
+The major weakness is the conversation.
+Word lists set the meaning flags, for example ``rush'' or ``asap'' for urgency\src{1}.
+Their accuracy is never measured, and there is no test on new phrasing\src{1}.
+They are likely tuned to the benchmark traces they are tested on\src{5}.
+Who wrote them is not stated, and they are not public\src{1,4}.
+Policy parts that need real meaning are dropped, for example persona and refusing misuse\src{1}.
 
-The second weakness is the test.
-The paper uses one benchmark, a medical records agent\src{1}.
-It replays fixed runs offline.
-So it reports neither task success nor how often good calls are blocked\src{1}.
-How the rules behave on other policies is not known.
+AWS has the same limit.
+Its docs tell rule writers to avoid vague words such as ``reasonable''\src{3}.
+So consent, a stated reason or a complaint cannot be an AWS rule\src{5}.
+
+The tests are thin.
+The paper uses one medical benchmark and replays fixed runs offline\src{1}.
+So it reports neither task success nor wrongly blocked calls\src{1}.
 AWS publishes no accuracy numbers.
-Independent reviews of AWS AgentCore Policy in real use are absent\src{5}.
-
-Smaller limits follow.
-The engine forgets everything between calls.
-So any rule about order needs a flag computed beforehand\src{1}.
-In AWS, the caller supplies the session id, so a new session resets the counts\src{3}.
+Independent reviews of it in real use are absent\src{5}.
 
 \textbf{Ours.}
-Our rules are also written once by an LLM.
-They are not audited.
-We differ on conversation facts.
-Ours use a yes/no answer with a checked quote, not a text pattern.
+Our rules are also written once by an LLM and not audited.
+We read conversation facts with a yes/no question and a checked quote, not a word list.
 We also measure task success.
-These guards are stronger on checking the rules themselves before use.
-They run on a production engine.
-They make zero LLM calls at run time, unless AWS's optional content scores are used\src{3}.
+These guards are stronger on checking the rules before use.
+They run on a production engine with zero LLM calls at run time\src{3}.
 
 \textbf{Idea to take.}
 Use a Cedar-like engine for exact fields, and our questions for rules it cannot translate.
-
