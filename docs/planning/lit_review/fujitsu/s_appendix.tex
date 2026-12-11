@@ -3,7 +3,7 @@
 \label{app:short}
 These methods are related but teach less for this survey.
 Some are not clearly deterministic.
-Some have too little public detail.
+Others are a narrower case of a main entry.
 
 \subsection*{Microsoft Agent Governance Toolkit \cite{g1:agt}}
 A policy engine sits in front of every tool call, message and delegation.
@@ -12,49 +12,31 @@ With no policies the default is allow\src{3}.
 Rules see action fields, not the meaning of the conversation\src{5}.
 It is stronger than ours on breadth: identity, audit, approvals and many framework adapters, all open source.
 
-\subsection*{A general-purpose policy and enforcement layer (arXiv 2612.05202) \cite{g1:lee}}
-A rulebook of 683 rules over 76 tools runs in a fixed order.
-The default is reject.
-The paper does not say whether the check behind each rule is code, a pattern or a model call, so whether it is deterministic is not known.
-The code is withheld until acceptance\src{1}.
-Who wrote the rules is not known.
-New tools need new rules\src{1}.
-The layer claims to be general, but it is tested on two benchmarks only\src{5}.
-It reports false-allow and false-deny rates for tool calls on AgentDojo.
-We do not report these.
-Idea to take: report these two rates against ground-truth call lists.
+\subsection*{Reason Less, Verify More (RLVM) \cite{g2:rlvm}}
+Four hand-coded gates run before calls that change data, with no LLM call.
+Each reads the tool name, the arguments and the database state.
+The gates were written and tested on the same 50 $\tau^2$-bench airline tasks\src{1}.
+Of the baggage gate's 42 fires, 40 were false blocks\src{2}.
+Idea to take: a per-gate table of how often each rule fired, how many fires were false blocks, and what changes when that rule is left out.
 
-\subsection*{ActGov \cite{g2:actgov}}
-ActGov is a guard against prompt injection, not a business-policy guard.
-An LLM proposes rules offline from tool specs and attack traces.
-Admins confirm them.
-The Z3 solver searches the rule set for gaps.
-At run time an LLM extracts bounded features.
-Code gives the verdict.
-Its rules transfer poorly across benchmarks\src{2}.
-So each domain likely needs its own traces and admin review\src{5}.
-No public code is known.
+\subsection*{Solver-aided policy checking \cite{g3:solveraided}}
+An LLM reads the conversation and the call and sets every fact.
+The Z3 solver then checks hand-tuned logic constraints, one check per tool.
+So it has the same shape as our baseline, with Z3 in place of Python.
+It is tested on one domain and 50 tasks, after expert tuning on the benchmark\src{1}.
+Its audit idea is folded into the NOMOS entry.
 
-\subsection*{Temporal input/output logic monitor (TIOL) \cite{g2:tiol}}
-Only two workshop abstracts are available, so most details are not known.
-An LLM turns each utterance into propositions.
-Then a fixed automaton decides compliance over many turns.
-The authors say all errors come from that first step\src{1}.
-Whether it blocks a call before it runs is not known.
+\subsection*{Progent \cite{g1:progent}}
+Progent allows or forbids a tool call from conditions on its arguments.
+The rules are checked as JSON Schema, so the decision uses no LLM.
+It targets prompt injection, not an agent that breaks a business policy for an honest user\src{5}.
+Its conditions see only arguments\src{5}.
+So it cannot say ``the user confirmed'' or ``the order is pending''.
+It is stronger than ours against injection, with public code and an adaptive-attack test.
 
-\subsection*{Agent Behavioral Contracts (ABC) \cite{g3:abc}}
-Hand-written YAML contracts state preconditions, invariants and recovery steps.
-A runtime checks them at each action.
-No tool turns policy text into contracts\src{1}.
-The writing effort is not measured (not known).
-The caller supplies the facts\src{1}.
-In the paper's live runs an LLM judge supplied them.
-Its perfect detection score is on synthetic traces with known violations, so it holds by construction\src{1}.
-The paper says it is meant to detect, not prevent\src{1}.
-
-\subsection*{PolicyGuide \cite{g4:policyguide}}
-PolicyGuide compiles the policy into a workflow graph and checks it before the agent answers each user turn.
-Code keeps the request state and gates writes.
-But the gate is advisory.
-A repeated write passes.
-It uses about 7 to 12 verifier calls per task\src{1}.
+\subsection*{PolicyGuard \cite{g4:policyguard}}
+PolicyGuard is the contrast case: an LLM decides the verdict.
+It sends each write call to one verifier LLM of the same tier as the agent.
+The verifier gets the raw policy, the full dialogue and a per-tool checklist built by an LLM.
+It needs little human rule writing.
+The catch is that the verdict is probabilistic and has no per-fact audit.

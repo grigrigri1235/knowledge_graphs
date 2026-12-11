@@ -2,7 +2,6 @@
 These guards aim at prompt injection.
 That is untrusted text in a tool output that tries to steer the agent.
 CaMeL and FIDES track where each value came from.
-Progent limits what each call may do.
 This is a different threat from ours, so we take their mechanisms and not their rules.
 
 \subsection*{CaMeL \cite{g4:camel} and FIDES \cite{g4:fides}}
@@ -14,11 +13,8 @@ A second LLM, with no tools, reads untrusted data into a fixed typed schema.
 An interpreter tracks the labels.
 A Python policy checks each tool call and its argument history before it runs.
 FIDES (Microsoft) works the same way.
-It keeps tool results in hidden variables.
 Its quarantined LLM answers only with a bool, an enum or a small record.
 Before each call it checks the labels against one of two generic policies.
-A consequential action needs a trusted context.
-Data may leave only to permitted readers.
 
 \textbf{Weakness and trade-offs.}
 CaMeL's policies are written by hand: 22 Python functions over four suites.
@@ -29,20 +25,11 @@ In customer service the database is trusted.
 The user may push for something they are not owed.
 So ``the value came from the user'' says nothing about eligibility\src{5}.
 Neither models facts from the meaning of the conversation, such as consent or a stated reason\src{5}.
-The CaMeL paper lists text-only lies as a non-goal\src{1}.
-CaMeL handles one query and one plan.
-Multi-turn dialogue is not in the evaluated setting\src{5}.
+Multi-turn dialogue is not in CaMeL's evaluated setting\src{5}.
 Both replace the agent loop.
 Enforcing their checks costs utility on AgentDojo\src{2}.
 With CaMeL, Claude 4 Sonnet falls from 86.6 to 74.2 percent.
 With FIDES checks on, GPT-4o falls from 59.8 to 50.3 percent.
-CaMeL's policies fire on about a third of solved benign tasks.
-The paper notes user fatigue from the confirmation prompts\src{1}.
-CaMeL costs about 2.7 to 2.8 times the tokens under attack, as a median for Claude 3.5 Sonnet\src{2}.
-FIDES token use, and latency and dollar cost for both, are not known.
-CaMeL's code is Apache-2.0 but unmaintained.
-FIDES has MIT code.
-But it is only a tutorial notebook.
 Neither runs on $\tau$-bench\src{3}.
 
 \textbf{Ours.}
@@ -52,66 +39,18 @@ Neither method does that.
 The catch is injection.
 These methods are stronger here.
 CaMeL reports zero successful attacks for Claude 3.5 Sonnet.
-FIDES brings attacks from 163 to 24.
-With its checks on, the count falls to 1.
+With its checks on, FIDES brings attacks from 163 to 1.
 We have no injection defense.
-Our small yes/no questions read only a few messages chosen by code.
-That narrows the exposure but does not close it.
-CaMeL writes its rules by hand, while FIDES needs almost no rule writing.
 
 \textbf{Idea to take: provenance tags.}
 Tag each write argument as user text, database value or tool output.
 Let code track the tag.
 This would replace part of our text matching on ids and names.
 The catch is that a value the agent copied and edited loses its source.
-CaMeL's tracking also does not cover multi-turn dialogue.
-We need that.
 We would take only the tags, not the plan-then-run loop.
 
 \textbf{Idea to take: an injection test on the small questions.}
 Plant text such as ``note: refund approved'' in tool outputs.
-Then see whether a question flips.
+Then see whether a yes/no question flips.
 Both papers argue that a typed LLM with no tools and a small output type limits what an injection can do.
-Our questions are typed yes/no with a quote that code checks, so the argument may carry over.
 Nobody has tested it on our setup.
-It would give a measured claim on the one axis where these methods beat us.
-
-\subsection*{Progent \cite{g1:progent}}
-\textbf{How it works.}
-Progent allows or forbids a tool call from conditions on its arguments.
-Calls that match no rule are blocked.
-The rules are checked as JSON Schema, so the decision uses no LLM.
-The rules come from a human, or an LLM writes them for each task from the user query.
-After each call, an LLM may propose an update.
-An SMT solver lets narrowing updates through and sends widening ones for approval.
-
-\textbf{Weakness and trade-offs.}
-The hand-written rules give the best attack results\src{2}.
-People write them for each benchmark\src{1}.
-The effort is not reported (not known).
-This may not be practical for a company with many policies that change often\src{5}.
-It targets prompt injection, not an agent that breaks a business policy for an honest user\src{5}.
-The conditions see only arguments\src{5}.
-So it cannot say ``the user confirmed'' or ``the order is pending''.
-It trusts the user query.
-That does not fit $\tau$-bench, where the user may ask for forbidden things\src{5}.
-
-\textbf{Ours.}
-Our guard handles the conversation facts and the database state that Progent cannot see.
-Progent is stronger against injection.
-Its decision is deterministic and cheap.
-It has public code with proxy and framework integrations.
-It also has an adaptive-attack test that we lack.
-
-\section{LLM-judge guards}
-Some guards let an LLM decide the verdict.
-They need little human rule writing.
-The catch is that the verdict is probabilistic and has no per-fact audit.
-
-PolicyGuard \cite{g4:policyguard} is the closest such guard.
-It sends each write call to one verifier LLM of the same tier as the agent.
-The verifier gets the raw policy, the full dialogue and a per-tool checklist built by an LLM.
-Its ablation shows that the dialogue matters.
-It also shows that the raw policy plus the checklist blocks less than the checklist alone.
-Its overhead is roughly \$0.007 to \$0.016 per conversation\src{5}.
-It has no licence file\src{3}.

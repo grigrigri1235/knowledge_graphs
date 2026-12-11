@@ -72,41 +72,6 @@ Add a finish-time hook.
 It would catch steps promised but never done, such as a promised refund that never ran.
 No before-write check can catch a missing action.
 
-\subsection*{Reason Less, Verify More (RLVM) \cite{g2:rlvm}}
-\textbf{How it works.}
-Four hand-coded gates run before calls that change data.
-Each is a read-only function of the tool name, the arguments and the database state.
-They cover cancellation eligibility, baggage allowance, passenger count, and ``the record was read earlier in this session''.
-A rejected call returns a structured reason to the agent.
-There is no LLM call.
-Its main results are on $\tau^2$-bench airline only.
-Retail and BFCL appear only as negative controls.
-
-\textbf{Weakness and trade-offs.}
-The major weakness is hand work fitted to one benchmark.
-The authors wrote four gates by hand, with no method for a new domain\src{5}.
-The gates were written from the policy and tested on the same 50 airline tasks.
-The repeat runs change seeds, not tasks\src{1}.
-So the gates may be tuned to these tasks\src{5}.
-Rules that need the user's words are out of scope\src{1}.
-Gate quality is uneven.
-The baggage gate fired 42 times.
-Forty of those were false blocks\src{2}.
-A gate that throws an error lets the call through\src{1}.
-The code is promised ``upon publication''\src{1}.
-
-\textbf{Ours.}
-Our rules cover both domains.
-Meaning facts have a checked path.
-RLVM is stronger on three points.
-It uses no LLM, so it is deterministic and free at check time.
-It repeats runs over 15 disjoint seeds with significance tests.
-It shows a large gain for a weak agent (+12.4 points)\src{2}.
-
-\textbf{Idea to take.}
-Report a per-gate table for our own rules.
-For each rule it lists how often it fired, how many fires were false blocks, and what changes when that rule is left out.
-
 \subsection*{Soteria \cite{g2:soteria}}
 \textbf{How it works.}
 Soteria is a full agent loop, not a drop-in guard.
@@ -114,26 +79,21 @@ A planner LLM writes a plan as a state machine.
 Dafny (a program verifier) and Z3 check that the plan meets tool preconditions and policy assertions.
 A runtime monitor then checks every call against specs written as Python formulas over the call trace.
 A blocked call returns a repair hint and a list of remaining steps.
-An LLM drafts the specs from the policy.
+An LLM drafts the specs.
 The authors validate them by hand.
 
 \textbf{Weakness and trade-offs.}
-An LLM drafts the specs, but people must check them.
 The authors report a few hours of manual validation per benchmark\src{1}.
 They also fixed wrong specs while auditing results\src{1}.
 So some tuning to the test tasks is likely\src{5}.
-This review may not be practical for a company with many policies that change often\src{5}.
 None of the 29 airline specs in the repository reads a user message\src{3}.
 The retail rule on the cancel reason checks the argument the agent wrote, not what the user said\src{3}.
 Cost per task was higher than every baseline on $\tau^2$-bench\src{2}.
-In a five-run check (GPT-5.4-mini, airline), its confidence intervals overlapped with AgentSpec\src{2}.
 
 \textbf{Ours.}
-Our rules were not validated by a person.
-Meaning facts have a checked path.
+Our meaning facts have a checked path.
 We add no planner.
-Soteria is stronger on formal guarantees over its spec set.
-It also has a recovery path after a block, a deterministic monitor and public code.
+Soteria is stronger on formal guarantees over its spec set, recovery after a block, and public code.
 It covers three benchmarks and four model families.
 
 \textbf{Idea to take.}

@@ -4,7 +4,7 @@
 Item 1 (lit review for Fujitsu) has a finished draft, pushed in commit `b9bbbce`:
 `docs/planning/lit_review/fujitsu/main.pdf` (11 pages: ~8.5 main body, 1 appendix, refs).
 - How it was made: `fujitsu/plan.md` (plan), `writer_brief.md` (rules for writers), `council/tally.md` (3-of-5 cut votes), `review_notes.md` (fact fixes + open doubts).
-- The user has NOT yet read the final PDF. Ask for their notes before anything is sent to Fujitsu. Sending is the user's call.
+- The user read the PDF up to and including AgentSpec (section 3) and gave edits (all committed). Resume reading at RLVM. Ask for their notes before anything is sent to Fujitsu. Sending is the user's call.
 - Open doubts (in `review_notes.md`): how NOMOS gets consent from user turns is our reading; LeanGuard's model/prompt is unpublished; PolicyGuard's dollar range is our own sum.
 
 **Framing correction (important for the paper).** It is false that "no deterministic guard reads meaning facts". Several read consent narrowly: keywords, a fixed CONFIRM reply, the agent's own report, user-turn cues (NOMOS), or an LLM call outside the proof (LeanGuard). Reasons and complaints are mostly dropped, left to the agent, or sent to one broad LLM call. So our gap is narrower: reading consent, reasons and complaints with small, checked yes/no questions. `review.md` and `brief/` still carry the old claim.
