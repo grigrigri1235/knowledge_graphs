@@ -52,29 +52,18 @@ This needs no new model call.
 
 \subsection*{LeanGuard \cite{g3:leanguard}}
 \textbf{How it works.}
-An LLM sets the consent fact.
-Formal logic decides everything else.
-Policies are written as predicates in Lean 4 (a proof assistant), with past-time operators such as ``once'' and ``since''.
-A theorem, checked at build time, shows that every allow satisfies the policy.
-This holds only relative to the written policy and trusted inputs.
-For consent, a separate model call at temperature 0 reads the proposal and the dialogue.
-Approval is tied to the exact call and database revision.
-It is used once.
-The authors say the step from dialogue to consent lies outside the verified part.
+It is the closest method to ours.
+An LLM sets the consent fact, tied to the exact call, and it is used once.
+Formal logic decides everything else, with a proof checked at build time\src{1}.
 
 \textbf{Weakness and trade-offs.}
-An LLM drafts the Lean rules and humans review and fix them\src{1}.
-Review hours are not reported (not known).
-Consent rests on a model call whose model and prompt are not published\src{1}.
+Humans review and fix the rules an LLM drafts\src{1}.
+The consent model and prompt are not published\src{1}.
 Reasons and complaints are not modeled\src{5}.
-Task success falls slightly below no guard on average\src{2}.
-Benign success falls sharply on the other suite it tests\src{2}.
 
 \textbf{Ours.}
 We cover more meaning facts, such as a stated reason or a complaint.
-LeanGuard is stronger on guarantees.
-An allow implies the policy holds, relative to the spec and trusted inputs.
-It has public MIT code, replay-checked determinism, an injection result, and more benchmarks.
+LeanGuard is stronger on guarantees and has public code.
 
 \textbf{Idea to take.}
 Log blocks caused by an unknown fact apart from blocks caused by a rule.
