@@ -5,17 +5,6 @@ These methods are related but teach less for this survey.
 Some are not clearly deterministic.
 Others are a narrower case of a main entry.
 
-\subsection*{Microsoft Agent Governance Toolkit \cite{g1:agt}}
-A policy engine sits in front of every tool call, message and delegation.
-Rules are YAML conditions with an action: allow, deny or require approval.
-It bundles known parts, such as identity, audit and approvals, into one open-source stack.
-It has no new decision method\src{5}.
-Its own limits page lists what it does not check: invented content, injection that corrupts reasoning, and chains of calls that are each allowed alone\src{3}.
-With no policies the default is allow, so a setup can look governed while blocking nothing\src{3}.
-It runs inside the agent's process, so a call that skips the hook is not checked\src{3,5}.
-Rules see action fields, not the meaning of the conversation\src{5}.
-No independent test of it was found.
-
 \subsection*{Reason Less, Verify More (RLVM) \cite{g2:rlvm}}
 Four hand-coded gates run before calls that change data, with no LLM call.
 Each reads the tool name, the arguments and the database state.
