@@ -10,3 +10,5 @@ Short answer: only the rules are generated. Everything else was written by Claud
  - Paper plan: brainstorm.md section 15 row 12/14: gpt-5.3-codex writes the code facts once per ported domain (pilot on one domain first; needs approval from Omer). outline_method.tex line 161 and sec "Porting checklist" are empty slots. Row 4: "porting expected to be small" (hope, not measured). Not built yet; no pipeline code found.
  - docs/planning/rule_building/ (plan.md, summary.tex): lit review only, no code. Its subject is replacing TGR's rules with a better policy-to-rules extractor (extract, merge, graph). It does not cover facts, questions or windows.
  - Checklist exists (report Appendix E), but it is a manual process.
+
+**Correction (from the user, 2026-12-11):** no person verified the code facts or the questions. LLM agents wrote them, and nobody checked them by hand. Claims above that "a person approved" are wrong.

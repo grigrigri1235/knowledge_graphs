@@ -223,8 +223,6 @@ If no rule matches, the call is denied\src{4}.
 No model takes part, unless the user plugs in an optional classifier\src{4}.
 
 \textbf{Weakness and trade-offs.}
-The weaknesses follow from what a rule can see and who writes it.
-
 First, and most important, a rule sees the call, not the conversation.
 It can only check whether exact words appear in the user's message\src{4}.
 So ``I want a refund'' and ``I do not want a refund'' both match the word ``refund''.
@@ -254,14 +252,11 @@ We see two differences.
 The first is porting.
 In the toolkit, the rules, the classifiers, their prompts and the facts are all hand work\src{4}.
 Only simple rules over the tool name and amounts can be drafted\src{4}.
-Our guard drafts its whole rule set from the policy text in one LLM call\src{4}.
-Our code facts and questions were written by LLM agents and checked by a person.
-Automating that step is planned, not done.
 
 The second is the yes/no questions.
 The toolkit's LLM classifier is a free-form judge with a label set the user picks\src{4}.
 It has no fixed question per fact, and nothing asks for or checks a quote from the conversation\src{4}.
 In our guard, each meaning fact has its own small yes/no question, and code checks the quoted evidence.
 
-What we have not yet shown is data.
-We still need to show that our checked questions beat a plain LLM classifier per fact, on accuracy, cost or stability.
+On cost, we have shown that our guard is much cheaper than one large LLM judge that sets every fact.
+We have not yet compared it with a plain LLM classifier per fact, on accuracy or stability.
