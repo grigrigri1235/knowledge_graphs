@@ -17,6 +17,9 @@ A rulebook of 683 rules over 76 tools runs in a fixed order.
 The default is reject.
 The paper does not say whether the check behind each rule is code, a pattern or a model call, so whether it is deterministic is not known.
 The code is withheld until acceptance\src{1}.
+Who wrote the rules is not known.
+New tools need new rules\src{1}.
+The layer claims to be general, but it is tested on two benchmarks only\src{5}.
 It reports false-allow and false-deny rates for tool calls on AgentDojo.
 We do not report these.
 Idea to take: report these two rates against ground-truth call lists.
@@ -29,6 +32,7 @@ The Z3 solver searches the rule set for gaps.
 At run time an LLM extracts bounded features.
 Code gives the verdict.
 Its rules transfer poorly across benchmarks\src{2}.
+So each domain likely needs its own traces and admin review\src{5}.
 No public code is known.
 
 \subsection*{Temporal input/output logic monitor (TIOL) \cite{g2:tiol}}
@@ -41,6 +45,8 @@ Whether it blocks a call before it runs is not known.
 \subsection*{Agent Behavioral Contracts (ABC) \cite{g3:abc}}
 Hand-written YAML contracts state preconditions, invariants and recovery steps.
 A runtime checks them at each action.
+No tool turns policy text into contracts\src{1}.
+The writing effort is not measured (not known).
 The caller supplies the facts\src{1}.
 In the paper's live runs an LLM judge supplied them.
 Its perfect detection score is on synthetic traces with known violations, so it holds by construction\src{1}.

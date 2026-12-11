@@ -16,6 +16,11 @@ At run time the checks run before the tool call.
 A violation blocks the call and tells the agent to re-plan.
 
 \textbf{Weakness and trade-offs.}
+The evaluation uses one benchmark, a few tools and a short policy\src{1}.
+So the results may not carry over to a large policy that changes often\src{5}.
+The LLM writes the rules and the code.
+But a human may review both\src{1}.
+That is extra manual work.
 The released code and library have no conversation input.
 The library rejects a rule that needs the dialogue, and the paper repo marks such rules as skipped\src{3,4}.
 The paper text says chat history is an input.
@@ -24,9 +29,6 @@ Confirmation before a write, a stated reason and an insurance offer are the skip
 The generated code is unreliable.
 The share of passing tests ranges from about 0.3 to 0.8, depending on the generator model\src{1}.
 Rule mapping gets worse when the policy has unrelated text added\src{1}.
-The evaluation uses one benchmark, a few tools and a short policy\src{1}.
-A human may review the mapped rules and the code\src{1}.
-That is extra manual work.
 
 \textbf{Ours.}
 Our guard sets these conversation facts with a tiny yes/no question.
@@ -50,13 +52,19 @@ A deny returns a message and a suggestion to the agent.
 Facts about the dialogue come from hand-written C++ keyword matchers, such as a list of ``yes'' phrases\src{4}.
 
 \textbf{Weakness and trade-offs.}
-The $\tau^2$-bench rules and matchers were written by hand.
-The effort is not reported (not known).
-The keyword lists miss paraphrases\src{5}.
-The paper admits that one reason check did not recognize the phrasing in a failing task\src{1}.
+The major weakness is hand work fitted to one benchmark.
+People wrote the rules and the keyword matchers by hand for each domain\src{1}.
+The matchers alone are about 2,700 lines of C++ per domain\src{4}.
+The hours are not reported.
+This is a big bottleneck.
+It may not be practical for a company with many policies that change often\src{5}.
+The main results cover only two domains of $\tau^2$-bench\src{1}.
+Code comments name quirks of that benchmark's simulated user, such as curly apostrophes and set phrases\src{4}.
+There is no test on new phrasing.
+The paper already reports one reason check that missed the phrasing in a task\src{1}.
+So the rules may be tuned to this benchmark, and the results may not carry over\src{5}.
 Consent is accepted from any earlier user message, not tied to the latest request\src{1}.
-Automatic translation of the policy into rules is unreliable.
-Held-out reward varied widely over ten translations\src{2}.
+Translating the policy into rules automatically, the way around the hand work, is unreliable\src{2}.
 The guarantee holds only if every action is seen and recorded faithfully\src{1}.
 
 \textbf{Ours.}
@@ -85,8 +93,12 @@ The write runs only if the reply starts with CONFIRM.
 One author writes all of this per benchmark.
 
 \textbf{Weakness and trade-offs.}
-Rewriting the tools is manual work.
-It also changes the tool signatures\src{1}.
+The major weakness is hand work per benchmark.
+One author wrote all checks by hand for each benchmark\src{1}.
+For $\tau^2$ airline the tool rewrite is about 2,300 lines\src{4}.
+The hours are not reported\src{1}.
+This may not be practical for a company with many policies that change often\src{5}.
+The rewrite also changes the tool signatures\src{1}.
 Meaning facts move to the acting agent.
 It passes a boolean that says whether the user's reason is covered.
 The tool trusts it as is, so it is a self-report\src{4}.
@@ -120,12 +132,14 @@ Default is deny, and forbid wins.
 An authoring service turns natural language into Cedar and validates it against the tool schema.
 
 \textbf{Weakness and trade-offs.}
+The paper tests one benchmark only, MedAgentBench, a medical records agent\src{1}.
+The test is an offline replay of fixed runs, with no task success and no false-block rate\src{1}.
+So how the rules behave on other policies is not known.
 Rules see structured fields only.
 In the paper, dialogue facts such as urgency are set by patterns.
 How a confirmation token is detected is not described (not known).
 Recognition accuracy is not reported\src{1}. Paraphrase will likely break the patterns\src{5}.
 The engine is stateless, so order across turns needs flags computed beforehand\src{1}.
-The paper's test is an offline replay of fixed runs, with no task success and no false-block rate\src{1}.
 In AWS, session history means recorded tool calls, not the dialogue\src{3,5}.
 The caller supplies the session id, so a new session resets counts\src{3}.
 No accuracy numbers for AWS are published (not known).

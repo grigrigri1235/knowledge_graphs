@@ -21,18 +21,19 @@ A consequential action needs a trusted context.
 Data may leave only to permitted readers.
 
 \textbf{Weakness and trade-offs.}
+CaMeL's policies are written by hand: 22 Python functions over four suites.
+The paper names this upkeep as its main limit\src{1}.
+Both are tested on one injection benchmark only, AgentDojo\src{1}.
 Both assume the user is trusted and tool data is not.
 In customer service the database is trusted.
 The user may push for something they are not owed.
 So ``the value came from the user'' says nothing about eligibility\src{5}.
 Neither models facts from the meaning of the conversation, such as consent or a stated reason\src{5}.
 The CaMeL paper lists text-only lies as a non-goal\src{1}.
-CaMeL's policies are written by hand: 22 Python functions over four suites.
-The paper names this upkeep as its main limit\src{1}.
 CaMeL handles one query and one plan.
 Multi-turn dialogue is not in the evaluated setting\src{5}.
 Both replace the agent loop.
-Enforcing their checks costs utility on AgentDojo, the injection benchmark both use\src{2}.
+Enforcing their checks costs utility on AgentDojo\src{2}.
 With CaMeL, Claude 4 Sonnet falls from 86.6 to 74.2 percent.
 With FIDES checks on, GPT-4o falls from 59.8 to 50.3 percent.
 CaMeL's policies fire on about a third of solved benign tasks.
@@ -85,13 +86,15 @@ After each call, an LLM may propose an update.
 An SMT solver lets narrowing updates through and sends widening ones for approval.
 
 \textbf{Weakness and trade-offs.}
+The hand-written rules give the best attack results\src{2}.
+People write them for each benchmark\src{1}.
+The effort is not reported (not known).
+This may not be practical for a company with many policies that change often\src{5}.
 It targets prompt injection, not an agent that breaks a business policy for an honest user\src{5}.
 The conditions see only arguments\src{5}.
 So it cannot say ``the user confirmed'' or ``the order is pending''.
 It trusts the user query.
 That does not fit $\tau$-bench, where the user may ask for forbidden things\src{5}.
-Hand-written rules cost human effort\src{1}.
-The effort is not reported (not known).
 
 \textbf{Ours.}
 Our guard handles the conversation facts and the database state that Progent cannot see.

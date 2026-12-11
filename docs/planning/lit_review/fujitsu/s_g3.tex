@@ -18,11 +18,14 @@ The agent LLM itself decides whether the user approved.
 A fixed list of cue words (``only'', ``wait'') holds back the call once.
 
 \textbf{Weakness and trade-offs.}
+On $\tau^2$-bench the rules are written by hand for each domain\src{1}.
+They total about 4,000 lines of code across eight domains\src{1}.
+This may not be practical for a company with many policies that change often\src{5}.
+Incomplete or unclear rules miss violations or block valid calls\src{1}.
+Rules that depend on user wording were dropped\src{1}.
 Facts that need the meaning of a user message are left to the acting agent\src{1}.
 The paper says most remaining violations depend on reading user statements\src{1}.
 The cue-word veto is crude\src{5}.
-On $\tau^2$-bench the rules are written by hand for each domain\src{1}.
-Rules that depend on user wording were dropped\src{1}.
 It adds a proposal turn to the conversation.
 So it is an agent design, not a drop-in guard\src{5}.
 It needs extra user turns and more tokens per conversation\src{2}.
@@ -51,10 +54,11 @@ Facts come only from tool results and the user's own turns, never from agent tex
 Each confirmation is used up by one write.
 
 \textbf{Weakness and trade-offs.}
-Meaning facts are thin, since there is no LLM at run time\src{5}.
-How confirmation is set from user turns is not explained in the paper (not known).
 A human builds 34 named predicates across the three $\tau^2$-bench domains, plus two tables per domain\src{1}.
 Hours are not reported (not known).
+This may not be practical for a company with many policies that change often\src{5}.
+Meaning facts are thin, since there is no LLM at run time\src{5}.
+How confirmation is set from user turns is not explained in the paper (not known).
 Single-use confirmations over-block.
 Most refusals its judge accepted were used-up confirmations\src{2}.
 Clauses were taken from only part of the policy, so some violations are gaps\src{2}.
@@ -92,10 +96,11 @@ It is used once.
 The authors say the step from dialogue to consent lies outside the verified part.
 
 \textbf{Weakness and trade-offs.}
+An LLM drafts the Lean rules and humans review and fix them\src{1}.
+Review hours are not reported (not known).
+This may not be practical for a company with many policies that change often\src{5}.
 Consent rests on a model call whose model and prompt are not published\src{1}.
 Reasons and complaints are not modeled\src{5}.
-An LLM drafts the Lean rules and humans review them.
-Review hours are not reported (not known).
 Coverage is only the part of policy that tools can enforce\src{1}.
 Two rules are stricter than the benchmark policy\src{1}.
 Task success falls slightly below no guard on average\src{2}.
@@ -126,14 +131,16 @@ Before each checked tool call, an LLM reads the conversation and the call and fi
 If Z3 finds the check fails, the failed rules go back to the agent.
 
 \textbf{Weakness and trade-offs.}
+The major weakness is hand work fitted to one benchmark.
+Three automatic ways to write the constraints failed.
+The one used needed an expert's manual tuning, done by running the benchmark\src{1}.
+That tuning on the test tasks is a possible leak\src{5}.
+The test is one domain and 50 tasks, with no cost, latency or false-block count\src{1}.
+So the results may not carry over to other policies\src{5}.
 Every fact comes from one LLM step, including database facts.
 Its accuracy is not measured (not known).
 Meaning facts are squeezed into fixed value lists\src{1}.
 There is no quote and no unclear state\src{5}.
-Three automatic ways to write the constraints failed.
-The one used needed manual tuning, done by running the benchmark\src{1}.
-That tuning on the test tasks is a possible leak\src{5}.
-The test is one domain and 50 tasks, with no cost, latency or false-block count\src{1}.
 
 \textbf{Ours.}
 This has the same shape as our baseline, with Z3 in place of Python.

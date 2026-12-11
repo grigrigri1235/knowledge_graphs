@@ -16,13 +16,17 @@ On closed models the agent is re-prompted with the broken constraint.
 After repeated failures it emits an error no-op.
 
 \textbf{Weakness and trade-offs.}
+In the main experiments, experts write the specs and the query functions by hand for each domain.
+The hours are not reported\src{1}.
+This may not be practical for a company with many policies that change often\src{5}.
+An LLM wrote specs in one small test only, on one domain and one model\src{1}.
+All tests use the two $\tau$-bench domains\src{1}.
+The harm set is 17 adversarial tasks per domain, written by the authors\src{1}.
+So the specs may be tuned to this benchmark\src{5}.
 Consent goes through an \texttt{action\_confirmed} tool that the agent calls itself.
 So the guard checks that the call exists, not that the user agreed\src{1}.
 No rule can read the user's words, so a stated reason or a complaint cannot be expressed\src{5}.
-In the main experiments, experts write the specs and the query functions for each domain.
-The hours are not reported\src{1}.
 The ``100\% conformance'' is measured against the authors' own spec\src{1}.
-The harm set is 17 adversarial tasks per domain, written by the authors\src{1}.
 Wall time rose about 44\% on Qwen3-32B\src{2}.
 Token-level repair needs open weights\src{1}.
 The public repository holds only a placeholder README\src{3}.
@@ -49,10 +53,12 @@ Enforcement can stop the run, ask the user, run a corrective action, or let the 
 Rules are hand-written, or an LLM writes them from natural-language requirements.
 
 \textbf{Weakness and trade-offs.}
-Someone must write the rules and the check code for each domain.
+A person must write the rules and the check code by hand for each domain.
 No hours are reported\src{1}.
+This may not be practical for a company with many policies that change often\src{5}.
+LLM-written rules cut this work.
+But they reached 70.96\% recall on embodied tasks and missed unlisted cases\src{2}.
 Checks are code, so ``the user confirmed'' has no native home\src{5}.
-LLM-written rules reached 70.96\% recall on embodied tasks and missed unlisted cases\src{2}.
 The paper has no customer-service domain and no $\tau$-bench\src{5}.
 
 \textbf{Ours.}
@@ -79,9 +85,12 @@ Its main results are on $\tau^2$-bench airline only.
 Retail and BFCL appear only as negative controls.
 
 \textbf{Weakness and trade-offs.}
-Coverage is four gates in one domain.
+The major weakness is hand work fitted to one benchmark.
+The authors wrote four gates by hand, with no method for a new domain\src{5}.
+The gates were written from the policy and tested on the same 50 airline tasks.
+The repeat runs change seeds, not tasks\src{1}.
+So the gates may be tuned to these tasks\src{5}.
 Rules that need the user's words are out of scope\src{1}.
-The authors wrote the gates by hand, with no method for a new domain\src{5}.
 Gate quality is uneven.
 The baggage gate fired 42 times.
 Forty of those were false blocks\src{2}.
@@ -111,7 +120,11 @@ An LLM drafts the specs from the policy.
 The authors validate them by hand.
 
 \textbf{Weakness and trade-offs.}
+An LLM drafts the specs, but people must check them.
 The authors report a few hours of manual validation per benchmark\src{1}.
+They also fixed wrong specs while auditing results\src{1}.
+So some tuning to the test tasks is likely\src{5}.
+This review may not be practical for a company with many policies that change often\src{5}.
 None of the 29 airline specs in the repository reads a user message\src{3}.
 The retail rule on the cancel reason checks the argument the agent wrote, not what the user said\src{3}.
 Cost per task was higher than every baseline on $\tau^2$-bench\src{2}.
