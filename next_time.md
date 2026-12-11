@@ -1,16 +1,19 @@
 # Next time: start here
 
-## Where we stopped (2026-12-09)
-Item 1 (lit review for Fujitsu) has a finished draft, pushed in commit `b9bbbce`:
-`docs/planning/lit_review/fujitsu/main.pdf` (11 pages: ~8.5 main body, 1 appendix, refs).
-- How it was made: `fujitsu/plan.md` (plan), `writer_brief.md` (rules for writers), `council/tally.md` (3-of-5 cut votes), `review_notes.md` (fact fixes + open doubts).
-- The user read the PDF up to and including AgentSpec (section 3) and gave edits (all committed). Resume reading at RLVM. Ask for their notes before anything is sent to Fujitsu. Sending is the user's call.
-- Open doubts (in `review_notes.md`): how NOMOS gets consent from user turns is our reading; LeanGuard's model/prompt is unpublished; PolicyGuard's dollar range is our own sum.
+## Where we stopped (2026-12-11)
+**Item 1 is done: the lit review was sent to Fujitsu** (`docs/planning/lit_review/fujitsu/main.pdf`, 11 pages, last commit `931447c`).
+- Structure: Answer, Our guard, 4 method groups (fixed rules on the call; order and obligations; consent and commitments; data flow and injection), then a ranked "Ideas to take" list. No appendix.
+- How it was made: `fujitsu/plan.md`, `writer_brief.md`, councils in `council/`, `council2/`, `council3/` (`council3/reasons.md` has each voter's reasons for the idea ranking), fact notes in `fujitsu/sources/`.
+- Source markers in the PDF: superscript 1-5 (paper / results / docs / code / our inference), legend in the page footer.
 
-**Framing correction (important for the paper).** It is false that "no deterministic guard reads meaning facts". Several read consent narrowly: keywords, a fixed CONFIRM reply, the agent's own report, user-turn cues (NOMOS), or an LLM call outside the proof (LeanGuard). Reasons and complaints are mostly dropped, left to the agent, or sent to one broad LLM call. So our gap is narrower: reading consent, reasons and complaints with small, checked yes/no questions. `review.md` and `brief/` still carry the old claim.
+**Framing (important for the paper).** Several deterministic guards read consent narrowly (keywords, a fixed CONFIRM reply, the agent's own report). Reasons and complaints are mostly dropped, left to the agent, or sent to one broad LLM call. Our gap: reading consent, reasons and complaints with small yes/no questions whose quote code checks.
 
-## What to do next (user's order: 1, then 3, then 2, then 4)
-1. **Lit review:** get the user's notes on `main.pdf`, fix them, recompile (`conda run -n graph_project_env tectonic main.tex` in `fujitsu/`).
+**Main threat found: Microsoft Agent Governance Toolkit** (open source, deterministic engine, plug-in LLM classifiers). A reviewer may ask "why not that toolkit plus one LLM classifier per fact?". We beat one big judge (TGR) on cost; we have NOT compared against a plain per-fact LLM classifier on accuracy or stability. Plan that comparison when measurement is allowed. Notes: `fujitsu/sources/agt_*.md`.
+
+**Correction recorded:** no person checked our code facts, our 12 questions, or the code-vs-question split; LLM agents wrote them. Docs were fixed (commit `b8197f0`).
+
+## What to do next (user's order: 3, then 2, then 4)
+1. **Wait for Fujitsu's feedback on the review**, and fix if they ask.
 2. **Task definition (item 3).** Brainstorm/grill with the user. Main open question: is the paper's main task (a) per-call violation detection or (b) task success given no violation? Earlier recommendation: (a) as main, (b) as the "does not hurt success" result.
    - Discussed in chat: the meeting's "F1" = precision/recall of a per-call violation detector against true labels. It is not circular: labels are made offline with the full trajectory (slow, costly), the guard decides live before the call. Label sources: people label a sample; violations built in on purpose (change one call in a clean trajectory); a strong LLM offline plus human spot checks. Labels must not come from our 98 rules (an LLM wrote them; they are not ground truth).
    - τ-bench grades only the final database state, so "succeeded but violated" is invisible to it (Mor's example). Per-call labels serve both (a) and (b).
@@ -24,7 +27,7 @@ Item 1 (lit review for Fujitsu) has a finished draft, pushed in commit `b9bbbce`
 - AWS also feeds ML scores into fixed rules as a number: the same shape as our guard. Useful to defend the design.
 
 ## Fujitsu's next-steps email (contact: Mor; meeting with Eran and Avi)
-1. Renewed lit review on Deterministic Governance suites (Eran). Draft done.
+1. Renewed lit review on Deterministic Governance suites (Eran). Sent 2026-12-11.
 2. Define the paper's contribution (Eran, then Fujitsu).
 3. Task definition (Eran + Fujitsu): (a) given history + next tool call, is there a violation? (b) agent quality given no violation during execution. Mor says our experiments target (b), and attached a realistic example of a task completed while violating policy.
 4. General timeline to submission (Eran).
