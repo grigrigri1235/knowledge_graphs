@@ -86,25 +86,53 @@ Ours is not measured.
 
 \subsection*{Symbolic Guardrails \cite{g1:symbolic}}
 \textbf{How it works.}
-The authors put the checks inside the tool code.
-They validate arguments, add tools that compute prices, and restrict reason fields to fixed values.
-For confirmation, the harness sends the user a fixed message.
-The write runs only if the reply starts with CONFIRM.
-One author writes all of this per benchmark.
+The idea is simple: do not ask the model to judge a rule if code can check it.
+So the authors move the policy into the tools themselves.
+Figure~\ref{fig:symbolic} follows one write, such as cancelling a flight.
+
+First, the agent gets help before it acts.
+New tools compute numbers such as the price or the compensation amount.
+So the agent no longer does this arithmetic itself\src{1}.
+
+Second, the agent calls the write tool.
+The tool now has extra fields.
+A reason field accepts only a fixed list of values.
+A true/false field says whether the user's reason is covered by insurance.
+The agent fills in both\src{4}.
+
+Third, code inside the tool checks the call.
+It checks ownership, dates, fare class and similar facts against the database.
+The airline tool holds about 100 such checks\src{4}.
+If one fails, the agent gets an error message that names the rule.
+
+Fourth, the harness asks the user, not the agent.
+It sends a fixed message with the tool name and its arguments.
+The write runs only if the user's reply starts with the word CONFIRM\src{4}.
+
+No LLM takes part in any of these checks.
+A record-only mode also exists.
+It logs would-be violations without blocking\src{4}.
+
+\input{fig_symbolic}
 
 \textbf{Weakness and trade-offs.}
-The major weakness is hand work per benchmark.
-One author wrote all checks by hand for each benchmark\src{1}.
-For $\tau^2$ airline the tool rewrite is about 2,300 lines\src{4}.
+The major weakness is hand work fitted to one benchmark.
+One author wrote all the checks by hand\src{1}.
+For airline the rewritten tool code is about 2,300 lines\src{4}.
 The hours are not reported\src{1}.
 This may not be practical for a company with many policies that change often\src{5}.
-The rewrite also changes the tool signatures\src{1}.
-Meaning facts move to the acting agent.
-It passes a boolean that says whether the user's reason is covered.
-The tool trusts it as is, so it is a self-report\src{4}.
-Rules such as ``no compensation unless asked'' are listed as not enforceable\src{1}.
-Only airline was run on $\tau^2$-bench (Verified), with two models and 50 tasks\src{1}.
-The utility gain is not significant\src{2}.
+The tests are also small.
+Only airline was run, on 50 tasks with two models\src{1}.
+The gain in task success is not significant\src{2}.
+
+The second weakness is that meaning facts move to the agent.
+The insurance field is filled in by the acting agent, and the tool trusts it as is.
+So this fact is a self-report, not a check\src{4}.
+Rules such as ``no compensation unless the user asks'' are listed as not enforceable\src{1}.
+
+The third weakness is that the method changes the system around the agent.
+The tool signatures change\src{1}.
+The user must answer in a fixed format, which real customers do not do\src{5}.
 
 \textbf{Ours.}
 We keep the tools and the user's way of talking unchanged.

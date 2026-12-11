@@ -1,0 +1,24 @@
+\begin{figure}[ht]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  st/.style={draw,rounded corners,align=center,font=\small,minimum height=12mm,text width=3.1cm},
+  note/.style={font=\scriptsize\itshape,text=gray!70!black,align=center,text width=2.8cm},
+  >=Stealth]
+\node[st,fill=blue!8] (c) {\textbf{1. Compute tools}\\price,\\compensation};
+\node[st,fill=orange!12,right=8mm of c] (w) {\textbf{2. Write call}\\fixed reason list,\\insurance true/false};
+\node[st,fill=blue!8,right=8mm of w] (v) {\textbf{3. Checks in tool}\\owner, dates, fare\\vs database};
+\node[st,fill=blue!8,right=10mm of v] (h) {\textbf{4. Harness asks user}\\fixed message};
+\node[st,fill=green!12,right=14mm of h,text width=1.6cm] (run) {write runs};
+\draw[->] (c)--(w); \draw[->] (w)--(v);
+\draw[->] (v)--node[above,font=\scriptsize]{pass}(h);
+\draw[->] (h)--node[above,font=\scriptsize]{CONFIRM}(run);
+\node[st,fill=red!10,below=9mm of v,text width=3.4cm,minimum height=8mm] (err) {error to agent, names the rule};
+\draw[->] (v)--node[right,font=\scriptsize]{fail}(err);
+\draw[->] (h.south) |- node[pos=0.25,right,font=\scriptsize]{other reply} (err.east);
+\node[note,below=1mm of w] {filled in by the agent:\\a self-report};
+\node[note,below=1mm of c] {code does the math};
+\end{tikzpicture}}
+\caption{Symbolic Guardrails, one write. Blue steps are code. The orange step is the agent's own input, which the tool trusts.}
+\label{fig:symbolic}
+\end{figure}
