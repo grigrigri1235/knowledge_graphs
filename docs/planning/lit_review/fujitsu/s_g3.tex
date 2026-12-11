@@ -1,10 +1,7 @@
 \section{Consent and commitments}
-These methods tie a write to what the user approved.
-LedgerAgent uses no LLM inside the check.
-LeanGuard is a hybrid.
-An LLM sets its consent fact.
-Logic decides the rest.
-Both need people to write or review rules for each domain.
+This method ties a write to what the user approved.
+It uses no LLM inside the check.
+People write its rules for each domain.
 This may not be practical for a company with many policies that change often\src{5}.
 
 \subsection*{LedgerAgent \cite{g3:ledgeragent}}
@@ -49,21 +46,3 @@ Our consent question asks only whether the user said go ahead.
 Store what the user was shown.
 Run the call only if it and its recomputed effects match.
 This needs no new model call.
-
-\subsection*{LeanGuard \cite{g3:leanguard}}
-\textbf{How it works.}
-It is the closest method to ours.
-An LLM sets the consent fact, tied to the exact call, and it is used once.
-Formal logic decides everything else, with a proof checked at build time\src{1}.
-
-\textbf{Weakness and trade-offs.}
-Humans review and fix the rules an LLM drafts\src{1}.
-The consent model and prompt are not published\src{1}.
-Reasons and complaints are not modeled\src{5}.
-
-\textbf{Ours.}
-We cover more meaning facts, such as a stated reason or a complaint.
-LeanGuard is stronger on guarantees and has public code.
-
-\textbf{Idea to take.}
-Log blocks caused by an unknown fact apart from blocks caused by a rule.

@@ -4,7 +4,7 @@ They read facts that code can see: the call's arguments, stored data, the order 
 Facts that need the conversation's meaning are their weak spot.
 Examples are whether the user agreed, gave a reason, or complained.
 Several guards do read consent.
-They use keywords, a fixed confirmation reply, the agent's own report, or a separate LLM call that sits outside the checked part.
+They use keywords, a fixed confirmation reply, or the agent's own report.
 A stated reason or a complaint is mostly dropped, left to the agent, or handed to one broad LLM call.
 Our guard sits in this gap.
 It sets each meaning fact with a tiny yes/no question.

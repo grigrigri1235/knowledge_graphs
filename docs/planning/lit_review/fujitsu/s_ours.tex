@@ -38,8 +38,7 @@ Figure~\ref{fig:ours} shows the flow.
 
 \paragraph{The gap it targets.}
 Few deterministic guards we found read facts that need the conversation's meaning.
-Those that read consent use keywords, a fixed confirmation reply, the agent's own report, or a separate LLM call.
-In LeanGuard that call sits outside the proved part.
+Those that read consent use keywords, a fixed confirmation reply, or the agent's own report.
 None of them sets a stated reason or a complaint from the user's words with a check on the answer.
 Other guards drop those rules or hand every fact to one broad LLM call.
 Ours keeps the rules.
