@@ -1,0 +1,66 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{tikz,booktabs,xcolor,enumitem}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{keep}{HTML}{2E7D32}\definecolor{cut}{HTML}{C62828}\definecolor{new}{HTML}{1565C0}
+\setlist{nosep}
+\title{Plan: reframe the lit review\\\large learn the field to improve our guard}
+\date{2026-12-11}
+\begin{document}\maketitle
+\noindent\textbf{Goal.} The review exists to learn what the field does, so we can improve our guard. It is not a comparison. Today it reads as ``us vs them''.
+
+\section*{Decisions}
+\begin{tabular}{@{}ll@{}}\toprule
+Claim ``much cheaper'', ``we measure success'' & keep (known facts)\\
+Ideas & sorted by value/effort; never say so\\
+Table & \textcolor{new}{add a map table}, no ranking columns\\
+Source markers & keep superscripts, use fewer\\
+Writer & Fable 5.2; style from 5 Sonnet notes\\\bottomrule
+\end{tabular}
+
+\section*{New document order}
+\begin{center}\begin{tikzpicture}[b/.style={draw,rounded corners,minimum width=2.3cm,minimum height=.9cm,align=center,font=\small},>=Stealth]
+\node[b,fill=new!15](s){1 Summary\\goal + scope};
+\node[b,fill=new!15,right=.4cm of s](m){Map table\\(new)};
+\node[b,fill=new!15,right=.4cm of m](i){Ideas\\(moved up)};
+\node[b,right=.4cm of i](o){2 Our guard};
+\node[b,right=.4cm of o](g){3--6 Entries};
+\foreach \a/\c in {s/m,m/i,i/o,o/g}\draw[->](\a)--(\c);
+\end{tikzpicture}\end{center}
+
+\section*{Each entry: before and after}
+\begin{center}\begin{tikzpicture}[b/.style={draw,minimum width=4.2cm,minimum height=.65cm,font=\small},>=Stealth]
+\node[font=\bfseries] at (0,.7){Before}; \node[font=\bfseries] at (7,.7){After};
+\node[b](a1) at (0,0){How it works};
+\node[b,fill=cut!15](a2) at (0,-.75){Weakness (stock lines)};
+\node[b,fill=cut!15](a3) at (0,-1.5){Ours (us vs them)};
+\node[b](a4) at (0,-2.25){Idea to take};
+\node[b,fill=keep!15](b1) at (7,0){How it works};
+\node[b,fill=keep!15](b2) at (7,-.75){How it reads the conversation};
+\node[b,fill=keep!15](b3) at (7,-1.5){Only weaknesses to avoid};
+\node[b,fill=new!15,minimum height=1.4cm,align=center](b4) at (7,-2.6){What we take\\\footnotesize(incl.\ where theirs is stronger)};
+\draw[->](a1)--(b1);\draw[->](a2)--(b3);\draw[->](a3.east)--(b4.west);\draw[->](a4.east)--(b4.west);
+\end{tikzpicture}\end{center}
+
+\section*{Changes}
+\begin{enumerate}
+\item \textbf{Summary.} Rewrite the Answer box: what we learned, which ideas matter most. Add goal and how papers were chosen. Gap claim becomes one short finding.
+\item \textbf{Map table.} Row per system: how it works, how it reads the conversation, idea we take.
+\item \textbf{Ideas} move up. Each: change to our guard + link to entry.
+\item \textbf{Entries.} New closing block ``What we take''. CaMeL/FIDES get it too.
+\item \textbf{Repetition.} Cut stock lines (5x, 4x, 4x, 3x). Shared caveats once per section intro. Quote check explained once.
+\item \textbf{Terms.} One name each: our guard, TGR (spelled out once), meaning fact, yes/no question, checked quote, call.
+\item \textbf{Sentences.} Short for single facts. Join cause and contrast with So / But / because.
+\item \textbf{Keep.} Toolkit note, all numbers, code findings, our own limits.
+\end{enumerate}
+
+\section*{Steps}
+\begin{center}\begin{tikzpicture}[b/.style={draw,rounded corners,minimum height=.9cm,align=center,font=\small,text width=2.6cm},>=Stealth]
+\node[b,fill=new!15](1){Fable rewrites\\all files};
+\node[b,right=.5cm of 1](2){Compile\\tectonic};
+\node[b,right=.5cm of 2](3){Opus check:\\facts, terms, voice};
+\node[b,right=.5cm of 3](4){Commit local;\\push only on OK};
+\draw[->](1)--(2);\draw[->](2)--(3);\draw[->](3)--(4);\draw[->](3.south)--++(0,-.5)-|node[pos=.25,below,font=\scriptsize]{fixes}(1.south);
+\end{tikzpicture}\end{center}
+\noindent\textbf{Out of scope:} section 4 with one paper; new research.
+\end{document}
