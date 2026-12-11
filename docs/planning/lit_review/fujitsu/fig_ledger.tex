@@ -1,0 +1,19 @@
+\begin{figure}[ht]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  st/.style={draw,rounded corners,align=center,font=\small,minimum height=11mm,text width=2.6cm},
+  >=Stealth]
+\node[st,fill=orange!12] (d) {\textbf{1. Agent drafts}\\a write call};
+\node[st,fill=blue!8,right=7mm of d] (r) {\textbf{2. Code rule}\\checks it, computes\\refund or price};
+\node[st,fill=blue!8,right=7mm of r] (p) {\textbf{3. Show user}\\fixed message,\\open commitment};
+\node[st,fill=orange!12,right=7mm of p] (y) {\textbf{4. Agent reads reply}\\was it a yes?};
+\node[st,fill=blue!8,right=7mm of y] (m) {\textbf{5. Match}\\same call,\\same effects?};
+\node[st,fill=green!12,right=7mm of m,text width=1.5cm] (go) {runs};
+\draw[->] (d)--(r); \draw[->] (r)--(p); \draw[->] (p)--(y); \draw[->] (y)--(m); \draw[->] (m)--(go);
+\node[st,fill=gray!10,below=7mm of p,text width=6.2cm,minimum height=8mm] (l) {\textbf{ledger}: tool results + commitments (code only)};
+\draw[<->,dashed] (r.south) |- (l.west); \draw[<->,dashed] (m.south) |- (l.east);
+\end{tikzpicture}}
+\caption{LedgerAgent, one write. Blue steps are code. Orange steps are the acting agent's own judgement.}
+\label{fig:ledger}
+\end{figure}

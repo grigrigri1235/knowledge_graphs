@@ -10,37 +10,47 @@ All three need people to write or review rules for each domain.
 This may not be practical for a company with many policies that change often\src{5}.
 
 \subsection*{LedgerAgent \cite{g3:ledgeragent}}
+\textbf{What the ledger is.}
+A ledger is a running record that only code writes.
+It has two parts.
+One is a log of every tool result, such as the reservation the agent looked up.
+The other is a list of commitments.
+A commitment is one change shown to the user: the exact call, its price or refund, and the user's reply\src{1}.
+
 \textbf{How it works.}
-Plain code builds a ledger from tool results and from the user's replies to proposed changes.
-No language model is involved in the ledger.
-Each proposed change becomes a commitment.
-A commitment holds the exact calls, the change as the user saw it, the reply, and a status.
-A controller checks every write with a hand-written rule per tool.
-It recomputes consequences, such as a refund amount.
-A write that needs approval passes only if it matches an answered commitment with the same recomputed consequences.
-The agent LLM itself decides whether the user approved.
-A fixed list of cue words (``only'', ``wait'') holds back the call once.
+Figure~\ref{fig:ledger} follows one write.
+The agent drafts a call that changes data.
+Code checks it with a hand-written rule for that tool, and recomputes its effects, such as the refund\src{1}.
+If no commitment covers it yet, code shows the user the change in a fixed message and opens a commitment.
+When the user replies, the agent decides whether that reply was a yes\src{1}.
+The call then runs only if it matches the commitment, with the same recomputed effects.
+So a yes counts only for the change the user actually saw.
+No LLM takes part in the checks.
+
+\input{fig_ledger}
 
 \textbf{Weakness and trade-offs.}
-On $\tau^2$-bench the rules are written by hand for each domain\src{1}.
-They total about 4,000 lines of code across eight domains\src{1}.
-Rules that depend on user wording were dropped\src{1}.
+The major weakness is the conversation.
 Facts that need the meaning of a user message are left to the acting agent\src{1}.
-The paper says most remaining violations depend on reading user statements\src{1}.
-It needs extra user turns and more tokens per conversation\src{2}.
-So it is an agent design, not a drop-in guard\src{5}.
+This includes whether the user approved.
+A short list of cue words such as ``wait'' is the only backstop\src{1}.
+The paper says most remaining violations come from reading user statements\src{1}.
+Rules that depend on user wording were dropped\src{1}.
+
+The rules are written by hand for each domain, about 4,000 lines in total\src{1}.
+It adds user turns and tokens, so it is an agent design, not a drop-in guard\src{2,5}.
 No public code is known.
 
 \textbf{Ours.}
-Our guard leaves the conversation protocol unchanged.
-But LedgerAgent makes zero LLM calls in the check.
+Our guard leaves the conversation unchanged.
+LedgerAgent makes zero LLM calls in its checks.
 It also ties a yes to the exact change shown.
 Our consent question asks only whether the user said go ahead.
 
 \textbf{Idea to take: commitment match.}
 Store what the user was shown.
-Then require the executed call and its recomputed consequences to match it.
-Code can do this with no new model call.
+Run the call only if it and its recomputed effects match.
+This needs no new model call.
 
 \subsection*{NOMOS \cite{g3:nomos}}
 \textbf{How it works.}
