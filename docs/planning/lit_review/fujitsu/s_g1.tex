@@ -205,3 +205,6 @@ They run on a production engine with zero LLM calls at run time\src{3}.
 
 \textbf{Idea to take.}
 Use a Cedar-like engine for exact fields, and our questions for rules it cannot translate.
+Audit our inherited rules once with code, as the paper does: find rules that clash or never fire.
+Without such checks, NOMOS \cite{g3:nomos} found 8 of 14 airline rules did not work\src{1}.
+Also check for ``only if'' that was read as ``if'' \cite{g3:solveraided}.

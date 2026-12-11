@@ -1,12 +1,10 @@
-\section{Consent, commitments and logic checks}
-These three methods share two themes.
-Some tie a write to what the user approved.
-Others check the rules themselves with logic.
-LedgerAgent and NOMOS use no LLM inside the check.
+\section{Consent and commitments}
+These methods tie a write to what the user approved.
+LedgerAgent uses no LLM inside the check.
 LeanGuard is a hybrid.
 An LLM sets its consent fact.
 Logic decides the rest.
-All three need people to write or review rules for each domain.
+Both need people to write or review rules for each domain.
 This may not be practical for a company with many policies that change often\src{5}.
 
 \subsection*{LedgerAgent \cite{g3:ledgeragent}}
@@ -51,41 +49,6 @@ Our consent question asks only whether the user said go ahead.
 Store what the user was shown.
 Run the call only if it and its recomputed effects match.
 This needs no new model call.
-
-\subsection*{NOMOS \cite{g3:nomos}}
-\textbf{How it works.}
-An LLM reads the written policy once and proposes rules.
-Plain code then checks each candidate rule against the tool schemas.
-It looks for rules that block themselves, cannot be reached, read an argument the tool lacks, or can never hold.
-At run time a pure-code gate allows or blocks each call from a fact store.
-Facts come only from tool results and the user's own turns, never from agent text.
-Each confirmation is used up by one write.
-
-\textbf{Weakness and trade-offs.}
-A human builds 34 named predicates across the three $\tau^2$-bench domains, plus two tables per domain\src{1}.
-Hours are not reported (not known).
-Meaning facts are thin, since there is no LLM at run time\src{5}.
-How confirmation is set from user turns is not explained in the paper (not known).
-Single-use confirmations over-block.
-Most refusals its judge accepted were used-up confirmations\src{2}.
-The compiler is proprietary\src{1}.
-Only artifacts are public, under a non-commercial licence\src{3}.
-
-\textbf{Ours.}
-Our rules come from the baseline unchanged.
-No check like NOMOS's has been run on them.
-So NOMOS is stronger on rule quality.
-It also makes zero LLM calls at run time.
-It has injection results.
-Ours is stronger on conversation facts.
-
-\textbf{Idea to take: rule audit.}
-Run NOMOS-style code checks once on our inherited rules.
-They need only our fact list and the tool schemas.
-The result is a list of dead, clashing or over-wide rules, each with the clause that triggers it.
-Without such checks, 8 of 14 airline rules in NOMOS were inoperable\src{1}.
-Add one more check from Solver-aided policy checking \cite{g3:solveraided}: look for ``only if'' that was read as ``if''.
-Those authors name this as a failure of rules compiled by an LLM.
 
 \subsection*{LeanGuard \cite{g3:leanguard}}
 \textbf{How it works.}
