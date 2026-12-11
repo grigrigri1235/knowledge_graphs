@@ -1,0 +1,28 @@
+\begin{figure}[ht]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  st/.style={draw,rounded corners,align=center,font=\small,minimum height=11mm,text width=2.9cm},
+  >=Stealth]
+% build time
+\node[font=\small\bfseries,anchor=west] at (-1.6,1.25) {Build time (once)};
+\node[st,fill=gray!10] (in) {policy text,\\instructions,\\tool list};
+\node[st,fill=orange!12,right=8mm of in] (gen) {\textbf{LLM writes}\\Cedar rules};
+\node[st,fill=blue!8,right=8mm of gen] (hc) {\textbf{code checker}\\syntax, contradictions,\\dead rules};
+\node[st,fill=orange!12,right=8mm of hc] (sc) {\textbf{LLM checker}\\does it mean\\the policy?};
+\node[st,fill=gray!10,right=8mm of sc,text width=1.8cm] (rules) {rules};
+\draw[->] (in)--(gen); \draw[->] (gen)--(hc); \draw[->] (hc)--(sc); \draw[->] (sc)--node[above,font=\scriptsize]{pass}(rules);
+\draw[->,dashed] (sc.north) to[bend right=20] node[above,font=\scriptsize]{errors, retry ($\le$3)} (gen.north);
+% run time
+\node[font=\small\bfseries,anchor=west] at (-1.6,-1.55) {Run time (every call, no LLM)};
+\node[st,fill=gray!10,below=19mm of in] (call) {tool call\\+ user messages};
+\node[st,fill=blue!8,right=8mm of call] (flag) {\textbf{text patterns}\\set flags, e.g.\\``urgent''};
+\node[st,fill=blue!8,right=8mm of flag] (eng) {\textbf{Cedar engine}\\default deny,\\forbid wins};
+\node[st,fill=green!12,right=8mm of eng,text width=2.2cm] (ok) {allow};
+\node[st,fill=red!10,below=4mm of ok,text width=2.2cm,minimum height=8mm] (no) {deny, with reason};
+\draw[->] (call)--(flag); \draw[->] (flag)--(eng); \draw[->] (eng)--(ok); \draw[->] (eng.east) -- ++(3mm,0) |- (no.west);
+\draw[->,dashed] (rules.south) |- ($(eng.north)+(0,4mm)$) -- (eng.north);
+\end{tikzpicture}}
+\caption{Cedar-based guards. Orange steps use an LLM, blue steps are code. In AWS, a person writes rules in plain English, and the gateway runs the engine on every call.}
+\label{fig:cedar}
+\end{figure}

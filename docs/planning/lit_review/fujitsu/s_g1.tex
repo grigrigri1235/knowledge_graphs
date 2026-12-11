@@ -150,36 +150,75 @@ A partner can then trial the guard before it blocks anything.
 Also: ask the user a fixed question when we can, to save an LLM call.
 
 \subsection*{Cedar-based guards: autoformalization \cite{g1:cedar} and AWS AgentCore Policy \cite{g1:aws}}
-\textbf{How it works.}
-Both use Cedar, an access-control language, and check each tool call before it runs.
-In the autoformalization paper, an LLM writes Cedar policies from agent instructions and tool definitions.
-Cedar tooling checks syntax, schema, contradictions and empty rules.
-A second LLM scores whether each rule matches the intent.
-The engine fails closed, so an engine error blocks the action.
-AWS AgentCore Policy is a managed product built the same way.
-A gateway intercepts each call outside the agent code.
-Default is deny, and forbid wins.
-An authoring service turns natural language into Cedar and validates it against the tool schema.
+\textbf{What Cedar is.}
+Cedar is a small rule language from AWS.
+It was made to answer one question: may this caller do this action?
+Each rule says \emph{permit} or \emph{forbid}, plus conditions on the action's fields.
+For example: forbid a refund when the amount is over 500.
+An engine reads all the rules for each request and returns allow or deny.
+Two defaults make it safe.
+If no rule permits the action, it is denied.
+If any rule forbids it, it is denied, even if another rule permits it.
+The engine is plain code, so the same request always gets the same answer.
+
+\textbf{How the autoformalization paper uses it.}
+The work has two phases, shown in Figure~\ref{fig:cedar}.
+
+At build time, an LLM writes the rules.
+It reads the agent's instructions, the policy text and the list of tools.
+Code turns the tool list into a schema: the actions and fields a rule may mention.
+Then two checkers read each draft.
+The first is code.
+It finds broken syntax, rules that contradict each other, and rules that can never fire.
+The second is another LLM.
+It grades whether each rule means what the policy meant.
+If either checker objects, the writer LLM gets the errors and tries again, up to three times\src{1}.
+
+At run time, no LLM is used.
+Before every tool call, the engine checks the call against the rules.
+If the engine fails, the call is blocked.
+The catch is that rules see only fields, not the conversation.
+So facts about the dialogue, such as ``the request is urgent'', are first turned into true/false flags.
+Text patterns set these flags from the user's messages\src{1}.
+
+\textbf{How AWS AgentCore Policy uses it.}
+It is the same run-time idea, sold as a managed service.
+A gateway sits between the agent and its tools.
+Every tool call passes through it, and the gateway runs the Cedar engine\src{3}.
+People write rules in plain English.
+A service turns them into Cedar and checks them against the tool schema\src{3}.
+Rules can also count past calls in the same session, for example ``at most three refunds''\src{3}.
+
+\input{fig_cedar}
 
 \textbf{Weakness and trade-offs.}
-The paper tests one benchmark only, MedAgentBench, a medical records agent\src{1}.
-The test is an offline replay of fixed runs, with no task success and no false-block rate\src{1}.
-So how the rules behave on other policies is not known.
-Rules see structured fields only.
-In the paper, dialogue facts such as urgency are set by patterns.
-How a confirmation token is detected is not described (not known).
-Recognition accuracy is not reported\src{1}. Paraphrase will likely break the patterns\src{5}.
-The engine is stateless, so order across turns needs flags computed beforehand\src{1}.
+The first weakness is the conversation.
+Rules can only test fields, so meaning has to become a flag first.
+In the paper, text patterns do this.
+Their accuracy is not reported\src{1}.
+Paraphrases will likely slip past them\src{5}.
+How the paper detects ``the user confirmed'' is not described.
 In AWS, session history means recorded tool calls, not the dialogue\src{3,5}.
-The caller supplies the session id, so a new session resets counts\src{3}.
-No accuracy numbers for AWS are published (not known).
+
+The second weakness is the test.
+The paper uses one benchmark, a medical records agent\src{1}.
+It replays fixed runs offline.
+So it reports neither task success nor how often good calls are blocked\src{1}.
+How the rules behave on other policies is not known.
+AWS publishes no accuracy numbers.
+
+Smaller limits follow.
+The engine forgets everything between calls.
+So any rule about order needs a flag computed beforehand\src{1}.
+In AWS, the caller supplies the session id, so a new session resets the counts\src{3}.
 
 \textbf{Ours.}
 Our rules are also written once by an LLM.
 They are not audited.
 We differ on conversation facts.
-Ours use a yes/no answer with a checked quote.
+Ours use a yes/no answer with a checked quote, not a text pattern.
 We also measure task success.
-These guards are stronger on formal checks of the compiled rules.
+These guards are stronger on checking the rules themselves before use.
 They run on a production engine.
-They make zero LLM calls at run time, unless AWS's optional Guardrails scores are used\src{3}.
+They make zero LLM calls at run time, unless AWS's optional content scores are used\src{3}.
+
