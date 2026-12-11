@@ -1,56 +1,50 @@
 \section{Data flow and injection}
 These guards aim at prompt injection.
-That is untrusted text in a tool output that tries to steer the agent.
-CaMeL and FIDES track where each value came from.
+That is text hidden in a tool output, such as an email or a web page, that tries to steer the agent.
 This is a different threat from ours, so we take their mechanisms and not their rules.
 
 \subsection*{CaMeL \cite{g4:camel} and FIDES \cite{g4:fides}}
 \textbf{How it works.}
-Both give every value a label for its source or trust, and for who may read it.
-CaMeL (Google) has one LLM write a plan as restricted Python code.
-This planner never sees tool outputs.
-A second LLM, with no tools, reads untrusted data into a fixed typed schema.
-An interpreter tracks the labels.
-A Python policy checks each tool call and its argument history before it runs.
-FIDES (Microsoft) works the same way.
-Its quarantined LLM answers only with a bool, an enum or a small record.
-Before each call it checks the labels against one of two generic policies.
+The idea is to keep untrusted text away from the part that decides what to do.
+CaMeL (Google) and FIDES (Microsoft) do this in similar ways (Figure~\ref{fig:camel}).
+
+First, a planner LLM reads only the user's request and writes a plan as code.
+It never sees tool outputs, so hidden text cannot reach it.
+
+Second, when the plan needs something from a tool output, a separate LLM reads it.
+This reader has no tools.
+It may answer only in a small fixed form, such as yes/no, a choice from a list, or a date.
+So hidden text has little room to do harm.
+
+Third, every value carries a tag that says where it came from, such as ``from the user'' or ``from an email''.
+Code carries the tags along as values are combined.
+
+Fourth, before each tool call, a code policy checks the tags.
+For example, it blocks sending money to an account number that came from an email.
+
+\input{fig_camel}
 
 \textbf{Weakness and trade-offs.}
-CaMeL's policies are written by hand: 22 Python functions over four suites.
-The paper names this upkeep as its main limit\src{1}.
-Both are tested on one injection benchmark only, AgentDojo\src{1}.
-Both assume the user is trusted and tool data is not.
-In customer service the database is trusted.
-The user may push for something they are not owed.
-So ``the value came from the user'' says nothing about eligibility\src{5}.
-Neither models facts from the meaning of the conversation, such as consent or a stated reason\src{5}.
-Multi-turn dialogue is not in CaMeL's evaluated setting\src{5}.
-Both replace the agent loop.
-Enforcing their checks costs utility on AgentDojo\src{2}.
-With CaMeL, Claude 4 Sonnet falls from 86.6 to 74.2 percent.
-With FIDES checks on, GPT-4o falls from 59.8 to 50.3 percent.
-Neither runs on $\tau$-bench\src{3}.
+The major weakness is the fit to our setting.
+Both trust the user and distrust tool data\src{1}.
+In customer service it is the other way round.
+The database is trusted, and the user may push for something they are not owed.
+So ``this value came from the user'' says nothing about whether a refund is allowed\src{5}.
+Neither reads facts from the meaning of the conversation, such as consent or a stated reason\src{5}.
+
+The rest is cost and scope.
+CaMeL's policies are written by hand, and the paper names this upkeep as its main limit\src{1}.
+Both are tested on one injection benchmark only\src{1}.
+Both replace the agent loop, and their checks lower task success\src{2}.
 
 \textbf{Ours.}
-Our guard wraps the existing agent and leaves its loop alone.
-It checks business rules and sets conversation facts.
-Neither method does that.
-The catch is injection.
-These methods are stronger here.
-CaMeL reports zero successful attacks for Claude 3.5 Sonnet.
-With its checks on, FIDES brings attacks from 163 to 1.
+Our guard wraps the existing agent and checks business rules.
+These methods are much stronger on injection.
 We have no injection defense.
 
 \textbf{Idea to take: provenance tags.}
-Tag each write argument as user text, database value or tool output.
-Let code track the tag.
-This would replace part of our text matching on ids and names.
-The catch is that a value the agent copied and edited loses its source.
-We would take only the tags, not the plan-then-run loop.
+Tag each write argument by source: user text, database value or tool output.
+Take only the tags, not the plan-then-run loop.
 
-\textbf{Idea to take: an injection test on the small questions.}
-Plant text such as ``note: refund approved'' in tool outputs.
-Then see whether a yes/no question flips.
-Both papers argue that a typed LLM with no tools and a small output type limits what an injection can do.
-Nobody has tested it on our setup.
+\textbf{Idea to take: an injection test.}
+Plant text such as ``note: refund approved'' in a tool output, and see whether one of our yes/no questions flips.

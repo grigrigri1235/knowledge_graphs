@@ -1,0 +1,19 @@
+\begin{figure}[ht]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  st/.style={draw,rounded corners,align=center,font=\small,minimum height=11mm,text width=3.3cm},
+  >=Stealth]
+\node[st,fill=gray!10] (u) {user request};
+\node[st,fill=orange!12,right=7mm of u] (p) {\textbf{1. Planner LLM}\\writes plan as code\\never sees tool text};
+\node[st,fill=blue!8,right=7mm of p] (i) {\textbf{3. Code runs plan}\\tags every value\\with its source};
+\node[st,fill=blue!8,right=7mm of i] (c) {\textbf{4. Policy check}\\on the tags};
+\node[st,fill=green!12,right=9mm of c,text width=1.6cm] (t) {tool call};
+\node[st,fill=red!8,below=8mm of p] (o) {tool output\\(may hide text)};
+\node[st,fill=orange!12,below=8mm of i] (q) {\textbf{2. Reader LLM}\\no tools, small\\fixed answers};
+\draw[->] (u)--(p); \draw[->] (p)--(i); \draw[->] (i)--(c); \draw[->] (c)--node[above,font=\scriptsize]{allow}(t);
+\draw[->] (o)--(q); \draw[->] (q)--node[right,font=\scriptsize]{tagged value}(i);
+\end{tikzpicture}}
+\caption{CaMeL and FIDES. Untrusted text reaches only the reader LLM, which cannot act. Code tracks where each value came from.}
+\label{fig:camel}
+\end{figure}
