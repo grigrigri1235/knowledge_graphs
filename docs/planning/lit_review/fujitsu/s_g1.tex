@@ -234,3 +234,7 @@ These guards are stronger on checking the rules themselves before use.
 They run on a production engine.
 They make zero LLM calls at run time, unless AWS's optional content scores are used\src{3}.
 
+\textbf{Idea to take.}
+Use a Cedar-like engine for exact fields, and our questions for rules it cannot translate.
+Feed our yes/no answers into rules as plain inputs, like AWS's scores.
+
