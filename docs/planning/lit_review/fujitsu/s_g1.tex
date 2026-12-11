@@ -212,34 +212,40 @@ Also check for ``only if'' that was read as ``if'' \cite{g3:solveraided}.
 \subsection*{Microsoft Agent Governance Toolkit \cite{g1:agt}}
 \textbf{How it works.}
 It is an open-source policy engine that sits in front of every tool call\src{4}.
-The rules come in two forms.
-Simple rules are YAML: a condition, such as ``the tool is \texttt{delete\_file}'', and an action: allow, deny or ask a person.
-Richer rules are written in Rego or Cedar, two existing policy languages\src{4}.
+Each rule is a condition plus an action: allow, deny or ask a person.
+For example: if the tool is \texttt{delete\_file}, deny.
+Simple rules are written in YAML, and richer ones in Rego or Cedar\src{4}.
 A condition can test the tool name, its arguments, the caller's trust score and counters such as a budget\src{4}.
-It can also see the user's text, but only through plain substring matches\src{4}.
 
-The engine checks the rules in order of priority, and the first match wins.
-If nothing matches, the call is denied.
+When a call arrives, the engine checks the rules by priority, and the first match wins.
+So when two rules collide, the higher-priority rule decides.
+If no rule matches, the call is denied.
 A rule that crashes counts as a block\src{4}.
-Most rules are written by hand, helped by ready-made rule packs, for example for finance or healthcare.
-An optional LLM can draft rules, and code then checks them\src{4}.
-The default decision path calls no model.
-A model can affect a verdict only if the user plugs in an optional classifier\src{4}.
+No model takes part, unless the user plugs in an optional classifier\src{4}.
 
 \textbf{Weakness and trade-offs.}
 The major weakness is the conversation.
-Rules see the call's fields, and the user's text only as substrings\src{4}.
-Meaning needs an outside classifier that the user must supply\src{4}.
+A rule can only check whether exact words appear in the user's message\src{4}.
+So ``I want a refund'' and ``I do not want a refund'' both match the word ``refund''.
+Reading meaning needs an outside classifier that the user must supply\src{4}.
 So consent, a stated reason or a complaint are not handled out of the box\src{5}.
 
-Its own limits page lists what it does not check\src{3}.
-One gap is false claims in the agent's reply, such as a wrong refund amount, since only tool calls are checked.
-Another is chains of calls that are each allowed alone.
+Porting to a new policy is not simple.
+People write most rules by hand, helped by generic rule packs\src{4}.
+An optional LLM can draft rules, but its output is generic keyword and tool rules\src{4}.
+So each new policy needs large human effort\src{5}.
+
+It also misses some harms by design\src{3}.
+False claims in the agent's reply, such as a wrong refund amount, are not checked, since only tool calls are.
+Chains of calls that are each allowed alone are not caught.
 For example, reading a customer file is allowed and sending an email is allowed, but together they can leak the file.
-The guard is a library inside the agent's own program, not a separate gateway like AWS.
-So if the agent's code calls a tool directly, without going through the guard, nothing checks it\src{3,5}.
+And the guard is a library inside the agent's own program, not a separate gateway like AWS.
+So a tool call that bypasses it is not checked\src{3,5}.
 No independent test of it was found.
 
 \textbf{Ours.}
 We read meaning facts with a checked yes/no question.
 It is stronger on maturity: open code, many framework adapters, audit and approvals.
+
+\textbf{Idea to take.}
+Give each rule a priority, so that when two rules collide, a clear order decides.
