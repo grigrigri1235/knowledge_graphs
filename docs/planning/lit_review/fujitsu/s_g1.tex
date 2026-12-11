@@ -219,20 +219,23 @@ A condition can test the tool name, its arguments, the caller's trust score and 
 
 When a call arrives, the engine checks the rules by priority, and the first match wins.
 So when two rules collide, the higher-priority rule decides.
-If no rule matches, the call is denied.
-A rule that crashes counts as a block\src{4}.
+If no rule matches, the call is denied\src{4}.
 No model takes part, unless the user plugs in an optional classifier\src{4}.
 
 \textbf{Weakness and trade-offs.}
 The major weakness is the conversation.
 A rule can only check whether exact words appear in the user's message\src{4}.
 So ``I want a refund'' and ``I do not want a refund'' both match the word ``refund''.
-Reading meaning needs an outside classifier that the user must supply\src{4}.
-So consent, a stated reason or a complaint are not handled out of the box\src{5}.
+To read meaning, a user can plug in a classifier or an LLM\src{4}.
+But then the verdict depends on a model, and the toolkit gives no check on its answer.
+The user must also build and test that classifier for each fact\src{5}.
+So consent, a stated reason or a complaint are not handled out of the box.
 
 Porting to a new policy is not simple.
 People write most rules by hand, helped by generic rule packs\src{4}.
-An optional LLM can draft rules, but its output is generic keyword and tool rules\src{4}.
+An optional LLM can draft rules over the tool name and its arguments, such as an amount limit\src{4}.
+But its rules may not read state or history, such as whether an order was delivered\src{4}.
+And nothing checks that a drafted rule means what the policy meant\src{4}.
 So each new policy needs large human effort\src{5}.
 
 It also misses some harms by design\src{3}.
@@ -249,3 +252,4 @@ It is stronger on maturity: open code, many framework adapters, audit and approv
 
 \textbf{Idea to take.}
 Give each rule a priority, so that when two rules collide, a clear order decides.
+Offer our checked yes/no questions as a plug-in classifier for engines like this one.
