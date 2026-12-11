@@ -42,7 +42,7 @@ Legend: **H** = hand-written, **L+R** = LLM-compiled then human review, **L** = 
 
 | Guard | arXiv / venue | Family | When | Rule source & human effort | Meaning-fact handling | Benchmark + version | Headline result | Cost / latency reported? | Code + licence | Arm fit (port) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **Ours [METHOD]** | — | code facts + tiny questions | pre write (+ some lookups/replies) | L (TGR), $0.01-0.02/domain; human effort goes into fact code and questions | tiny yes/no LLM, quote-checked, 12 questions | τ-bench **v1** airline+retail | success vs none +0.006/+0.031/+0.061; H harm 31.6→18.4% | guard $/conv yes; latency **no** | private | — |
+| **Ours [METHOD]** | — | code facts + tiny questions | pre write (+ some lookups/replies) | L (TGR), $0.01-0.02/domain; LLM agents wrote the fact code and questions; no person checked them | tiny yes/no LLM, quote-checked, 12 questions | τ-bench **v1** airline+retail | success vs none +0.006/+0.031/+0.061; H harm 31.6→18.4% | guard $/conv yes; latency **no** | private | — |
 | [FORGE](guards/forge.md) (ex-PCAS) | 2602.16708 (cs.CR) | Datalog monitor | pre action | H (τ² main runs); L+R translation tried | **keyword** C++ functors | τ² airline 50 + retail 114 (tag v1.0.1 = τ³) | airline pass^1 74.7→81.5 | $0 LLM; 0.19 ms median | Apache-2.0 | **strong; medium** |
 | [NOMOS](guards/nomos.md) | 2610.11030 (IEEE Access subm.) | LLM compiler + code gate | pre call | L (5-sample vote) + hand vocabulary of 34 predicates | user-turn structure / keywords (likely; not stated) | τ² (363133a) airline+retail; AgentDojo | airline violations 66.3→2.6% | ~3 µs, $0 runtime | **closed**; artifacts CC BY-NC | no; high (use as ablation) |
 | [ToolGuard](guards/toolguard.md) | 2507.16459 / EMNLP'25 Ind. | LLM-compiled Python | pre call | L (+ optional review) | **dropped** (skip / "history" reject) in code; paper claims chat history | "τ-bench airline" cites v1; assets τ² | 22 violating tasks pass^1 0.45→0.685 | none | Apache-2.0, pip | **strong; low-med** |
@@ -316,7 +316,7 @@ Legend: **H** = hand-written, **L+R** = LLM-compiled then human review, **L** = 
 |---|---|---|
 | Meaning facts (consent, reason, complaint, compensation ask) | only guard with narrow, quote-checked questions; robust to paraphrase in principle | unmeasured head-to-head; FORGE's keywords were "good enough" on τ² |
 | Rule authoring | auto from policy, $0.01-0.02/domain, no rule review | rules unaudited; no static or formal check |
-| Per-domain effort | — | hand-written code facts, windows, 12 questions, 720 tests (ToolGuard and PolicyGuard automate more) |
+| Per-domain effort | — | agent-written code facts, windows, 12 questions, 720 tests (no person checked the facts or questions) (ToolGuard and PolicyGuard automate more) |
 | Guard cost | 0.06-0.10× TGR guard $; ~4-7 tiny calls/conv vs 10-21 judge calls | deterministic guards cost $0 |
 | Latency | — | **not measured**; competitors report µs-ms |
 | Determinism | 40/66 facts deterministic | 26 facts rest on an LLM; FORGE, NOMOS, ToolGuard, LedgerAgent are fully deterministic |

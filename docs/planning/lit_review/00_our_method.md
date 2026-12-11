@@ -25,7 +25,7 @@ Code name "tracker v4"; `[METHOD]` in the paper. Source: `docs/reports/tracker_v
 - Questions: stated default (usually no), must quote evidence (quote verified by code), cheap word screens skip the LLM,
   exact "yes"/"no" shortcuts, answers cached (§3.3, §3.7, §3.10). Two keys: code part AND question yes (§3.10).
 - Unclear → re-ask once; then block writes, let transfers/logins through (§3.9). Escape: after 2 question blocks, human transfer allowed (§3.11).
-- Code-vs-question sorting: one rule (needs meaning → question); an agent drafted it, a person approved (§10.2).
+- Code-vs-question sorting: one rule (needs meaning → question); an LLM agent drafted it, no person checked it (§10.2).
 
 ## 3. Rules
 - From TGR, the partner's guard (ShieldAgent code), called "Rules + Judge" in the paper (§1.1; next_time.md).

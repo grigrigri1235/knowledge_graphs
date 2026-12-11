@@ -737,7 +737,7 @@ same value. The other 26 still go to an LLM with no temperature or seed. But eac
 not 24,000 characters, has a stated default, and must quote its evidence, so there is far less room to drift.
 
 ### 10.2 How did you decide code or question for each fact?
-By one rule: if the value can be read from the call, the database, the tool log or the message structure without judging meaning, it is code; if it needs meaning, it gets a question (3.1). An agent drafted the sorting, and the user approved it. Appendix A shows the result for all 66 facts.
+By one rule: if the value can be read from the call, the database, the tool log or the message structure without judging meaning, it is code; if it needs meaning, it gets a question (3.1). An LLM agent drafted the sorting, and no person checked it. Appendix A shows the result for all 66 facts.
 
 ### 10.3 Isn't text matching for the listing brittle?
 It misses paraphrases, like "the brown ones". But the listing is the agent's own text, agents use names and ids, and a miss costs one turn, because the block message names exactly what to add. On 200 saved conversations, v4 blocked 1.16 times as often as the old judge.
@@ -755,7 +755,7 @@ We did not measure it. v4 makes fewer and much smaller LLM calls per check, so i
 |---|---|---|
 | 1. Cut the world-description part from the policy. | a person | the "Domain Basic" section |
 | 2. Build rules and facts with TGR, once. | automatic | $0.017 airline, $0.011 retail |
-| 3. Sort each fact: code, or code plus a tiny question. | an agent drafts, a person approves | 40 code, 26 with a question |
+| 3. Sort each fact: code, or code plus a tiny question. | an agent drafts (in v4, no person checked it) | 40 code, 26 with a question |
 | 4. Write the code facts, count the value forms on the database, write the questions and block messages. | agents and scripts | 12 questions |
 | 5. Make up 30 yes and 30 hard-no cases per question. | blind writers | 720 cases |
 | 6. Free checks, then a small paid dev check with fixed marks. | a person approves |  |
