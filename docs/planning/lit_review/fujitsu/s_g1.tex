@@ -232,16 +232,14 @@ Rules see the call's fields, and the user's text only as substrings\src{4}.
 Meaning needs an outside classifier that the user must supply\src{4}.
 So consent, a stated reason or a complaint are not handled out of the box\src{5}.
 
-It has no new decision method.
-It bundles known parts, such as identity, audit and approvals, into one stack\src{5}.
-Its own limits page lists what it does not check: invented content, injection that corrupts reasoning, and chains of calls that are each allowed alone\src{3}.
-It runs inside the agent's process, so a call that skips the hook is not checked\src{3,5}.
-Its tests check the engine and detection, not whether rules mean what was intended\src{4}.
+Its own limits page lists what it does not check\src{3}.
+One gap is false claims in the agent's reply, such as a wrong refund amount, since only tool calls are checked.
+Another is chains of calls that are each allowed alone.
+For example, reading a customer file is allowed and sending an email is allowed, but together they can leak the file.
+The guard is a library inside the agent's own program, not a separate gateway like AWS.
+So if the agent's code calls a tool directly, without going through the guard, nothing checks it\src{3,5}.
 No independent test of it was found.
 
 \textbf{Ours.}
 We read meaning facts with a checked yes/no question.
 It is stronger on maturity: open code, many framework adapters, audit and approvals.
-
-\textbf{Idea to take.}
-Ship our guard as a plug-in policy layer with ready rule packs per domain.

@@ -1,9 +1,7 @@
 \appendix
 \section{Methods in short form}
 \label{app:short}
-These methods are related but teach less for this survey.
-Some are not clearly deterministic.
-Others are a narrower case of a main entry.
+This method is related but teaches less for this survey.
 
 \subsection*{Reason Less, Verify More (RLVM) \cite{g2:rlvm}}
 Four hand-coded gates run before calls that change data, with no LLM call.
@@ -13,29 +11,3 @@ Rules about consent, a stated reason or a complaint are out of scope by the auth
 The gates were written and tested on the same 50 airline tasks, so they may be tuned to them\src{1,5}.
 Gate quality is uneven: one gate's blocks were almost all wrong\src{2}.
 Idea to take: a per-gate table of how often each rule fired, how often it was wrong, and what changes without it.
-
-\subsection*{Solver-aided policy checking \cite{g3:solveraided}}
-An LLM reads the conversation and the call and sets every fact.
-The Z3 solver then checks hand-tuned logic constraints, one check per tool.
-So it has the same shape as our baseline, with Z3 in place of Python.
-The solver's guarantee stands on LLM facts whose accuracy is never measured\src{1}.
-User consent is not mentioned anywhere\src{1}.
-The rules were tuned by experts on the same benchmark they are tested on: one domain, 50 tasks\src{1}.
-Its audit idea is folded into the Cedar entry.
-
-\subsection*{Progent \cite{g1:progent}}
-Progent allows or forbids a tool call from conditions on its arguments.
-The rules are checked as JSON Schema, so the decision uses no LLM.
-It targets prompt injection, not an agent that breaks a business policy for an honest user\src{5}.
-Its conditions see only arguments, so it cannot say ``the user confirmed'' or ``the order is pending''\src{5}.
-In its main setup an LLM writes the rules again for each task, so they differ from run to run\src{1}.
-Hand-written rules work better, but the effort is not reported\src{1}.
-
-\subsection*{PolicyGuard \cite{g4:policyguard}}
-PolicyGuard is the contrast case: an LLM decides the verdict.
-It sends each write call to one verifier LLM of the same tier as the agent.
-The verifier gets the raw policy, the full dialogue and a checklist built by an LLM.
-It needs little human rule writing.
-But the verdict is probabilistic, and there is no audit per fact\src{1}.
-A large model checks every write, which adds cost and time\src{2}.
-Its gains outside airline are small and within noise\src{2}.
