@@ -11,9 +11,7 @@ A rule can use call arguments, earlier outputs and database state.
 The database is read through query functions that developers write.
 Each proposed call is added to the trace.
 Then the Z3 solver (a logic checker) tests it.
-On open-weight models the call is also repaired during decoding, token by token.
-On closed models the agent is re-prompted with the broken constraint.
-After repeated failures it emits an error no-op.
+If the call breaks a rule, the agent must try again.
 
 \textbf{Weakness and trade-offs.}
 In the main experiments, experts write the specs and the query functions by hand for each domain.
