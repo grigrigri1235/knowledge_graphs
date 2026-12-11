@@ -24,24 +24,6 @@ For example, it blocks sending money to an account number that came from an emai
 
 \input{fig_camel}
 
-\textbf{Weakness and trade-offs.}
-The major weakness is the fit to our setting.
-Both trust the user and distrust tool data\src{1}.
-In customer service it is the other way round.
-The database is trusted, and the user may push for something they are not owed.
-So ``this value came from the user'' says nothing about whether a refund is allowed\src{5}.
-Neither reads facts from the meaning of the conversation, such as consent or a stated reason\src{5}.
-
-The rest is cost and scope.
-CaMeL's policies are written by hand, and the paper names this upkeep as its main limit\src{1}.
-Both are tested on one injection benchmark only\src{1}.
-Both replace the agent loop, and their checks lower task success\src{2}.
-
-\textbf{Ours.}
-Our guard wraps the existing agent and checks business rules.
-These methods are much stronger on injection.
-We have no injection defense.
-
 \textbf{Idea to take: provenance tags.}
 Tag each write argument by source: user text, database value or tool output.
 Take only the tags, not the plan-then-run loop.
