@@ -1,10 +1,34 @@
 # Next time: start here
 
+## TOP PRIORITY: make the lit review readable for the advisors (2026-12-11)
+- **2026-12-14: repo root moved to `~/reports`** (folders `lit_rev/`, `governance_score/`; same Overleaf project; set Overleaf main document per folder). Older line below is superseded on the path.
+- **Live copy is now `~/reports/lit_rev`** (its own git repo, branch `main`, remote `overleaf` = Overleaf project `6b1c23d1acd8efa3aebd40a0`). Edit there, not in `docs/planning/lit_review/fujitsu/` (that folder is the frozen sent version).
+  - Layout: `main.tex`, `references.tex`, `sections/1_summary.tex` .. `7_ideas_to_take.tex`, `figures/*.tex`. Compile: `conda run -n graph_project_env tectonic main.tex`.
+  - Sync: `git pull` before any local edit; commit, then `git push` (ask the user before pushing). Overleaf auth: credential file `~/.config/git/overleaf-credentials` (token inside; never print it, never commit it). The user rotated the token.
+  - Overleaf comments and tracked changes do NOT come through git. Ask the user to paste the advisor's comments.
+- **Advisor feedback:** "A great start, but it needs work to become readable." They will comment in Overleaf. The user must share the project with them (Share button).
+- **Opus readability review:** `docs/planning/lit_review/fujitsu/readability_review.md`. Top fixes it suggests: an introduction, define our terms once, cut repeated weakness sentences, a closing synthesis. It conflicts with three user choices (no big table, the superscript markers, no ranking text): ask before changing those.
+- **The user's view:** they read it all and found it fine. Recommendation given: wait for the advisor's comments; do intro + terms + repetition + synthesis first only if the user wants a head start.
+- Next step: ask the user which fixes to do, or whether to wait for the advisor's comments. Plan first, then edit, per the user's rules.
+
+## Governance score brainstorm (2026-12-14)
+- Doc: `~/reports/governance_score/main.tex` (2 pages, pushed to Overleaf `cfe7a69`). Metric: CuP + share of successes with a violation. Recommends rule checks + judge (option C), email PAE / Near-Miss authors.
+- Search notes: `docs/planning/task_def/benchmark_search/` (papers_deep.md, repos_check.md are the refined ones).
+- 2026-12-14 feasibility check (no paid calls): real consent violations 2/316 guard-off successes, 0 with any guard; guards cannot be separated (need ~1,000-7,000 runs/arm). Verdict: not feasible on current data for consent. Notes: `docs/planning/task_def/consent_probe.md`, `metric_feasibility.md`. Pushed `1b50112`. Not checked: eligibility violations, regex recall.
+- Open decisions from the Fable proofread: example is a cancel (not refund); τ²-bench gloss; page 1 is full.
+
 ## Where we stopped (2026-12-11)
 **Item 1 is done: the lit review was sent to Fujitsu** (`docs/planning/lit_review/fujitsu/main.pdf`, 11 pages, last commit `931447c`).
 - Structure: Answer, Our guard, 4 method groups (fixed rules on the call; order and obligations; consent and commitments; data flow and injection), then a ranked "Ideas to take" list. No appendix.
 - How it was made: `fujitsu/plan.md`, `writer_brief.md`, councils in `council/`, `council2/`, `council3/` (`council3/reasons.md` has each voter's reasons for the idea ranking), fact notes in `fujitsu/sources/`.
 - Source markers in the PDF: superscript 1-5 (paper / results / docs / code / our inference), legend in the page footer.
+
+**Lit review files (all in `docs/planning/lit_review/fujitsu/`):**
+- `main.pdf` (sent), built from `main.tex` + `s_answer.tex`, `s_ours.tex`, `s_g1.tex`..`s_g4.tex`, `s_ideas.tex`, `fig_*.tex`, `refs_*.tex`. Compile: `conda run -n graph_project_env tectonic main.tex`.
+- `plan.md` / `plan.pdf`: the approved plan. `writer_brief.md`: rules the writers followed.
+- `council/`, `council2/`: cut votes and tallies. `council3/`: idea ranking (`tally.md`, `reasons.md`).
+- `sources/`: fact notes behind the claims (Microsoft `agt_*.md`, AWS `aws_*.md`, Cedar `cedar_*.md`, NOMOS, 3 Dec paper, our own porting `our_porting.md`).
+- Older research the review drew on: `docs/planning/lit_review/review.md`, `guards/*.md`, `00_our_method.md`.
 
 **Framing (important for the paper).** Several deterministic guards read consent narrowly (keywords, a fixed CONFIRM reply, the agent's own report). Reasons and complaints are mostly dropped, left to the agent, or sent to one broad LLM call. Our gap: reading consent, reasons and complaints with small yes/no questions whose quote code checks.
 
