@@ -1,5 +1,20 @@
 # Next time: start here
 
+## 2026-12-15: NEXT TASK = analyze the paper in `docs/online_material/`
+- File: `docs/online_material/Neuro_Symbolic_Ai_For_Context-Aware_Decision_Making_In_Real_Time_Systems.pdf` (not read yet).
+- Goal: understand it, then judge how well it fits our pipeline (guard = code facts + tiny yes/no questions). Output for the user: .tex compiled to PDF with visuals (user's CLAUDE.md rule 6).
+- Handoff doc: `/tmp/handoff_2026-12-15.md`.
+
+## 2026-12-15: meeting done
+- Lit review findings and the governance-metric brainstorm were presented. No pushback.
+- Reports live in `~/reports` (one git repo, Overleaf remote; folders `lit_rev/`, `governance_score/`). Overleaf main = `1651bb7` on 2026-12-14.
+- Governance metric result: consent violations too rare on τ-bench (2/316 guard-off successes). Eligibility is the likely metric: 31 of 35 τ-bench rules checkable by code; labeler = Fable/Opus offline, guard code by Codex 5.3. Notes: `docs/planning/task_def/` (`metric_feasibility.md`, `eligibility_feasibility.md`, `benchmark_search/`).
+- Lit review extra finding: `docs/planning/lit_review/rule_building_check.md` (11/15 guards hand-written rules, median 1.5 benchmarks, 0 held-out splits).
+
+## Later (not next session)
+- Fill the paper outline (`docs/reports/paper/outline_method.tex`), run benchmarks, prepare for submission.
+- Find relevant workshops (ICLR 2027 workshop deadline likely 1 Feb 2027).
+
 ## TOP PRIORITY: make the lit review readable for the advisors (2026-12-11)
 - **2026-12-14: repo root moved to `~/reports`** (folders `lit_rev/`, `governance_score/`; same Overleaf project; set Overleaf main document per folder). Older line below is superseded on the path.
 - **Live copy is now `~/reports/lit_rev`** (its own git repo, branch `main`, remote `overleaf` = Overleaf project `6b1c23d1acd8efa3aebd40a0`). Edit there, not in `docs/planning/lit_review/fujitsu/` (that folder is the frozen sent version).
