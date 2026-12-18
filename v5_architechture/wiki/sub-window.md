@@ -9,3 +9,7 @@ Category: Subsystems. Related: [window rule](dec-window-rule.md), [fallback prob
 - Measuring script (untracked, 2026-12-18): `predicate_correctness/scripts/measure_window_rates.py`.
 
 - Update 2026-12-18: the floor is the last SUCCESSFUL call of the SAME TOOL on the same id. A failed call never sets it. A user message naming the id starts a window by itself (`decisions.md`, "Build log fixes"; council `agreed3.md`). This supersedes the P4 "any write" floor logged above.
+
+## Session 2 changes (2026-12-18)
+- Commit c276ad6 (log H2): a write tool whose effect is unknown gets floor = last ok call of the same tool, any arguments; keys = every non-list argument with `refers_to`, owner arguments included; no target item ([decision](dec-tagger-effect.md)). This SUPERSEDES the FU6 note that an untyped write gets only the no-mention fallback window with no floor.
+- Commit 9365db7 (R1-10): floor id comparison strips a leading "#" and casefolds, like the mention regex.

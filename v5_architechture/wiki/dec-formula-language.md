@@ -1,0 +1,12 @@
+# Decision: the formula language, in order of the user's calls
+
+Category: Decisions. Related: [council formula](council-formula.md), [language spec](sub-language-spec.md), [helpers](sub-helpers.md), [facts expr](sub-facts-expr.md), [arithmetic](dec-arithmetic.md).
+
+All dates 2026-12-18. Source: `rule_building/decisions.md`, build logs L2, B1, B3, B5, D1. Commit cbd4385 holds L2, B1, B3, the field check (`ontology.field_problems`) and the None revert as far as listed below; D1 is working tree, 2026-12-18.
+
+1. Number cap removed (user, after stand-in run 1: "ridiculous"). Build log L2, commit cbd4385: `helpers.check` no longer caps int literals or `range()` bounds, and `**` is allowed. Imports, names, attributes, `while` and size limits stay. Known and accepted by the user: a helper with a huge loop can freeze the guard. This SUPERSEDES the p11a F4 cap (see [helpers](sub-helpers.md)).
+2. Council result adopted (user): add `% // **`, `min max abs round`, `exists(x)`. The user also asked for `**`, since the "power" operator was missing from code items. Touching v4's engine is fine: "it makes it stronger". If proof gate G1 changes, report the diff. Build log B1; the proof gates light passed with 0 rows changed (formula-change check, run folder `20261218T170233Z_light`).
+3. A result that is not True/False gives the blocking value on every path (problem `not_boolean`), where v4 raised an error. Build log B1.
+4. None in comparisons: split 2 first said "None in `== != in` gives the blocking value" (B1, item 1). Later on 2026-12-18 the user reversed it: "we take it directly from the database, so this case should not happen". SUPERSEDED: a bare None compares plain, `x.get('m') != 'gold'` is True when the key is absent (build log B5). `<` and arithmetic on None still give type_error.
+5. To make the premise true, a build-time field-name check (build log B5, commit cbd4385): every field a code item reads must exist on that O type, or the item becomes a stub. Where the type is not known, the read is logged as skipped. On the real compiled O's of run 1 it found 0 problems.
+6. `derived_from` is computed by code (build log D1, working tree 2026-12-18). The cause was stand-in run 2, retail, 9 stubs: the model listed call-argument names that the checker did not count when the expression read `args['k']`. Now O.validate no longer fails on a mismatch. The draft validator adds a warning, not a stub. Not yet confirmed by a new run: the recompile stops at STALE C6, see [stand-in results](res-standin-runs.md).

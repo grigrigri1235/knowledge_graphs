@@ -277,6 +277,48 @@ def expr_names(expr: str, o: Ontology) -> Dict[str, List[str]]:
     return {"names": sorted(v.values_used), "kinds": sorted(v.kinds_used), "helpers": sorted(v.helpers)}
 
 
+def _args_keys(expr: str) -> List[str]:
+    """Top-level keys the expression reads from the call arguments: args['k'] and args.get('k')."""
+    out: List[str] = []
+    try:
+        tree = ast.parse(expr.strip(), mode="eval")
+    except SyntaxError:
+        return out
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name) and n.value.id == "args":
+            k = n.slice
+            if isinstance(k, ast.Constant) and isinstance(k.value, str):
+                out.append(k.value)
+        elif (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "get"
+              and isinstance(n.func.value, ast.Name) and n.func.value.id == "args" and n.args
+              and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str)):
+            out.append(n.args[0].value)
+    return out
+
+
+def args_keys(expr: Any) -> List[str]:
+    """Top-level keys an expression reads from the call arguments (args['k'], args.get('k')); [] for a bad one."""
+    return _args_keys(expr) if _is_text(expr) else []
+
+
+def tool_has_arg(tool: Tool, key: str) -> bool:
+    """True when `key` (as read by args['key']) is an argument of the tool: the path itself or its top segment."""
+    return any(a.path == key or a.path.startswith(key + ".") or a.path.startswith(key + "[") for a in tool.args)
+
+
+def computed_derived_from(expr: Any, o: Ontology) -> List[str]:
+    """derived_from as code computes it (the model's own list is ignored): the O names the expression uses.
+    args['k'] / args.get('k') add nothing: args is the call of the rule's own action, so it is checked per rule
+    (draft.validate_draft, args_problems), not mapped to the items of every tool that has an argument k.
+    A bad expression gives [] (O.validate reports it)."""
+    if not _is_text(expr):
+        return []
+    try:
+        return sorted(set(expr_names(expr, o)["names"]))
+    except Exception:
+        return []
+
+
 # ----------------------------------------------------------------------------------------------- shape (JSON)
 
 def _keys(pre: str, d: Any, req: Iterable[str], opt: Iterable[str]) -> List[str]:
@@ -985,9 +1027,7 @@ def validate(o: Ontology) -> List[str]:
             p += _value_type(pre, i.value_type)
             q, used = _check_expr(f"{pre}: expr", i.expr, o)
             p += q
-            if used is not None and used != set(i.derived_from):
-                p.append(f"{pre}: derived_from {sorted(i.derived_from)} must equal the O names the expr uses "
-                         f"{sorted(used)}")
+            # derived_from is computed by code (computed_derived_from); a stored list is not compared to the expr
         elif i.kind == "helper":
             if i.derived_from:
                 p.append(f"{pre}: a helper is a pure function: no derived_from")

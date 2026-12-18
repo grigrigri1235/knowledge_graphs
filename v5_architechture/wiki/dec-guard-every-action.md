@@ -8,3 +8,5 @@ Category: Decisions. Related: [O type tree](method-o-type-tree.md), [sub: ontolo
 - Build (F1a, F1b, 2026-12-18): tools carry `kind` (read, write, respond). Stage 0 adds a generic `respond` tool with one arg `text`. A rule action may be any tool of O. A domain tool named `respond` becomes `respond_tool`.
 - Windows for reads and respond: see [window rule](dec-window-rule.md).
 - Open, from the review: a tool missing from `data/tool_table.json` is tagged "read" silently. See [review gaps](prob-review-gaps.md).
+
+- Update, 2026-12-18 (commit a3e01fb): the "tool missing from tool_table.json is tagged read" item is SUPERSEDED. No table is read; a missing or unclear tag means write ([tagger decision](dec-tagger-effect.md)).

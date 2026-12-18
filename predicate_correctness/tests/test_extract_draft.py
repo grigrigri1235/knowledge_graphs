@@ -209,6 +209,14 @@ class Rules(unittest.TestCase):
         d["code_items"][0]["derived_from"] = []
         self.check(d, "derived_from")
 
+    def test_derived_from_is_a_field_warning_and_computed(self):
+        d = good()
+        d["code_items"][0]["derived_from"] = []
+        pr = [x for x in D.validate_draft(d, lib_o(), CHUNK2, rules=[]) if "differs from the computed" in x]
+        self.assertEqual([(x.cls, x.fix[:2]) for x in pr], [("field", ("set", "derived_from"))])
+        o2, _ = D.apply_draft(lib_o(), [], d)
+        self.assertTrue(o2.item(d["code_items"][0]["name"]).derived_from)
+
     # 5 question items
     def test_bad_speaker(self):
         d = good()
@@ -453,6 +461,57 @@ class Rules(unittest.TestCase):
         d = good()
         d["rules"][2]["action"] = "open_loan"
         self.check(d, "an argument of 'renew_loan', but the action is 'open_loan'")
+
+
+class ArgsPerRule(unittest.TestCase):
+    """A code item that reads args['k'] is checked per rule against the rule's own action (D2)."""
+
+    def setUp(self):
+        self.o = lib_o()
+
+    def draft(self, actions):
+        d = good()
+        d["question_items"], d["rules"] = [], []
+        d["code_items"] = [{"name": "loan_id_given", "expr": "args.get('loan_id') is not None",
+                            "value_type": "boolean", "derived_from": [], "sentences": ["S5"], "about": None}]
+        for n, a in enumerate(actions):
+            d["rules"].append({"id": f"a{n}", "action": a, "condition": "loan_id_given", "sentences": ["S5"],
+                               "description": None, "exception_of": None, "exception_subtype": None})
+        return d
+
+    def test_shared_code_item_passes_for_every_tool_with_the_arg(self):
+        d = self.draft(["renew_loan", "get_loan"])          # both tools have loan_id
+        self.assertEqual(D.validate_draft(d, self.o, CHUNK2, rules=[]), [])
+        o2, rules = D.apply_draft(self.o, [], dict(d, chunk_id="C2"))
+        self.assertEqual(len(rules), 2)
+
+    def test_rule_on_tool_without_the_arg_gets_a_problem(self):
+        d = self.draft(["renew_loan", "open_loan"])         # open_loan has no loan_id
+        p = D.validate_draft(d, self.o, CHUNK2, rules=[])
+        self.assertTrue(has(p, "rule 'a1': uses args['loan_id'] (in 'loan_id_given'), but the action 'open_loan' "
+                               "has no such argument"), p)
+        self.assertFalse(has([x for x in p if "'a0'" in x], "args["), p)
+        self.assertEqual([x for x in D.blocking(p)], list(p))   # structural: the rule is dropped (failed-part policy)
+
+    def test_derived_from_has_no_call_arg_items(self):
+        d = self.draft(["renew_loan"])
+        o2, _ = D.apply_draft(self.o, [], dict(d, chunk_id="C2"))
+        self.assertEqual(o2.item("loan_id_given").derived_from, [])
+
+    def test_reached_through_a_chain(self):
+        d = self.draft(["open_loan"])
+        d["code_items"].append({"name": "chained", "expr": "loan_id_given and loan__renewals < 2",
+                                "value_type": "boolean", "derived_from": [], "sentences": ["S5"], "about": None})
+        d["rules"][0]["condition"] = "chained"
+        self.assertTrue(has(D.validate_draft(d, self.o, CHUNK2, rules=[]), "uses args['loan_id'] (in 'loan_id_given')"))
+
+    def test_original_tool_name_and_nested_arg_path(self):
+        o = O.from_dict(dict(O.to_dict(self.o)))
+        o.tools[1].original = "renewLoan"
+        o.tools[1].args.append(O.Arg(path="lines[].qty", value_type="number"))
+        d = self.draft(["renewLoan"])
+        d["code_items"][0]["expr"] = "args['lines'] is not None"
+        self.assertEqual(D.validate_draft(d, o, CHUNK2, rules=[]), [])
 
 
 class WrongTypes(unittest.TestCase):

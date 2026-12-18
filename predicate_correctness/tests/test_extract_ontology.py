@@ -326,10 +326,35 @@ class Expressions(unittest.TestCase):
                                 derived=["change_booking__booking_id"])
         self.assertTrue(any("unknown kind 'order'" in x for x in p))
 
-    def test_derived_from_must_match_expr(self):
+    def test_stored_derived_from_not_compared_to_expr(self):          # derived_from is computed by code now
         p = self._expr_problems("change_booking__new_fare > 100", derived=["change_booking__new_fare",
                                                                             "booking__fare"])
-        self.assertTrue(any("must equal the O names the expr uses" in x for x in p))
+        self.assertFalse(any("must equal" in x for x in p), p)
+
+    def test_computed_derived_from_args_not_mapped(self):
+        # args[k] is the calling context: it is resolved per rule, never mapped to the call_arg / target_id items
+        # of the tools that have an argument k (D2; D1 did, and dropped rules of other tools)
+        o = O.from_dict(fixture())
+        self.assertEqual(O.computed_derived_from("args['new_fare'] > 100", o), [])
+        self.assertEqual(O.computed_derived_from("args.get('booking_id') is None", o), [])
+        self.assertEqual(O.computed_derived_from("args['nope'] > 1", o), [])
+        self.assertEqual(O.computed_derived_from("change_booking__new_fare > args['new_fare']", o),
+                         ["change_booking__new_fare"])        # the bare O name stays
+        self.assertEqual(O.computed_derived_from("booking__fare > args['new_fare']", o), ["booking__fare"])
+        self.assertEqual(O.computed_derived_from("a >", o), [])
+
+    def test_computed_derived_from_lists_no_other_tools_items(self):
+        d = fixture()                                           # booking_id is an argument of three tools here
+        d["tools"].append({"name": "cancel_booking", "writes": True,
+                           "args": [{"path": "booking_id", "value_type": "string", "refers_to": "booking"}],
+                           "effect": "update", "target_type": "booking", "target_arg": "booking_id",
+                           "target_source": "foreign_key"})
+        d["items"].append({"name": "cancel_booking__booking_id", "kind": "call_arg", "provenance": "layer0",
+                           "tool": "cancel_booking", "path": "booking_id"})
+        d["items"].append({"name": "cancel_booking__target", "kind": "target_id", "provenance": "layer0",
+                           "tool": "cancel_booking"})
+        o = O.from_dict(d)
+        self.assertEqual(O.computed_derived_from("args['booking_id'] == 'x'", o), [])
 
     def test_policy_constant_literal_ok(self):
         self.assertEqual(self._expr_problems("change_booking__new_fare > 100",

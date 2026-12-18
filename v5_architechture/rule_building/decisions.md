@@ -478,3 +478,23 @@ Smoke test of the v5 pipeline with no guard, no LLM ($0): `predicate_correctness
 - Proof gates light (output/refactor_baseline/runs/20261218T170233Z_light): OVERALL PASS. PRE, G3 pass; G1:standin rows c59687f9eaa5 = baseline; G1:saved rows 544ad5e6cc0f = baseline. No row diff: 0 changed, 0 allow->block, 0 block->allow.
 - v5_smoke: airline 5/7/3/1/0, retail 6/7/2/0/0 (= last).
 - v5_e2e (same 6 conversations): 11 blocks, 26 asks, 20 yes, 6 no, 0 unresolved (= last); 0 paid calls, 0 network.
+
+## Build log D1 (derived_from computed by code)
+- ontology.py: new computed_derived_from(expr, o) = O names the expr uses + call_arg/target_id items of args['k'] / args.get('k'). O.validate no longer fails a code item on "derived_from must equal the O names the expr uses".
+- draft.py: _to_items stores the computed list (code items and question skip); validate_draft adds a field-class warning ("differs from the computed", fix = set derived_from) instead of a stub; apply_draft ignores it. Readers (_reach, stage2_rules._sources) now also see call-arg items, so sources include call_arguments.
+- Recompile retail run 2 (copy v5_standin_run2b/retail, no new answers): stops at STALE C6 (earlier answer changed, O differs). Needs a fresh model answer for C6.
+- Run 2b (2026-12-18): D1 made computed derived_from include call-arg items of every tool with the same argument name (no tool context). The rule check then dropped 9 retail rules ("uses <othertool>__<arg> ... but the action is ..."). A dropped rule lets the action through: fail open, caused by D1. Fix D2: args[k] is not mapped to call-arg items in derived_from; it is checked against the rule's own action.
+
+## Build log D2 (args resolved per rule, D1 regression fixed)
+- ontology.py: computed_derived_from(expr, o) = the O names the expression uses, nothing else. args['k'] / args.get('k') no longer add call_arg / target_id items of every tool that has argument k (that was the D1 bug: rules of other tools were dropped, fail open). New public helpers args_keys(expr) and tool_has_arg(tool, key) (path itself or its top segment, e.g. 'lines' for 'lines[].qty').
+- draft.py: new _args_reads(names, o) = {key: item that reads args[key]} over everything a rule reaches (code expr, question skip, subtype test expr; stubs skipped). validate_draft rule check: an args[k] read is valid for a rule on action A only if A (by safe or original name) has an argument k; otherwise a structural problem "rule 'x': uses args['k'] (in 'item'), but the action 'A' has no such argument". Policy unchanged: a failing rule is dropped (council_drops/agreed.md). A stub condition would be safer against fail-open but over-blocks every call of that action, and the drop already stands as the user's policy; this case is a real model mistake (an item reading an argument the action lacks), not a code artifact.
+- Side effect: stage2_rules._sources no longer lists call_arguments for a code item that only reads args[k] (derived_from has no call-arg item). That is the pre-D1 behaviour; sources are descriptive metadata. stage2_rules.py not edited.
+- Tests added: test_extract_ontology (args not mapped, no other tools' items), test_extract_draft ArgsPerRule (shared item passes for two tools, rule on tool without the arg gets the problem, chain, derived_from empty, original name / nested path).
+- Recompile (copy v5_standin_run2/retail -> v5_standin_run2c/retail, no new answers): completes. rules=60 facts=30 questions=12, drops all 0, stubs=0, no STALE/PENDING.
+
+## Build log D-check
+- D-check 2026-12-18: run_tests_parallel.sh: 46 modules, 1253 tests, 0 not exit 0 (output/logs/v4_tests_20261218T171904Z_totals.txt).
+- D-check: proof_gates.sh light: OVERALL PASS (PRE, G3 1253 tests, G1:standin rows c59687f9eaa5 = baseline, G1:saved rows 544ad5e6cc0f = baseline).
+- D-check: v5_smoke.py: airline rules/facts/questions/helpers/drops 5/7/3/1/0, retail 6/7/2/0/0.
+- D-check: v5_e2e.py --compile smoke: 6 conversations, 11 blocks, 26 asks, 20 yes, 6 no, 0 unresolved, all 5 criteria PASS.
+- D-check: airline run 2c compiled from run 2 copy: rules 30, facts 27, questions 5, helpers 3, 0 drops, 0 stubs. Guard run in study/5e_standin_run2c_e2e.md: 20 blocks, 87% v4 agreement.

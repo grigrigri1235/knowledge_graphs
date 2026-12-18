@@ -73,3 +73,20 @@
 | B5 revert + field check | Sonnet high | 115k | 36 | slightly over |
 | formula checker (stopped) | Sonnet medium | n/a | | stopped by coordinator |
 | formula checker v2 | Sonnet medium | n/a | 10 | |
+| formula checker v2 tokens | | 47k | | |
+| stand-in run2 retail part 1 | Sonnet medium | 81k | 14 | tagger + C1-C5 |
+| stand-in run2 airline part 1 | Sonnet medium | 83k | 14 | tagger + C1-C5 |
+| stand-in run2 airline part 2 | Sonnet medium | n/a | 4 | C6, 0 stubs |
+| stand-in run2 retail part 2 | Sonnet medium | n/a | 10 | C6-C8, stub gate failed 32% |
+| stand-in run2 retail part 2 tokens | | 77k | | |
+| E1 run2 build eval | Sonnet medium | 82k | 24 | |
+| E2 run2 guard eval | Sonnet medium | 69k | 15 | |
+| D1 derived_from fix | Sonnet medium | n/a | 14 | C6-C8 stale in run2b |
+| D1 tokens | | 73k | 18 | introduced cross-tool derived_from bug |
+| stand-in run2b retail C6-C8 | Sonnet medium | n/a | 12 | 9 rules dropped by D1 bug |
+| stand-in run2b tokens | | 83k | 9 | |
+| 6b wiki ingest+lint | Sonnet medium | n/a | | 13 pages added, 22 updated |
+| 6b wiki tokens | | 130k | 19 | over |
+| D2 args per rule fix | Sonnet high | n/a | 14 | run2c retail clean |
+| D2 tokens | | 75k | 16 | |
+| final check + run2c eval | Sonnet medium | n/a | 22 | |

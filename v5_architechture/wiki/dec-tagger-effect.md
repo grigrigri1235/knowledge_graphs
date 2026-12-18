@@ -1,0 +1,10 @@
+# Decision: the tagger decides read, update or create (council_effect)
+
+Category: Decisions. Related: [council effect](council-effect.md), [tagger](sub-tagger.md), [stage 0](sub-stage0.md), [window](sub-window.md), [no v4 data](dec-no-v4-domain-data.md).
+
+- GATE A, 2026-12-18 (user, `decisions.md`, build log 2-B3): option A. An LLM tags each tool at build time from its name, description and argument schema. Unclear means write (fail closed). No run-time diff monitor. User: "codex wont get this wrong". Source of the options: `study/0a_tag_uses.md` (read at commit 27540c7). The 0a recommendation "A now, C later" (C = A plus a live-DB diff) is SUPERSEDED for C: the user chose no monitor.
+- Why the tag matters, 0a at 27540c7: the guard checks every action, reads included. The tag feeds the approval floor, the target row, create vs update, one prompt line. Treating every tool as read would fail open at the floor. Treating every tool as write only over-blocks.
+- Then the effect question, 2026-12-18: review finding R1-5 showed code could not tell create from update from the schema alone. Council result: [council effect](council-effect.md).
+- Decided 2026-12-18 (`council_effect/agreed.md`): the tagger gives read, update, create or unclear, plus the target argument and the target type. Code only checks schema facts: the argument exists, is not a list, has `refers_to`, and `refers_to` equals the target type. Anything else is unknown: effect None. `CREATE_WORDS` (English verb list added in fix F1b) is dropped.
+- Unknown effect at run time: floor = last successful call of the same tool with any arguments. Window keys = every non-list argument with `refers_to`, owner arguments included. No target item, so facts on the target row take their blocking value. Built 2026-12-18 (build logs H1, H2; commit c276ad6). This closes follow-up FU11.
+- Result on the stand-in tags, 2026-12-18 (`study/5a_standin_build.md`): effect unknown for `transfer_to_human_agents` and, in run 1, `send_certificate` in airline (airline 2 of 7, retail 1 of 8 write tools unknown in the fixtures).

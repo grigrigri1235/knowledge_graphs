@@ -445,16 +445,13 @@ def _to_items(d: Draft, o: O.Ontology) -> Tuple[List[O.Item], List[O.Subtype]]:
                             docstring=h.docstring, python=h.python))
     for c in d.code_items:
         items.append(O.Item(name=c.name, kind="code", provenance="added", about=c.about, sentences=list(c.sentences),
-                            derived_from=[] if c.broken else list(c.derived_from), expr=c.expr,
+                            derived_from=[] if c.broken else O.computed_derived_from(c.expr, o), expr=c.expr,
                             value_type=c.value_type if c.value_type in O.VALUE_TYPES else "boolean",
                             broken=c.broken, broken_reason=c.broken_reason if c.broken else None))
     for q in d.question_items:
         skip_names: List[str] = []
         if _is_text(q.skip) and not q.broken:
-            try:
-                skip_names = O.expr_names(q.skip, o)["names"]
-            except Exception:                 # bad skip: O.validate reports it
-                skip_names = []
+            skip_names = O.computed_derived_from(q.skip, o)
         derived = sorted(set(skip_names))     # key_args are their own field now, not derived_from
         items.append(O.Item(name=q.name, kind="non_code", provenance="added", about=q.about,
                             sentences=list(q.sentences), derived_from=derived, question=render_question(q, o),
@@ -509,6 +506,24 @@ def _reach(names: Iterable[str], o: O.Ontology) -> Set[str]:
     return seen
 
 
+def _args_reads(names: Iterable[str], o: O.Ontology) -> Dict[str, str]:
+    """{key: first item or subtype that reads args[key]} over everything reachable from `names` (code expressions,
+    question skips, subtype tests). Stubs are skipped: their content is not checked."""
+    out: Dict[str, str] = {}
+    for n in sorted(_reach(names, o)):
+        it, st = o.item(n), o.subtype(n)
+        if it is not None and not it.broken and it.kind in ("code", "non_code"):
+            exprs = [it.expr if it.kind == "code" else it.skip]
+        elif st is not None and not st.broken:
+            exprs = [st.test.expr]
+        else:
+            continue
+        for e in exprs:
+            for k in O.args_keys(e):
+                out.setdefault(k, n)
+    return out
+
+
 def _chunk_info(chunk: Any) -> Tuple[Optional[str], Optional[Set[str]]]:
     if chunk is None:
         return None, None
@@ -548,6 +563,8 @@ _SKIP = ("skip must be a code expression", "skip_value must be true/false", "ski
 
 
 def _tag(text: str) -> Problem:
+    if isinstance(text, Problem) and text.cls == "field" and text.fix:      # built tagged (derived_from note)
+        return text
     t = text[len("O after merge: "):] if text.startswith("O after merge: ") else text
     pr = Problem(text)
     if any(w in t for w in _WORDING):
@@ -740,6 +757,16 @@ def _validate(draft: Any, o: O.Ontology, chunk: Any, rules: Optional[Sequence[An
 
     # V5 question items
     o_and_draft = _merge(o, d)
+    # derived_from is computed by code; the model's own list is ignored. A difference is a warning, never a stub.
+    for c in d.code_items:
+        if c.broken:
+            continue
+        got = O.computed_derived_from(c.expr, o_and_draft)
+        if sorted(set(c.derived_from)) != got or len(set(c.derived_from)) != len(c.derived_from):
+            pr = Problem(f"code item {c.name!r}: derived_from {sorted(c.derived_from)} differs from the computed "
+                         f"{got}; the computed list is used")
+            pr.cls, pr.fix = "field", ("set", "derived_from", got)
+            p.append(pr)
     for q in d.question_items:
         pre = f"question item {q.name!r}"
         if q.broken:                          # a stub: its content is not checked (O skips it too)
@@ -852,6 +879,12 @@ def _validate(draft: Any, o: O.Ontology, chunk: Any, rules: Optional[Sequence[An
             it = o_and_draft.item(n)
             if it is not None and it.kind in KEY_ARG_KINDS and it.tool != _safe_action(o, r.action):
                 p.append(f"{pre}: uses {n!r}, an argument of {it.tool!r}, but the action is {r.action!r}")
+        # args['k'] read by a code item the rule reaches: k must be an argument of the rule's own action
+        if tool is not None:
+            for k, owner in sorted(_args_reads(reach_from, o_and_draft).items()):
+                if not O.tool_has_arg(tool, k):
+                    p.append(f"{pre}: uses args[{k!r}] (in {owner!r}), but the action {r.action!r} "
+                             f"has no such argument")
         local[r.id] = r
     return p
 
@@ -870,7 +903,8 @@ def apply_draft(o: O.Ontology, rules: Sequence[Any], draft: Any) -> Tuple[O.Onto
     if not _is_text(draft.chunk_id):
         raise DraftError(["draft: chunk_id must be set (the runner sets it) before apply_draft"])
     prior = [r if isinstance(r, Rule) else rule_from_dict(r) for r in rules]
-    p = blocking(validate_draft(draft, o, None, prior))     # wording problems are warnings: the part is applied
+    p = [x for x in blocking(validate_draft(draft, o, None, prior))     # wording problems are warnings: the part is applied
+         if "differs from the computed" not in x]                       # derived_from: code computes it, never fails
     if p:
         raise DraftError(p)
     o2 = _merge(o, draft)

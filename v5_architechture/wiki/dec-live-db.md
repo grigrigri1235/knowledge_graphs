@@ -7,3 +7,5 @@ Category: Decisions. Related: [sub: live DB](sub-live-db.md), [ground first](met
 - Build, 2026-12-18 (P5): new module, no v4 file edited. Only `db_get` and `db_all` are live. `shown`, `events`, `today` and `pending` still come from saved messages. No tool is replayed, since a replay would write into the live DB.
 - Offline runs (no env) use the DB rebuilt from the saved run. It equals a live read for one agent.
 - Review, 2026-12-18: live reads resolve types through `data/tool_table.json`, not O (finding 6). See [review gaps](prob-review-gaps.md).
+
+- Update, 2026-12-18 (commit a3e01fb): the finding 6 line above is SUPERSEDED. Live reads take kinds from O ([live DB](sub-live-db.md)).

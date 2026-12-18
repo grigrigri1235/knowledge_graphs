@@ -1,9 +1,9 @@
 # Wiki index: v5 ground-first rule extraction
 
-History log, not a status page. Sources are cited by path and never copied. All claims are dated. Code was uncommitted on 2026-12-18. Created 2026-12-18.
+History log, not a status page. Sources are cited by path and never copied. All claims are dated. Code was uncommitted on 2026-12-18 at creation. Session 2 commits on branch v5-extract: a3e01fb, 9365db7, c276ad6, cbd4385; later work is working tree, 2026-12-18. Created 2026-12-18, session 2 ingest 2026-12-18.
 
 ## Method
-- [how-we-work](how-we-work.md): subagent rules, token budget, councils, build log, open items, session 2 run plan.
+- [how-we-work](how-we-work.md): subagent rules, token budget, councils, build log, open items, session 2 method, lint list.
 - [method-ground-first](method-ground-first.md): the flow (code builds O, LLM writes rules, gaps join O) and how it replaced the first workflow.
 - [method-o-type-tree](method-o-type-tree.md): what O is, its two edge types, items, exceptions.
 - [method-pipeline-stages](method-pipeline-stages.md): Stages 0 to 3, inputs and outputs, paths.
@@ -24,12 +24,20 @@ History log, not a status page. Sources are cited by path and never copied. All 
 - [dec-key-args-only](dec-key-args-only.md): questions name only 1-2 key arguments.
 - [dec-drop-policy](dec-drop-policy.md): built behaviour for failed draft parts.
 - [council-drops](council-drops.md): APPROVED 2026-12-18. Stubs for failed parts.
+- [dec-no-v4-domain-data](dec-no-v4-domain-data.md): no hand-made v4 file on the v5 path, and the proof test.
+- [dec-tagger-effect](dec-tagger-effect.md): the LLM tags read, update, create; code checks; unknown fails closed.
+- [council-effect](council-effect.md): create vs update council and the independent Fable tie-break.
+- [dec-formula-language](dec-formula-language.md): cap removed, new operators, None compare reverted, field check, derived_from computed.
+- [council-formula](council-formula.md): the layer-2 language council (2 Fable, 1 Opus, three phases).
 
 ## Problems
 - [prob-token-budget](prob-token-budget.md): four subagent runs over 100k tokens.
 - [prob-parallel-edits](prob-parallel-edits.md): parallel agents breaking each other's tests.
 - [prob-window-fallback](prob-window-fallback.md): measured fallback rates, airline case.
 - [prob-review-gaps](prob-review-gaps.md): the 14 findings of the P11a review and their status.
+- [prob-prompt-checker-drift](prob-prompt-checker-drift.md): the prompt did not say what the checker enforces.
+- [prob-fake-answers](prob-fake-answers.md): the fake question backend decides most e2e blocks.
+- [res-standin-runs](res-standin-runs.md): stand-in runs 1, 2 and 2b, numbers and causes.
 - [prob-source-conflicts](prob-source-conflicts.md): contradictions and drift between sources.
 
 ## User preferences
@@ -37,11 +45,12 @@ History log, not a status page. Sources are cited by path and never copied. All 
 - [pref-short-chat](pref-short-chat.md): extremely short chat messages.
 - [pref-output-format](pref-output-format.md): tex and PDF for the user, md for agents.
 - [pref-councils](pref-councils.md): Fable, Opus, Sonnet councils with two phases.
+- [pref-doc-style](pref-doc-style.md): readable one-page documents, shared style file.
 - [pref-general-method](pref-general-method.md): general method, not tuned to tau-bench.
 - [pref-approval-paid-runs](pref-approval-paid-runs.md): approval before plans, edits and paid runs.
 - [pref-delegation](pref-delegation.md): tiny parts, parallel subagents, 100k tokens each.
 
-## Subsystems (code in predicate_correctness/, uncommitted)
+## Subsystems (code in predicate_correctness/; commit per page)
 - [sub-ontology](sub-ontology.md): O format and validator.
 - [sub-stage0](sub-stage0.md): layer 0 builder.
 - [sub-splitter](sub-splitter.md): policy chunks and sentence ids.
@@ -56,4 +65,8 @@ History log, not a status page. Sources are cited by path and never copied. All 
 - [sub-live-db](sub-live-db.md): live DB state source.
 - [sub-arm-v5](sub-arm-v5.md): guard arm `tracker_v5` and runner wiring.
 - [sub-smoke](sub-smoke.md): $0 smoke tests.
+- [sub-tagger](sub-tagger.md): LLM tool tagger (read, update, create, unclear).
+- [sub-file-backend](sub-file-backend.md): stand-in FileBackend, pending and stale answers.
+- [sub-standin-driver](sub-standin-driver.md): `scripts/v5_standin.py` and the stub-rate gate.
+- [sub-language-spec](sub-language-spec.md): prompt language section generated from the checker.
 - [sub-question-style](sub-question-style.md): question-writing lessons file.
