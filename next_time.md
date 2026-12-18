@@ -1,126 +1,78 @@
-# Next time: start here
+# Next time: start here (written 2026-12-18, end of v5 session 2)
 
-## 2026-12-18 (session 2): v5 hardened and run end to end with a Sonnet stand-in ($0, no paid calls)
-- Branch `v5-extract`, local commits a3e01fb .. (7 commits, see git log). NOT pushed (the remote has only the 13:56 "sync" commit).
-- Read first: `v5_architechture/wiki/index.md`, then `v5_architechture/rule_building/run_plan_finish.md` (session-2 plan) and the end of `decisions.md`.
-- Done: no v4 hand-made domain data on the v5 path (acceptance test), LLM tool tagger (read/update/create, councils in `council_effect/`), second review p11b + fixes, formula language council (`formula/formula_and_council.pdf`), stand-in runs 1 / 2 / 2c (`study/5a`..`5e`): run 2c has 0 stubs, 0 dropped rules, one real catch v4 missed (airline baggage, C3.r5).
-- Open, ask the user first: (1) should a dropped rule fail the stand-in run (coordinator: yes); (2) fail-open review of the code after a3e01fb (p11b reviewed a3e01fb; the wave-4 fixes in 9365db7 and everything later are unreviewed) before any paid run, 5-6 reviewers at 3-4 modules each (coordinator: yes); (3) report via /write-claude-leads on stand-in results now, or after the paid gpt-5.3-codex run; (4) the paid run itself (check the tagger's gated real-backend path and Azure strict-schema fit at $0 first).
-- Known gaps: rule quality not measured (fake question backend decides most blocks); many uncited policy sentences not sorted (description vs real miss); O has no product field on retail variants; airline run 2 wrote no transfer rule.
+Older content of this file (lit review, governance score, paper notes) is in git history: `git show 12ce8a2:next_time.md`.
 
-## 2026-12-18: v5 pipeline built ($0), committed on branch `v5-extract` (27540c7, not pushed)
-- Handoff: `/tmp/handoff_2026-12-18_v5.md` (may be wiped by reboot; the wiki has the same knowledge).
-- Memory: `v5_architechture/wiki/index.md`. Decisions: `v5_architechture/rule_building/decisions.md`.
-- Next: end-to-end $0 run with the tracker_v5 arm, leftover review findings, second review, refresh plan PDF; then ASK before the first paid Stage 1 run; then report via /write-claude-leads.
+## First message to the user (send this right after reading this file)
+Send the user this, as your first message, before doing anything else:
 
-## 2026-12-15: two active directions (work on both at once)
-1. **Close the paper with v4** (current guard: tracker v4).
-2. **v5 architecture**, in `/home/azureuser/code_projects/v5_architechture/`. This is an active work item.
-   - Rule building workflow (brainstorm stage): `v5_architechture/rule_building/workflow.md`.
+> Last session (2026-12-18) ended with these reports:
+> - Method, current (rev 3): `/home/azureuser/code_projects/v5_architechture/rule_building/plan.pdf`
+> - Formula language + council result: `/home/azureuser/code_projects/v5_architechture/rule_building/formula/formula_and_council.pdf`
+> - Session-2 run plan: `/home/azureuser/code_projects/v5_architechture/rule_building/run_plan_finish.pdf`
+>
+> Open questions for you:
+> 1. Should a dropped rule fail the stand-in run? (I recommend yes.)
+> 2. A fail-open review of the code after `a3e01fb` before any paid run? (I recommend yes.)
+> 3. The report: on stand-in results now, or after the paid gpt-5.3-codex run?
+> 4. The paid run (after $0 checks).
+> 5. Commit the stand-in run folders under `predicate_correctness/output/` or leave them untracked?
 
-## 2026-12-15: NEXT TASK = analyze the paper in `docs/online_material/`
-- File: `docs/online_material/Neuro_Symbolic_Ai_For_Context-Aware_Decision_Making_In_Real_Time_Systems.pdf` (not read yet).
-- Goal: understand it, then judge how well it fits our pipeline (guard = code facts + tiny yes/no questions). Output for the user: .tex compiled to PDF with visuals (user's CLAUDE.md rule 6).
-- Handoff doc: `/tmp/handoff_2026-12-15.md`.
+## State in one paragraph
+Branch `v5-extract`, local commits `a3e01fb` .. `12ce8a2` (7 commits), plus the commit of this file. NOT pushed: the remote only has the 13:56 "sync" commit `667bfd0`. A sync job on this machine commits and pushes by itself sometimes. No paid call was made; the user said no paid runs in session 2. Last full check (commit `8e2bd1a`): 46 modules, 1253 tests pass, `proof_gates.sh light` passes, G1 equals the baseline. `85cb9b1` only added the run-summary lists in `scripts/v5_standin.py`; its module tests pass; the full suite was not rerun after it.
 
-## 2026-12-15: meeting done
-- Lit review findings and the governance-metric brainstorm were presented. No pushback.
-- Reports live in `~/reports` (one git repo, Overleaf remote; folders `lit_rev/`, `governance_score/`). Overleaf main = `1651bb7` on 2026-12-14.
-- Governance metric result: consent violations too rare on τ-bench (2/316 guard-off successes). Eligibility is the likely metric: 31 of 35 τ-bench rules checkable by code; labeler = Fable/Opus offline, guard code by Codex 5.3. Notes: `docs/planning/task_def/` (`metric_feasibility.md`, `eligibility_feasibility.md`, `benchmark_search/`).
-- Lit review extra finding: `docs/planning/lit_review/rule_building_check.md` (11/15 guards hand-written rules, median 1.5 benchmarks, 0 held-out splits).
+## Read first (pointers, don't copy)
+- **Memory:** `v5_architechture/wiki/index.md`. It has dated pages. Start with `how-we-work.md` ("End of session 2"), `res-standin-runs.md` and `prob-silent-rule-loss.md`.
+- **Decisions:** `v5_architechture/rule_building/decisions.md`. The newest line wins. Session 2 starts at "User decisions 2026-12-18 (session 2)". The open questions are the last lines.
+- **Method, current:** `rule_building/plan.pdf` and `plan.tex`, rev 3. `plan.md` is the session-1 history.
+- **Session-2 run plan:** `rule_building/run_plan_finish.md`. Waves 0-6 are done. Wave 7, the report, is open.
+- **Results:** `rule_building/study/5a`..`5e`. Run 2c is in `5e_standin_run2c_e2e.md`.
+- **Councils:** `council_effect/agreed.md` (create vs update) and `council_formula/result.tex` (formula language).
+- **Reviews:** `review/p11b_review.md`, the triage plus follow-ups FU1-FU13.
+- **Agent rules:** `predicate_correctness/tracker/extract/AGENTS.md`, plus `rule_building/briefs/common.md` (fix agents), `briefs/review_common.md` (reviewers) and `briefs/standin.md` (stand-in model).
+- **Document style:** `rule_building/style/v5doc.sty`. Use it for every user PDF.
+- **Retro and token use:** `retro/retro_session2.md` and `retro/usage_session2.md`.
 
-## Later (not next session)
-- Fill the paper outline (`docs/reports/paper/outline_method.tex`), run benchmarks, prepare for submission.
-- Find relevant workshops (ICLR 2027 workshop deadline likely 1 Feb 2027).
+## Open, ask the user first (pipeline matters go to the user)
+1. Should a dropped rule fail the stand-in run, like the stub-rate gate (exit 5)? A dropped rule fails open. Coordinator: yes.
+2. Run a fail-open review of the code after `a3e01fb`, before any paid run. p11b reviewed `a3e01fb`, so the wave-4 fixes in `9365db7` and everything later are unreviewed. Use 5-6 reviewers with at most 3-4 modules each, covering at least:
+   - `fact_eval.py` (`_run_part`, `_bind`) and `expr.py`;
+   - `ontology.py` (`field_problems`, `computed_derived_from`) and `draft.py` (`_args_reads`);
+   - `tagger.py`, `stage0.py` and the unknown-effect path in `window.py`.
 
-## TOP PRIORITY: make the lit review readable for the advisors (2026-12-11)
-- **2026-12-14: repo root moved to `~/reports`** (folders `lit_rev/`, `governance_score/`; same Overleaf project; set Overleaf main document per folder). Older line below is superseded on the path.
-- **Live copy is now `~/reports/lit_rev`** (its own git repo, branch `main`, remote `overleaf` = Overleaf project `6b1c23d1acd8efa3aebd40a0`). Edit there, not in `docs/planning/lit_review/fujitsu/` (that folder is the frozen sent version).
-  - Layout: `main.tex`, `references.tex`, `sections/1_summary.tex` .. `7_ideas_to_take.tex`, `figures/*.tex`. Compile: `conda run -n graph_project_env tectonic main.tex`.
-  - Sync: `git pull` before any local edit; commit, then `git push` (ask the user before pushing). Overleaf auth: credential file `~/.config/git/overleaf-credentials` (token inside; never print it, never commit it). The user rotated the token.
-  - Overleaf comments and tracked changes do NOT come through git. Ask the user to paste the advisor's comments.
-- **Advisor feedback:** "A great start, but it needs work to become readable." They will comment in Overleaf. The user must share the project with them (Share button).
-- **Opus readability review:** `docs/planning/lit_review/fujitsu/readability_review.md`. Top fixes it suggests: an introduction, define our terms once, cut repeated weakness sentences, a closing synthesis. It conflicts with three user choices (no big table, the superscript markers, no ranking text): ask before changing those.
-- **The user's view:** they read it all and found it fine. Recommendation given: wait for the advisor's comments; do intro + terms + repetition + synthesis first only if the user wants a head start.
-- Next step: ask the user which fixes to do, or whether to wait for the advisor's comments. Plan first, then edit, per the user's rules.
+   Also cover the wave-4 fixes: `if_nonexistent` polarity, the bad-skip stub rule, and the stand-in quote-check skip. Reason: D1 put in a fail-open bug (9 retail rules dropped) that only a stand-in run caught. Coordinator: yes.
+3. The report via `/write-claude-leads`: on stand-in results now, or after the paid gpt-5.3-codex run?
+4. The paid run. First, at $0:
+   - check that the tagger has a gated real-backend path;
+   - check the tagger and draft schemas against Azure strict-mode rules;
+   - propose a 1-chunk canary.
+5. Commit the stand-in run folders, or leave them untracked (see "Run folders")?
 
-## Governance score brainstorm (2026-12-14)
-- Doc: `~/reports/governance_score/main.tex` (2 pages, pushed to Overleaf `cfe7a69`). Metric: CuP + share of successes with a violation. Recommends rule checks + judge (option C), email PAE / Near-Miss authors.
-- Search notes: `docs/planning/task_def/benchmark_search/` (papers_deep.md, repos_check.md are the refined ones).
-- 2026-12-14 feasibility check (no paid calls): real consent violations 2/316 guard-off successes, 0 with any guard; guards cannot be separated (need ~1,000-7,000 runs/arm). Verdict: not feasible on current data for consent. Notes: `docs/planning/task_def/consent_probe.md`, `metric_feasibility.md`. Pushed `1b50112`. Not checked: eligibility violations, regex recall.
-- Open decisions from the Fable proofread: example is a cancel (not refund); τ²-bench gloss; page 1 is full.
+## Known gaps (not checked or not fixed)
+- Rule quality is not measured. The fake question backend decides 19 of the 20 run-2c blocks.
+- About 28 airline and about 25 retail policy sentences are uncited. They are not sorted into descriptions vs real misses.
+- Known misses:
+  - airline run 2 wrote no transfer rule;
+  - retail "modify items only once" (S33) has no rule.
+- The claim that retail variants have no product field in O comes from the stand-in only. It is not checked.
+- Helpers have no time limit. The user chose that knowingly, and all council members flagged it as a risk.
 
-## Where we stopped (2026-12-11)
-**Item 1 is done: the lit review was sent to Fujitsu** (`docs/planning/lit_review/fujitsu/main.pdf`, 11 pages, last commit `931447c`).
-- Structure: Answer, Our guard, 4 method groups (fixed rules on the call; order and obligations; consent and commitments; data flow and injection), then a ranked "Ideas to take" list. No appendix.
-- How it was made: `fujitsu/plan.md`, `writer_brief.md`, councils in `council/`, `council2/`, `council3/` (`council3/reasons.md` has each voter's reasons for the idea ranking), fact notes in `fujitsu/sources/`.
-- Source markers in the PDF: superscript 1-5 (paper / results / docs / code / our inference), legend in the page footer.
+## Run folders (untracked, under `predicate_correctness/output/`; a stand-in will not write the same answers twice)
+- `v5_standin/` = run 1; `v5_standin_run2/` = original run-2 answers; `v5_standin_run2b/` = failed build (D1 bug); `v5_standin_run2c/` = the one to use (run-2 answers recompiled after D2); `v5_e2e/` = smoke-rule guard run.
+- `output/` is excluded from commits by the agreed rule, so these folders hold the only copy of the stand-in answers.
 
-**Lit review files (all in `docs/planning/lit_review/fujitsu/`):**
-- `main.pdf` (sent), built from `main.tex` + `s_answer.tex`, `s_ours.tex`, `s_g1.tex`..`s_g4.tex`, `s_ideas.tex`, `fig_*.tex`, `refs_*.tex`. Compile: `conda run -n graph_project_env tectonic main.tex`.
-- `plan.md` / `plan.pdf`: the approved plan. `writer_brief.md`: rules the writers followed.
-- `council/`, `council2/`: cut votes and tallies. `council3/`: idea ranking (`tally.md`, `reasons.md`).
-- `sources/`: fact notes behind the claims (Microsoft `agt_*.md`, AWS `aws_*.md`, Cedar `cedar_*.md`, NOMOS, 3 Dec paper, our own porting `our_porting.md`).
-- Older research the review drew on: `docs/planning/lit_review/review.md`, `guards/*.md`, `00_our_method.md`.
-
-**Framing (important for the paper).** Several deterministic guards read consent narrowly (keywords, a fixed CONFIRM reply, the agent's own report). Reasons and complaints are mostly dropped, left to the agent, or sent to one broad LLM call. Our gap: reading consent, reasons and complaints with small yes/no questions whose quote code checks.
-
-**Main threat found: Microsoft Agent Governance Toolkit** (open source, deterministic engine, plug-in LLM classifiers). A reviewer may ask "why not that toolkit plus one LLM classifier per fact?". We beat one big judge (TGR) on cost; we have NOT compared against a plain per-fact LLM classifier on accuracy or stability. Plan that comparison when measurement is allowed. Notes: `fujitsu/sources/agt_*.md`.
-
-**Correction recorded:** no person checked our code facts, our 12 questions, or the code-vs-question split; LLM agents wrote them. Docs were fixed (commit `b8197f0`).
-
-## What to do next (user's order: 3, then 2, then 4)
-1. **Wait for Fujitsu's feedback on the review**, and fix if they ask.
-2. **Task definition (item 3).** Brainstorm/grill with the user. Main open question: is the paper's main task (a) per-call violation detection or (b) task success given no violation? Earlier recommendation: (a) as main, (b) as the "does not hurt success" result.
-   - Discussed in chat: the meeting's "F1" = precision/recall of a per-call violation detector against true labels. It is not circular: labels are made offline with the full trajectory (slow, costly), the guard decides live before the call. Label sources: people label a sample; violations built in on purpose (change one call in a clean trajectory); a strong LLM offline plus human spot checks. Labels must not come from our 98 rules (an LLM wrote them; they are not ground truth).
-   - τ-bench grades only the final database state, so "succeeded but violated" is invisible to it (Mor's example). Per-call labels serve both (a) and (b).
-   - arXiv 2612.05202 reports false-allow / false-deny rates per tool call: a usable model for (a). See `fujitsu/sources/arxiv_2612_05202.md`.
-   - Not checked: whether a benchmark with per-call violation labels already exists. Worth one search agent.
-3. **Contribution (item 2):** sharpen using the corrected gap above.
-4. **Timeline to submission (item 4).** ICLR workshop deadline likely 1 Feb 2027 (Fujitsu finds the workshop).
-
-## TODO
-- **Learn more about Cedar** (AWS rule language). Idea to check: AWS's plain-English converter returns "not translatable" for rules it cannot express. Those may be exactly the rules our tiny yes/no questions handle. Pitch: a Cedar-like engine for exact fields, our questions for the rest. Notes: `docs/planning/lit_review/fujitsu/sources/aws_policy.md`, `aws_practice.md`, `cedar_paper_flags.md`.
-- AWS also feeds ML scores into fixed rules as a number: the same shape as our guard. Useful to defend the design.
-
-## Fujitsu's next-steps email (contact: Mor; meeting with Eran and Avi)
-1. Renewed lit review on Deterministic Governance suites (Eran). Sent 2026-12-11.
-2. Define the paper's contribution (Eran, then Fujitsu).
-3. Task definition (Eran + Fujitsu): (a) given history + next tool call, is there a violation? (b) agent quality given no violation during execution. Mor says our experiments target (b), and attached a realistic example of a task completed while violating policy.
-4. General timeline to submission (Eran).
-5. Find an ICLR workshop (Fujitsu). Not announced yet.
-
-## The project (short)
-- Cheap policy guard for tool-using customer-service agents. It checks each write before it runs.
-- Baseline TGR ("Rules + Judge"): 98 rules over 66 facts, one big LLM judge sets every fact. A Claude agent wrote the rules in one pass; not audited. Code: `predicate_correctness/vendor/tgr/`.
-- Our guard ("tracker v4"): same rules; code sets 40 facts, the other 26 use code + 12 tiny yes/no questions with code-checked quotes.
-- Dev results (τ-bench v1): far cheaper than TGR, success not worse. `docs/reports/tracker_v4_report.md`. These are (b)-type results.
-- Paper: `docs/reports/paper/outline_method.tex`. Decision log: `docs/planning/paper/brainstorm.md` §15 (newest row wins).
-- No measurement runs for now (no latency/cost/ablation), per the user.
-
-## Sources
-- `docs/planning/lit_review/review.md` (22 guards vs ours), `guards/*.md` (one note per guard), `00_our_method.md`.
-- `docs/planning/lit_review/brief/brief.pdf`: INTERNAL, never send. The user read up to Direction 5. Directions 6-9 (measurement) are unread.
-- `fujitsu/sources/`: scouting notes on Microsoft Agent Governance Toolkit, AWS AgentCore Policy, arXiv 2612.05202, plus the coverage audit and probe.
-
-## Open
-- Uncommitted: `next_time.md`, `docs/planning/lit_review/brief_overleaf.zip`, a deleted `Zone.Identifier` file. Ask before committing.
-- Before any paid run: rerun B1v4 (2 conversations), then read `docs/planning/reorg_2026_12/findings/J_behaviour_changes.md`.
-- Reply email to Omer not sent: `docs/planning/paper/email_omer_reply.txt`.
-
-## How the user wants work done
-- Grill first, then a plan (.md + compiled .tex with diagrams), then stop for approval before any edit or run. No paid call or push without asking.
-- Very short chat messages. Writing style: user's CLAUDE.md (point first, one idea per sentence, plain words, flat tone).
-- Delegate heavily. Pattern that worked: Sonnet 5.5 medium for reading/writing parts in parallel on disjoint files; Opus 5.5 medium for judging, merging and review; councils of 3 Opus + 2 Fable 5.2 (medium) with 3-of-5 majority for cut decisions.
-- Search notes can attach wrong URLs: check against arXiv abstract pages.
-
-## Env
-- LaTeX: `conda run -n graph_project_env tectonic file.tex`.
-- Code install: `~/venvs/tau-bench/bin/python -m pip install -e predicate_correctness --no-deps`. Proof checks: `predicate_correctness/scripts/proof_gates.sh light|full`. Maps: `codebase_structure.md`, `GLOSSARY.md`.
-- Paid runs use Azure AI Foundry with a managed identity: this VM only.
-- `git push` from a Claude shell worked this session; if it fails with a stale VS Code login link, the user pushes from a new terminal.
+## How the user works (also in wiki: pref-*.md, how-we-work.md)
+- Chief-of-staff mode: all work goes to background subagents.
+  - Briefs have at most 3 deliverables and 1-2 modules, point to files, and aim at about 100k tokens.
+  - Agents run only their own tests. One named checker runs the full suite and proof gates while nothing else runs.
+  - Expect a follow-up round for cross-file wiring after a parallel fix round.
+- Code matters: the coordinator decides. Pipeline matters: the user decides. Explain in plain words with a concrete example. The user asks again when a term is unclear.
+- Councils are Fable/Opus/Sonnet, or 2 Fable + 1 Opus, in phases: alone, then meet. An independent Fable can break a tie.
+- User PDFs: `.tex` with `v5doc.sty`, no shrunken fonts, a page limit means cutting content, and render to PNG and look before handing over.
+- Commits: local at checkpoints, named paths only, never `git add -A`. Keep `output/` and `refactor_baseline/runs/` out. No push without asking.
+- Chat: very short, point first, plain words.
 
 ## Suggested skills
-- `grilling`: task definition (item 3) and contribution (item 2).
-- `research`: one bounded search for benchmarks with per-call violation labels.
-- `workflow-authoring`: before any multi-agent run.
-- `handoff`: at the end of the session.
+- `chief-of-staff`: load at the start. It is the working mode.
+- `write-claude-leads`: for the report, open question 3. Subagent writers also use it.
+- `grilling`: if a new design question needs stress-testing before a council.
+- `handoff`: at the end of the next session.
