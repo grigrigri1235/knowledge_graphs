@@ -61,9 +61,10 @@ def current_db() -> Dict[str, Any]:
 class LiveState(S.State):
     """A State whose `db` is the live database (via `provider`, called at every read). Same read API as State."""
 
-    def __init__(self, domain: str, provider: Callable[[], Dict[str, Any]] = current_db):
+    def __init__(self, domain: str, provider: Callable[[], Dict[str, Any]] = current_db,
+                 kinds: Optional[Dict[str, dict]] = None, today: Optional[tuple] = None):
         self._provider = provider
-        super().__init__(domain, {})
+        super().__init__(domain, {}, kinds=kinds, today=today)
 
     @property
     def db(self) -> Dict[str, Any]:                       # type: ignore[override]
@@ -79,9 +80,11 @@ class NoReplayTracker(S.Tracker):
     the saved output; there is no replay check (match None). A call without a saved output has an event whose
     output is empty and a note in state.problems."""
 
-    def __init__(self, domain: str, provider: Callable[[], Dict[str, Any]] = current_db):
-        super().__init__(domain, db={})
-        self.state = LiveState(domain, provider)
+    def __init__(self, domain: str, provider: Callable[[], Dict[str, Any]] = current_db,
+                 kinds: Optional[Dict[str, dict]] = None, spec: Optional[Dict[str, dict]] = None,
+                 today: Optional[tuple] = None):
+        super().__init__(domain, db={}, kinds=kinds, spec=spec, today=today)
+        self.state = LiveState(domain, provider, kinds=kinds, today=today)
 
     def finish(self) -> S.State:
         for call in list(self._open.values()):
@@ -100,7 +103,7 @@ class NoReplayTracker(S.Tracker):
               "args": args, "ok": not S.is_failure(output), "output": output, "match": None, "json_match": None,
               "changes_db": bool(self._spec.get(tool, {}).get("changes_db", False)), "tool_call_id": tool_call_id}
         if ev["ok"] and output != "":
-            objs, problem = S.parse_output(self.domain, tool, args, output)
+            objs, problem = S.parse_output(self.domain, tool, args, output, self._custom_spec)
             if problem:
                 st.parse_problems.append({"event": ev["index"], "step": ev["step"], "tool": tool,
                                           "problem": problem, "output": str(output)[:300]})
@@ -110,21 +113,69 @@ class NoReplayTracker(S.Tracker):
         return ev
 
 
+# ---- v5: kinds, tool spec and today come from O and the policy text, never from v4's files
+
+def kinds_from_o(o: Any) -> Dict[str, dict]:
+    """State's kind map from O. table = the type's `original` (the data key) or its name. A nested type gets
+    nested_in = [owner type, path] and parent_id_as = the field that holds the owner's id (its foreign key to the
+    owner, else `<owner>_id`). Row ids are the keys of the table dict."""
+    kinds: Dict[str, dict] = {}
+    for t in o.types:
+        k: Dict[str, Any] = {"id_field": t.id_field}
+        if t.nested_in:
+            owner = t.nested_in["type"]
+            fk = next((p for p, tn in (t.foreign_keys or {}).items() if tn == owner), None)
+            k["nested_in"] = [owner, t.nested_in["path"]]
+            k["parent_id_as"] = fk or f"{owner}_id"
+        else:
+            k["table"] = t.original or t.name
+        kinds[t.name] = k
+    return kinds
+
+
+def spec_from_o(o: Any) -> Dict[str, dict]:
+    """The tool spec of a v5 Tracker from O: changes_db = the tool's `writes`; output "text" for every tool, so
+    nothing is parsed into the shown set (Stage 1 never offers shown()) and no tool is unknown. Keyed by the safe
+    name and by the real name (`original`)."""
+    spec: Dict[str, dict] = {}
+    for t in o.tools:
+        entry = {"changes_db": bool(t.writes), "output": "text", "kind": None}
+        spec[t.name] = entry
+        if t.original:
+            spec[t.original] = entry
+    return spec
+
+
+today_from_text = S.today_from_text
+
+
+def _v5_inputs(o: Any, policy_text: Optional[str], today: Optional[tuple]) -> dict:
+    return {"kinds": kinds_from_o(o), "spec": spec_from_o(o),
+            "today": today if today is not None else S.today_from_text(policy_text)}
+
+
 def build_live_state(history: Sequence[dict], action: Any = None, domain: Optional[str] = None,
-                     provider: Callable[[], Dict[str, Any]] = current_db) -> LiveState:
-    """The state before a step with the live database: like state.build_state, without the replay."""
+                     provider: Callable[[], Dict[str, Any]] = current_db, o: Any = None,
+                     policy_text: Optional[str] = None, today: Optional[tuple] = None) -> LiveState:
+    """The state before a step with the live database: like state.build_state, without the replay.
+    o: the v5 ontology. With it, kinds, tool spec and today come from O and `policy_text` (or `today`, a
+    (datetime, text) pair); v4's tool_table.json and policy files are not read. Without it: v4 behaviour."""
     domain = domain or S.infer_domain(history)
-    tr = NoReplayTracker(domain, provider).feed(history)
+    kw = _v5_inputs(o, policy_text, today) if o is not None else {}
+    tr = NoReplayTracker(domain, provider, **kw).feed(history)
     st = tr.finish()
     st.pending = S.normalize_action(action)
     return st
 
 
-def live_source(domain: str, provider: Callable[[], Dict[str, Any]] = current_db) -> Callable[..., S.State]:
+def live_source(domain: str, provider: Callable[[], Dict[str, Any]] = current_db, o: Any = None,
+                policy_text: Optional[str] = None, today: Optional[tuple] = None) -> Callable[..., S.State]:
     """The switch for the guard: `guard.state_source = live_source(domain)` (or `session.state_source = ...`).
-    A callable (history, tool, args) -> State, the signature the guard already uses for its offline speed-up."""
+    A callable (history, tool, args) -> State, the signature the guard already uses for its offline speed-up.
+    `o`, `policy_text`, `today`: as in build_live_state (v5)."""
     def source(history: List[dict], tool: str, args: Dict[str, Any]) -> S.State:
-        return build_live_state(history, {"tool": tool, "args": args}, domain=domain, provider=provider)
+        return build_live_state(history, {"tool": tool, "args": args}, domain=domain, provider=provider,
+                                o=o, policy_text=policy_text, today=today)
     return source
 
 

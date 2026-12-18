@@ -165,6 +165,8 @@ def make_v5_answers(hook: Any, domain: str, data_dir: Optional[str] = None, qmod
     kw: Dict[str, Any] = {"doc": doc, "keep_log": False}
     if getattr(hook, "ask_log_path", None):
         kw["ask_log"] = hook.ask_log_path
+    if hasattr(hook.backend, "doc"):
+        hook.backend.doc = doc          # the backend's quote sources / schema come from the v5 doc, not v4's questions file
     out = Qmod.Questions(hook.backend, hook.store, **kw)
     out.on_ask = hook.on_ask
     return out

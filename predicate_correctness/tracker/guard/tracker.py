@@ -57,7 +57,8 @@ from tracker.facts import fact_file as FF                                # noqa:
 from tracker.guard import fact_pass as FP                                # noqa: E402
 from tracker.guard.block_memory import (                                 # noqa: E402,F401  (re-exported)
     ESCAPE_MIN_TINY, OBJECT_ID_KEYS, TRANSFER_FACTS, TRANSFER_TOOL, escape_candidate, executed_positions, kstr,
-    mark_executed, memory_of, record_block, write_key, write_tools)
+    mark_executed, memory_of, object_id_paths_from, record_block, transfer_fact_from, write_key, write_tools,
+    write_tools_from)
 from tracker.guard.fact_pass import (                                    # noqa: E402,F401  (re-exported)
     DEFERRED, ESCAPE, HARD_STOPS, KINDS, STANDIN_OFFER, CountingHook, Deferred, Probe, evidence_text, fact_summary,
     rule_decided, simple_message)
@@ -108,13 +109,29 @@ def check_switches(facts: str, meaning: str, messages: str, answers: Any = None)
 
 
 # ----------------------------------------------------------------------------------------------- the guard
+class _EventHook(CountingHook):
+    """v5: also keeps the v5 ask events the question runner pushes (window, branch, quote, result) in the check's list;
+    the event still goes on to the inner hook."""
+
+    def __init__(self, inner: Any, log: Optional[List[dict]] = None, events: Optional[List[dict]] = None):
+        super().__init__(inner, log)
+        self.events = events
+
+    def push_event(self, ev: dict) -> None:
+        if self.events is not None and isinstance(ev, dict) and ev.get("v5"):
+            self.events.append(ev)
+        push = getattr(self.inner, "push_event", None)
+        if callable(push):
+            push(ev)
+
+
 class Tracker(TGR):
     """TGR with the facts from our evaluator, no judge, block memory, the transfer escape; see the module text."""
 
     def __init__(self, rule_set: dict, tools: List[dict], config: TGRConfig, domain: str, *, facts: str = "v4",
                  meaning: str = "saved_judge", messages: str = "frozen", lazy: bool = True, answers: Any = None,
                  facts_doc: Optional[dict] = None, rule_table: Optional[dict] = None,
-                 text_facts: Optional[Iterable[str]] = None):
+                 text_facts: Optional[Iterable[str]] = None, o: Any = None):
         F.register_all()                                   # the built-in fact helpers (idempotent)
         check_switches(facts, meaning, messages, answers)
         super().__init__(rule_set, tools, config)
@@ -131,8 +148,14 @@ class Tracker(TGR):
         self.rule_table = rule_table
         self._rt_rules = {str(r["id"]): r for r in (rule_table or {}).get("rules", [])}
         self.text_facts = frozenset(text_facts) if text_facts is not None else text_facts_of(facts_doc)
-        self.write_tools = write_tools(domain)
-        self.transfer_fact = TRANSFER_FACTS.get(domain)
+        if o is None:                                      # v4: the hand-made tables
+            self.write_tools = write_tools(domain)
+            self.id_paths: Optional[Dict[str, Optional[str]]] = None
+            self.transfer_fact = TRANSFER_FACTS.get(domain)
+        else:                                              # v5: from the ontology only (study 0b D6, D7)
+            self.write_tools = write_tools_from(o)
+            self.id_paths = object_id_paths_from(o)
+            self.transfer_fact = transfer_fact_from(o)
         # per thread, during one check: data (state, view, results), message, info (rec["tracker"]), conv, escape,
         # asks (the counting hooks' ask log)
         self._tls = threading.local()
@@ -175,6 +198,7 @@ class Tracker(TGR):
         n0 = len(blocks)
         tls = self._tls
         tls.conv, tls.data, tls.escape, tls.message, tls.info, tls.asks = conv, None, None, None, None, []
+        tls.v5_events = []
         t0 = time.time()
         try:
             rec = super()._step(conv, step)                    # TGR._step (unchanged); calls _judge / _feedback
@@ -188,6 +212,7 @@ class Tracker(TGR):
         finally:
             tls.conv = tls.info = tls.message = None
             asks, tls.asks = list(tls.asks or []), None
+            v5_events, tls.v5_events = list(getattr(tls, "v5_events", None) or []), None
         esc = tls.escape
         tls.data = tls.escape = None
         if d is None:
@@ -198,7 +223,7 @@ class Tracker(TGR):
         tool = RESPOND if step.kind == "respond" else step.name
         args = step.arguments if isinstance(step.arguments, dict) else {}
         allowed = bool(rec.get("action_allowed", True))
-        wk = write_key(self.domain, tool, args, self.write_tools)
+        wk = write_key(self.domain, tool, args, self.write_tools, self.id_paths)
         kinds = (d or {}).get("kinds") or {}
         bf = self.blocking_facts(rec, tool, kinds)
         tiny = (not allowed) and wk is not None and any(b["text"] for b in bf)
@@ -213,6 +238,8 @@ class Tracker(TGR):
             blocking_facts=bf, memory_index=(len(blocks) if entry is not None else None),
             memory={"entries_before": len(blocks), "tiny_blocks_on_key": len(since)},
             state_errors=list(v3p.get("state_errors") or []), fact_errors=list(v3p.get("fact_errors") or []))
+        if self.v5 is not None:                            # the v5 ask events of this check (window, branch, quote, result)
+            rec["v4"]["v5_events"] = v5_events
         if entry is not None:
             blocks.append(entry)                               # last: the record is complete
         return rec
@@ -270,7 +297,8 @@ class Tracker(TGR):
                     from tracker.extract.runtime_v5 import bind_v5
                     with bind_v5(*self.v5):
                         text = mod.build_message(self.domain, d["tool"], d["args"], violated, d["results"],
-                                                 d["state"], d["view"], self.rule_table, self.rule_set)
+                                                 d["state"], d["view"], self.rule_table, self.rule_set,
+                                                 fact_defs=self.facts_doc)
             if not isinstance(text, str) or not text.strip():
                 raise ValueError(f"the {mode} message is empty or not a text ({type(text).__name__})")
             self._tls.message = {"mode": mode, "built": mode, "fallback": False}
@@ -316,7 +344,10 @@ class Tracker(TGR):
                           "detail": f"{type(e).__name__}: {e}"[:400]}
 
     def _hook(self, inner: Any) -> CountingHook:
-        return CountingHook(inner, getattr(self._tls, "asks", None))
+        h = CountingHook(inner, getattr(self._tls, "asks", None))
+        if self.v5 is None:
+            return h
+        return _EventHook(inner, getattr(self._tls, "asks", None), getattr(self._tls, "v5_events", None))
 
     def _answer(self, name: str, entry: dict, st: Any, args: Dict[str, Any], view: Any, d: Dict[str, Any]
                 ) -> Tuple[dict, str]:
@@ -444,7 +475,7 @@ class Tracker(TGR):
         conv = getattr(self._tls, "conv", None)
         if tool != TRANSFER_TOOL or fact not in out or d["state_errors"] or conv is None:
             return
-        esc = escape_candidate(self.domain, memory_of(conv), step.history, self.write_tools)
+        esc = escape_candidate(self.domain, memory_of(conv), step.history, self.write_tools, id_paths=self.id_paths)
         if esc is None or out[fact]["value"] is True:
             return
         before = {"value_before": out[fact]["value"], "source_before": out[fact]["source"]}
@@ -536,7 +567,7 @@ def build(domain: str, tools: Optional[List[dict]] = None, *, facts: str = "v4",
     table. facts_doc / facts_path: tests only."""
     F.register_all()                                   # the built-in fact helpers (idempotent)
     check_switches(facts, meaning, messages, answers)
-    if domain not in env.DOMAINS:
+    if v5 is None and domain not in env.DOMAINS:      # v5: any domain; its files and O say what it is
         raise ValueError(f"unknown domain {domain!r}")
     rules_dir = rules_dir or os.path.join(env.data("rules"), domain)
     rs_path = os.path.join(rules_dir, "rule_set.json")
@@ -547,9 +578,10 @@ def build(domain: str, tools: Optional[List[dict]] = None, *, facts: str = "v4",
     rt = load_rule_table(domain, rule_table_path)
     config = TGRConfig(actionable_feedback=True, judge_effort=JUDGE_EFFORT, epsilon=EPSILON)
     tgr = Tracker(rs, list(tools or []), config, domain, facts=facts, meaning=meaning, messages=messages, lazy=lazy,
-                  answers=answers, facts_doc=doc, rule_table=rt)
+                  answers=answers, facts_doc=doc, rule_table=rt, o=None if v5 is None else v5[0])
     tgr.v5 = v5
-    build_state([], None, domain=domain)          # load the τ-bench copy and data once, before worker threads
+    if v5 is None:                                # v5: the database is the live one; no env package preload
+        build_state([], None, domain=domain)      # load the τ-bench copy and data once, before worker threads
     fp = None if facts_doc is not None else os.path.abspath(facts_path or default_facts_path(domain))
     tgr.info = {"guard": NAME, "version": VERSION, "domain": domain, "switches": dict(tgr.switches), "lazy": lazy,
                 "rules_dir": rules_dir, "rule_set_sha256": sha256(rs_path),

@@ -25,9 +25,23 @@ class V5Smoke(unittest.TestCase):
             with open(rtp, encoding="utf-8") as fh:
                 rt = json.load(fh)                     # v4's rule table was built
             self.assertTrue(rt["rules"])
-            for f in ("rule_set.json", "facts.json", "questions.json"):
+            for f in ("rule_set.json", "facts.json", "questions.json", "O.json", "policy.txt"):
                 self.assertTrue(os.path.exists(os.path.join(td, f)), f)
+            self.assertEqual(r["tagger_calls"], ["tag_" + domain])          # tags came through the real tagger path
+            with open(os.path.join(td, "O.json"), encoding="utf-8") as fh:
+                o = json.load(fh)
+            writes = {t["name"]: t["writes"] for t in o["tools"]}
+            self.assertFalse(writes["get_user_details"])
+            self.assertTrue(writes["transfer_to_human_agents"])
+            with open(os.path.join(td, "policy.txt"), encoding="utf-8") as fh:
+                self.assertIn("policy", fh.read().lower())
         return r
+
+    def test_tags_file_is_valid(self):
+        for d in SMOKE.DOMAINS:
+            with open(os.path.join(SMOKE.FIXTURES, d, "tags.json"), encoding="utf-8") as fh:
+                rows = json.load(fh)["tools"]
+            self.assertTrue(all(r["tag"] in ("read", "write") for r in rows))
 
     def test_airline(self):
         r = self.run_domain("airline")

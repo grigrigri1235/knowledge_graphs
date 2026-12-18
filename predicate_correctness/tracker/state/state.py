@@ -83,14 +83,19 @@ def policy_today(domain: str) -> Tuple[Optional[datetime.datetime], Optional[str
     """(today as a datetime, the text as written) from the copied policy, or (None, None) if the policy states no
     current time. The time zone text (EST) is kept in the text only; the datetime has no time zone."""
     if domain not in _TODAY:
-        m = _TIME_RE.search(_policy(domain))
-        if m:
-            t = m.group(2) if m.group(2).count(":") == 2 else m.group(2) + ":00"
-            _TODAY[domain] = (datetime.datetime.fromisoformat(f"{m.group(1)}T{t}"),
-                              " ".join(x for x in (m.group(1), m.group(2), m.group(3)) if x))
-        else:
-            _TODAY[domain] = (None, None)
+        _TODAY[domain] = today_from_text(_policy(domain))
     return _TODAY[domain]
+
+
+def today_from_text(text: Optional[str]) -> Tuple[Optional[datetime.datetime], Optional[str]]:
+    """(today, text) from a policy text that says "The current time is ..."; (None, None) if it does not (or no
+    text). No file is read: v5 passes the policy it was given."""
+    m = _TIME_RE.search(text or "")
+    if not m:
+        return None, None
+    t = m.group(2) if m.group(2).count(":") == 2 else m.group(2) + ":00"
+    return (datetime.datetime.fromisoformat(f"{m.group(1)}T{t}"),
+            " ".join(x for x in (m.group(1), m.group(2), m.group(3)) if x))
 
 
 def _policy(domain: str) -> str:
@@ -162,12 +167,15 @@ def outputs_equal(replayed: Any, saved: Any) -> Tuple[bool, bool]:
         return False, False
 
 
-def parse_output(domain: str, tool: str, args: Dict[str, Any], output: Any
+def parse_output(domain: str, tool: str, args: Dict[str, Any], output: Any, spec_table: Optional[dict] = None
                  ) -> Tuple[List[Tuple[str, str, Any]], Optional[str]]:
     """The objects in one successful output, as (kind, id, version), using tool_table.json.
     Returns (objects, problem); problem is None if the output had the expected form.
     Nested objects (payment methods, variants) are added by State.add_shown, not here."""
-    spec = tool_table()["domains"][domain]["tools"].get(tool)
+    if spec_table is not None:                 # v5: the spec comes from O; a tool it does not list shows nothing
+        spec = spec_table.get(tool) or {"output": "text"}
+    else:
+        spec = tool_table()["domains"][domain]["tools"].get(tool)
     if spec is None:
         return [], "unknown tool"
     fmt, kind = spec["output"], spec.get("kind")
@@ -244,19 +252,22 @@ class State:
     mismatches, parse_problems, problems   lists of what went wrong (see replay_check.py)
     """
 
-    def __init__(self, domain: str, db: Dict[str, Any]):
+    def __init__(self, domain: str, db: Dict[str, Any], kinds: Optional[Dict[str, dict]] = None,
+                 today: Optional[Tuple[Optional[datetime.datetime], Optional[str]]] = None):
+        """kinds: {kind: {table | nested_in+parent_id_as, id_field}}; None = v4's tool_table.json.
+        today: (datetime, text) or (None, None); None = the v4 policy file."""
         self.domain = domain
         self.db = db
         self.shown: Dict[str, Dict[str, Any]] = {}
         self.shown_meta: Dict[str, Dict[str, dict]] = {}
         self.events: List[dict] = []
-        self.today, self.today_text = policy_today(domain)
+        self.today, self.today_text = policy_today(domain) if today is None else today
         self.pending: Optional[dict] = None
         self.n_steps = 0
         self.mismatches: List[dict] = []
         self.parse_problems: List[dict] = []
         self.problems: List[str] = []
-        self._kinds = tool_table()["domains"][domain]["kinds"]
+        self._kinds = tool_table()["domains"][domain]["kinds"] if kinds is None else kinds
 
     # ---- fact: the database copy
     def db_get(self, kind: str, oid: Any) -> Any:
@@ -349,11 +360,16 @@ class Tracker:
     The tracker can be fed further: the same State object then changes. Use build_state() for a separate state.
     """
 
-    def __init__(self, domain: str, strict: bool = False, db: Optional[Dict[str, Any]] = None):
+    def __init__(self, domain: str, strict: bool = False, db: Optional[Dict[str, Any]] = None,
+                 kinds: Optional[Dict[str, dict]] = None, spec: Optional[Dict[str, dict]] = None,
+                 today: Optional[Tuple[Optional[datetime.datetime], Optional[str]]] = None):
+        """kinds, spec, today: v5 inputs built from O (live_db.kinds_from_o, spec_from_o, today_from_text).
+        None = v4's tool_table.json and policy file."""
         self.domain = domain
         self.strict = strict
-        self.state = State(domain, load_db(domain) if db is None else db)
-        self._spec = tool_table()["domains"][domain]["tools"]
+        self.state = State(domain, load_db(domain) if db is None else db, kinds=kinds, today=today)
+        self._custom_spec = spec
+        self._spec = tool_table()["domains"][domain]["tools"] if spec is None else spec
         self._open: Dict[str, dict] = {}           # tool_call_id -> call waiting for its tool message
         self.n_messages = 0
 
@@ -424,7 +440,7 @@ class Tracker:
             if self.strict:
                 raise ReplayMismatch(f"event {ev['index']} ({tool}): replayed output differs from the saved one")
         if ev["ok"]:
-            objs, problem = parse_output(self.domain, tool, args, output)
+            objs, problem = parse_output(self.domain, tool, args, output, self._custom_spec)
             if problem:
                 st.parse_problems.append({"event": ev["index"], "step": ev["step"], "tool": tool,
                                           "problem": problem, "output": str(output)[:300]})

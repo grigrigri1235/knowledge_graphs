@@ -20,6 +20,7 @@ Formats: /home/azureuser/code_projects/v5_architechture/rule_building/specs/O_fo
 - Edit a v4 file only if the change is additive and your brief names the file.
 - After any v4 file edit, run `scripts/proof_gates.sh light`.
 - It must print OVERALL PASS, with G1 equal to the baseline.
+- Exception (2026-12-18): when your brief says other agents run in parallel, do not run proof gates yourself. The named final checker runs them once, while nothing else runs. Say in your report which v4 files you edited.
 
 ## Tests
 - Work from predicate_correctness/. Python is ~/venvs/tau-bench/bin/python (not the default python).

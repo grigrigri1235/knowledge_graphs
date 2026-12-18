@@ -33,12 +33,59 @@ def write_tools(domain: str) -> FrozenSet[str]:
     return frozenset(t for t, x in tools.items() if x.get("changes_db"))
 
 
-def write_key(domain: str, tool: str, args: Any, writes: Optional[FrozenSet[str]] = None) -> Optional[list]:
-    """[tool, object id] of a write call; None for any other call. A missing id gives [tool, None]."""
+def write_tools_from(o: Any) -> FrozenSet[str]:
+    """v5: the write tools of the ontology O (tool kind "write", or writes true): the tool names and the names the
+    agent calls (`original`). No v4 file. Anything not a write tool is not in the set."""
+    out = set()
+    for t in getattr(o, "tools", None) or []:
+        if getattr(t, "kind", None) == "write" or getattr(t, "writes", False):
+            out.add(t.name)
+            if getattr(t, "original", None):
+                out.add(t.original)
+    return frozenset(out)
+
+
+def object_id_paths_from(o: Any) -> Dict[str, Optional[str]]:
+    """v5: write tool name -> the argument path of the written object's id (the tool's target_arg in O; None for a
+    create or when O names none). Keys: the tool name and its `original` name."""
+    out: Dict[str, Optional[str]] = {}
+    for t in getattr(o, "tools", None) or []:
+        if getattr(t, "kind", None) == "write" or getattr(t, "writes", False):
+            for n in (t.name, getattr(t, "original", None)):
+                if n:
+                    out[n] = getattr(t, "target_arg", None)
+    return out
+
+
+def transfer_fact_from(o: Any) -> Optional[str]:
+    """v5: the transfer-escape fact. None unless O names one (an attribute `transfer_fact`; the extractor makes
+    none today), so the escape is off."""
+    v = getattr(o, "transfer_fact", None)
+    return v if isinstance(v, str) and v else None
+
+
+def _at_path(args: Dict[str, Any], path: str) -> Any:
+    """The value at a dotted argument path; None when missing, a list step ("[]") or not a plain path."""
+    cur: Any = args
+    for part in path.split("."):
+        if not isinstance(cur, dict) or part not in cur:
+            return None
+        cur = cur[part]
+    return cur if isinstance(cur, (str, int, float)) and not isinstance(cur, bool) else None
+
+
+def write_key(domain: str, tool: str, args: Any, writes: Optional[FrozenSet[str]] = None,
+              id_paths: Optional[Dict[str, Optional[str]]] = None) -> Optional[list]:
+    """[tool, object id] of a write call; None for any other call. A missing id gives [tool, None].
+    id_paths (v5, from object_id_paths_from(O)): the id is the argument at the tool's path; v4 (None): the first of
+    OBJECT_ID_KEYS."""
     writes = write_tools(domain) if writes is None else writes
     if tool not in writes:
         return None
     a = args if isinstance(args, dict) else {}
+    if id_paths is not None:
+        path = id_paths.get(tool)
+        return [tool, _at_path(a, path) if path else None]
     return [tool, next((a[k] for k in OBJECT_ID_KEYS if k in a), None)]
 
 
@@ -65,7 +112,8 @@ def _call_args(raw: Any) -> Dict[str, Any]:
     return out if isinstance(out, dict) else {}
 
 
-def executed_positions(domain: str, history: List[dict], writes: FrozenSet[str]) -> Dict[str, int]:
+def executed_positions(domain: str, history: List[dict], writes: FrozenSet[str],
+                       id_paths: Optional[Dict[str, Optional[str]]] = None) -> Dict[str, int]:
     """write key (as text) -> the newest message index of an executed call of that key in the history."""
     out: Dict[str, int] = {}
     for i, m in enumerate(history or []):
@@ -73,17 +121,18 @@ def executed_positions(domain: str, history: List[dict], writes: FrozenSet[str])
             continue
         for tc in m.get("tool_calls") or []:
             fn = (tc or {}).get("function") or {}
-            k = write_key(domain, fn.get("name"), _call_args(fn.get("arguments")), writes)
+            k = write_key(domain, fn.get("name"), _call_args(fn.get("arguments")), writes, id_paths)
             if k is not None:
                 out[kstr(k)] = i
     return out
 
 
 def escape_candidate(domain: str, blocks: List[dict], history: List[dict], writes: FrozenSet[str],
-                     minimum: int = ESCAPE_MIN_TINY) -> Optional[dict]:
+                     minimum: int = ESCAPE_MIN_TINY,
+                     id_paths: Optional[Dict[str, Optional[str]]] = None) -> Optional[dict]:
     """The write key with >= minimum tiny blocks after its last executed attempt (the one with the most such blocks;
     the first such key on a tie), or None."""
-    last = executed_positions(domain, history, writes)
+    last = executed_positions(domain, history, writes, id_paths)
     for e in blocks:
         if e.get("executed") and e.get("write_key") is not None:
             k = kstr(e["write_key"])

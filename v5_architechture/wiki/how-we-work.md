@@ -31,3 +31,9 @@ P1 (O schema) first. Then P2 to P5 in parallel, then P6, then P7 and P8, then P9
 - Approve or change `council_drops/agreed.md`.
 - Review gaps not logged as fixed: [list](prob-review-gaps.md).
 - Final report writing; first paid Stage 1 run (needs approval); v4 rerun with live DB.
+
+## Session 2, 2026-12-18
+- On 2026-12-18 all v5 code was committed as `27540c7` on branch `v5-extract` (not pushed). This supersedes "Code state on 2026-12-18: all v5 code was uncommitted" above.
+- On 2026-12-18 the user approved run plan rev 2: `rule_building/run_plan_finish.md` (PDF beside it). User decisions logged in decisions.md, "User decisions 2026-12-18 (session 2)".
+- On 2026-12-18 the coordinator changed one habit: study agents write notes to `rule_building/study/*.md` and return a short summary, so later briefs can point to the notes.
+- Token use per run (harness numbers): `rule_building/retro/usage_session2.md`.

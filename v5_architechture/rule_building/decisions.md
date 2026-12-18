@@ -238,3 +238,92 @@ Smoke test of the v5 pipeline with no guard, no LLM ($0): `predicate_correctness
 
 ## Build log final check
 - final check: suite 37/37 modules OK, proof gates light PASS (G1 = baseline); v5_smoke fixed to call env.setup_imports("tau") (failed only under a non-venv Python); v4_formats.md: 4 wrong line cites fixed (fact_file TOP/FACT/PART_FIELDS, WHO), 2 example notes added; all 3 minimal examples validate.
+
+## User decisions 2026-12-18 (session 2, run plan run_plan_finish.md rev 2, APPROVED)
+- Run plan rev 2 approved by the user: waves 0-7 in `run_plan_finish.md`.
+- Commits at checkpoints: yes, local only, named paths, no push. Proof-gate run folders and next_time.md stay out.
+- No dependency on domain-specific work done in v4 (hand-made files such as data/tool_table.json) anywhere on the v5 path.
+- Tools get tagged read or change by an LLM reading their descriptions. Unclear or missing answer = change (fail closed). Final tag design after study 0a (GATE A, user).
+- This session: a Sonnet 5.5 subagent plays the extraction model (tagger and Stage 1), labelled "stand-in". The real gpt-5.3-codex run needs a separate OK.
+- Code matters (review findings, fixes): coordinator decides. Pipeline matters: user decides. Findings #10, #11 in scope; #13 out.
+- Weekly wiki-lint cron dropped; one wiki lint at session end.
+- Study agents (wave 0) write their notes to rule_building/study/*.md and return a short summary (context pointers).
+
+## Build log P10b
+- P10b wave 1 e2e: `scripts/v5_e2e.py` + `tests/test_v5_e2e.py`; 6 conversations (3 airline, 3 retail), fake backend, $0; all 5 criteria pass WITH 3 in-script workarounds (W1-W3); note `study/1_e2e_result.md`.
+- P10b bug 1: `tracker/guard/arms.py:106` `FF.validate(fdoc, domain)` uses the v4 rule set, table and kinds, so a v5 data_dir of a domain with other names does not load (repro: `v5_e2e.py --folder output/v5_e2e --raw --conv 'stage_a.luna.tgr_frozen|retail/4/0'`).
+- P10b bug 2: vendor TGR sorts rule ids with `key=int` (aspm.py:82, runtime.py:111, mln.py:34, shield.py:121,126); v5 ids "C1.r2" raise ValueError on the first check with a rule (repro in the note). Library fix needed; not fail-closed.
+- P10b bug 3: v5 `ask` events are drained by the guard and never reach the check record (`record.v4_fields` keeps v4 reasks only); logs cannot show window, branch, quote.
+- P10b bug 4: `FakeBackend` "yes" quotes the first source and ignores `quote_speaker`; K1 (agent quote) ends `quote_failed` / `unresolved_retry` even on yes (24 of 26 events).
+- P10b bug 5: `v5_smoke.py` leaves Stage 1's O in `<domain>/stage1/O.json`; the arm reads `<domain>/O.json` else `O0.json`, so airline fails to load (`hours_between`). The e2e script copies it up.
+- P10b bug 6: `make_v5_answers` does not set `backend.doc`; FakeBackend then uses v4's questions doc for quotes (minor).
+- P10b LiveState: the offline replay rebuilds the DB (`arms.py:114` offline_source() = None, `fact_pass.py:145` build_state). The live-DB path is not covered. There is no offline runner with `--arms`; the arm is driven directly through `arms.build` as in `offline_eval`.
+
+## Build log 2-B4a (stand-in file backend)
+- New predicate_correctness/tracker/extract/backends.py: FileBackend ("standin"), AnswerPending, StaleAnswer. complete(key, messages, schema=None) works for any key (chunk id or tag_<domain>). Writes <key>.request.json (system, user, json_schema, answer_file, sha256); returns <key>.answer.json or raises AnswerPending. Stored sha of the request is compared when an answer exists: mismatch raises StaleAnswer (run aborts).
+- stage1.py: FakeBackend/RealBackend.complete gain schema=None (default = old behaviour). run(): AnswerPending -> status "pending at C<k>", normal return. CLI: --backend standin --standin-dir DIR (schema = draft_schema()).
+- Tests: tests/test_extract_backends.py (7). tests.test_extract_stage1 and tests.test_no_gold_scan pass. No v4 file edited.
+
+## Build log 2-B1 (state from O)
+- state.py (v4 file, additive, defaults = v4): `State(domain, db, kinds=None, today=None)`, `Tracker(domain, strict, db, kinds=None, spec=None, today=None)`, `parse_output(..., spec_table=None)`, new `today_from_text(text)` (policy_today now calls it). None = v4 tool_table.json / policy file.
+- With a spec, a tool the spec does not list parses as "text" (no parse_problem); shown stays empty (D4).
+- live_db.py (v5-only): `kinds_from_o(o)`, `spec_from_o(o)` (changes_db = tool.writes, output "text", keyed by name and original), `today_from_text`; `LiveState`/`NoReplayTracker` take kinds/spec/today; `build_live_state(..., o=, policy_text=, today=)`, `live_source(domain, provider, o=, policy_text=, today=)`. With o given, nothing reads tool_table.json or the policy files; no policy text and no today = today None.
+- Nested kind parent_id_as = O foreign key to the owner, else `<owner>_id`. Nested path is one key (as v4).
+- tests/test_live_db.py: 8 new tests (made-up `library` O reads DB rows; v4 defaults unchanged). Left for 2-B3: arms.py must call `live_source(domain, o=o, policy_text=...)`; Tracker in guard/tracker.py still builds v4 tables (D6-D10).
+
+## Build log 2-B4 (tool tagger)
+- New tracker/extract/tagger.py + prompts/tagger.md: LLM tags each tool read/write/unclear from name, description, argument schema only. One backend call, key "tag_<domain>", schema= passed. Missing, unclear, invalid = write; whole failed answer = all write; every fallback logged. `make_tagger(backend)` gives a callable for stage0.
+- stage0.build(domain, tables, infos, tagger=None, tags=None): tags dict wins, else tagger(domain, tool_infos) at call time, else every tool write (logged). No table read on any path. `tag_write_tools`/TOOL_TABLE stay only as a v4 opt-in, not a default. Tagger signature changed from (domain, names) to (domain, tool_infos) (the LLM needs descriptions).
+- D13: `package=` on env_dir, load_env, build_domain, and `--package` on the CLI (default tau_bench.envs).
+- Tests: test_extract_stage0 (TagWiringTest, PackageTest; EnvTest uses a test-only name-prefix tagger), new test_extract_tagger. All pass with test_no_gold_scan.
+- Known: scripts/v5_smoke.py (build_domain with no tags) now tags every tool write; needs canned tags from a later agent.
+
+## Build log 2-B5 (polarity, empty window, questions base)
+- stage2_facts: `_ask_sites` finds each ask call in a fact part and its polarity (flipped under `not`; unknown under compare/call args). compile_facts stores `allow: {fact: value}` in each questions entry (value = the ask result that makes the fact differ from its blocking value). Conflicting or unknown sites get no entry, so they block. Skip part of "NOT a AND b" counts as negated.
+- runtime_v5: `_allow_value` reads the stored `allow[ctx.fact]` only; no stored value = block. A "block" question never allows. facts_doc param of bind_v5 stays but is unused. Old questions files without `allow` now block on unclear (fail closed).
+- runtime_v5: empty window logs {"v5": "ask", "branch": "empty_window", result "no"} and returns False, no call.
+- D11: new tracker/extract/questions_base.json (model, effort, price, answer_format, system 2; same content as v4's). `stage2_facts.BASE_QUESTIONS_PATH` is the default base; v4's questions.json is not read on the v5 path (test points Q.QUESTIONS_PATH at a missing file).
+- Tests: tests.test_extract_stage2_facts, tests.test_extract_runtime_v5, tests.test_no_gold_scan: 54 pass. No v4 file edited.
+
+## Build log 2-C (unary minus, helper clash, integer rule ids)
+- Review #12: `tracker/facts/fact_eval.py` `_RewriteAccess.visit_UnaryOp` now sends every USub not on an int/float literal (bool excluded) through `arith("neg")`; `-True`, `-'a'`, `-None` give type_error. `-5`, `x[-1]`, `--3` unchanged. expr.py needed no edit (validator cannot know types). Tests: `tests/test_expr_arith.py::test_unary_minus_on_non_number`.
+- D18 (helper name clash): already in `ontology.py` (validator reads `FE.registered_names()` at check time after `FE.register_all()`); test `test_extract_ontology` "registered v4 helper" exists and passes. No new edit.
+- P10b bug 2: `stage2_rules.int_rule_ids(rule_set)`, applied inside `write_rule_files`. Files get digit-string ids "1".."n" (not JSON ints: vendor does `', '.join(ids)` and `"\n".join(f"[{r}]..")`, which fail on ints; key=int works on digit strings). Readable id kept in `rules[i]["rule_id"]` and `model_id`, plus top-level `rule_ids` {"1": "C1.r2"}. circuits and dispositions[].rule_ids use the digit ids. `compile_rules` and the in-memory rule_set keep readable ids (stage2_facts rename_atoms/twin code unchanged). Idempotent.
+- Readers needing a change (not done, outside my files): `scripts/v5_e2e.py:229` `violated_rules[].rule_id` is now a digit id; map it with rule_set["rule_ids"] for readable logs. E2E workaround W-for-ids (if any) can be dropped. `tracker/scoring/online/diagnosis.py:154` matches id or model_id, so it still works.
+
+## Build log 2-B2 (block message and memory from O)
+- block_message.py (v4 file, additive): `fact_defs=None` on build/build_message/build_simple/explain and down to analyse_fact, clash_record, fact_evidence, fact_advice, kind_line, `fact_definitions(domain, fact_defs=None)`. Given: no domain-name refusal, no v4 fact file, no cache or global state, no tau_copy schemas, no REQUEST_TOOLS, generic action text, `me` = None (fail closed: no database values shown). v4 defaults unchanged.
+- build_message with fact_defs: if the rich message fails for any reason it returns the generic build_simple message; if that fails too it raises MessageInputError (the guard's existing fallback to TGR's frozen message).
+- block_memory.py (v4 file, additive): `write_tools_from(o)`, `object_id_paths_from(o)`, `transfer_fact_from(o)` (None unless O has `transfer_fact`), `write_key/executed_positions/escape_candidate(..., id_paths=None)`. Id = value at the tool's target_arg path; a create or a missing arg gives [tool, None].
+- Tests: tests/test_v5_block_deps.py (14, made-up domain "zorbland"); test_feedback, test_go_ahead, test_guard, test_arm_v5, test_no_gold_scan pass.
+- For 2-B3: tracker.py still calls write_tools(domain) / write_key(...) and transfer_fact from v4 tables; it must switch to the new API under v5.
+
+## Build log 2-B3 (guard build from O)
+- arms.py (v5 branch): `build_v5_tracker` loads the v5 rule_set.json and rule table and calls `FF.validate(fdoc, domain, rule_set=, rule_table=, kinds=[O types])` (D1). Reads `<v5 dir>/policy.txt` if present, else policy_text None (today None, blocking value). Live: `live_db.live_source(domain, o=o, policy_text=)`. Offline: new `arms.offline_v5_source(domain, o, policy_text)`: S.Tracker with O kinds/spec/today and a rebuilt DB when the env package of the domain exists; without one, `build_live_state` with an empty DB (shown objects only, DB reads fail closed). `live_db.offline_source()` is no longer used by the arm.
+- tracker.py (v4 file, additive, v4 default unchanged): `Tracker(..., o=None)`: with o, `write_tools_from`, `object_id_paths_from` (self.id_paths, passed to write_key and escape_candidate), `transfer_fact_from` (D6, D7). `build(..., v5=)`: no env.DOMAINS gate and no build_state preload when v5 is set (D10, D8). v5 block message call passes `fact_defs=self.facts_doc` (D15). New `_EventHook(CountingHook)` (v5 only): keeps the v5 ask events of the check in `rec["v4"]["v5_events"]` and still forwards them to the inner hook (wave 1 bug 3).
+- tests/test_arm_v5.py rewritten on a made-up domain "crates" (own O, rule set, rule table, facts, questions; no v4 file copied). Includes an offline build + one check with a `builtins.open` spy: no v4 data file opened.
+- For the later script agent (scripts/v5_e2e.py, v5_smoke.py): W1 (validate wrapper) and W3 push_event wrapper can go; read events from `rec["v4"]["v5_events"]`. W3 (backend.doc from v4 questions) is not in my files: `make_v5_answers` already sets doc; check it is still needed. W2 (sorted key=int in vendor) not touched.
+- Not done: `block_message` rich message under v5 is only exercised by tests/test_v5_block_deps; no end-to-end check here.
+- GATE A (user, 2026-12-18): option A. The LLM tags tools at build time, unclear = write. No run-time diff monitor. User: "codex wont get this wrong". The wave-5 stand-in tags are still compared with v4's table as a one-off measurement.
+
+## Build log 2-S2 (scripts, e2e rerun)
+- v5_smoke.py: Stage 0 now gets tags through `tagger.make_tagger(TagsBackend)`; TagsBackend returns `tests/fixtures/v5_smoke/<domain>/tags.json` (written from tool names and descriptions, no copy of data/tool_table.json). Writes `<domain>/O.json` (Stage 1 O with helpers) and `policy.txt` at the domain root (bug 5). Result gains `tagger_calls`.
+- v5_e2e.py: removed validate wrapper, push_event wrapper, O copy-up, sorted patch, `--raw`. Events from `rec["v4"]["v5_events"]`; rule ids mapped via `rule_set["rule_ids"]`. New `make_v5_fake` (v5-aware counting fake: yes + verbatim quote of the latest message of the required speaker, no when none). Table gains yes and unresolved columns.
+- answers.py `make_v5_answers`: sets `hook.backend.doc` to the v5 doc when the backend has a `doc` attribute (bug 6).
+- Tests: test_v5_smoke (tags, O.json, policy.txt), test_v5_e2e (no workarounds, yes path, readable ids, backend.doc, fake quote). With test_arm_v5 and test_no_gold_scan: 38 pass. Rerun result in study/1_e2e_result.md: 5 of 5 pass, 20 yes-resolved, 0 unresolved, 13 blocks, 0 paid calls.
+- v4 files edited: none.
+
+## Build log 2-B6 (no-v4-deps acceptance test)
+- New tests/test_v5_no_v4_deps.py (8 tests) and fixture tests/fixtures/v5_nodeps/ (env package v5_nodeps_env/library: DB JSON members/books/loans, 4 tools get_member (read), borrow_book (create), return_book and extend_loan (update); policy.txt; tagger_answer.json; drafts/C3.json). No existing file edited.
+- Chain, all under the tripwire: stage0.build_domain(package=, tagger=make_tagger(fake backend)) -> stage1.run (FakeBackend, canned draft, policy_text given) -> compile_rules, compile_facts, finalize, write_rule_files, SF.check (v4 validators fed from O) -> arms.build("tracker_v5") live and offline on the compiled folder. Live checks: allowed read (get_member), blocked write (return_book of a returned loan, fact loan_is_open), question asked through the window rule (member_confirmed_return: fake yes allows, fake no blocks, v5_events present), write_tools from O, transfer_fact None, no state or fact errors.
+- Tripwire (class Tripwire in the test): patches to raise V4Read: state.tool_table, block_memory.tool_table, expr.domain_kinds, stage0.tag_write_tools, tau_copy.policy_text/preload/tools, questions.load_questions; TOOL_TABLE_PATH and stage0.TOOL_TABLE point at a missing file, state._TABLE None. builtins.open, io.open and Path.open fail on any path under predicate_correctness/data/ or the tau_bench envs folder (no exception allowed). Every test asserts hits == [] (library code may catch the raise). A self-test shows the tripwire fires.
+- Result: no library bug found. One allowed probe: arms.py:96 (offline_v5_source) calls S.load_db(domain) -> tau_copy.load_data_fresh(domain), looks up the env package of the domain by name and falls back to an empty DB. The test answers it with ModuleNotFoundError and asserts the only probe is "library". That is the env itself, not a hand-made v4 file (D8).
+- Still v4 per-domain reads (all v4-only defaults, none reached on the v5 path): state.py:178, 270, 372 (tool_table when spec_table/kinds/spec is None); state.py:103 (policy file when policy_text not given); block_memory.py:32 (write_tools(domain), v4 only); questions.py:721-1339 `doc or load_questions()` (v5 must always pass doc; FakeBackend(doc=None) falls back to v4's file, so tests pass doc=); stage1.py:36,515 (policy and O0 defaults when policy_text/o0 not given); frozen_tgr.py:119, offline_base.py:499,558 (env.DOMAINS gates, other arms).
+- TODO: D16, runner/run.py:231,242,246,262 and runner/common.py:80 (DOMAINS = retail, airline; manifest and τ-bench task files): a made-up domain cannot go through cmd_run; v5 domains run through scripts/v5_e2e.py. Offline replay of a real DB needs an env package with tool code (D8; the fixture tools have get_info only, so no replay is tested). scripts/v5_smoke.py:55 reads data/policies/<d>_wiki.txt (other agent). D17 (failed call = output starts with "Error") is an assumption the fixture follows. D19 /usr/share/dict/words (window.py:64-80) not under data/, not tripped.
+
+## Build log wave 3 (final check)
+- 2026-12-18 final checker (report only, no edits): full suite 42 modules, 1099 tests, 0 failures (output/logs/v4_tests_20261218T141818Z_totals.txt; baseline 37/1026).
+- proof_gates.sh light: OVERALL PASS. G1:standin rows c59687f9eaa5 = baseline, G1:saved rows 544ad5e6cc0f = baseline. G3 1099 tests, 42 modules, 0 skips. Run folder output/refactor_baseline/runs/20261218T141954Z_light.
+- v5_smoke both: airline rules=5 facts=7 questions=3 helpers=1 drops=0; retail rules=6 facts=7 questions=2 helpers=0 drops=0.
+- v5_e2e --compile smoke, same 6 conversations: 5 of 5 criteria PASS. Actions = checks in all 6 (8,11,14,6,7,13), blocks 13, asks 26 (yes 20, no 6), unresolved 0, network events 0, judge calls {}, workarounds none. Identical to the wave 2 rerun.
+- Failures: none.

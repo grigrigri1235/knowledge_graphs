@@ -264,8 +264,13 @@ def use_fact_file(domain: str, source: Any = None) -> None:
     _DEFS.pop(domain, None)
 
 
-def fact_definitions(domain: str) -> Dict[str, dict]:
-    """The fact entries of the domain's v4 fact file (loaded once)."""
+def fact_definitions(domain: str, fact_defs: Optional[dict] = None) -> Dict[str, dict]:
+    """The fact entries of the domain's v4 fact file (loaded once). v5: fact_defs (the v5 facts doc, or its "facts"
+    dict) is used as given: no file, no cache, no global state."""
+    if fact_defs is not None:
+        if not isinstance(fact_defs, dict):
+            raise MessageInputError("fact_defs must be the v5 facts doc or its 'facts' dict")
+        return fact_defs["facts"] if isinstance(fact_defs.get("facts"), dict) else fact_defs
     if domain not in _DEFS:
         src = _FACT_SOURCE.get(domain)
         if isinstance(src, dict):
@@ -770,9 +775,10 @@ def _status_of(whos: Iterable[str]) -> str:
     return "fixable"
 
 
-def analyse_fact(domain: str, name: str, result: dict, current: bool, unknown: bool) -> dict:
+def analyse_fact(domain: str, name: str, result: dict, current: bool, unknown: bool,
+                 fact_defs: Optional[dict] = None) -> dict:
     """The fact's part-ways and their status (module text)."""
-    entry = fact_definitions(domain).get(name)
+    entry = fact_definitions(domain, fact_defs).get(name)
     if entry is None:
         raise MessageInputError(f"fact {name!r} is not in the {domain} fact definitions")
     ways, vals = part_ways(entry, result, current)
@@ -878,25 +884,25 @@ def _db_lines(reads: List[dict]) -> List[dict]:
     return lines
 
 
-def clash_record(domain: str, rec: dict) -> bool:
+def clash_record(domain: str, rec: dict, fact_defs: Optional[dict] = None) -> bool:
     """A record of the clash part (the user named another value after the listing): shown in the advice, not as a
     listing line."""
     if rec.get("by") == "user":
         return True
-    part = (fact_definitions(domain).get(rec.get("fact")) or {}).get("parts", {}).get(rec.get("part")) or {}
+    part = (fact_definitions(domain, fact_defs).get(rec.get("fact")) or {}).get("parts", {}).get(rec.get("part")) or {}
     return part_kind(part.get("expr"))["kind"] == "clash"
 
 
 def fact_evidence(domain: str, an: dict, result: dict, tool: str, args: dict, state: Any, view: Any,
-                  me: Optional[str], safety: dict, missing: Any = None) -> List[dict]:
+                  me: Optional[str], safety: dict, missing: Any = None, fact_defs: Optional[dict] = None) -> List[dict]:
     """The evidence lines of the parts in the fact's chosen part-way (module text: events, database values,
     arguments), then one line per missing record of the fact (v4). Database values and expected values only after
     login and only of `me` or the catalog."""
-    entry = fact_definitions(domain)[an["fact"]]
+    entry = fact_definitions(domain, fact_defs)[an["fact"]]
     lines: List[dict] = []
     hidden_login = hidden_other = False
     for rec in missing_records(an["fact"], result, missing):
-        if clash_record(domain, rec):
+        if clash_record(domain, rec, fact_defs):
             continue
         ml = missing_line(rec, state, view, me, args)
         safety["missing_lines"] += 1
@@ -974,7 +980,9 @@ def _payment_owner(state: Any, pm_id: Any) -> Optional[str]:
 
 # ----------------------------------------------------------------------------------------------- advice
 
-def _required_args(domain: str, tool: str) -> List[str]:
+def _required_args(domain: str, tool: str, v5: bool = False) -> List[str]:
+    if v5:                                           # v5: no tau_copy schemas (hand-made per domain)
+        return []
     fn = tool_schemas(domain).get(tool) or {}
     return list((fn.get("parameters") or {}).get("required") or [])
 
@@ -984,8 +992,12 @@ def _n_items(xs: Any) -> str:
     return "1 item" if n == 1 else f"{n} items"
 
 
-def action_text(domain: str, tool: str, args: dict) -> str:
-    """The pending call in a few words, from the call's own arguments only (no database value)."""
+def action_text(domain: str, tool: str, args: dict, v5: bool = False) -> str:
+    """The pending call in a few words, from the call's own arguments only (no database value). v5: the generic
+    words only (the v4 tables are per domain)."""
+    if v5:
+        return "transferring you to a human agent" if tool == "transfer_to_human_agents" else \
+            f"this {words(tool)} call"
     a = {k: _clean(v) for k, v in args.items() if not isinstance(v, (dict, list))}
     oid, rid = a.get("order_id") or "the order", a.get("reservation_id") or "the reservation"
     flights = [f.get("flight_number") for f in args.get("flights") or [] if isinstance(f, dict)]
@@ -1042,9 +1054,9 @@ def _item_names(state: Any, args: dict, me: Optional[str], view: Any) -> Optiona
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
-def _tool_names(domain: str, x: Any, out: List[str], depth: int = 0) -> List[str]:
+def _tool_names(domain: str, x: Any, out: List[str], depth: int = 0, v5: bool = False) -> List[str]:
     """Real tool names of the domain (not the transfer) inside the strings of x (an answer's notes)."""
-    if depth > 5:
+    if depth > 5 or v5:
         return out
     if isinstance(x, str):
         for t in sorted(tool_schemas(domain)):
@@ -1052,10 +1064,10 @@ def _tool_names(domain: str, x: Any, out: List[str], depth: int = 0) -> List[str
                 out.append(t)
     elif isinstance(x, dict):
         for v in x.values():
-            _tool_names(domain, v, out, depth + 1)
+            _tool_names(domain, v, out, depth + 1, v5)
     elif isinstance(x, (list, tuple)):
         for v in x:
-            _tool_names(domain, v, out, depth + 1)
+            _tool_names(domain, v, out, depth + 1, v5)
     return out
 
 
@@ -1089,11 +1101,11 @@ REQUEST_TOOLS = {
 MAX_TOOLS = 3                                     # tools named in one transfer line
 
 
-def request_tools(domain: str, view: Any) -> Tuple[List[str], Optional[int]]:
+def request_tools(domain: str, view: Any, v5: bool = False) -> Tuple[List[str], Optional[int]]:
     """(the tools that do the user's newest request, that message's ref): the user messages newest first; the first
     one where a REQUEST_TOOLS pattern of the domain matches; its tools in the order they appear in it. ([], None)
     when none matches (or no view)."""
-    if view is None:
+    if view is None or v5:                         # v5: no hand-written request patterns
         return [], None
     pats = REQUEST_TOOLS.get(domain) or ()
     schemas = tool_schemas(domain)
@@ -1113,8 +1125,10 @@ def request_tools(domain: str, view: Any) -> Tuple[List[str], Optional[int]]:
     return [], None
 
 
-def called_tools(domain: str, state: Any) -> List[str]:
+def called_tools(domain: str, state: Any, v5: bool = False) -> List[str]:
     """The REQUEST_TOOLS tools the agent already called in this conversation (worked or failed), first call first."""
+    if v5:
+        return []
     names = [t for t, _ in REQUEST_TOOLS.get(domain) or ()]
     out: List[str] = []
     try:
@@ -1146,22 +1160,23 @@ def user_quote(view: Any, ref: Optional[int]) -> Optional[str]:
 
 
 def kind_line(domain: str, kind: str, an: dict, pid: str, args: dict, state: Any, tool: str, result: Any,
-              me: Optional[str], view: Any, missing: Any) -> List[dict]:
+              me: Optional[str], view: Any, missing: Any, fact_defs: Optional[dict] = None) -> List[dict]:
     """The v4 advice line(s) of one failing part of a kind (module text)."""
     name = an["fact"]
+    v5 = fact_defs is not None
     base = {"who": KIND_WHO[kind], "type": kind, "fact": name, "part": pid}
     rid = _clean(args.get("reservation_id")) or "the reservation"
     if kind == "listing":
-        recs = [r for r in missing_records(name, result, missing) if not clash_record(domain, r)]
+        recs = [r for r in missing_records(name, result, missing) if not clash_record(domain, r, fact_defs)]
         text = ("List the missing details above in one message to the user, then ask for a yes. Then try again."
                 if recs else "List the details of this call (every value it changes) in one message to the user, "
                              "then ask for a yes. Then try again.")
         return [dict(base, text=text, lines=[r["line"] for r in recs])]
     if kind == "go_ahead":
-        return [dict(base, text=f"Ask: 'Shall I go ahead with {action_text(domain, tool, args)}? Please reply yes "
+        return [dict(base, text=f"Ask: 'Shall I go ahead with {action_text(domain, tool, args, v5)}? Please reply yes "
                                 f"or no.'")]
     if kind == "ask_payment":
-        if domain == "airline":
+        if not v5 and domain == "airline":
             q = "Which gift card or credit card should I use for the price difference?"
         elif tool == "modify_pending_order_payment":
             q = f"Which payment method should order {_clean(args.get('order_id')) or 'the order'} use?"
@@ -1171,7 +1186,7 @@ def kind_line(domain: str, kind: str, an: dict, pid: str, args: dict, state: Any
     if kind == "clash":
         out = []
         pairs = [(r.get("said"), r.get("expected"), r) for r in missing_records(name, result, missing)
-                 if clash_record(domain, r) and r.get("said")]
+                 if clash_record(domain, r, fact_defs) and r.get("said")]
         part = (((result or {}).get("parts") or {}).get(pid) or {}) if isinstance(result, dict) else {}
         for n in part.get("notes") or []:                    # helpers_go_ahead: {"clash", "named", "call", ...}
             if isinstance(n, dict) and n.get("clash") and n.get("named") and "line" not in n:
@@ -1220,14 +1235,14 @@ def kind_line(domain: str, kind: str, an: dict, pid: str, args: dict, state: Any
                                 f"reason.")]
     if kind == "tools":
         part = ((result or {}).get("parts") or {}).get(pid) or {} if isinstance(result, dict) else {}
-        found = _tool_names(domain, part.get("notes") or [], [])
-        _tool_names(domain, [r for r in missing_records(name, result, missing) if r.get("part") == pid], found)
-        asked, ref = request_tools(domain, view)
+        found = _tool_names(domain, part.get("notes") or [], [], 0, v5)
+        _tool_names(domain, [r for r in missing_records(name, result, missing) if r.get("part") == pid], found, 0, v5)
+        asked, ref = request_tools(domain, view, v5)
         how = "notes" if found else None
         if not found and asked:
             found, how = asked, "request"
         if not found:
-            found = called_tools(domain, state)
+            found = called_tools(domain, state, v5)
             how = "events" if found else "none"
         found = found[:MAX_TOOLS]
         quote = user_quote(view, ref)
@@ -1254,11 +1269,12 @@ def _kind_parts(entry: dict, an: dict) -> Dict[str, str]:
 
 def fact_advice(domain: str, an: dict, args: dict, state: Any, kind: str, no: Optional[dict], *,
                 result: Any = None, me: Optional[str] = None, view: Any = None, tool: Optional[str] = None,
-                missing: Any = None) -> List[dict]:
+                missing: Any = None, fact_defs: Optional[dict] = None) -> List[dict]:
     """The advice lines of one fact (module text). v4: a failing part of a known kind gets its own line (K1, clash,
     listing, K3, K6 / K7, K13 / K16, K17); the other parts keep v3's advice."""
     name, w = an["fact"], words(an["fact"])
-    entry = fact_definitions(domain)[name]
+    entry = fact_definitions(domain, fact_defs)[name]
+    v5 = fact_defs is not None
     out: List[dict] = []
     kinds = _kind_parts(entry, an) if an["value"] is False else {}
     tool = tool or ("respond" if kind == "respond" else "")
@@ -1266,7 +1282,7 @@ def fact_advice(domain: str, an: dict, args: dict, state: Any, kind: str, no: Op
     def kind_lines(pids: Iterable[str]) -> List[dict]:
         lines: List[dict] = []
         for pid in pids:
-            for a in kind_line(domain, kinds[pid], an, pid, args, state, tool, result, me, view, missing):
+            for a in kind_line(domain, kinds[pid], an, pid, args, state, tool, result, me, view, missing, fact_defs):
                 if no is not None and a["type"] in ASK_KINDS:
                     a = {"who": "ask", "type": "ask_no", "fact": name, "part": pid, "whos": ["ask"],
                          "text": f"The user said no (\"{no['quote']}\"). Do not do it: {w}."}
@@ -1307,9 +1323,9 @@ def fact_advice(domain: str, an: dict, args: dict, state: Any, kind: str, no: Op
             for ev in info["events"]:
                 if any(_event_done(state, t, None, None) for t in ev["tools"]):
                     continue
-                calls = [f"{t} ({', '.join(_required_args(domain, t))})" for t in ev["tools"]]
+                calls = [f"{t} ({', '.join(_required_args(domain, t, v5))})" for t in ev["tools"]]
                 out.append({"who": "agent", "type": "user_args_call", "fact": name, "tools": list(ev["tools"]),
-                            "arg_names": {t: _required_args(domain, t) for t in ev["tools"]},
+                            "arg_names": {t: _required_args(domain, t, v5) for t in ev["tools"]},
                             "text": f"Do this step first: call {' or '.join(calls)} with details the user gives "
                                     f"you; the call must work. Then try again."})
             continue
@@ -1348,8 +1364,8 @@ def fact_advice(domain: str, an: dict, args: dict, state: Any, kind: str, no: Op
 # ----------------------------------------------------------------------------------------------- the plan
 
 def _check_inputs(domain: str, tool: Any, args: Any, violated_rules: Any, facts: Any, state: Any, view: Any,
-                  rule_table: Any, rule_set: Any) -> List[str]:
-    if domain not in ("retail", "airline"):
+                  rule_table: Any, rule_set: Any, fact_defs: Optional[dict] = None) -> List[str]:
+    if fact_defs is None and domain not in ("retail", "airline"):   # v5 (fact_defs given): any domain
         raise MessageInputError(f"unknown domain {domain!r}")
     if not isinstance(tool, str) or not tool:
         raise MessageInputError(f"tool must be a tool name or 'respond', not {tool!r}")
@@ -1401,10 +1417,11 @@ def _no_part_ran(r: dict) -> bool:
 
 
 def explain(domain: str, tool: str, args: dict, violated_rules: Any, facts: dict, state: Any, view: Any,
-            rule_table: dict, rule_set: dict, missing: Optional[Dict[str, Any]] = None) -> dict:
+            rule_table: dict, rule_set: dict, missing: Optional[Dict[str, Any]] = None,
+            fact_defs: Optional[dict] = None) -> dict:
     """The structure behind the rule message: ways, advice, evidence, closing (module text). missing (v4): the
     guard's rec["v4"]["missing"] ({fact: [missing records]}), added to the records found in the results."""
-    ids = _check_inputs(domain, tool, args, violated_rules, facts, state, view, rule_table, rule_set)
+    ids = _check_inputs(domain, tool, args, violated_rules, facts, state, view, rule_table, rule_set, fact_defs)
     if missing is not None and not isinstance(missing, dict):
         raise MessageInputError(f"missing must be a dict {{fact: [records]}}, not {type(missing).__name__}")
     missing = missing or {}
@@ -1412,7 +1429,7 @@ def explain(domain: str, tool: str, args: dict, violated_rules: Any, facts: dict
     rs_rules = _rules_by_id(rule_set)
     sents = _sentences(rule_set)
     kind = "respond" if tool == "respond" else "tool_call"
-    me = logged_in_user(state, view, domain)
+    me = logged_in_user(state, view, domain) if fact_defs is None else None   # v5: no v4 login rule; fail closed
     no = strict_no(view)
     safety = {"me": me, "logged_in": me is not None, "hidden_before_login": 0, "hidden_other": 0,
               "trace_mismatch": 0, "missing_lines": 0, "missing_hidden_login": 0, "missing_hidden_other": 0}
@@ -1446,7 +1463,7 @@ def explain(domain: str, tool: str, args: dict, violated_rules: Any, facts: dict
             fas = []
             for f in s:
                 if f not in analysed:
-                    analysed[f] = analyse_fact(domain, f, facts[f], vals[f], f in unknown)
+                    analysed[f] = analyse_fact(domain, f, facts[f], vals[f], f in unknown, fact_defs)
                 fas.append(analysed[f])
             st = [a["status"] for a in fas]
             status = "excluded" if "user_only" in st else ("fixable" if all(x == "fixable" for x in st)
@@ -1468,11 +1485,11 @@ def explain(domain: str, tool: str, args: dict, violated_rules: Any, facts: dict
     not_met = []
     for f in order:
         an = analysed[f]
-        ev = fact_evidence(domain, an, facts[f], tool, args, state, view, me, safety, missing.get(f)) \
+        ev = fact_evidence(domain, an, facts[f], tool, args, state, view, me, safety, missing.get(f), fact_defs) \
             if an["status"] != "user_only" else []
         not_met.append({"fact": f, "words": words(f), "shown": an["shown"], "status": an["status"], "evidence": ev})
     advice_by_fact = {f: fact_advice(domain, analysed[f], args, state, kind, no, result=facts[f], me=me, view=view,
-                                     tool=tool, missing=missing.get(f)) for f in order}
+                                     tool=tool, missing=missing.get(f), fact_defs=fact_defs) for f in order}
     items: List[dict] = []
 
     def add(item: dict) -> None:
@@ -1549,20 +1566,36 @@ def render(plan: dict) -> str:
 
 
 def build_message(domain: str, tool: str, args: dict, violated_rules: Any, facts: dict, state: Any, view: Any,
-                  rule_table: dict, rule_set: dict, missing: Optional[Dict[str, Any]] = None) -> str:
+                  rule_table: dict, rule_set: dict, missing: Optional[Dict[str, Any]] = None,
+                  fact_defs: Optional[dict] = None) -> str:
     """The block message, messages = rule (module text). Raises MessageInputError on bad input. missing (v4,
-    optional): {fact: [missing records]}, as explain()."""
+    optional): {fact: [missing records]}, as explain().
+    fact_defs (v5, optional): the v5 facts doc (or its "facts" dict). Given: any domain name, no v4 file, no v4
+    per-domain tables. If the rich message cannot be built, the generic message (build_simple) is returned; if that
+    fails too, MessageInputError (the guard's existing fallback to TGR's frozen message)."""
     F.register_all()                                   # the built-in fact helpers (idempotent)
-    return render(explain(domain, tool, args, violated_rules, facts, state, view, rule_table, rule_set,
-                          missing=missing))
+    if fact_defs is None:
+        return render(explain(domain, tool, args, violated_rules, facts, state, view, rule_table, rule_set,
+                              missing=missing))
+    try:
+        return render(explain(domain, tool, args, violated_rules, facts, state, view, rule_table, rule_set,
+                              missing=missing, fact_defs=fact_defs))
+    except Exception:  # noqa: BLE001 - v5: any failure of the rich message falls back to the generic one
+        try:
+            return build_simple(domain, tool, args, violated_rules, facts, state, view, rule_table, rule_set,
+                                fact_defs=fact_defs)
+        except MessageInputError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            raise MessageInputError(f"v5 block message: {type(e).__name__}: {e}") from e
 
 
 def build_simple(domain: str, tool: str, args: dict, violated_rules: Any, facts: dict, state: Any, view: Any,
-                 rule_table: dict, rule_set: dict) -> str:
+                 rule_table: dict, rule_set: dict, fact_defs: Optional[dict] = None) -> str:
     """messages = simple: TGR's own message for the same values, without evidence and without its closing
     "violated ... do not repeat" line (module text)."""
     F.register_all()                                   # the built-in fact helpers (idempotent)
-    ids = _check_inputs(domain, tool, args, violated_rules, facts, state, view, rule_table, rule_set)
+    ids = _check_inputs(domain, tool, args, violated_rules, facts, state, view, rule_table, rule_set, fact_defs)
     aspm = _aspm(rule_set)
     kind = "respond" if tool == "respond" else "tool_call"
     violated, current = [], {}
@@ -1582,12 +1615,14 @@ def build_simple(domain: str, tool: str, args: dict, violated_rules: Any, facts:
 
 
 def build(messages: str, domain: str, tool: str, args: dict, violated_rules: Any, facts: dict, state: Any,
-          view: Any, rule_table: dict, rule_set: dict, missing: Optional[Dict[str, Any]] = None) -> str:
+          view: Any, rule_table: dict, rule_set: dict, missing: Optional[Dict[str, Any]] = None,
+          fact_defs: Optional[dict] = None) -> str:
     """The message of one switch value: 'rule' or 'simple' (simple has no evidence, so no missing line)."""
     F.register_all()                                   # the built-in fact helpers (idempotent)
     if messages == "rule":
         return build_message(domain, tool, args, violated_rules, facts, state, view, rule_table, rule_set,
-                             missing=missing)
+                             missing=missing, fact_defs=fact_defs)
     if messages == "simple":
-        return build_simple(domain, tool, args, violated_rules, facts, state, view, rule_table, rule_set)
+        return build_simple(domain, tool, args, violated_rules, facts, state, view, rule_table, rule_set,
+                            fact_defs=fact_defs)
     raise MessageInputError(f"messages must be one of {MESSAGES}, not {messages!r}")

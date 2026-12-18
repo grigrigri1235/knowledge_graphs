@@ -14,7 +14,7 @@ Flow of one question (at most 2 calls):
   unresolved (unclear / quote failed / bad output): call 2 = `second` wording, wide window if one exists, else the
           same window.
   call 2 wins: yes -> pass, no -> no, unresolved -> the question's on_unclear (block raises UseBlockingValue;
-          allow gives the value opposite to the fact's blocking_value, and is logged).
+          allow gives the question's stored per-fact `allow` value (set by stage2_facts), and is logged).
 A "yes" counts only when its quote is in ONE message of `quote_speaker` inside the window (v4's quote check on the
 whole span is kept first). Wrong speaker = quote_failed = unresolved.
 
@@ -23,7 +23,7 @@ replace `ask_first_yes` (v4's, global) with the v5 one.
 
 Event (rt.events, ctx.note, hook.push_event): {"v5": "ask", qid, fact, part, branch, calls: [{call, wording, window,
 status, key, quote_ok}], on_unclear (mode), allowed (bool), result}. branch is one of: yes, no, no_wide_retry,
-unresolved_retry, standin. Every on_unclear allow also gets {"v5": "unclear_allowed", ...}.
+unresolved_retry, standin, empty_window (no message: answer no, no call). Every on_unclear allow also gets {"v5": "unclear_allowed", ...}.
 """
 from __future__ import annotations
 
@@ -123,10 +123,11 @@ class Runtime:
                 return getattr(t, "kind", None)
         return None
 
-    def _allow_value(self, ctx: Any) -> Optional[bool]:
-        e = ((self.facts_doc or {}).get("facts") or {}).get(ctx.fact)
-        bv = e.get("blocking_value") if isinstance(e, dict) else None
-        return (not bv) if isinstance(bv, bool) else None
+    def _allow_value(self, ctx: Any, q: dict) -> Optional[bool]:
+        """The allow value stored per question site by stage2_facts (it knows the polarity under `not`). None when
+        there is none: the question blocks."""
+        v = (q.get("allow") or {}).get(ctx.fact)
+        return v if isinstance(v, bool) else None
 
     def _log(self, ctx: Any, hook: Any, ev: dict) -> None:
         with self._lock:
@@ -204,12 +205,19 @@ class Runtime:
                 break
             if res == "unresolved":
                 unresolved = unresolved or f"{qid}: unresolved after the retry"
-        mode = Q.question(qid, self.doc).get("on_unclear", "block")
+        q = Q.question(qid, self.doc)
+        mode = q.get("on_unclear", "block")
+        if not cands:
+            # no message after the floor: the user said nothing, so the answer is "no" (logged)
+            self._log(ctx, hook, {"v5": "ask", "qid": qid, "fact": ctx.fact, "part": ctx.part_id,
+                                  "branch": "empty_window", "calls": [], "on_unclear": mode, "allowed": False,
+                                  "result": "no"})
+            return False
         if found or unresolved is None:
             for ev in evs:
                 self._log(ctx, hook, ev)
             return found
-        value = self._allow_value(ctx) if mode == "allow" else None
+        value = self._allow_value(ctx, q) if mode == "allow" else None
         for ev in evs:
             if ev["result"] == "unresolved":
                 ev["allowed"] = value is not None
@@ -229,8 +237,8 @@ class Runtime:
 @contextlib.contextmanager
 def bind_v5(o: Any, questions_doc: dict, facts_doc: Optional[dict] = None):
     """with bind_v5(o, questions_doc, facts_doc) as rt: evaluate facts of the v5 files. ONE merged scope (O's helpers,
-    v5_window, v5 ask_first_yes). facts_doc (optional) gives the allow value of on_unclear 'allow' (= not the fact's
-    blocking_value); without it an 'allow' question blocks. Yields the Runtime (rt.events)."""
+    v5_window, v5 ask_first_yes). facts_doc is kept for callers but no longer used: the allow value is stored in
+    each question entry (`allow`: fact -> value); without a stored value an 'allow' question blocks. Yields the Runtime (rt.events)."""
     F.register_all()
     rt = Runtime(o, Q.normalize_doc(questions_doc), facts_doc)
     base = SF.scope_for(o, make_window(o))

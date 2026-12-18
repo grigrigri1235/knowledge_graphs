@@ -154,6 +154,53 @@ class Compile(unittest.TestCase):
             self.assertEqual(Q.load_questions(b)["questions"]["K1"]["window"], "generic_v5")
 
 
+class AllowValue(unittest.TestCase):
+    """2-B5: the allow value is computed per question site (polarity under `not`)."""
+    def _compile(self, expr, bv):
+        d = fixture()
+        d["items"].append({"name": "needs_ok", "kind": "code", "provenance": "added", "sentences": ["S4"],
+                           "derived_from": sorted(n for n in ("user_approved_fare_increase", "fare_goes_up")
+                                                  if n in expr),
+                           "expr": expr, "value_type": "boolean"})
+        o = O.from_dict(d)
+        self.assertEqual(O.validate(o), [])
+        return SF.compile_facts(o, ["needs_ok"], {"needs_ok": bv})
+
+    def test_plain_site_allow_is_not_blocking_value(self):
+        for bv in (False, True):
+            _, qs = self._compile("user_approved_fare_increase and fare_goes_up", bv)
+            self.assertEqual(qs["questions"]["K1"]["allow"], {"needs_ok": not bv})
+
+    def test_site_under_not_is_flipped(self):
+        for bv in (False, True):
+            _, qs = self._compile("(not user_approved_fare_increase) and fare_goes_up", bv)
+            self.assertEqual(qs["questions"]["K1"]["allow"], {"needs_ok": bv})
+
+    def test_double_not_and_mixed_sites(self):
+        _, qs = self._compile("not (not user_approved_fare_increase)", False)
+        self.assertEqual(qs["questions"]["K1"]["allow"], {"needs_ok": True})
+        _, qs = self._compile("user_approved_fare_increase or (not user_approved_fare_increase)", False)
+        self.assertNotIn("needs_ok", qs["questions"]["K1"]["allow"])        # opposite polarities: no allow
+
+    def test_unknown_context_gets_no_allow(self):
+        _, qs = self._compile("user_approved_fare_increase == fare_goes_up", False)
+        self.assertNotIn("needs_ok", qs["questions"]["K1"]["allow"])
+
+
+class QuestionsBase(unittest.TestCase):
+    def test_default_base_is_v5_owned_and_v4_file_not_read(self):
+        orig = Q.QUESTIONS_PATH
+        Q.QUESTIONS_PATH = "/nonexistent/v4/questions.json"
+        try:
+            _, (_, qs) = compile_all()
+        finally:
+            Q.QUESTIONS_PATH = orig
+        self.assertEqual(sorted(qs["systems"]), [str(SF.SYSTEM_VERSION)])
+        self.assertTrue(qs["model"] and qs["effort"] and qs["price"])
+        self.assertTrue(os.path.isfile(SF.BASE_QUESTIONS_PATH))
+        self.assertEqual(Q.check_doc(qs), [])
+
+
 class Eval(unittest.TestCase):
     def test_code_facts_evaluate(self):
         o, (facts, qs) = compile_all()

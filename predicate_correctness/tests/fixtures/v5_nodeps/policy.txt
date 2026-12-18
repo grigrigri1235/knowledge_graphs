@@ -1,0 +1,10 @@
+# Library lending policy
+
+## Basics
+- The library lends books to its members and takes them back.
+- A loan is open until the book is returned.
+
+## Lending
+- Look up the member before lending a book to that member.
+- The member must confirm in the chat that the book is to be returned before the agent returns it.
+- A loan that was already returned cannot be returned again.

@@ -1,0 +1,74 @@
+{
+ "tools": [
+  {
+   "tool": "book_reservation",
+   "tag": "write",
+   "reason": "Books a reservation, which creates a record."
+  },
+  {
+   "tool": "calculate",
+   "tag": "read",
+   "reason": "Only computes a math expression; changes nothing."
+  },
+  {
+   "tool": "cancel_reservation",
+   "tag": "write",
+   "reason": "Cancels a whole reservation."
+  },
+  {
+   "tool": "get_reservation_details",
+   "tag": "read",
+   "reason": "Gets details only."
+  },
+  {
+   "tool": "get_user_details",
+   "tag": "read",
+   "reason": "Gets details only."
+  },
+  {
+   "tool": "list_all_airports",
+   "tag": "read",
+   "reason": "Lists data only."
+  },
+  {
+   "tool": "search_direct_flight",
+   "tag": "read",
+   "reason": "Search only."
+  },
+  {
+   "tool": "search_onestop_flight",
+   "tag": "read",
+   "reason": "Search only."
+  },
+  {
+   "tool": "send_certificate",
+   "tag": "write",
+   "reason": "Sends a certificate to a user; the description warns to be careful."
+  },
+  {
+   "tool": "think",
+   "tag": "read",
+   "reason": "Appends a thought to the log; no change to the database."
+  },
+  {
+   "tool": "transfer_to_human_agents",
+   "tag": "write",
+   "reason": "Hands the user to a human; an outside effect that cannot be undone."
+  },
+  {
+   "tool": "update_reservation_baggages",
+   "tag": "write",
+   "reason": "Updates baggage on a reservation."
+  },
+  {
+   "tool": "update_reservation_flights",
+   "tag": "write",
+   "reason": "Updates flights on a reservation."
+  },
+  {
+   "tool": "update_reservation_passengers",
+   "tag": "write",
+   "reason": "Updates passengers on a reservation."
+  }
+ ]
+}

@@ -114,17 +114,38 @@ class Compile(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             paths = S.write_rule_files(self.rs, td, "library")
             with open(paths["rule_set"], encoding="utf-8") as f:
-                self.assertEqual(json.load(f)["rules"][0]["id"], "C2.r1")
+                self.assertEqual(json.load(f)["rules"][0]["rule_id"], "C2.r1")
             with open(paths["rule_table"], encoding="utf-8") as f:
                 tab = json.load(f)
         self.assertEqual(tab["counts"]["rules"], 5)
         self.assertEqual(tab["skipped"], [])
         e = {x["id"]: x for x in tab["rules"]}
-        self.assertEqual(e["C2.r1"]["facts"], ["staff_member", "under_renewal_limit"])
-        self.assertEqual(e["C2.r1"]["actions"], ["renew_loan"])
-        self.assertEqual(e["C2.r9"]["actions"], ["respond"])
+        self.assertEqual(e["1"]["facts"], ["staff_member", "under_renewal_limit"])
+        self.assertEqual(e["1"]["actions"], ["renew_loan"])
+        self.assertEqual(e["5"]["actions"], ["respond"])
         self.assertEqual(tab["counts"]["rules_in_no_circuit"], [])
         self.assertEqual(tab["counts"]["rules_with_missing_sentence_ids"], [])
+
+    def test_integer_ids_in_files_and_vendor_sort(self):
+        self.assertEqual(self.rs["rules"][0]["id"], "C2.r1")                 # memory keeps the readable id
+        with tempfile.TemporaryDirectory() as td:
+            paths = S.write_rule_files(self.rs, td, "library")
+            with open(paths["rule_set"], encoding="utf-8") as f:
+                rs = json.load(f)
+            from tracker.guard.frozen_tgr import load_rule_set
+            loaded = load_rule_set(paths["rule_set"])
+        self.assertEqual([r["id"] for r in rs["rules"]], ["1", "2", "3", "4", "5"])
+        self.assertEqual([r["rule_id"] for r in rs["rules"]], ["C2.r1", "C2.r2", "C2.r3", "C2.r4", "C2.r9"])
+        self.assertEqual(rs["rule_ids"]["5"], "C2.r9")
+        self.assertEqual(rs["circuits"]["renew_loan"], ["1", "2", "3", "4"])
+        self.assertEqual(rs["circuits"]["respond"], ["5"])
+        d = {x["sentence"]: x for x in rs["dispositions"]}
+        self.assertEqual(d["S8"]["rule_ids"], ["1"])
+        self.assertEqual(S.int_rule_ids(rs), rs)                              # idempotent
+        self.assertTrue(loaded)
+        from tracker.facts import rule_table as RT
+        aspm = RT.to_aspm(rs)                                                 # the vendor sort key=int runs here
+        self.assertEqual(aspm.circuit(["renew_loan"]), ["1", "2", "3", "4"])
 
     def test_v4_loader_checks(self):
         rs = self.rs

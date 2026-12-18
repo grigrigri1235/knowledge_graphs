@@ -3,7 +3,7 @@
 History log, not a status page. Sources are cited by path and never copied. All claims are dated. Code was uncommitted on 2026-12-18. Created 2026-12-18.
 
 ## Method
-- [how-we-work](how-we-work.md): subagent rules, token budget, councils, build log, open items.
+- [how-we-work](how-we-work.md): subagent rules, token budget, councils, build log, open items, session 2 run plan.
 - [method-ground-first](method-ground-first.md): the flow (code builds O, LLM writes rules, gaps join O) and how it replaced the first workflow.
 - [method-o-type-tree](method-o-type-tree.md): what O is, its two edge types, items, exceptions.
 - [method-pipeline-stages](method-pipeline-stages.md): Stages 0 to 3, inputs and outputs, paths.

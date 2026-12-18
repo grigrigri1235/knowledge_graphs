@@ -381,7 +381,9 @@ class _RewriteAccess(ast.NodeTransformer):
 
     def visit_UnaryOp(self, node: ast.UnaryOp) -> ast.AST:
         self.generic_visit(node)
-        if isinstance(node.op, ast.USub) and not isinstance(node.operand, ast.Constant):
+        lit = (isinstance(node.operand, ast.Constant) and isinstance(node.operand.value, (int, float))
+               and not isinstance(node.operand.value, bool))
+        if isinstance(node.op, ast.USub) and not lit:       # -True, -'a', -None go through arith: type_error
             return ast.copy_location(ast.Call(func=ast.Name(id=L.ARITH, ctx=ast.Load()),
                                               args=[ast.Constant("neg"), node.operand], keywords=[]), node)
         return node

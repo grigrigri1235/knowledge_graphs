@@ -16,8 +16,9 @@ Methods (each also written to Ontology.about and returned in the log):
   foreign key a string field whose distinct values lie (>= FK_OVERLAP) in the ids of one type. Value overlap only.
   args        flattened from the JSON schema (objects: dotted, arrays: "[]"). refers_to: the arg's last name part
               (or its singular, or a 2+ part suffix) equals the id field or foreign-key field name of exactly one type.
-  read/write  NOT general: read through tag_write_tools() from data/tool_table.json (changes_db). An LLM tagger can
-              replace that one function. Every tool is a possible rule action: kind "read" or "write". A generic
+  read/write  tags come from `tags=` (dict) or `tagger=` (callable, e.g. tracker.extract.tagger.make_tagger: an LLM
+              reads each tool's name, description and argument schema). No file is read. A tool without a valid
+              tag is write (fail closed). Every tool is a possible rule action: kind "read" or "write". A generic
               action `respond(text)` (kind "respond": the agent's message to the user) is added to every domain.
   safe names  tool and type names (and the path parts in item names) are mapped to lower snake_case (safe_name):
               camelCase -> camel_case, other characters -> "_". The source name is kept in `original` when it
@@ -43,6 +44,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 from tracker.extract import ontology as O
+from tracker.extract import tagger as T
 
 PC_ROOT = Path(__file__).resolve().parents[2]
 OUT_ROOT = PC_ROOT / "data" / "v5"
@@ -319,7 +321,7 @@ def tool_args(info: Dict[str, Any]) -> List[O.Arg]:
 
 
 def tag_write_tools(domain: str, tool_names: List[str], table_path: Path = TOOL_TABLE) -> Dict[str, bool]:
-    """KNOWN NON-GENERAL INPUT: read/write labels from data/tool_table.json (changes_db). Replace with an LLM tagger."""
+    """v4 opt-in ONLY, never a default: read/write labels from data/tool_table.json (changes_db). Not on the v5 path."""
     table = json.loads(Path(table_path).read_text())["domains"].get(domain, {}).get("tools", {})
     return {n: bool(table.get(n, {}).get("changes_db", False)) for n in tool_names}
 
@@ -481,20 +483,37 @@ def layer0_items(types: List[O.Type], tools: List[O.Tool]) -> List[O.Item]:
 
 # ------------------------------------------------------------------------------------------------ build / env
 
+def resolve_writes(domain: str, tool_infos: List[Dict[str, Any]], tagger: Optional[Callable[..., Any]],
+                   tags: Optional[Dict[str, Any]], log: List[str]) -> Dict[str, bool]:
+    """tool name -> is_write, resolved now (not at definition time). `tags` wins over `tagger`. No file is read.
+    The tagger is called as tagger(domain, tool_infos) and returns {name: bool | "read" | "write"}."""
+    names = [i["function"]["name"] for i in tool_infos]
+    if tags is not None:
+        log.append("read/write labels: from the given tags dict")
+        return T.resolve_tags(names, tags, log)
+    if tagger is not None:
+        got = tagger(domain, tool_infos)
+        log.extend(getattr(tagger, "log", None) or [])
+        log.append("read/write labels: from the tagger")
+        return T.resolve_tags(names, got, log, "the tagger")
+    log.append("read/write labels: no tags and no tagger given; every tool is write")
+    return {n: True for n in names}
+
+
 def build(domain: str, tables: Dict[str, Dict[str, dict]], tool_infos: List[Dict[str, Any]],
-          tagger: Callable[[str, List[str]], Dict[str, bool]] = tag_write_tools) -> Tuple[O.Ontology, List[str]]:
+          tagger: Optional[Callable[..., Any]] = None, tags: Optional[Dict[str, Any]] = None
+          ) -> Tuple[O.Ontology, List[str]]:
     """Pure builder: tables (stem -> {id: record}) and tool_infos (get_info() dicts) in, (Ontology, log) out."""
     log: List[str] = []
     types = build_types(tables, log)
     idx = name_index(types)
     names = [i["function"]["name"] for i in tool_infos]
-    writes = tagger(domain, names)
-    log.append("read/write labels: from the tagger (default: data/tool_table.json changes_db; NOT general)")
+    writes = resolve_writes(domain, tool_infos, tagger, tags, log)
     safe = tool_names(names)
     for r, n in safe.items():
         if r != n:
             log.append(f"tool name {r!r} -> action name {n!r}")
-    tools = [build_tool(i, safe[i["function"]["name"]], writes.get(i["function"]["name"], False), types, idx, log)
+    tools = [build_tool(i, safe[i["function"]["name"]], writes[i["function"]["name"]], types, idx, log)
              for i in tool_infos]
     tools.append(respond_tool())
     items = layer0_items(types, tools)
@@ -502,30 +521,31 @@ def build(domain: str, tables: Dict[str, Dict[str, dict]], tool_infos: List[Dict
              f"Thresholds: enum <= {ENUM_MAX} distinct strings seen >= {ENUM_MIN_RATIO}x each; free-key map when a key "
              f"is not an identifier or > {MAP_KEYS} keys; foreign key when >= {FK_OVERLAP} of a field's distinct values "
              "are ids of one type (value overlap). Arg refers_to by arg name vs id/foreign-key field names. "
-             "Read/write labels come from tool_table.json (not general). Effect: type named in the tool name; "
+             "Read/write labels come from the given tags or tagger; missing = write. Effect: type named in the tool name; "
              "update when a non-list arg refers to it, else create. Every tool is an action (kind read/write) "
              "plus the generic respond(text). Names are lower snake_case; `original` keeps the source name.")
     o = O.Ontology(domain=domain, types=types, tools=tools, items=items, about=about)
     return o, log
 
 
-def env_dir(domain: str, env_root: Optional[str] = None) -> Path:
+def env_dir(domain: str, env_root: Optional[str] = None, package: str = ENV_PACKAGE) -> Path:
     if env_root:
         return Path(env_root) / domain
-    spec = importlib.util.find_spec(ENV_PACKAGE)
+    spec = importlib.util.find_spec(package)
     if spec is None or not spec.submodule_search_locations:
-        raise FileNotFoundError(f"cannot find package {ENV_PACKAGE}; pass --env-root")
+        raise FileNotFoundError(f"cannot find package {package}; pass --env-root")
     return Path(next(iter(spec.submodule_search_locations))) / domain
 
 
-def load_env(domain: str, env_root: Optional[str] = None) -> Tuple[Dict[str, Dict[str, dict]], List[Dict[str, Any]]]:
-    d = env_dir(domain, env_root)
+def load_env(domain: str, env_root: Optional[str] = None, package: str = ENV_PACKAGE
+             ) -> Tuple[Dict[str, Dict[str, dict]], List[Dict[str, Any]]]:
+    d = env_dir(domain, env_root, package)
     tables: Dict[str, Dict[str, dict]] = {}
     for p in sorted((d / "data").glob("*.json")):
         data = json.loads(p.read_text())
         if isinstance(data, dict) and data and all(isinstance(v, dict) for v in data.values()):
             tables[p.stem] = data
-    pkg = f"{ENV_PACKAGE}.{domain}.tools"
+    pkg = f"{package}.{domain}.tools"
     infos: List[Dict[str, Any]] = []
     for m in sorted(pkgutil.iter_modules([str(d / "tools")]), key=lambda m: m.name):
         mod = importlib.import_module(f"{pkg}.{m.name}")
@@ -535,18 +555,21 @@ def load_env(domain: str, env_root: Optional[str] = None) -> Tuple[Dict[str, Dic
     return tables, infos
 
 
-def build_domain(domain: str, env_root: Optional[str] = None) -> Tuple[O.Ontology, List[str]]:
-    tables, infos = load_env(domain, env_root)
-    return build(domain, tables, infos)
+def build_domain(domain: str, env_root: Optional[str] = None, package: str = ENV_PACKAGE,
+                 tagger: Optional[Callable[..., Any]] = None, tags: Optional[Dict[str, Any]] = None
+                 ) -> Tuple[O.Ontology, List[str]]:
+    tables, infos = load_env(domain, env_root, package)
+    return build(domain, tables, infos, tagger, tags)
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--domain", required=True)
     ap.add_argument("--env-root", default=None, help="folder holding <domain>/data and <domain>/tools")
+    ap.add_argument("--package", default=ENV_PACKAGE, help="import root of the env folders (default %(default)s)")
     ap.add_argument("--out", default=None, help=f"default {OUT_ROOT}/<domain>/O0.json")
     a = ap.parse_args(argv)
-    o, log = build_domain(a.domain, a.env_root)
+    o, log = build_domain(a.domain, a.env_root, a.package)
     problems = O.validate(o)
     for line in log:
         print(line)

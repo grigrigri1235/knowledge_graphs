@@ -8,6 +8,7 @@ import os
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 from tests import test_guard as TG
 from tracker import env
@@ -27,16 +28,61 @@ def tearDownModule():
     TG_tear()
 
 
+DOM = "crates"                                          # made up: in no v4 file, not airline or retail
+FACT = "crate_is_sealed"
+TOOL = "ship_crate"
+
+
+def make_o():
+    from tracker.extract import ontology as ON
+    t = ON.Type(name="crate", id_field="id", fields=[ON.Field("id", "str"), ON.Field("state", "str")],
+                foreign_keys={})
+    tools = [ON.Tool(name="ship_crate", writes=True, effect="update", target_type="crate", target_arg="crate_id",
+                     args=[ON.Arg("crate_id", "str", refers_to="crate")], kind="write"),
+             ON.Tool(name="look_up_crate", writes=False, args=[ON.Arg("crate_id", "str", refers_to="crate")])]
+    return ON.Ontology(domain=DOM, types=[t], tools=tools)
+
+
+FACTS_DOC = {"_about": "test", "domain": DOM, "schema_version": 1, "facts": {FACT: {
+    "blocking_value": False, "combine": "a", "evidence": "the crate state", "fixed": [], "missing": "no crate: false",
+    "parts": {"a": {"about": None, "expr": "db('crate', args['crate_id'])['state'] == 'sealed'",
+                    "plain": "the crate is sealed in the database", "question": None, "source": "database"}},
+    "policy": ["S1"], "rules": ["1"], "reading": None, "v2": "none", "reason": "S1",
+    "sources": ["database"], "start": False, "update": "at the check", "who": "none"}}}
+RULE_SET = {"flags": {"a": True, "b": True}, "sentences": [{"id": "S1", "text": "Seal the crate before shipping."}],
+            "rules": [{"id": "1", "action": TOOL, "condition": FACT, "description": "Seal first.",
+                       "sentences": ["S1"], "logic": f"{TOOL} IMPLIES {FACT}", "actions": [TOOL]}],
+            "predicates": {FACT: {"description": "The crate is sealed."}}, "action_names": [TOOL],
+            "actions": {TOOL: "Ship a crate."}, "circuits": {TOOL: ["1"]}}
+RULE_TABLE = {"rules": [{"id": "1", "actions": [TOOL], "facts": [FACT], "blocking_values": {FACT: [False]},
+                         "rows": [{"action": TOOL, "values": {FACT: False}, "holds": False, "flip_sets": [[FACT]]},
+                                  {"action": TOOL, "values": {FACT: True}, "holds": True, "flip_sets": []}]}]}
+DB = {"crate": {"c1": {"id": "c1", "state": "sealed"}, "c2": {"id": "c2", "state": "open"}}}
+
+
 def make_dir(root):
-    d = os.path.join(root, "retail")
+    """A v5 data folder of a made-up domain: O, rule set, rule table, facts, questions. No v4 file is copied."""
+    from tracker.extract import ontology as ON
+    d = os.path.join(root, DOM)
     os.makedirs(d)
-    shutil.copy(os.path.join(env.data("rules"), "retail", "rule_set.json"), d)
-    shutil.copy(os.path.join(env.ROOT, "data", "rule_tables", "rule_table_retail.json"), d)
-    shutil.copy(G.default_facts_path("retail"), os.path.join(d, "facts.json"))
-    shutil.copy(os.path.join(env.ROOT, "data", "v5", "retail", "O0.json"), os.path.join(d, "O0.json"))
-    with open(os.path.join(d, "questions.json"), "w") as f:
-        json.dump({"questions": {}}, f)
+    ON.save(make_o(), os.path.join(d, "O.json"))
+    for name, doc in (("rule_set.json", RULE_SET), (f"rule_table_{DOM}.json", RULE_TABLE), ("facts.json", FACTS_DOC),
+                      ("questions.json", {"questions": {}})):
+        with open(os.path.join(d, name), "w") as f:
+            json.dump(doc, f)
     return d
+
+
+def history(*calls):
+    h = [{"role": "system", "content": "policy"}, {"role": "user", "content": "ship crate c2"}]
+    for i, (tool, args, out) in enumerate(calls):
+        h.append(TG.call(tool, args, cid=f"c{i}"))
+        h.append({"role": "tool", "tool_call_id": f"c{i}", "name": tool, "content": out})
+    return h
+
+
+def check(g, tool, args, h=None):
+    return TG.check(g, RT.Conversation(), history() if h is None else h, tool, args)
 
 
 class TestArmV5(unittest.TestCase):
@@ -50,33 +96,86 @@ class TestArmV5(unittest.TestCase):
     def test_registered(self):
         self.assertIn("tracker_v5", arms.ARMS)
         self.assertIs(arms.FACTORIES["tracker_v5"], arms._tracker_v5)
-        self.assertEqual(arms.v5_files("retail", self.dir)["o"], os.path.join(self.dir, "O0.json"))
+        self.assertEqual(arms.v5_files(DOM, self.dir)["o"], os.path.join(self.dir, "O.json"))
 
     def test_loads_and_blocks_on_the_live_database(self):
-        s, info = arms.build("tracker_v5", "retail", mode="live", answers=TG.hook(TG.P_DB), data_dir=self.dir)
+        s, info = arms.build("tracker_v5", DOM, mode="live", answers=TG.hook(TG.P_DB), data_dir=self.dir)
         self.assertEqual(info["arm"], "tracker_v5")
         self.assertIsNotNone(s.guard.v5)
         self.assertEqual(s.guard.info["state_source"], "live_db")
         self.assertTrue(callable(s.guard.state_source))
-        h = TG.delivered_history()
-        with live_db.bind(TG.S.load_db("retail")):          # a fake env: a plain data dict
-            rec = TG.check(s.guard, RT.Conversation(), h, "cancel_pending_order", TG.DELIVERED_CALL)
+        with live_db.bind(DB):                              # a fake env: a plain data dict
+            rec = check(s.guard, TOOL, {"crate_id": "c2"})
+            ok = check(s.guard, TOOL, {"crate_id": "c1"})
         self.assertFalse(rec["action_allowed"])
-        self.assertIn("order_status_checked_pending", [b["fact"] for b in rec["blocking_facts"]])
+        self.assertIn(FACT, [b["fact"] for b in rec["blocking_facts"]])
+        self.assertTrue(ok["action_allowed"])
+        self.assertEqual(rec["v4"]["state_errors"], [])
+        self.assertEqual(rec["v4"]["fact_errors"], [])
+
+    def test_made_up_domain_offline_check_reads_no_v4_file(self):
+        """The v5 arm of a domain no v4 file knows: build and one check, offline."""
+        import builtins
+        real = builtins.open
+        seen = []
+
+        def spy(path, *a, **k):
+            if isinstance(path, str) and os.path.abspath(path).startswith(os.path.join(env.ROOT, "data") + os.sep) \
+                    and "questions.json" not in path and not os.path.abspath(path).startswith(
+                        os.path.join(env.ROOT, "data", "v5")):
+                seen.append(path)
+            return real(path, *a, **k)
+        builtins.open = spy
+        try:
+            s, info = arms.build("tracker_v5", DOM, mode="offline", data_dir=self.dir)
+            rec = check(s.guard, TOOL, {"crate_id": "c2"})
+        finally:
+            builtins.open = real
+        self.assertEqual(seen, [])
+        self.assertEqual(info["arm"], "tracker_v5")
+        self.assertIsNotNone(s.guard.v5)
+        self.assertEqual(s.guard.info["state_source"], "rebuilt")
+        self.assertFalse(rec["action_allowed"])             # no database offline: the fact takes its blocking value
+        self.assertNotIn("state_build_error", json.dumps(rec["v4"]["state_errors"]))
+
+    def test_write_tools_and_key_come_from_o(self):
+        s, _ = arms.build("tracker_v5", DOM, mode="offline", data_dir=self.dir)
+        g = s.guard
+        self.assertEqual(g.write_tools, frozenset({TOOL}))
+        self.assertIsNone(g.transfer_fact)
+        rec = check(g, TOOL, {"crate_id": "c2"})
+        self.assertEqual(rec["v4"]["write_key"], [TOOL, "c2"])
+
+    def test_v5_ask_events_are_in_the_check_record(self):
+        s, _ = arms.build("tracker_v5", DOM, mode="offline", data_dir=self.dir)
+        g = s.guard
+        g._tls.v5_events = []
+        hook = g._hook(TG.hook(TG.P_DB))
+        hook.push_event({"v5": "ask", "qid": "Q1", "branch": "window", "calls": []})
+        hook.push_event({"v4": "reask"})
+        self.assertEqual([e["qid"] for e in g._tls.v5_events], ["Q1"])
+        rec = check(g, TOOL, {"crate_id": "c2"})
+        self.assertEqual(rec["v4"]["v5_events"], [])
 
     def test_no_env_bound_is_a_state_error_not_a_silent_allow(self):
-        s, _ = arms.build("tracker_v5", "retail", mode="live", answers=TG.hook(TG.P_DB), data_dir=self.dir)
-        rec = TG.check(s.guard, RT.Conversation(), TG.delivered_history(), "cancel_pending_order", TG.DELIVERED_CALL)
+        s, _ = arms.build("tracker_v5", DOM, mode="live", answers=TG.hook(TG.P_DB), data_dir=self.dir)
+        rec = check(s.guard, TOOL, {"crate_id": "c1"})
         self.assertFalse(rec["action_allowed"])
         errs = rec["v4"]["fact_errors"]
         self.assertTrue(errs)
         self.assertEqual({e["error"] for e in errs}, {"NoLiveDb"})
         self.assertTrue(all(e["kind"] == "fact_error" for e in errs))
 
-    def test_offline_uses_the_rebuilt_database(self):
-        s, info = arms.build("tracker_v5", "retail", mode="offline", data_dir=self.dir)
-        self.assertIsNone(s.guard.state_source)
-        self.assertEqual(s.guard.info["state_source"], "rebuilt")
+    def test_policy_text_gives_today(self):
+        with open(os.path.join(self.dir, "policy.txt"), "w") as f:
+            f.write("The current time is 2024-05-15 15:00:00 EST.")
+        with mock.patch.object(live_db, "live_source", wraps=live_db.live_source) as ls:
+            arms.build("tracker_v5", DOM, mode="live", answers=TG.hook(TG.P_DB), data_dir=self.dir)
+        self.assertIn("2024-05-15", ls.call_args.kwargs["policy_text"])
+        with mock.patch.object(live_db, "live_source", wraps=live_db.live_source) as ls:
+            os.remove(os.path.join(self.dir, "policy.txt"))
+            arms.build("tracker_v5", DOM, mode="live", answers=TG.hook(TG.P_DB), data_dir=self.dir)
+        self.assertIsNone(ls.call_args.kwargs["policy_text"])
 
     def test_v4_arm_is_unaffected(self):
         s, info = arms.build("tgr_tracker_v4", "retail", mode="offline")
@@ -92,7 +191,7 @@ class TestArmV5(unittest.TestCase):
         base, _ = RA.make_answers_hook(True, None, "", 1.0, 10, lambda s: None, memory=True)
         with open(os.path.join(self.dir, "questions.json"), "w") as f:
             json.dump(dict(base.doc, _about="v5 marker"), f)
-        h = RA.make_v5_answers(base, "retail", self.dir)
+        h = RA.make_v5_answers(base, DOM, self.dir)
         self.assertIsInstance(h, Q.Questions)
         self.assertEqual(h.doc["_about"], "v5 marker")
         self.assertIsNot(h, base)
@@ -111,11 +210,11 @@ class TestArmV5(unittest.TestCase):
             seen.append("in")
             with real(*a, **k) as rt:
                 yield rt
-        s, _ = arms.build("tracker_v5", "retail", mode="live", answers=TG.hook(TG.P_DB), data_dir=self.dir)
+        s, _ = arms.build("tracker_v5", DOM, mode="live", answers=TG.hook(TG.P_DB), data_dir=self.dir)
         R5.bind_v5 = spy
         try:
-            with live_db.bind(TG.S.load_db("retail")):
-                TG.check(s.guard, RT.Conversation(), TG.delivered_history(), "cancel_pending_order", TG.DELIVERED_CALL)
+            with live_db.bind(DB):
+                check(s.guard, TOOL, {"crate_id": "c2"})
         finally:
             R5.bind_v5 = real
         self.assertGreaterEqual(len(seen), 2)               # the fact pass and the message builder

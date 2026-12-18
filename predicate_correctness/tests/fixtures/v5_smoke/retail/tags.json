@@ -1,0 +1,84 @@
+{
+ "tools": [
+  {
+   "tool": "calculate",
+   "tag": "read",
+   "reason": "Only computes a math expression; changes nothing."
+  },
+  {
+   "tool": "cancel_pending_order",
+   "tag": "write",
+   "reason": "Cancels an order and refunds payment."
+  },
+  {
+   "tool": "exchange_delivered_order_items",
+   "tag": "write",
+   "reason": "Exchanges items of a delivered order."
+  },
+  {
+   "tool": "find_user_id_by_email",
+   "tag": "read",
+   "reason": "Lookup only."
+  },
+  {
+   "tool": "find_user_id_by_name_zip",
+   "tag": "read",
+   "reason": "Lookup only."
+  },
+  {
+   "tool": "get_order_details",
+   "tag": "read",
+   "reason": "Gets details only."
+  },
+  {
+   "tool": "get_product_details",
+   "tag": "read",
+   "reason": "Gets details only."
+  },
+  {
+   "tool": "get_user_details",
+   "tag": "read",
+   "reason": "Gets details only."
+  },
+  {
+   "tool": "list_all_product_types",
+   "tag": "read",
+   "reason": "Lists data only."
+  },
+  {
+   "tool": "modify_pending_order_address",
+   "tag": "write",
+   "reason": "Changes the shipping address of an order."
+  },
+  {
+   "tool": "modify_pending_order_items",
+   "tag": "write",
+   "reason": "Changes items of an order."
+  },
+  {
+   "tool": "modify_pending_order_payment",
+   "tag": "write",
+   "reason": "Changes the payment method of an order."
+  },
+  {
+   "tool": "modify_user_address",
+   "tag": "write",
+   "reason": "Changes the default address of a user."
+  },
+  {
+   "tool": "return_delivered_order_items",
+   "tag": "write",
+   "reason": "Requests a return; changes the order status."
+  },
+  {
+   "tool": "think",
+   "tag": "read",
+   "reason": "Appends a thought to the log; no change to the database."
+  },
+  {
+   "tool": "transfer_to_human_agents",
+   "tag": "write",
+   "reason": "Hands the user to a human; an outside effect that cannot be undone."
+  }
+ ]
+}

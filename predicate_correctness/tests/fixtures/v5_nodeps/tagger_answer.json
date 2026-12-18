@@ -1,0 +1,6 @@
+{"tools": [
+ {"tool": "get_member", "tag": "read", "reason": "Looks up a member profile; changes nothing."},
+ {"tool": "borrow_book", "tag": "write", "reason": "Creates a new loan."},
+ {"tool": "return_book", "tag": "write", "reason": "Marks a loan as returned."},
+ {"tool": "extend_loan", "tag": "write", "reason": "Moves a due date."}
+]}

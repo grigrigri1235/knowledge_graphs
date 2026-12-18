@@ -60,6 +60,7 @@ ASK_HELPER = "ask_first_yes"
 BROKEN_HELPER = "v5_broken"    # stub parts: raises UseBlockingValue (kind BROKEN_KIND), so the fact takes its blocking value
 BROKEN_KIND = "broken_item"
 WINDOW_NAME = "generic_v5"
+BASE_QUESTIONS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "questions_base.json")
 SYSTEM_VERSION = 2          # v4's loader refuses system 1; system 2's schema still has `missing` (see the build log)
 _PLACE = re.compile(r"\{[A-Za-z_][A-Za-z0-9_]*\}")
 
@@ -390,7 +391,30 @@ def _check_item_texts(it: O.Item, problems: List[str], warnings: Optional[List[s
                         f"text inputs there)")
 
 
-def _question_entry(o: O.Ontology, it: O.Item, qid: str, facts_of: List[str], domain: str) -> dict:
+def _ask_sites(expr: str, pol: Optional[bool] = True) -> List[Tuple[str, Optional[bool]]]:
+    """[(qid, polarity)] of every ask call in expr. polarity True: the fact moves with the answer; False: under an
+    odd number of `not`; None: any other context (compare, call argument, ...), so no allow value."""
+    out: List[Tuple[str, Optional[bool]]] = []
+
+    def go(n: ast.AST, p: Optional[bool]) -> None:
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == ASK_HELPER and n.args \
+                and isinstance(n.args[0], ast.Constant):
+            out.append((str(n.args[0].value), p))
+        elif isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.Not):
+            go(n.operand, None if p is None else not p)
+        elif isinstance(n, (ast.Expression, ast.BoolOp)):
+            for c in ast.iter_child_nodes(n):
+                if not isinstance(c, ast.boolop):
+                    go(c, p)
+        else:
+            for c in ast.iter_child_nodes(n):
+                go(c, None)
+    go(ast.parse(expr, mode="eval"), pol)
+    return out
+
+
+def _question_entry(o: O.Ontology, it: O.Item, qid: str, facts_of: List[str], domain: str,
+                    allow: Optional[Dict[str, bool]] = None) -> dict:
     from tracker.questions import questions as Q
     paths = []
     for k in it.key_args or []:
@@ -414,6 +438,7 @@ def _question_entry(o: O.Ontology, it: O.Item, qid: str, facts_of: List[str], do
         "question": it.question,
         "second": {"id": qid + "b", "question": it.second, "version": 1},
         "on_unclear": it.on_unclear or "block",
+        "allow": dict(sorted((allow or {}).items())),
         "quote_from": ["span"],
         "quote_speaker": it.quote_from,
         "key_args": list(it.key_args or []),
@@ -433,7 +458,7 @@ def _question_entry(o: O.Ontology, it: O.Item, qid: str, facts_of: List[str], do
 def _questions_doc(questions: Dict[str, dict], domain: str, base: Optional[dict]) -> dict:
     from tracker.questions import questions as Q
     if base is None:
-        with open(Q.QUESTIONS_PATH, encoding="utf-8") as f:
+        with open(BASE_QUESTIONS_PATH, encoding="utf-8") as f:       # v5-owned copy; v4's file is not read
             base = json.load(f)
     base = Q.normalize_doc(base)
     return {
@@ -476,6 +501,7 @@ def compile_facts(o: O.Ontology, used_names: Any, blocking: Dict[str, Any], *, d
     asked_by: Dict[str, List[str]] = {n: [] for n in ordered_nc}
     binders: Dict[Optional[str], _Binder] = {}
     facts: Dict[str, dict] = {}
+    allow_of: Dict[str, Dict[str, Optional[bool]]] = {}     # qid -> fact -> allow value (None: unknown, no allow)
 
     def binder(tool: Optional[str]) -> _Binder:
         if tool not in binders:
@@ -519,6 +545,14 @@ def compile_facts(o: O.Ontology, used_names: Any, blocking: Dict[str, Any], *, d
                                                                                      info["helpers"]))
             except L.LookupFormatError as e:
                 problems.append(f"{n}: part {pid}: {e}")
+        for pid, p in parts.items():
+            # a skip part is negated in "NOT a AND b"
+            base_pol = False if (combine == "NOT a AND b" and pid == "a") else True
+            for qid, pol in _ask_sites(p["expr"], base_pol):
+                # the value of the site that makes the fact differ from its blocking value
+                val = None if pol is None else ((not bval) if pol else bval)
+                seen = allow_of.setdefault(qid, {})
+                seen[fname] = val if seen.get(fname, val) == val else None
         sources: List[str] = []
         for p in parts.values():
             if p["source"] not in sources:
@@ -583,7 +617,9 @@ def compile_facts(o: O.Ontology, used_names: Any, blocking: Dict[str, Any], *, d
         _check_item_texts(o.item(n), problems, warnings) if n not in facts else None
     if problems:
         raise CompileError(sorted(set(problems)))
-    questions = {qids[n]: _question_entry(o, o.item(n), qids[n], asked_by[n], domain) for n in ordered_nc}
+    questions = {qids[n]: _question_entry(
+        o, o.item(n), qids[n], asked_by[n], domain,
+        {f: v for f, v in allow_of.get(qids[n], {}).items() if v is not None}) for n in ordered_nc}
     facts_doc = {"_about": f"v5 facts file for {domain}, compiled from O by tracker/extract/stage2_facts.py. "
                            f"Question parts call {ASK_HELPER}('K<n>', {WINDOW_HELPER}('K<n>')); {WINDOW_HELPER} is a "
                            f"scoped structure helper P9 provides.",

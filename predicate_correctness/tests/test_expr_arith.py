@@ -73,6 +73,13 @@ class Eval(unittest.TestCase):
         self.assertEqual(run("'a' + 'b' == 'ab'")["problem"], "type_error")
         self.assertEqual(run("[1] + [2] == [1, 2]")["problem"], "type_error")
 
+    def test_unary_minus_on_non_number(self):
+        for e in ("-True < 0", "-'a' < 0", "-None < 0", "-[1] < 0", "-(not True) < 0"):
+            r = run(e)
+            self.assertEqual((r["how"], r.get("problem")), ("problem", "type_error"), e)
+        self.assertEqual(run("-2.5 < 0")["value"], True)
+        self.assertEqual(run("[1, 2][-1] == 2")["value"], True)
+
     def test_division_by_zero(self):
         r = run("args['a'] / args['b'] > 1", {"a": 1, "b": 0})
         self.assertEqual((r["how"], r["problem"]), ("problem", "type_error"))

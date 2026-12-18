@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from tracker.extract import draft as D
+from tracker.extract.backends import AnswerPending, FileBackend
 from tracker.extract import ontology as O
 from tracker.extract.splitter import split_policy
 
@@ -187,7 +188,7 @@ class FakeBackend:
         self.canned = canned if canned is not None else {}
         self.prompts: List[Tuple[str, Dict[str, str]]] = []
 
-    def complete(self, chunk_id: str, prompt: Dict[str, str]) -> str:
+    def complete(self, chunk_id: str, prompt: Dict[str, str], schema: Optional[dict] = None) -> str:
         self.prompts.append((chunk_id, prompt))
         if isinstance(self.canned, dict):
             v = self.canned.get(chunk_id)
@@ -238,7 +239,7 @@ class RealBackend:
             self._client = make_client()
         return self._client
 
-    def complete(self, chunk_id: str, prompt: Dict[str, str]) -> str:
+    def complete(self, chunk_id: str, prompt: Dict[str, str], schema: Optional[dict] = None) -> str:
         est = estimate_tokens(prompt["system"] + prompt["user"])
         worst = est * self.budget.pin + self.max_output_tokens * self.budget.pout
         if self.budget.spent + worst > self.budget.max_usd:   # Budget.reserve only reserves 4000 output tokens
@@ -251,7 +252,7 @@ class RealBackend:
                 input=[{"role": "system", "content": prompt["system"]}, {"role": "user", "content": prompt["user"]}],
                 reasoning={"effort": self.effort},
                 max_output_tokens=self.max_output_tokens,
-                text={"format": {"type": "json_schema", "name": "draft", "schema": self.schema, "strict": True}})
+                text={"format": {"type": "json_schema", "name": "draft", "schema": schema if schema is not None else self.schema, "strict": True}})
         except Exception as e:                          # noqa: BLE001 - no retry: one paid call per chunk
             self.budget.spend(est * self.budget.pin)
             raise BackendError(f"{chunk_id}: {type(e).__name__}: {e}") from e
@@ -565,6 +566,9 @@ def run(domain: str, backend: Any, *, policy_text: Optional[str] = None, o0: Opt
         _write_json(out / f"{ch.id}.prompt.json", prompt)
         try:
             raw = backend.complete(ch.id, prompt)
+        except AnswerPending as e:                      # stand-in backend: stop here, resume by rerun
+            log(str(e))
+            return finish(f"pending at {ch.id}")
         except Exception as e:                          # noqa: BLE001 - a backend error aborts the run
             finish(f"aborted at {ch.id}: {type(e).__name__}: {e}")
             raise
@@ -615,8 +619,9 @@ def run(domain: str, backend: Any, *, policy_text: Optional[str] = None, o0: Opt
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--domain", required=True)
-    ap.add_argument("--backend", choices=("fake", "real"), default="fake")
+    ap.add_argument("--backend", choices=("fake", "real", "standin"), default="fake")
     ap.add_argument("--canned", default=None, help="fake: dir of <chunk_id>.json canned drafts")
+    ap.add_argument("--standin-dir", default=None, help="standin: dir for <C>.request.json / <C>.answer.json")
     ap.add_argument("--out", default=None, help="default data/v5/<domain>/stage1")
     ap.add_argument("--policy", default=None, help="default data/policies/<domain>_wiki.txt")
     ap.add_argument("--o0", default=None, help="default data/v5/<domain>/O0.json")
@@ -632,6 +637,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     a = ap.parse_args(argv)
     if a.backend == "fake":
         backend: Any = FakeBackend(a.canned)
+    elif a.backend == "standin":
+        if not a.standin_dir:
+            print("REFUSED: --backend standin needs --standin-dir", file=sys.stderr)
+            return 2
+        backend = FileBackend(a.standin_dir, draft_schema())
     else:
         try:
             backend = RealBackend(approve_paid_run=a.approve, approved=a.approved, max_usd=a.max_usd,

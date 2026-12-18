@@ -128,13 +128,33 @@ class Case(unittest.TestCase):
         self.assertTrue(ask["allowed"])
         self.assertEqual(ask["on_unclear"], "allow")
 
-    def test_allow_without_facts_doc_blocks(self):
+    def test_allow_uses_the_stored_per_site_value(self):
+        # a site under `not`: the compiler stored the opposite value; the runtime must use it, not facts_doc
+        bv = self.facts["facts"][FACT]["blocking_value"]
+        for stored in (bv, not bv):
+            self.qs["questions"]["K1"]["allow"] = {FACT: stored}
+            val, rt, sc, be = self.run_q(CHAT1, answer("unclear"), answer("unclear"), mode="allow")
+            self.assertIs(val, stored)
+
+    def test_block_question_never_allows(self):
+        self.qs["questions"]["K1"]["allow"] = {FACT: True}
+        val, rt, sc, be = self.run_q(CHAT1, answer("unclear"), answer("unclear"), mode="block")
+        self.assertIsInstance(val, FE.UseBlockingValue)
+
+    def test_empty_window_is_no_and_logged(self):
+        val, rt, sc, be = self.run_q([U("hello")][:0], answer("yes", "x"))
+        self.assertIs(val, False)
+        self.assertEqual(be.calls, 0)
+        self.assertEqual([(e["v5"], e["branch"]) for e in rt.events], [("ask", "empty_window")])
+
+    def test_allow_without_stored_value_blocks(self):
         q = self.qs["questions"]["K1"]
         q["on_unclear"] = "allow"
+        q.pop("allow", None)
         backend = Q.FakeBackend(policy=Script(answer("unclear"), answer("unclear")), doc=self.qs)
         hook = Q.Questions(backend, doc=self.qs)
         view = MV.build_view(CHAT1, pending=PEND)
-        with R5.bind_v5(self.o, self.qs):
+        with R5.bind_v5(self.o, self.qs, self.facts):
             ctx = FE.CheckContext(fact=FACT, part_id="b", state=Stub({}), args=PEND["args"], view=view, answers=hook)
             act = FE._active()
             with self.assertRaises(FE.UseBlockingValue):

@@ -1,0 +1,85 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "borrow_book",
+      "condition": "get_member__member_id_ok_call",
+      "sentences": [
+        "S3"
+      ],
+      "description": "The member is looked up before a book is lent.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "return_book",
+      "condition": "member_confirmed_return",
+      "sentences": [
+        "S4"
+      ],
+      "description": "The member confirms in the chat before a return.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r3",
+      "action": "return_book",
+      "condition": "loan_is_open",
+      "sentences": [
+        "S5"
+      ],
+      "description": "Only an open loan can be returned.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "loan_is_open",
+      "expr": "loan__status == 'open'",
+      "value_type": "boolean",
+      "derived_from": [
+        "loan__status"
+      ],
+      "sentences": [
+        "S5"
+      ],
+      "about": null
+    }
+  ],
+  "question_items": [
+    {
+      "name": "member_confirmed_return",
+      "speaker": "user",
+      "ask": "Does the user say yes to returning the book of this loan (loan_id)?",
+      "definitions": [
+        "A yes is a clear agreement to the return, in any words."
+      ],
+      "yes_forms": [
+        "yes, return it",
+        "go ahead"
+      ],
+      "no": [
+        "silence",
+        "a question about the return",
+        "a refusal"
+      ],
+      "default": "Judge only what is written. If no matching message exists, answer no.",
+      "key_args": [
+        "return_book__loan_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user agree that this loan is returned?",
+      "sentences": [
+        "S4"
+      ],
+      "about": null
+    }
+  ],
+  "subtypes": [],
+  "helper_items": []
+}

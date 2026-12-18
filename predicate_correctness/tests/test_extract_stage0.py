@@ -3,8 +3,10 @@
 Run from predicate_correctness/:  ~/venvs/tau-bench/bin/python -B -m unittest tests.test_extract_stage0 -v
 """
 import os
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
 from tracker.extract import ontology as O
 from tracker.extract import stage0
@@ -31,7 +33,7 @@ def library():
                              "condition": {"type": "string", "enum": ["good", "bad"]}}),
     ]
     writes = {"get_member": False, "borrow_book": True, "return_book": True}
-    return tables, infos, (lambda domain, names: {n: writes[n] for n in names})
+    return tables, infos, (lambda domain, infos: {i["function"]["name"]: writes[i["function"]["name"]] for i in infos})
 
 
 class LibraryTest(unittest.TestCase):
@@ -101,7 +103,7 @@ def camel_domain():
     ]
     writes = {"getMemberInfo": False, "returnBook": True, "extendLoan": True, "respond": False,
               "get_member_info": False}
-    return tables, infos, (lambda domain, names: {n: writes[n] for n in names})
+    return tables, infos, (lambda domain, infos: {i["function"]["name"]: writes[i["function"]["name"]] for i in infos})
 
 
 class CamelCaseTest(unittest.TestCase):
@@ -149,12 +151,18 @@ class CamelCaseTest(unittest.TestCase):
         self.assertEqual(self.o.tool("respond_tool").kind, "read")
 
 
+def canned_tagger(domain, infos):
+    """Test stand-in for the LLM tagger: a name prefix decides. Not used by any non-test code."""
+    return {i["function"]["name"]: not i["function"]["name"].startswith(("get_", "list_", "search_", "calculate", "think"))
+            for i in infos}
+
+
 class EnvTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.built = {}
         for d in ("airline", "retail"):
-            cls.built[d] = stage0.build_domain(d)[0]
+            cls.built[d] = stage0.build_domain(d, tagger=canned_tagger)[0]
 
     def test_validate_and_roundtrip(self):
         for d, o in self.built.items():
@@ -208,6 +216,84 @@ class EnvTest(unittest.TestCase):
                 self.assertIsNotNone(o.item("respond__text"))
                 self.assertIsNotNone(o.item("get_user_details__user_id"))     # a read tool's call_arg
                 self.assertEqual(o.tool("get_user_details").args[0].refers_to, "user")
+
+
+class TagWiringTest(unittest.TestCase):
+    def setUp(self):
+        self.tables, self.infos, _ = library()
+
+    def _no_table(self):
+        def boom(*a, **k):
+            raise AssertionError("tool table was read")
+        return mock.patch.object(stage0, "tag_write_tools", boom), mock.patch.object(stage0, "TOOL_TABLE", "/nonexistent/x.json")
+
+    def test_no_table_read_any_path(self):
+        p1, p2 = self._no_table()
+        with p1, p2:
+            o, log = stage0.build("library", self.tables, self.infos)                       # no tags, no tagger
+            self.assertTrue(all(t.kind == "write" for t in o.tools if t.kind != "respond"))
+            self.assertTrue(any("every tool is write" in l for l in log))
+            o, log = stage0.build("library", self.tables, self.infos, tags={"get_member": "read", "borrow_book": "write", "return_book": True})
+            self.assertEqual(o.tool("get_member").kind, "read")
+            self.assertEqual(o.tool("borrow_book").effect, "create")                        # create/update kept for writes
+            self.assertEqual(o.tool("return_book").effect, "update")
+
+    def test_no_default_tagger_bound(self):
+        self.assertIsNone(stage0.build.__defaults__[0])
+        self.assertNotIn(stage0.tag_write_tools, stage0.build.__defaults__)
+
+    def test_tagger_called_at_call_time(self):
+        seen = []
+
+        def tg(domain, infos):
+            seen.append((domain, [i["function"]["name"] for i in infos]))
+            return {"get_member": "read"}                                                    # others missing -> write
+        o, log = stage0.build("library", self.tables, self.infos, tagger=tg)
+        self.assertEqual(seen, [("library", ["get_member", "borrow_book", "return_book"])])
+        self.assertEqual([o.tool(n).kind for n in ("get_member", "borrow_book", "return_book")], ["read", "write", "write"])
+        self.assertTrue(any("'borrow_book'" in l and "write" in l for l in log))
+
+    def test_unclear_and_invalid_are_write(self):
+        o, log = stage0.build("library", self.tables, self.infos,
+                              tags={"get_member": "unclear", "borrow_book": "maybe", "return_book": None})
+        self.assertTrue(all(o.tool(n).kind == "write" for n in ("get_member", "borrow_book", "return_book")))
+        self.assertEqual(sum("tag fallback" in l for l in log), 3)
+
+    def test_made_up_tool_set(self):
+        tables = {"things": {f"t{i}": {"thing_id": f"t{i}", "color": "red" if i % 2 else "blue"} for i in range(6)}}
+        infos = [info("list_things", {"color": {"type": "string"}}, "List things."),
+                 info("paint_thing", {"thing_id": {"type": "string"}, "color": {"type": "string"}}, "Paint a thing.")]
+        o, _ = stage0.build("g", tables, infos, tags={"list_things": "read", "paint_thing": "write"})
+        self.assertEqual(O.validate(o), [])
+        self.assertEqual((o.tool("list_things").kind, o.tool("paint_thing").effect), ("read", "update"))
+
+
+class PackageTest(unittest.TestCase):
+    def test_load_env_package_param(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = os.path.join(tmp, "fakeenv_pkg", "dom")
+            os.makedirs(os.path.join(d, "data"))
+            os.makedirs(os.path.join(d, "tools"))
+            for p in (os.path.join(tmp, "fakeenv_pkg", "__init__.py"), os.path.join(d, "__init__.py"),
+                      os.path.join(d, "tools", "__init__.py")):
+                open(p, "w").close()
+            with open(os.path.join(d, "data", "things.json"), "w") as f:
+                f.write('{"a": {"thing_id": "a"}, "b": {"thing_id": "b"}}')
+            with open(os.path.join(d, "tools", "get_thing.py"), "w") as f:
+                f.write("class GetThing:\n    @staticmethod\n    def get_info():\n"
+                        "        return {'type': 'function', 'function': {'name': 'get_thing', 'description': '', "
+                        "'parameters': {'type': 'object', 'properties': {'thing_id': {'type': 'string'}}}}}\n")
+            sys.path.insert(0, tmp)
+            try:
+                tables, infos = stage0.load_env("dom", tmp + "/fakeenv_pkg", package="fakeenv_pkg")
+                self.assertEqual(list(tables), ["things"])
+                self.assertEqual([i["function"]["name"] for i in infos], ["get_thing"])
+                o, _ = stage0.build_domain("dom", tmp + "/fakeenv_pkg", "fakeenv_pkg", tags={"get_thing": "read"})
+                self.assertEqual(o.tool("get_thing").kind, "read")
+            finally:
+                sys.path.remove(tmp)
+                for m in [m for m in sys.modules if m.startswith("fakeenv_pkg")]:
+                    del sys.modules[m]
 
 
 if __name__ == "__main__":

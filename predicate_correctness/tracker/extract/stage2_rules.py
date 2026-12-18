@@ -212,8 +212,30 @@ def rename_atoms(rule_set: dict, fn) -> dict:
     return rs
 
 
+def int_rule_ids(rule_set: dict) -> dict:
+    """Copy of rule_set for the files: vendor TGR sorts rule ids with key=int and joins them as text, so every rule
+    id becomes a digit string ("1".."n" in rule order; a JSON int would break the vendor str joins). The readable id ("C1.r2") moves to rule["rule_id"] (model_id keeps it too), and the top
+    level gets `rule_ids` {"<int>": "<readable>"}. circuits and dispositions[].rule_ids use the digit ids.
+    Already-digit ids are kept (idempotent). """
+    import copy
+    rs = copy.deepcopy(rule_set)
+    if all(str(r["id"]).isdigit() for r in rs["rules"]):
+        return rs
+    num = {r["id"]: str(i) for i, r in enumerate(rs["rules"], 1)}
+    rs["rule_ids"] = {i: rid for rid, i in num.items()}
+    for r in rs["rules"]:
+        r["rule_id"] = r["id"]
+        r["id"] = num[r["id"]]
+    rs["circuits"] = {a: [num[x] for x in ids] for a, ids in rs["circuits"].items()}
+    for d in rs["dispositions"]:
+        d["rule_ids"] = [num[x] for x in d["rule_ids"]]
+    return rs
+
+
 def write_rule_files(rule_set: dict, out_dir: str, domain: str) -> Dict[str, str]:
-    """rule_set.json and the v4 rule table of it, in out_dir (data/v5/<domain>/)."""
+    """rule_set.json and the v4 rule table of it, in out_dir (data/v5/<domain>/). Rule ids in the files are
+    digit strings (int_rule_ids); the in-memory rule_set keeps the readable ids."""
+    rule_set = int_rule_ids(rule_set)
     from tracker.facts import rule_table as RT
     os.makedirs(out_dir, exist_ok=True)
     rs_path = os.path.join(out_dir, RT.RULE_SET_FILE)

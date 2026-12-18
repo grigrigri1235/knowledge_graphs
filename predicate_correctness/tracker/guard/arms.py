@@ -83,11 +83,32 @@ def v5_files(domain: str, data_dir: Optional[str] = None) -> Dict[str, str]:
             "facts": os.path.join(d, "facts.json"), "questions": os.path.join(d, "questions.json")}
 
 
+def offline_v5_source(domain: str, o: Any, policy_text: Optional[str] = None) -> Callable[..., Any]:
+    """Offline state source of the v5 arm: kinds, tool spec and today from O. With an env package for the domain the
+    database is rebuilt by replaying the saved run (the replay uses the env's own tool code). Without one there is no
+    replay: the state holds the shown objects only, and database reads fail closed (empty database)."""
+    from tracker.state import live_db, state as S
+    kinds, spec = live_db.kinds_from_o(o), live_db.spec_from_o(o)
+    today = S.today_from_text(policy_text)
+
+    def source(history: List[dict], tool: str, args: Dict[str, Any]) -> Any:
+        try:
+            db = S.load_db(domain)
+        except Exception:  # noqa: BLE001 - no env package for this domain
+            return live_db.build_live_state(history, {"tool": tool, "args": args}, domain=domain,
+                                            provider=dict, o=o, policy_text=policy_text)
+        st = S.Tracker(domain, db=db, kinds=kinds, spec=spec, today=today).feed(history).finish()
+        st.pending = S.normalize_action({"tool": tool, "args": args})
+        return st
+    return source
+
+
 def build_v5_tracker(domain: str, tools_info: Optional[list], answers: Any, *, mode: str, data_dir: Optional[str] = None,
                      **kw: Any) -> Tuple[Any, dict]:
     """The v4 guard on the v5 files. Fact evaluation runs inside bind_v5 (v5 questions); the state source is the live
     database online (live_db.bind(env) wraps the episode, see the runner); offline it stays the rebuilt database."""
     import json
+    import os
     from tracker.extract import ontology as ONT
     from tracker.extract.runtime_v5 import bind_v5
     from tracker.facts import fact_file as FF
@@ -98,20 +119,30 @@ def build_v5_tracker(domain: str, tools_info: Optional[list], answers: Any, *, m
         qdoc = json.load(fh)
     with open(f["facts"], encoding="utf-8") as fh:
         fdoc_raw = json.load(fh)
+    with open(os.path.join(f["rules_dir"], "rule_set.json"), encoding="utf-8") as fh:
+        rule_set = json.load(fh)
+    with open(f["rule_table"], encoding="utf-8") as fh:
+        rule_table = json.load(fh)
     from tracker.guard import tracker as T
     T.F.register_all()
     with bind_v5(o, qdoc, fdoc_raw):                    # the v5 helpers must be known while the facts are checked
         fdoc = FF.load_facts(domain, path=f["facts"])
-        problems = FF.validate(fdoc, domain)
+        # v5 rule set, v5 rule table, O's kinds: no v4 file (study 0b D1)
+        problems = FF.validate(fdoc, domain, rule_set=rule_set, rule_table=rule_table, kinds=[t.name for t in o.types])
     if problems:
         raise T.FactFileProblem(f"{domain}: {len(problems)} v5 fact file problems: {problems[:3]}")
     kw = dict(kw, rules_dir=f["rules_dir"], rule_table_path=f["rule_table"], facts_doc=fdoc, v5=(o, qdoc, fdoc))
     s = SN.open(domain, answers, mode, tools=tools_info, **kw)
     g = s.guard
+    policy_text = None                                  # None: today is None, facts that need it take their blocking value
+    pp = os.path.join(f["dir"], "policy.txt")
+    if os.path.isfile(pp):
+        with open(pp, encoding="utf-8") as fh:
+            policy_text = fh.read()
     if mode == "live":
-        g.state_source = live_db.live_source(domain)
+        g.state_source = live_db.live_source(domain, o=o, policy_text=policy_text)
     else:
-        g.state_source = live_db.offline_source()
+        g.state_source = offline_v5_source(domain, o, policy_text)
     g.info.update({"arm": V5_ARM, "v5_dir": f["dir"], "facts_file": f["facts"], "questions_file": f["questions"],
                    "o_file": f["o"], "state_source": "live_db" if mode == "live" else "rebuilt"})
     return s, dict(s.info, arm=V5_ARM)

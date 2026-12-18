@@ -23,7 +23,7 @@ from tracker import env as _env                             # noqa: E402
 _env.setup_imports("tau")   # makes tau_bench importable even under a Python that is not the tau-bench venv
 from tracker.extract import draft as D                      # noqa: E402
 from tracker.extract import ontology as O                   # noqa: E402
-from tracker.extract import stage0, stage1, stage2_facts as SF, stage2_rules as SR   # noqa: E402
+from tracker.extract import stage0, stage1, stage2_facts as SF, stage2_rules as SR, tagger as TG   # noqa: E402
 from tracker.extract.splitter import split_policy           # noqa: E402
 from tracker.facts import fact_file as FF, rule_table as RT                  # noqa: E402
 
@@ -31,21 +31,39 @@ FIXTURES = PC / "tests" / "fixtures" / "v5_smoke"
 DOMAINS = ("airline", "retail")
 
 
+class TagsBackend:
+    """Small fake backend for the tagger: returns tests/fixtures/v5_smoke/<domain>/tags.json for key tag_<domain>.
+    tags.json is written by reading each tool's name and description (what an LLM answers); no data file of v4."""
+    name = "fake_tags"
+
+    def __init__(self, directory: Path):
+        self.dir = Path(directory)
+        self.keys: list = []
+
+    def complete(self, key: str, messages: dict, schema: dict | None = None) -> str:
+        self.keys.append(key)
+        return (self.dir / "tags.json").read_text(encoding="utf-8")
+
+
 def run_domain(domain: str, out_dir: Path) -> dict:
     """Run the pipeline for one domain into out_dir. Returns counts, drops and problems (a list; empty is fine)."""
     out_dir = Path(out_dir)
     problems = []
-    o0, _log = stage0.build_domain(domain)
-    O.save(o0, str(out_dir / "O0.json"))
     canned = FIXTURES / domain
+    tb = TagsBackend(canned)
+    o0, _log = stage0.build_domain(domain, tagger=TG.make_tagger(tb))
+    O.save(o0, str(out_dir / "O0.json"))
     s1 = stage1.run(domain, stage1.FakeBackend(str(canned)), o0=o0, out_dir=out_dir / "stage1", log=lambda *_: None)
     drops = [json.loads(x) for x in (out_dir / "stage1" / "drops.jsonl").read_text().splitlines() if x.strip()]
     # the fake backend answers "no rule here" for a chunk with no file; that is no drop. Everything else is.
     unexpected = [d for d in drops if d.get("kind") != "no_rule_reason"]
     o = O.load(str(out_dir / "stage1" / "O.json"))
+    O.save(o, str(out_dir / "O.json"))                       # the guard arm reads <domain folder>/O.json (with the helpers)
     rules = [D.rule_from_dict(r) for r in json.loads((out_dir / "stage1" / "rules.json").read_text())]
     with open(PC / "data" / "policies" / f"{domain}_wiki.txt", encoding="utf-8") as f:
-        _chunks, sentences = split_policy(f.read())
+        policy_text = f.read()
+    (out_dir / "policy.txt").write_text(policy_text, encoding="utf-8")   # the arm reads <folder>/policy.txt (today)
+    _chunks, sentences = split_policy(policy_text)
     rule_set = SR.compile_rules(o, rules, sentences, domain)
     used = {n: [] for n in rule_set["predicates"]}          # name -> the tools whose rules use it
     for r in rule_set["rules"]:
@@ -70,7 +88,7 @@ def run_domain(domain: str, out_dir: Path) -> dict:
             "questions": len(questions["questions"]),
             "helpers": sum(1 for i in o.items if i.kind == "helper" and i.provenance == "added"),
             "drops": len(unexpected), "drop_list": unexpected, "problems": problems,
-            "stage1_drops": s1["drops"]}
+            "stage1_drops": s1["drops"], "tagger_calls": tb.keys}
 
 
 def main(argv=None) -> int:
