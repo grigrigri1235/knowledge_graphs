@@ -34,3 +34,14 @@
 | G3 O follow-ups | Sonnet medium | 67k | 9 | in budget |
 | G2 guard/runner follow-ups | Sonnet medium | 72k | 20 | in budget |
 | wave 4 checker | Sonnet medium | 59k | 15 | in budget |
+| council effect p1 sonnet | Sonnet medium | 45k | 4 | |
+| council effect p1 fable | Fable medium | 64k | 8 | |
+| council effect p1 opus | Opus medium | 79k | 10 | |
+| council effect p2 sonnet | Sonnet medium | 44k | 2 | |
+| council effect p2 opus | Opus medium | 46k | 2 | |
+| council effect p2 fable | Fable medium | 48k | 4 | |
+| fable tie-break judge | Fable medium | 40k | 2 | |
+| H2 window/no-hook | Sonnet medium | 68k | 19 | in budget |
+| H1 tagger effect | Sonnet medium | 100k | 18 | at the edge |
+| W5-prep driver | Sonnet medium | 77k | 12 | in budget |
+| pre-wave-5 checker | Sonnet medium | n/a | 12 | |

@@ -409,3 +409,28 @@ Smoke test of the v5 pipeline with no guard, no LLM ($0): `predicate_correctness
 - Check a (standin quote skip): runtime_v5.py:143,149,175 test getattr(hook,"standin",False). hook = ctx.answers() (runtime_v5.py:~191). Only questions.py:280 StandInAnswers sets standin=True (plus guard/fact_pass.py:54 test helper, tracker.py:392,401 v4 saved_judge meaning). arms.py:166-168 build_v5_tracker raises unless answers.v5_doc is True; only runner/answers.py:166 (make_v5_answers hook, standin = False from questions.py:1129 base) sets v5_doc. StandInAnswers has no v5_doc, so it is rejected. runner/run.py has no standin use. Confirmed: cannot be true on the live path.
 - Check b (answers=None): arms.py:166 allows None for offline mode (live raises at arms.py:199). With None, ctx.answers() (fact_eval.py:677-679) raises MissingInput before any ask; runtime_v5.run (ask_first_yes) never reaches _allow_value. No allow path exists without a hook. Caveat: the exception is MissingInput, not UseBlockingValue; that it becomes the blocking value depends on the caller (fact_eval/guard) catching it. Not verified by a run here; no test grep hit for answers=None in tests/test_arm_v5.py.
 - Failures: none.
+- Council effect (2026-12-18): see council_effect/agreed.md. Tagger decides read/update/create + target arg + target type; code checks the arg (exists, not a list, refers_to = target type); else unknown (effect None, same-tool floor, all id args as keys, no __target). CREATE_WORDS dropped. Split decided by an independent Fable judge: option 4 (type check + prompt line), on the user's word.
+
+## Build log H2 (unknown-effect window, no-hook test)
+- window.py pick_window: a write tool whose effect is not create/update (None) now gets floor = last ok call of the same tool, any arguments (as creates); keys = every non-list arg (no "[]" in path) with refers_to, owner args included; no target item. Closes FU11 (G3). Over-blocks only.
+- tests/test_extract_window.py: UntypedWrite rewritten (old fallback-only test replaced): mention of any id arg starts the window, owner arg is a key, list arg is not, back-to-back same tool needs new approval, floor ignores args, nothing reaches before the floor.
+- FU12: tests/test_arm_v5.py test_question_fact_with_no_answers_hook_blocks. v5 question fact, arms.build(mode="offline", answers=None): check ends action_allowed False, fact source "blocking_value", no fact_errors. No library change needed; FU12 closed.
+
+## Build log H1 (tagger decides effect)
+- tagger.py: one call now answers per tool tag read/update/create/unclear plus target_arg, target_type (SCHEMA, prompts/tagger.md with the generic "adding a record under a parent is create" line). New tag_effects returns {tool: {tag, target_arg, target_type}}; tag_tools still returns {tool: is_write}; make_tagger returns the entries. Only the exact string "read" is read.
+- stage0.py build_tool: effect comes from the tag. update accepted only if target_arg is a tool arg, not a list, has refers_to, and refers_to == target_type (target_source "tagged"). create accepted when target_type is a type. Else unknown (effect/target_type/target_arg None), logged per tool and counted ("effect unknown: N of M write tools: ..."). A plain "write" tag or bool gives unknown. CREATE_WORDS, creates_row, junction_type, types_in_text removed.
+- Fixtures v5_smoke/airline, v5_smoke/retail tags.json and v5_nodeps/tagger_answer.json use the new format. Before/after on write tools: only change is send_certificate (update user -> unknown, tagged unclear) and transfer_to_human_agents (create user -> unknown); airline 2 of 7 unknown, retail 1 of 8.
+
+## Build log W5-prep (stand-in driver)
+- New scripts/v5_standin.py: Stage 0 (tagger FileBackend DIR/tagger, key tag_<domain>) -> Stage 1 (FileBackend DIR/stage1) -> Stage 2 into DIR/compiled (same calls and order as v5_smoke, with refresh_questions) + DIR/summary.json + DIR/O0.json. Missing answer: one line `PENDING <abs request file>`, exit 3. Stale answer: `STALE ...` on stderr, exit 4. Validator problem: exit 1. Extra optional flags --env-root and --package (needed to run the made-up fixture domain; defaults as stage0).
+- Stage 1 status "incomplete" (lost sentences) still compiles and is reported in summary (lost_sentences); it is not hidden.
+- tests/test_v5_standin.py ($0): fixture domain step by step, rerun idempotent, stale answer refused, arm builds offline on compiled/.
+- measure/compare_tags.py: one-off, reads v4 tool_table.json (measurement only); not imported by any pipeline code.
+- Tests: tests.test_v5_standin, tests.test_no_gold_scan pass. No library or v4 file edited.
+
+## Build log pre-wave-5 check
+- Full suite (output/logs/v4_tests_20261218T152747Z_totals.txt): 44 modules, 1192 tests, all OK, 0 not exit 0 (wave 4: 43, 1177; +1 module test_v5_standin, +15 tests from H1/H2/W5-prep).
+- proof_gates.sh light (output/refactor_baseline/runs/20261218T152928Z_light): OVERALL PASS. PRE ok; G3 1192/44; G1:standin rows c59687f9eaa5 = baseline; G1:saved rows 544ad5e6cc0f = baseline.
+- v5_smoke: airline rules 5, facts 7, questions 3, helpers 1, drops 0; retail 6/7/2/0/0. Identical to wave 4. H1 changed only effect tagging (3 tools unknown), not rule/fact counts.
+- v5_e2e --compile smoke, same 6 conversations, policy yes: 5 criteria PASS. Fake calls 26, branches yes 20 / no 6 / empty_window 4, 0 unresolved, network 0, judge calls {}, state rebuilt, workarounds none. Per-conversation table matches wave 4 (blocks column sums to 11 here, wave 4 log said 13; table rows identical to wave 2 rerun). No change from H1 (3 unknown-effect tools) or H2 (same-tool floor) on these conversations.
+- Failures: none. No code or test edits, no commit.

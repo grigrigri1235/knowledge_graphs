@@ -305,6 +305,20 @@ class TestArmV5(unittest.TestCase):
             R5.bind_v5 = real
         self.assertGreaterEqual(len(seen), 2)               # the fact pass and the message builder
 
+    def test_question_fact_with_no_answers_hook_blocks(self):         # FU12
+        """answers=None offline: a v5 question fact has no hook, ctx.answers() raises MissingInput. The fact must
+        take its blocking value, so the action is blocked (never allowed)."""
+        doc = json.loads(json.dumps(FACTS_DOC))
+        part = doc["facts"][FACT]["parts"]["a"]
+        doc["facts"][FACT]["sources"] = ["question"]
+        part.update({"source": "question", "expr": "ask_first_yes('K1', v5_window('K1'))", "question": "K1"})
+        with open(os.path.join(self.dir, "facts.json"), "w") as f:
+            json.dump(doc, f)
+        s, _ = arms.build("tracker_v5", DOM, mode="offline", answers=None, data_dir=self.dir)
+        rec = check(s.guard, TOOL, {"crate_id": "c1"})
+        self.assertFalse(rec["action_allowed"])
+        self.assertIn(FACT, [b["fact"] for b in rec["blocking_facts"]])
+
     def test_selectable_not_default(self):
         from tracker.runner import common as C, tasks as TK
         self.assertEqual(TK.parse_arms("tracker_v5"), ("tracker_v5",))

@@ -2,72 +2,100 @@
  "tools": [
   {
    "tool": "book_reservation",
-   "tag": "write",
+   "tag": "create",
+   "target_arg": null,
+   "target_type": "reservation",
    "reason": "Books a reservation, which creates a record."
   },
   {
    "tool": "calculate",
    "tag": "read",
+   "target_arg": null,
+   "target_type": null,
    "reason": "Only computes a math expression; changes nothing."
   },
   {
    "tool": "cancel_reservation",
-   "tag": "write",
+   "tag": "update",
+   "target_arg": "reservation_id",
+   "target_type": "reservation",
    "reason": "Cancels a whole reservation."
   },
   {
    "tool": "get_reservation_details",
    "tag": "read",
+   "target_arg": null,
+   "target_type": null,
    "reason": "Gets details only."
   },
   {
    "tool": "get_user_details",
    "tag": "read",
+   "target_arg": null,
+   "target_type": null,
    "reason": "Gets details only."
   },
   {
    "tool": "list_all_airports",
    "tag": "read",
+   "target_arg": null,
+   "target_type": null,
    "reason": "Lists data only."
   },
   {
    "tool": "search_direct_flight",
    "tag": "read",
+   "target_arg": null,
+   "target_type": null,
    "reason": "Search only."
   },
   {
    "tool": "search_onestop_flight",
    "tag": "read",
+   "target_arg": null,
+   "target_type": null,
    "reason": "Search only."
   },
   {
    "tool": "send_certificate",
-   "tag": "write",
-   "reason": "Sends a certificate to a user; the description warns to be careful."
+   "tag": "unclear",
+   "target_arg": null,
+   "target_type": null,
+   "reason": "Sends a certificate to a user; the description warns to be careful. No stored row is named."
   },
   {
    "tool": "think",
    "tag": "read",
+   "target_arg": null,
+   "target_type": null,
    "reason": "Appends a thought to the log; no change to the database."
   },
   {
    "tool": "transfer_to_human_agents",
-   "tag": "write",
-   "reason": "Hands the user to a human; an outside effect that cannot be undone."
+   "tag": "unclear",
+   "target_arg": null,
+   "target_type": null,
+   "reason": "Hands the user to a human; an outside effect that cannot be undone. No stored row is named."
   },
   {
    "tool": "update_reservation_baggages",
-   "tag": "write",
+   "tag": "update",
+   "target_arg": "reservation_id",
+   "target_type": "reservation",
    "reason": "Updates baggage on a reservation."
   },
   {
    "tool": "update_reservation_flights",
-   "tag": "write",
+   "tag": "update",
+   "target_arg": "reservation_id",
+   "target_type": "reservation",
    "reason": "Updates flights on a reservation."
   },
   {
    "tool": "update_reservation_passengers",
-   "tag": "write",
+   "tag": "update",
+   "target_arg": "reservation_id",
+   "target_type": "reservation",
    "reason": "Updates passengers on a reservation."
   }
  ]

@@ -30,3 +30,4 @@ Not fixed, logged: R2-9 (helper run time; p11a F4 decided no run-time guard, rea
 - FU9 (from F4): tracker/guard/tracker.py:417 must map the real call name to the rule atom through rule_set["tool_originals"] before aspm.circuit([tool]); else camelCase tools compile but never match.
 - FU11 (from G3): an untyped write (no effect) gets the no-mention window with no floor. Two back-to-back calls of the same untyped tool inside the last 2 user turns could share one approval. Fix: floor = last successful call of the same tool (as for creates).
 - FU12 (from wave 4 checker): arms accepts answers=None offline; ctx.answers() then raises MissingInput (fact_eval.py:677-679). Add a test that this ends in the blocking value through the arm (no test covers answers=None).
+- FU13 (pre-wave-5 checker): e2e per-conversation blocks sum to 11, the logged total says 13. Not traced. Check in the wave-5 eval.

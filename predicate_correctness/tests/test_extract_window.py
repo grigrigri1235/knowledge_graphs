@@ -215,16 +215,65 @@ class WindowRule(unittest.TestCase):
 
 
 class UntypedWrite(unittest.TestCase):
-    """FU6: a write tool with no effect and no target has no key: the no-mention fallback window, no floor."""
+    """Unknown effect (effect None, council Q2): floor = last ok call of the same tool, keys = every non-list
+    ref arg (owner included), no target item."""
 
-    def test_untyped_write_uses_fallback_window(self):
+    @staticmethod
+    def _ou():
         o = _o()
-        o.tools.append(O.Tool("misc_write", True, [O.Arg("booking_id", "string", refers_to="booking")]))
-        h = [U("cancel BK7731"), A("BK7731 costs 120. Do it?"), U("ok do it")]
+        o.tools.append(O.Tool("misc_write", True, [O.Arg("booking_id", "string", refers_to="booking"),
+                                                    O.Arg("user_id", "string", refers_to="user", owner=True),
+                                                    O.Arg("ids[]", "string", refers_to="booking")]))
+        return o
+
+    def test_untyped_write_mention_of_any_id_starts_window(self):
+        o = self._ou()
+        h = [U("hello"), A("hi"), U("cancel BK7731"), A("BK7731 costs 120. Do it?"), U("ok do it")]
         r = W.pick_window(h, None, P("misc_write", {"booking_id": "BK7731"}), o)
-        self.assertTrue(r.fallback_used)
+        self.assertFalse(r.fallback_used)
+        self.assertEqual(r.keys, ["BK7731"])
+        self.assertIn("cancel BK7731", texts(r.retry or r.primary))
+
+    def test_untyped_write_owner_arg_is_a_key(self):
+        o = self._ou()
+        h = [U("hello"), A("hi"), U("I am usr_4821"), A("Do the thing?"), U("yes")]
+        r = W.pick_window(h, None, P("misc_write", {"booking_id": "BK7731", "user_id": "usr_4821"}), o)
+        self.assertFalse(r.fallback_used)
+        self.assertEqual(r.keys, ["BK7731", "usr_4821"])
+
+    def test_untyped_write_list_arg_is_not_a_key(self):
+        o = self._ou()
+        r = W.pick_window([U("x"), A("y"), U("z")], None, P("misc_write", {"ids": ["BK7731"]}), o)
         self.assertEqual(r.keys, [])
-        self.assertEqual(texts(r.primary)[-1], "ok do it")
+
+    def test_untyped_write_back_to_back_needs_new_approval(self):
+        o = self._ou()
+        h = [U("do BK7731"), A("BK7731 ok?"), U("yes"), *CALL("misc_write", {"booking_id": "BK7731"}),
+             A("Done."), U("again")]
+        r = W.pick_window(h, None, P("misc_write", {"booking_id": "BK7731"}), o)
+        self.assertIsNotNone(r.floor_index)
+        self.assertNotIn("yes", texts(r.primary))
+        self.assertNotIn("do BK7731", texts(r.primary))
+        self.assertTrue(r.fallback_used)
+
+    def test_untyped_write_floor_is_any_arguments(self):
+        o = self._ou()
+        h = [U("do BK1111"), A("BK1111 ok?"), U("yes"), *CALL("misc_write", {"booking_id": "BK1111"}),
+             A("Done."), U("now BK7731"), A("BK7731 ok?"), U("yes")]
+        r = W.pick_window(h, None, P("misc_write", {"booking_id": "BK7731"}), o)
+        self.assertIsNotNone(r.floor_index)
+        self.assertNotIn("do BK1111", texts(r.primary + (r.retry or [])))
+
+    def test_untyped_write_nothing_reaches_back_past_floor(self):
+        o = self._ou()
+        h = [U("do BK7731"), A("ok?"), U("yes"), *CALL("misc_write", {"booking_id": "BK9999"}),
+             A("Done."), U("thanks"), A("more?"), U("no")]
+        r = W.pick_window(h, None, P("misc_write", {"booking_id": "BK7731"}), o)
+        floor = r.floor_index
+        self.assertIsNotNone(floor)
+        for w in (r.primary, r.retry or []):
+            self.assertTrue(all(m.ref > floor for m in w))
+        self.assertNotIn("do BK7731", texts(r.primary + (r.retry or [])))
 
     def test_untyped_write_in_events_does_not_break_other_floors(self):
         o = _o()

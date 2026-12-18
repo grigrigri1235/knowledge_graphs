@@ -1,6 +1,32 @@
-{"tools": [
- {"tool": "get_member", "tag": "read", "reason": "Looks up a member profile; changes nothing."},
- {"tool": "borrow_book", "tag": "write", "reason": "Creates a new loan."},
- {"tool": "return_book", "tag": "write", "reason": "Marks a loan as returned."},
- {"tool": "extend_loan", "tag": "write", "reason": "Moves a due date."}
-]}
+{
+ "tools": [
+  {
+   "tool": "get_member",
+   "tag": "read",
+   "target_arg": null,
+   "target_type": null,
+   "reason": "Looks up a member profile; changes nothing."
+  },
+  {
+   "tool": "borrow_book",
+   "tag": "create",
+   "target_arg": null,
+   "target_type": "loan",
+   "reason": "Creates a new loan."
+  },
+  {
+   "tool": "return_book",
+   "tag": "update",
+   "target_arg": "loan_id",
+   "target_type": "loan",
+   "reason": "Marks a loan as returned."
+  },
+  {
+   "tool": "extend_loan",
+   "tag": "update",
+   "target_arg": "loan_id",
+   "target_type": "loan",
+   "reason": "Moves a due date."
+  }
+ ]
+}

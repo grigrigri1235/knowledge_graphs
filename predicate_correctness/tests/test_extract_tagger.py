@@ -31,6 +31,12 @@ def rows(**tags):
     return {"tools": [{"tool": n, "tag": t, "reason": "r"} for n, t in tags.items()]}
 
 
+def erows(**tags):
+    """tags: name -> (tag, target_arg, target_type)"""
+    return {"tools": [{"tool": n, "tag": t[0], "target_arg": t[1], "target_type": t[2], "reason": "r"}
+                      for n, t in tags.items()]}
+
+
 class TaggerTest(unittest.TestCase):
     def test_good_answer(self):
         fb = Fake(rows(find_things="read", make_thing="write", poke="read"))
@@ -42,6 +48,32 @@ class TaggerTest(unittest.TestCase):
         self.assertIs(schema, tagger.SCHEMA)
         self.assertEqual(set(msg), {"system", "user"})
         self.assertFalse(any("fallback" in l for l in log))
+
+    def test_effects_come_back_per_tool(self):
+        fb = Fake(erows(find_things=("read", None, None), make_thing=("update", "x_id", "thing"),
+                        poke=("create", None, "thing")))
+        log = []
+        out = tagger.tag_effects(fb, "dom", INFOS, log)
+        self.assertEqual(out["find_things"], {"tag": "read", "target_arg": None, "target_type": None})
+        self.assertEqual(out["make_thing"], {"tag": "update", "target_arg": "x_id", "target_type": "thing"})
+        self.assertEqual(out["poke"]["tag"], "create")
+        self.assertEqual(len(fb.calls), 1)                                  # one call
+        enum = tagger.SCHEMA["properties"]["tools"]["items"]["properties"]["tag"]["enum"]
+        self.assertEqual(enum, ["read", "update", "create", "unclear"])
+        self.assertEqual(tagger.tag_tools(Fake(erows(find_things=("read", None, None), make_thing=("update", "x_id", "thing"),
+                                                     poke=("create", None, "thing"))), "dom", INFOS, []),
+                         {"find_things": False, "make_thing": True, "poke": True})
+        self.assertFalse(any("fallback" in l for l in log))
+
+    def test_bad_or_missing_effect_tag_is_unclear(self):
+        out = tagger.tag_effects(Fake(rows(find_things="banana", make_thing="unclear")), "dom", INFOS, [])
+        self.assertEqual([out[n]["tag"] for n in ("find_things", "make_thing", "poke")], ["unclear"] * 3)
+
+    def test_prompt_has_the_parent_line_and_no_domain_words(self):
+        low = tagger.PROMPT.read_text().lower()
+        self.assertIn("adding a record under a parent is \"create\", even if the parent's id is an argument", low)
+        for w in ("target_arg", "target_type"):
+            self.assertIn(w, low)
 
     def test_prompt_shows_only_name_description_arguments(self):
         msg = tagger.build_messages(INFOS)
@@ -101,8 +133,8 @@ class TaggerTest(unittest.TestCase):
 
     def test_prompt_has_no_benchmark_tool_names(self):
         low = tagger.PROMPT.read_text().lower()
-        for w in ("get_", "details", "calculate", "think", "transfer"):
-            self.assertNotIn(w, low)
+        for w in (r"\bget_", "details", "calculate", "think", "transfer"):
+            self.assertIsNone(__import__("re").search(w, low), w)
 
     def test_junk_rows_and_unknown_tools_logged(self):
         ans = rows(find_things="read", make_thing="read", poke="read", ghost="read")

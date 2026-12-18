@@ -27,6 +27,9 @@ respond. Events carry the real tool name; a tool is found by `name` or `original
            is not part of the window: P9 gives it to the question as the action.
 
 Steps (1-7 as in agreed2.md):
+  unknown a write tool with effect None (or any effect but create / update): floor as for create (last executed ok
+          call of the same tool, any arguments); keys = every non-list arg with refers_to, owner args included; no
+          target item. Over-blocks only (council_effect/agreed.md Q2, FU11).
   floor   update: last executed (ok) call of the SAME TOOL whose own target arg holds the same id; create: last
           executed (ok) call of the same tool. A failed call never sets it. Only kind == write counts.
   span    last SPAN (8) user/agent messages after the floor.
@@ -186,6 +189,15 @@ def _create_keys(tool: Any, args: Dict[str, Any]) -> List[str]:
     return out
 
 
+def _unknown_keys(tool: Any, args: Dict[str, Any]) -> List[str]:
+    """Write tool with unknown effect: every non-list arg that holds an id (refers_to), owner args included."""
+    out: List[str] = []
+    for a in tool.args:
+        if a.refers_to and "[]" not in a.path:
+            out.extend(_scalars(_values(args or {}, a.path)))
+    return out
+
+
 def _key_pattern(key: str) -> "re.Pattern[str]":
     return re.compile(r"(?<![A-Za-z0-9_])" + re.escape(key.lstrip("#")) + r"(?![A-Za-z0-9_])", re.I)
 
@@ -219,6 +231,8 @@ def pick_window(messages: Any, events: Optional[Sequence[dict]], pending_call: D
         raw = _target_values(tool, args)
     elif effect == "create" and kind == "write":
         raw = _create_keys(tool, args)
+    elif kind == "write" and tool is not None:       # effect unknown (None or not create/update): fail closed
+        raw = _unknown_keys(tool, args)
     elif kind == "read":
         raw = _ref_values(tool, args)
     elif kind == "respond":
@@ -239,7 +253,7 @@ def pick_window(messages: Any, events: Optional[Sequence[dict]], pending_call: D
 
     # 1. floor: only executed WRITES move it (kind == write), reads change nothing
     floor: Optional[int] = None
-    if tool is not None and kind == "write" and effect == "create":
+    if tool is not None and kind == "write" and effect != "update":     # create, or unknown effect (FU11)
         for ev in events:
             t = _tool(o, ev["tool"])
             if t is tool and ev.get("ok"):

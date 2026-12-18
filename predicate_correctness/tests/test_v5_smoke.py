@@ -41,7 +41,8 @@ class V5Smoke(unittest.TestCase):
         for d in SMOKE.DOMAINS:
             with open(os.path.join(SMOKE.FIXTURES, d, "tags.json"), encoding="utf-8") as fh:
                 rows = json.load(fh)["tools"]
-            self.assertTrue(all(r["tag"] in ("read", "write") for r in rows))
+            self.assertTrue(all(r["tag"] in ("read", "update", "create", "unclear") for r in rows))
+            self.assertTrue(all(r["tag"] != "update" or (r["target_arg"] and r["target_type"]) for r in rows))
 
     def test_refuses_run_that_is_not_complete(self):
         real = SMOKE.stage1.run

@@ -23,9 +23,11 @@ Methods (each also written to Ontology.about and returned in the log):
   safe names  tool and type names (and the path parts in item names) are mapped to lower snake_case (safe_name):
               camelCase -> camel_case, other characters -> "_". The source name is kept in `original` when it
               differs. Field and arg paths stay the real keys (they read the data and the call's arguments).
-  effect      target type = (1) a type that no arg refers to but whose foreign keys cover >= 2 of the types the args
-              refer to (a "junction" row, e.g. loan for member + book), else (2) the first type named in the tool name,
-              else its description, else the one type its non-list id args refer to. A non-list arg that refers to it -> update (target_arg); none -> create.
+  effect      from the tagger (one call per domain: read / update / create / unclear; an update names target_arg and
+              target_type). update is accepted only when target_arg is one of the tool's args, not a list, has refers_to,
+              and refers_to equals target_type. create is accepted when target_type is a type. Anything else (unclear,
+              no tag, a failed check, a plain "write" tag) is unknown: effect, target_type, target_arg empty. Each unknown
+              is logged and counted in the log. The schema decides nothing about create vs update.
   owner       create tools only: the one non-list arg whose type the written type points to with a non-list foreign key.
 """
 from __future__ import annotations
@@ -356,51 +358,10 @@ def refers_to(arg_path: str, idx: Dict[str, Set[str]]) -> Optional[str]:
     return None
 
 
-def types_in_text(text: str, types: List[O.Type]) -> List[str]:
-    toks = [singular(t) for t in re.split(r"[^a-z0-9]+", text.lower()) if t]
-    found: List[Tuple[int, str]] = []
-    for t in types:
-        seq = [singular(p) for p in t.name.lower().split("_")]
-        for i in range(len(toks) - len(seq) + 1):
-            if toks[i:i + len(seq)] == seq:
-                found.append((i, t.name))
-                break
-    return [n for _, n in sorted(found)]
-
-
-CREATE_WORDS = frozenset({"create", "creates", "add", "adds", "new", "make", "makes", "place", "places", "open",
-                          "opens", "register", "registers", "issue", "issues", "submit", "submits", "book", "books",
-                          "borrow", "borrows", "insert", "insert", "record", "records"})
-
-
-def creates_row(name: str, description: str) -> bool:
-    """The tool name's first word or the description's first word is a create verb."""
-    first = [name.split("_")[0].lower()] + re.findall(r"[a-z]+", description.lower())[:1]
-    return any(w in CREATE_WORDS for w in first)
-
-
-def junction_type(args: List[O.Arg], types: List[O.Type], named: List[str]) -> Optional[str]:
-    """A type no arg refers to, whose foreign keys cover >= 2 of the arg-referred types: the row a create writes."""
-    referred = {a.refers_to for a in args if a.refers_to}
-    best: List[Tuple[int, str]] = []
-    for t in types:
-        if t.name in referred:
-            continue
-        cover = len(referred & set(t.foreign_keys.values()))
-        if cover >= 2:
-            best.append((cover, t.name))
-    if not best:
-        return None
-    top = max(c for c, _ in best)
-    names = [n for c, n in best if c == top]
-    if len(names) > 1:
-        names = [n for n in names if n in named] or names
-    return names[0] if len(names) == 1 else None
-
-
 def build_tool(info: Dict[str, Any], name: str, writes: bool, types: List[O.Type], idx: Dict[str, Set[str]],
-               log: List[str]) -> O.Tool:
-    """One tool as an action. `name` is its safe name; the real name goes to `original` when it differs."""
+               log: List[str], tag: Optional[Dict[str, Any]] = None) -> O.Tool:
+    """One tool as an action. `name` is its safe name; the real name goes to `original` when it differs.
+    `tag` is the tagger's entry {"tag", "target_arg", "target_type"}; a write without a valid one has no effect (unknown)."""
     fn = info.get("function") or {}
     args = tool_args(info)
     for a in args:
@@ -409,46 +370,37 @@ def build_tool(info: Dict[str, Any], name: str, writes: bool, types: List[O.Type
     if not writes:
         log.append(f"tool {name}: read, refers_to={ {a.path: a.refers_to for a in args if a.refers_to} or None}")
         return tool
-    flat = [a for a in args if a.refers_to and "[]" not in a.path]
-    arg_types = [a.refers_to for a in flat]
-    named = types_in_text(name, types) or types_in_text(fn.get("description", ""), types)
-    junction = junction_type(args, types, named)
-    given = [n for n in named if n in arg_types]    # a type the tool name/description names AND an arg identifies
-    if given and junction and creates_row(name, fn.get("description", "")):
-        given = []                                  # says it creates a row: the junction row is what is made
-    if given:
-        target = given[0]                           # an update of that row, not a create of a junction row
-    elif junction:
-        target = junction
-    elif named:
-        target = named[0]
-    elif len(set(arg_types)) == 1:
-        target = arg_types[0]
-    else:
-        if arg_types:
-            target = arg_types[0]
-            log.append(f"tool {name}: target type not clear from name/description/args; guessed {target}")
-        else:                                       # no hint at all: no made-up target; the guard fails closed
-            log.append(f"tool {name}: write with no target type from name/description/args; left no target "
-                       "(effect, target_type, target_arg empty)")
+    tag = tag or {}
+    kind, t_arg, t_type = tag.get("tag"), tag.get("target_arg"), tag.get("target_type")
+    type_names = {t.name for t in types}
+    if kind == T.UPDATE:
+        a = next((x for x in args if x.path == t_arg), None) if isinstance(t_arg, str) else None
+        if a is None:
+            why = f"update names target_arg {t_arg!r}, which is not an argument of the tool"
+        elif "[]" in a.path:
+            why = f"update target_arg {t_arg!r} is a list"
+        elif a.refers_to is None:
+            why = f"update target_arg {t_arg!r} has no refers_to"
+        elif a.refers_to != t_type:
+            why = f"update target_arg {t_arg!r} refers to {a.refers_to!r}, but the tagger says target_type {t_type!r}"
+        else:
+            tool.effect, tool.target_type, tool.target_arg, tool.target_source = "update", a.refers_to, a.path, "tagged"
+            log.append(f"tool {name}: write, update {a.refers_to}, target_arg={a.path}, owner=None")
             return tool
-    hit = next((a for a in flat if a.refers_to == target), None)
-    if hit is None:                  # named type not given by id: a child row (non-list foreign key to it) is the target
-        child = next((a for a in flat if any("[]" not in p and tn == target
-                                              for p, tn in next(t for t in types if t.name == a.refers_to).foreign_keys.items())), None)
-        if child:
-            target, hit = child.refers_to, child
-    tool.target_type = target
-    if hit:
-        tool.effect, tool.target_arg, tool.target_source = "update", hit.path, "foreign_key"
+    elif kind == T.CREATE:
+        if isinstance(t_type, str) and t_type in type_names:
+            tool.effect, tool.target_type = "create", t_type
+            flat = [a for a in args if a.refers_to and "[]" not in a.path]
+            ttype = next(t for t in types if t.name == t_type)
+            owners = [a for a in flat if any("[]" not in p and tn == a.refers_to for p, tn in ttype.foreign_keys.items())]
+            if len(owners) == 1:
+                owners[0].owner = True
+            log.append(f"tool {name}: write, create {t_type}, target_arg=None, owner={[a.path for a in args if a.owner] or None}")
+            return tool
+        why = f"create names target_type {t_type!r}, which is not a type"
     else:
-        tool.effect = "create"
-        ttype = next(t for t in types if t.name == target)
-        owners = [a for a in flat if any("[]" not in p and tn == a.refers_to for p, tn in ttype.foreign_keys.items())]
-        if len(owners) == 1:
-            owners[0].owner = True
-    log.append(f"tool {name}: write, {tool.effect} {target}, target_arg={tool.target_arg}, "
-               f"owner={[a.path for a in args if a.owner] or None}")
+        why = f"tag is {kind!r}, no update or create"
+    log.append(f"tool {name}: write, effect unknown ({why}); effect, target_type, target_arg left empty")
     return tool
 
 
@@ -507,21 +459,28 @@ def layer0_items(types: List[O.Type], tools: List[O.Tool]) -> List[O.Item]:
 
 # ------------------------------------------------------------------------------------------------ build / env
 
-def resolve_writes(domain: str, tool_infos: List[Dict[str, Any]], tagger: Optional[Callable[..., Any]],
-                   tags: Optional[Dict[str, Any]], log: List[str]) -> Dict[str, bool]:
-    """tool name -> is_write, resolved now (not at definition time). `tags` wins over `tagger`. No file is read.
-    The tagger is called as tagger(domain, tool_infos) and returns {name: bool | "read" | "write"}."""
+def resolve_tags_full(domain: str, tool_infos: List[Dict[str, Any]], tagger: Optional[Callable[..., Any]],
+                      tags: Optional[Dict[str, Any]], log: List[str]) -> Tuple[Dict[str, bool], Dict[str, Dict[str, Any]]]:
+    """(tool name -> is_write, tool name -> tag entry), resolved now (not at definition time). `tags` wins over `tagger`.
+    No file is read. The tagger is called as tagger(domain, tool_infos) and returns {name: bool | tag string | entry dict}.
+    An entry is {"tag": read|update|create|unclear|write, "target_arg", "target_type"}."""
     names = [i["function"]["name"] for i in tool_infos]
     if tags is not None:
         log.append("read/write labels: from the given tags dict")
-        return T.resolve_tags(names, tags, log)
+        return T.resolve_tags(names, tags, log), {n: T.entry(tags.get(n)) for n in names}
     if tagger is not None:
         got = tagger(domain, tool_infos)
         log.extend(getattr(tagger, "log", None) or [])
         log.append("read/write labels: from the tagger")
-        return T.resolve_tags(names, got, log, "the tagger")
+        return T.resolve_tags(names, got, log, "the tagger"), {n: T.entry((got or {}).get(n)) for n in names}
     log.append("read/write labels: no tags and no tagger given; every tool is write")
-    return {n: True for n in names}
+    return {n: True for n in names}, {}
+
+
+def resolve_writes(domain: str, tool_infos: List[Dict[str, Any]], tagger: Optional[Callable[..., Any]],
+                   tags: Optional[Dict[str, Any]], log: List[str]) -> Dict[str, bool]:
+    """tool name -> is_write (see resolve_tags_full)."""
+    return resolve_tags_full(domain, tool_infos, tagger, tags, log)[0]
 
 
 def build(domain: str, tables: Dict[str, Dict[str, dict]], tool_infos: List[Dict[str, Any]],
@@ -532,21 +491,24 @@ def build(domain: str, tables: Dict[str, Dict[str, dict]], tool_infos: List[Dict
     types = build_types(tables, log)
     idx = name_index(types)
     names = [i["function"]["name"] for i in tool_infos]
-    writes = resolve_writes(domain, tool_infos, tagger, tags, log)
+    writes, entries = resolve_tags_full(domain, tool_infos, tagger, tags, log)
     safe = tool_names(names)
     for r, n in safe.items():
         if r != n:
             log.append(f"tool name {r!r} -> action name {n!r}")
-    tools = [build_tool(i, safe[i["function"]["name"]], writes[i["function"]["name"]], types, idx, log)
-             for i in tool_infos]
+    tools = [build_tool(i, safe[i["function"]["name"]], writes[i["function"]["name"]], types, idx, log,
+                        entries.get(i["function"]["name"])) for i in tool_infos]
+    w = [t for t in tools if t.writes]
+    unknown = [t.name for t in w if t.effect is None]
+    log.append(f"effect unknown: {len(unknown)} of {len(w)} write tools{': ' + ', '.join(unknown) if unknown else ''}")
     tools.append(respond_tool())
     items = layer0_items(types, tools)
     about = ("Layer 0 built by tracker.extract.stage0 (code only). "
              f"Thresholds: enum <= {ENUM_MAX} distinct strings seen >= {ENUM_MIN_RATIO}x each; free-key map when a key "
              f"is not an identifier or > {MAP_KEYS} keys; foreign key when >= {FK_OVERLAP} of a field's distinct values "
              "are ids of one type (value overlap). Arg refers_to by arg name vs id/foreign-key field names. "
-             "Read/write labels come from the given tags or tagger; missing = write. Effect: type named in the tool name; "
-             "update when a non-list arg refers to it, else create. Every tool is an action (kind read/write) "
+             "Read/write labels come from the given tags or tagger; missing = write. Effect: from the tagger (update with a checked "
+             "target_arg, create, else unknown = no effect). Every tool is an action (kind read/write) "
              "plus the generic respond(text). Names are lower snake_case; `original` keeps the source name.")
     o = O.Ontology(domain=domain, types=types, tools=tools, items=items, about=about)
     return o, log

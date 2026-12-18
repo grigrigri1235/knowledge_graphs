@@ -17,6 +17,10 @@ def info(name, props, desc=""):
         "type": "object", "properties": props, "required": list(props)}}}
 
 
+def tg(tag, arg=None, typ=None):
+    return {"tag": tag, "target_arg": arg, "target_type": typ}
+
+
 def library():
     """A made-up domain, in memory: members (no id field in the record), books, loans."""
     tables = {
@@ -32,8 +36,9 @@ def library():
         info("return_book", {"loan_id": {"type": "string"},
                              "condition": {"type": "string", "enum": ["good", "bad"]}}),
     ]
-    writes = {"get_member": False, "borrow_book": True, "return_book": True}
-    return tables, infos, (lambda domain, infos: {i["function"]["name"]: writes[i["function"]["name"]] for i in infos})
+    tags = {"get_member": tg("read"), "borrow_book": tg("create", None, "loan"),
+            "return_book": tg("update", "loan_id", "loan")}
+    return tables, infos, (lambda domain, infos: {i["function"]["name"]: tags[i["function"]["name"]] for i in infos})
 
 
 class LibraryTest(unittest.TestCase):
@@ -60,7 +65,7 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual((borrow.effect, borrow.target_type, borrow.target_arg), ("create", "loan", None))
         self.assertEqual([a.path for a in borrow.args if a.owner], [])   # member and book are both single-id parents
         self.assertEqual((ret.effect, ret.target_type, ret.target_arg, ret.target_source),
-                         ("update", "loan", "loan_id", "foreign_key"))
+                         ("update", "loan", "loan_id", "tagged"))
         self.assertFalse(self.o.tool("get_member").writes)
         self.assertEqual(next(a for a in ret.args if a.path == "condition").enum, ["good", "bad"])
 
@@ -101,9 +106,9 @@ def camel_domain():
         info("respond", {"message": {"type": "string"}}),           # a domain tool that clashes with respond
         info("get_member_info", {"memberId": {"type": "string"}}),   # clashes with getMemberInfo once made safe
     ]
-    writes = {"getMemberInfo": False, "returnBook": True, "extendLoan": True, "respond": False,
-              "get_member_info": False}
-    return tables, infos, (lambda domain, infos: {i["function"]["name"]: writes[i["function"]["name"]] for i in infos})
+    tags = {"getMemberInfo": tg("read"), "returnBook": tg("update", "loanId", "book_loan"),
+            "extendLoan": tg("update", "loanId", "book_loan"), "respond": tg("read"), "get_member_info": tg("read")}
+    return tables, infos, (lambda domain, infos: {i["function"]["name"]: tags[i["function"]["name"]] for i in infos})
 
 
 class CamelCaseTest(unittest.TestCase):
@@ -151,10 +156,21 @@ class CamelCaseTest(unittest.TestCase):
         self.assertEqual(self.o.tool("respond_tool").kind, "read")
 
 
+CANNED = {   # what the LLM tagger answers for the two real tool sets (read from names and descriptions)
+    "book_reservation": tg("create", None, "reservation"),
+    **{n: tg("update", "reservation_id", "reservation") for n in (
+        "cancel_reservation", "update_reservation_baggages", "update_reservation_flights", "update_reservation_passengers")},
+    **{n: tg("update", "order_id", "order") for n in (
+        "cancel_pending_order", "exchange_delivered_order_items", "modify_pending_order_address",
+        "modify_pending_order_items", "modify_pending_order_payment", "return_delivered_order_items")},
+    "modify_user_address": tg("update", "user_id", "user"),
+    "send_certificate": tg("unclear"), "transfer_to_human_agents": tg("unclear"),
+}
+
+
 def canned_tagger(domain, infos):
-    """Test stand-in for the LLM tagger: a name prefix decides. Not used by any non-test code."""
-    return {i["function"]["name"]: not i["function"]["name"].startswith(("get_", "list_", "search_", "calculate", "think"))
-            for i in infos}
+    """Test stand-in for the LLM tagger. Not used by any non-test code."""
+    return {i["function"]["name"]: CANNED.get(i["function"]["name"], tg("read")) for i in infos}
 
 
 class EnvTest(unittest.TestCase):
@@ -233,10 +249,14 @@ class TagWiringTest(unittest.TestCase):
             o, log = stage0.build("library", self.tables, self.infos)                       # no tags, no tagger
             self.assertTrue(all(t.kind == "write" for t in o.tools if t.kind != "respond"))
             self.assertTrue(any("every tool is write" in l for l in log))
-            o, log = stage0.build("library", self.tables, self.infos, tags={"get_member": "read", "borrow_book": "write", "return_book": True})
+            o, log = stage0.build("library", self.tables, self.infos, tags={
+                "get_member": "read", "borrow_book": tg("create", None, "loan"), "return_book": tg("update", "loan_id", "loan")})
             self.assertEqual(o.tool("get_member").kind, "read")
-            self.assertEqual(o.tool("borrow_book").effect, "create")                        # create/update kept for writes
+            self.assertEqual(o.tool("borrow_book").effect, "create")
             self.assertEqual(o.tool("return_book").effect, "update")
+            o, log = stage0.build("library", self.tables, self.infos,
+                                  tags={"get_member": "read", "borrow_book": "write", "return_book": True})
+            self.assertEqual((o.tool("borrow_book").effect, o.tool("return_book").effect), (None, None))   # no effect tag
 
     def test_no_default_tagger_bound(self):
         self.assertIsNone(stage0.build.__defaults__[0])
@@ -263,7 +283,7 @@ class TagWiringTest(unittest.TestCase):
         tables = {"things": {f"t{i}": {"thing_id": f"t{i}", "color": "red" if i % 2 else "blue"} for i in range(6)}}
         infos = [info("list_things", {"color": {"type": "string"}}, "List things."),
                  info("paint_thing", {"thing_id": {"type": "string"}, "color": {"type": "string"}}, "Paint a thing.")]
-        o, _ = stage0.build("g", tables, infos, tags={"list_things": "read", "paint_thing": "write"})
+        o, _ = stage0.build("g", tables, infos, tags={"list_things": "read", "paint_thing": tg("update", "thing_id", "thing")})
         self.assertEqual(O.validate(o), [])
         self.assertEqual((o.tool("list_things").kind, o.tool("paint_thing").effect), ("read", "update"))
 
@@ -314,14 +334,53 @@ def payments_domain():
 
 
 class ReviewFixesTest(unittest.TestCase):
-    def test_named_type_with_arg_beats_junction(self):            # R1-5
+    def test_effect_comes_from_the_tagger_not_the_schema(self):    # R1-5: the shape guess has no vote
         tables, infos = payments_domain()
-        o, _ = stage0.build("pay", tables, infos, tags={i["function"]["name"]: "write" for i in infos})
+        tags = {"modify_order_payment": tg("update", "order_id", "order"), "pay_order": tg("create", None, "payment"),
+                "ponder": tg("unclear")}
+        o, log = stage0.build("pay", tables, infos, tags=tags)
         mod = o.tool("modify_order_payment")
-        self.assertEqual((mod.effect, mod.target_type, mod.target_arg), ("update", "order", "order_id"))
+        self.assertEqual((mod.effect, mod.target_type, mod.target_arg, mod.target_source),
+                         ("update", "order", "order_id", "tagged"))
         self.assertIsNotNone(o.item("modify_order_payment__target"))
-        pay = o.tool("pay_order")                                  # no arg for the named type: junction create stays
+        pay = o.tool("pay_order")
         self.assertEqual((pay.effect, pay.target_type, pay.target_arg), ("create", "payment", None))
+        self.assertEqual(O.validate(o), [])
+        flipped = dict(tags, modify_order_payment=tg("create", None, "payment"), pay_order=tg("update", "order_id", "order"))
+        o2, _ = stage0.build("pay", tables, infos, tags=flipped)                  # the tagger decides, whatever the schema looks like
+        self.assertEqual((o2.tool("modify_order_payment").effect, o2.tool("pay_order").effect), ("create", "update"))
+
+    def test_update_checks_fall_to_unknown(self):
+        tables, infos = payments_domain()
+        bad = {
+            "no arg named": tg("update", None, "order"),
+            "arg not in tool": tg("update", "nope_id", "order"),
+            "type mismatch": tg("update", "order_id", "payment"),
+            "type missing": tg("update", "order_id", None),
+            "arg has no refers_to": tg("update", "note", "order"),
+            "create, unknown type": tg("create", None, "ghost"),
+            "create, no type": tg("create"),
+            "plain write": tg("write"),
+            "unclear": tg("unclear"),
+        }
+        for why, e in bad.items():
+            with self.subTest(why):
+                tags = {"modify_order_payment": e, "pay_order": "read", "ponder": "read"}
+                o, log = stage0.build("pay", tables, infos, tags=tags)
+                t = o.tool("modify_order_payment")
+                self.assertTrue(t.writes)
+                self.assertEqual((t.effect, t.target_type, t.target_arg, t.target_source), (None, None, None, None))
+                self.assertEqual(O.validate(o), [])
+                self.assertTrue(any("modify_order_payment" in l and "effect unknown" in l for l in log))
+                self.assertIn("effect unknown: 1 of 1 write tools: modify_order_payment", log)
+                self.assertIsNone(o.item("modify_order_payment__target"))
+
+    def test_update_arg_must_not_be_a_list(self):
+        tables = {"things": {f"t{i}": {"thing_id": f"t{i}"} for i in range(4)}}
+        infos = [info("drop_things", {"thing_ids": {"type": "array", "items": {"type": "string"}}})]
+        o, log = stage0.build("g", tables, infos, tags={"drop_things": tg("update", "thing_ids[]", "thing")})
+        self.assertIsNone(o.tool("drop_things").effect)
+        self.assertTrue(any("is a list" in l for l in log))
 
     def test_no_hint_leaves_target_empty(self):                    # R1-8
         tables, infos = payments_domain()
@@ -329,9 +388,14 @@ class ReviewFixesTest(unittest.TestCase):
         t = o.tool("ponder")
         self.assertTrue(t.writes)
         self.assertEqual((t.effect, t.target_type, t.target_arg), (None, None, None))
-        self.assertTrue(any("ponder" in l and "no target" in l for l in log))
+        self.assertTrue(any("ponder" in l and "effect unknown" in l for l in log))
+        self.assertIn("effect unknown: 3 of 3 write tools: modify_order_payment, pay_order, ponder", log)
         o2, _ = stage0.build("empty", {}, infos[2:], tags={"ponder": "write"})   # no types at all: no IndexError
         self.assertIsNone(o2.tool("ponder").target_type)
+
+    def test_no_create_words_or_junction_guess(self):
+        for name in ("CREATE_WORDS", "creates_row", "junction_type", "types_in_text"):
+            self.assertFalse(hasattr(stage0, name), name)
 
     def _fake_env(self, tmp):
         d = os.path.join(tmp, "envroot", "dom")
