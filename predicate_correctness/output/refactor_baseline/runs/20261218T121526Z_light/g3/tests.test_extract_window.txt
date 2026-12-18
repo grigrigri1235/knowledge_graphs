@@ -1,0 +1,20 @@
+test_agent_message_after_last_user_does_not_count (tests.test_extract_window.WindowRule.test_agent_message_after_last_user_does_not_count) ... ok
+test_create_floor_is_last_call_of_same_tool (tests.test_extract_window.WindowRule.test_create_floor_is_last_call_of_same_tool) ... ok
+test_create_no_key_mentioned_falls_back (tests.test_extract_window.WindowRule.test_create_no_key_mentioned_falls_back) ... ok
+test_create_with_foreign_key (tests.test_extract_window.WindowRule.test_create_with_foreign_key) ... ok
+test_floor_after_earlier_write_on_same_item (tests.test_extract_window.WindowRule.test_floor_after_earlier_write_on_same_item) ... ok
+test_hash_prefix_matches (tests.test_extract_window.WindowRule.test_hash_prefix_matches) ... ok
+test_library_create_owner_skipped (tests.test_extract_window.WindowRule.test_library_create_owner_skipped) ... ok
+test_library_domain (tests.test_extract_window.WindowRule.test_library_domain) ... ok
+test_plain_confirm (tests.test_extract_window.WindowRule.test_plain_confirm) ... ok
+test_short_id_ignored (tests.test_extract_window.WindowRule.test_short_id_ignored) ... ok
+test_side_conversation_pushes_mention_out (tests.test_extract_window.WindowRule.test_side_conversation_pushes_mention_out) ... ok
+test_side_question_retry_is_earliest (tests.test_extract_window.WindowRule.test_side_question_retry_is_earliest) ... ok
+test_two_items_floor_ignores_other_item (tests.test_extract_window.WindowRule.test_two_items_floor_ignores_other_item) ... ok
+test_whole_token_only (tests.test_extract_window.WindowRule.test_whole_token_only) ... ok
+test_word_like_id_ignored_code_like_kept (tests.test_extract_window.WindowRule.test_word_like_id_ignored_code_like_kept) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.004s
+
+OK

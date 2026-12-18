@@ -1,0 +1,16 @@
+test_bindings (tests.test_extract_stage2_facts.Compile.test_bindings) ... ok
+test_non_code_inside_code_and_subtype_of_non_code (tests.test_extract_stage2_facts.Compile.test_non_code_inside_code_and_subtype_of_non_code) ... ok
+test_non_code_with_skip (tests.test_extract_stage2_facts.Compile.test_non_code_with_skip) ... ok
+test_problems_are_reported (tests.test_extract_stage2_facts.Compile.test_problems_are_reported) ... ok
+test_skip_false_combine (tests.test_extract_stage2_facts.Compile.test_skip_false_combine) ... ok
+test_validate_passes_and_questions_load (tests.test_extract_stage2_facts.Compile.test_validate_passes_and_questions_load) ... ok
+test_write_files (tests.test_extract_stage2_facts.Compile.test_write_files) ... ok
+test_code_facts_evaluate (tests.test_extract_stage2_facts.Eval.test_code_facts_evaluate) ... ok
+test_action_split_compiles (tests.test_extract_stage2_facts.Splits.test_action_split_compiles) ... ok
+test_finalize_renames_per_action (tests.test_extract_stage2_facts.Splits.test_finalize_renames_per_action) ... ok
+test_polarity_split_fills_without_problems (tests.test_extract_stage2_facts.Splits.test_polarity_split_fills_without_problems) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.646s
+
+OK

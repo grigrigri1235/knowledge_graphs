@@ -1,0 +1,24 @@
+test_prompt_has_o_items_rules_and_chunk (tests.test_extract_stage1.PromptTests.test_prompt_has_o_items_rules_and_chunk) ... ok
+test_render_o_shows_added_question_and_helper (tests.test_extract_stage1.PromptTests.test_render_o_shows_added_question_and_helper) ... ok
+test_schema_loads (tests.test_extract_stage1.PromptTests.test_schema_loads) ... ok
+test_template_has_lessons_and_no_domain_words (tests.test_extract_stage1.PromptTests.test_template_has_lessons_and_no_domain_words) ... ok
+test_cli_refuses_without_flag (tests.test_extract_stage1.RealBackendGuardTests.test_cli_refuses_without_flag) ... REFUSED: the real backend is paid: pass --i-approve-paid-run (and the guards) to use it
+ok
+test_refuses_without_flag (tests.test_extract_stage1.RealBackendGuardTests.test_refuses_without_flag) ... ok
+test_refuses_without_guards (tests.test_extract_stage1.RealBackendGuardTests.test_refuses_without_guards) ... ok
+test_all_rules_dropped_keeps_items (tests.test_extract_stage1.RunTests.test_all_rules_dropped_keeps_items) ... ok
+test_backend_error_aborts (tests.test_extract_stage1.RunTests.test_backend_error_aborts) ... ok
+test_bad_json_drops_chunk (tests.test_extract_stage1.RunTests.test_bad_json_drops_chunk) ... ok
+test_bad_rule_dropped_and_logged (tests.test_extract_stage1.RunTests.test_bad_rule_dropped_and_logged) ... ok
+test_chunk_level_problem_drops_chunk (tests.test_extract_stage1.RunTests.test_chunk_level_problem_drops_chunk) ... ok
+test_fake_backend_reads_dir (tests.test_extract_stage1.RunTests.test_fake_backend_reads_dir) ... ok
+test_global_exception_link_survives_local_drop (tests.test_extract_stage1.RunTests.test_global_exception_link_survives_local_drop) ... ok
+test_local_exception_of_dropped_rule_is_dropped (tests.test_extract_stage1.RunTests.test_local_exception_of_dropped_rule_is_dropped) ... ok
+test_no_rule_chunk (tests.test_extract_stage1.RunTests.test_no_rule_chunk) ... ok
+test_reason_next_to_rules_is_dropped_not_the_chunk (tests.test_extract_stage1.RunTests.test_reason_next_to_rules_is_dropped_not_the_chunk) ... ok
+test_second_chunk_reuses_item_of_first (tests.test_extract_stage1.RunTests.test_second_chunk_reuses_item_of_first) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.229s
+
+OK

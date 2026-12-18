@@ -1,0 +1,11 @@
+test_a_load_error_is_a_problem (tests.test_extract_helpers.HelperHoles.test_a_load_error_is_a_problem) ... ok
+test_b_v4_name_clash_without_register_all (tests.test_extract_helpers.HelperHoles.test_b_v4_name_clash_without_register_all) ... ok
+test_c_frame_attributes (tests.test_extract_helpers.HelperHoles.test_c_frame_attributes) ... ok
+test_d_clock_and_random (tests.test_extract_helpers.HelperHoles.test_d_clock_and_random) ... ok
+test_e_common_exceptions_allowed (tests.test_extract_helpers.HelperHoles.test_e_common_exceptions_allowed) ... ok
+test_f_derived_from_helper_rejected (tests.test_extract_helpers.HelperHoles.test_f_derived_from_helper_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.164s
+
+OK

@@ -1,5 +1,10 @@
 # Next time: start here
 
+## 2026-12-18: v5 pipeline built ($0), committed on branch `v5-extract` (27540c7, not pushed)
+- Handoff: `/tmp/handoff_2026-12-18_v5.md` (may be wiped by reboot; the wiki has the same knowledge).
+- Memory: `v5_architechture/wiki/index.md`. Decisions: `v5_architechture/rule_building/decisions.md`.
+- Next: end-to-end $0 run with the tracker_v5 arm, leftover review findings, second review, refresh plan PDF; then ASK before the first paid Stage 1 run; then report via /write-claude-leads.
+
 ## 2026-12-15: two active directions (work on both at once)
 1. **Close the paper with v4** (current guard: tracker v4).
 2. **v5 architecture**, in `/home/azureuser/code_projects/v5_architechture/`. This is an active work item.

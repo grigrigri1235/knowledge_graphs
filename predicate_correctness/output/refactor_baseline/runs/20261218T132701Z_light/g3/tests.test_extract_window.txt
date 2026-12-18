@@ -1,0 +1,32 @@
+test_earlier_read_is_not_a_floor (tests.test_extract_window.OtherActions.test_earlier_read_is_not_a_floor) ... ok
+test_failed_write_does_not_move_floor (tests.test_extract_window.OtherActions.test_failed_write_does_not_move_floor) ... ok
+test_floor_uses_kind_not_writes_flag (tests.test_extract_window.OtherActions.test_floor_uses_kind_not_writes_flag) ... ok
+test_one_approval_covers_three_tools_on_one_id (tests.test_extract_window.OtherActions.test_one_approval_covers_three_tools_on_one_id) ... ok
+test_original_name_maps_events_and_pending (tests.test_extract_window.OtherActions.test_original_name_maps_events_and_pending) ... ok
+test_read_tool_keys_and_floor_is_last_write (tests.test_extract_window.OtherActions.test_read_tool_keys_and_floor_is_last_write) ... ok
+test_respond_floor_is_last_write_on_id (tests.test_extract_window.OtherActions.test_respond_floor_is_last_write_on_id) ... ok
+test_respond_unknown_id_is_not_a_key (tests.test_extract_window.OtherActions.test_respond_unknown_id_is_not_a_key) ... ok
+test_respond_with_id_in_reply (tests.test_extract_window.OtherActions.test_respond_with_id_in_reply) ... ok
+test_respond_without_id_falls_back (tests.test_extract_window.OtherActions.test_respond_without_id_falls_back) ... ok
+test_same_tool_repeat_needs_new_approval (tests.test_extract_window.OtherActions.test_same_tool_repeat_needs_new_approval) ... ok
+test_user_naming_id_in_last_message_is_a_start (tests.test_extract_window.OtherActions.test_user_naming_id_in_last_message_is_a_start) ... ok
+test_agent_message_after_last_user_does_not_count (tests.test_extract_window.WindowRule.test_agent_message_after_last_user_does_not_count) ... ok
+test_create_floor_is_last_call_of_same_tool (tests.test_extract_window.WindowRule.test_create_floor_is_last_call_of_same_tool) ... ok
+test_create_no_key_mentioned_falls_back (tests.test_extract_window.WindowRule.test_create_no_key_mentioned_falls_back) ... ok
+test_create_with_foreign_key (tests.test_extract_window.WindowRule.test_create_with_foreign_key) ... ok
+test_floor_after_earlier_write_on_same_item (tests.test_extract_window.WindowRule.test_floor_after_earlier_write_on_same_item) ... ok
+test_hash_prefix_matches (tests.test_extract_window.WindowRule.test_hash_prefix_matches) ... ok
+test_library_create_owner_skipped (tests.test_extract_window.WindowRule.test_library_create_owner_skipped) ... ok
+test_library_domain (tests.test_extract_window.WindowRule.test_library_domain) ... ok
+test_plain_confirm (tests.test_extract_window.WindowRule.test_plain_confirm) ... ok
+test_short_id_ignored (tests.test_extract_window.WindowRule.test_short_id_ignored) ... ok
+test_side_conversation_pushes_mention_out (tests.test_extract_window.WindowRule.test_side_conversation_pushes_mention_out) ... ok
+test_side_question_retry_is_earliest (tests.test_extract_window.WindowRule.test_side_question_retry_is_earliest) ... ok
+test_two_items_floor_ignores_other_item (tests.test_extract_window.WindowRule.test_two_items_floor_ignores_other_item) ... ok
+test_whole_token_only (tests.test_extract_window.WindowRule.test_whole_token_only) ... ok
+test_word_like_id_ignored_code_like_kept (tests.test_extract_window.WindowRule.test_word_like_id_ignored_code_like_kept) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.006s
+
+OK

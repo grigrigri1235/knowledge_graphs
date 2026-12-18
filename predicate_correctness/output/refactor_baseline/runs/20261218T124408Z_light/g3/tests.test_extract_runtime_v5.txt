@@ -1,0 +1,22 @@
+test_allow_without_facts_doc_blocks (tests.test_extract_runtime_v5.Case.test_allow_without_facts_doc_blocks) ... ok
+test_call_input_reaches_the_question (tests.test_extract_runtime_v5.Case.test_call_input_reaches_the_question) ... ok
+test_call_key_args_first (tests.test_extract_runtime_v5.Case.test_call_key_args_first) ... ok
+test_max_two_calls_everywhere (tests.test_extract_runtime_v5.Case.test_max_two_calls_everywhere) ... ok
+test_no_then_no_is_no (tests.test_extract_runtime_v5.Case.test_no_then_no_is_no) ... ok
+test_no_then_wide_window_yes (tests.test_extract_runtime_v5.Case.test_no_then_wide_window_yes) ... ok
+test_no_without_wide_blocks_after_one_call (tests.test_extract_runtime_v5.Case.test_no_without_wide_blocks_after_one_call) ... ok
+test_quote_in_no_message_is_unresolved (tests.test_extract_runtime_v5.Case.test_quote_in_no_message_is_unresolved) ... ok
+test_respond_rendering (tests.test_extract_runtime_v5.Case.test_respond_rendering) ... ok
+test_right_speaker_quote_passes_and_agent_speaker (tests.test_extract_runtime_v5.Case.test_right_speaker_quote_passes_and_agent_speaker) ... ok
+test_scope_is_one_merged_scope (tests.test_extract_runtime_v5.Case.test_scope_is_one_merged_scope) ... ok
+test_unclear_then_second_wording_yes (tests.test_extract_runtime_v5.Case.test_unclear_then_second_wording_yes) ... ok
+test_unclear_twice_allow_is_logged (tests.test_extract_runtime_v5.Case.test_unclear_twice_allow_is_logged) ... ok
+test_unclear_twice_blocks (tests.test_extract_runtime_v5.Case.test_unclear_twice_blocks) ... ok
+test_unclear_uses_wide_window_when_it_exists (tests.test_extract_runtime_v5.Case.test_unclear_uses_wide_window_when_it_exists) ... ok
+test_wrong_speaker_quote_is_unresolved (tests.test_extract_runtime_v5.Case.test_wrong_speaker_quote_is_unresolved) ... ok
+test_yes_first_call (tests.test_extract_runtime_v5.Case.test_yes_first_call) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.120s
+
+OK

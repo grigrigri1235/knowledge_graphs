@@ -1,0 +1,18 @@
+test_a_load_error_is_a_problem (tests.test_extract_helpers.HelperHoles.test_a_load_error_is_a_problem) ... ok
+test_b_v4_name_clash_without_register_all (tests.test_extract_helpers.HelperHoles.test_b_v4_name_clash_without_register_all) ... ok
+test_c_frame_attributes (tests.test_extract_helpers.HelperHoles.test_c_frame_attributes) ... ok
+test_d_clock_and_random (tests.test_extract_helpers.HelperHoles.test_d_clock_and_random) ... ok
+test_e_common_exceptions_allowed (tests.test_extract_helpers.HelperHoles.test_e_common_exceptions_allowed) ... ok
+test_f_derived_from_helper_rejected (tests.test_extract_helpers.HelperHoles.test_f_derived_from_helper_rejected) ... ok
+test_g_lazy_result_error_is_type_error (tests.test_extract_helpers.HelperHoles.test_g_lazy_result_error_is_type_error) ... ok
+test_h_lazy_result_becomes_list (tests.test_extract_helpers.HelperHoles.test_h_lazy_result_becomes_list) ... ok
+test_i_non_plain_result_rejected (tests.test_extract_helpers.HelperHoles.test_i_non_plain_result_rejected) ... ok
+test_j_power_rejected (tests.test_extract_helpers.HelperHoles.test_j_power_rejected) ... ok
+test_k_big_literal_rejected (tests.test_extract_helpers.HelperHoles.test_k_big_literal_rejected) ... ok
+test_l_big_range_rejected (tests.test_extract_helpers.HelperHoles.test_l_big_range_rejected) ... ok
+test_m_while_still_rejected (tests.test_extract_helpers.HelperHoles.test_m_while_still_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.209s
+
+OK

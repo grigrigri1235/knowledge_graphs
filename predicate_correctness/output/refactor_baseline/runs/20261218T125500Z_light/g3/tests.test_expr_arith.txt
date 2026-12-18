@@ -1,0 +1,16 @@
+test_arith_unit (tests.test_expr_arith.Eval.test_arith_unit) ... ok
+test_division_by_zero (tests.test_expr_arith.Eval.test_division_by_zero) ... ok
+test_missing_object_and_arg_unchanged (tests.test_expr_arith.Eval.test_missing_object_and_arg_unchanged) ... ok
+test_negative_index_unchanged (tests.test_expr_arith.Eval.test_negative_index_unchanged) ... ok
+test_nested_with_comparison (tests.test_expr_arith.Eval.test_nested_with_comparison) ... ok
+test_none_operand (tests.test_expr_arith.Eval.test_none_operand) ... ok
+test_values (tests.test_expr_arith.Eval.test_values) ... ok
+test_wrong_type (tests.test_expr_arith.Eval.test_wrong_type) ... ok
+test_helpers_still_resolve (tests.test_expr_arith.Parse.test_helpers_still_resolve) ... ok
+test_other_operators_rejected (tests.test_expr_arith.Parse.test_other_operators_rejected) ... ok
+test_validate_ok (tests.test_expr_arith.Parse.test_validate_ok) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.005s
+
+OK

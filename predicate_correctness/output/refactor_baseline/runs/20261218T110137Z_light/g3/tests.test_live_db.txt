@@ -1,0 +1,13 @@
+test_binding_is_per_thread (tests.test_live_db.LiveDbTest.test_binding_is_per_thread) ... ok
+test_nested_kind_and_missing (tests.test_live_db.LiveDbTest.test_nested_kind_and_missing) ... ok
+test_no_replay_does_not_write_the_db (tests.test_live_db.LiveDbTest.test_no_replay_does_not_write_the_db) ... ok
+test_offline_source_is_the_default (tests.test_live_db.LiveDbTest.test_offline_source_is_the_default) ... ok
+test_open_call_gets_a_note (tests.test_live_db.LiveDbTest.test_open_call_gets_a_note) ... ok
+test_reads_are_live (tests.test_live_db.LiveDbTest.test_reads_are_live) ... ok
+test_reset_is_seen (tests.test_live_db.LiveDbTest.test_reset_is_seen) ... ok
+test_unbound_thread_raises (tests.test_live_db.LiveDbTest.test_unbound_thread_raises) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.553s
+
+OK

@@ -1,0 +1,4 @@
+PRE	PASS	0	answers store sha ok (a945fecaf)
+G3	PASS	87	899 tests (baseline 694), 30 modules (baseline 23), 0 skips; test count differs from baseline: ok only if tests were deleted on purpose
+G1:standin	PASS	45	rows c59687f9eaa5 = baseline
+G1:saved	PASS	67	rows 544ad5e6cc0f = baseline

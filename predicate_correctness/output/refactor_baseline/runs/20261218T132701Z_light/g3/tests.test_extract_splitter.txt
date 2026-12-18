@@ -1,0 +1,13 @@
+test_abbreviations_and_decimals (tests.test_extract_splitter.Generic.test_abbreviations_and_decimals) ... ok
+test_bullets_each_a_sentence (tests.test_extract_splitter.Generic.test_bullets_each_a_sentence) ... ok
+test_json_roundtrip_and_empty (tests.test_extract_splitter.Generic.test_json_roundtrip_and_empty) ... ok
+test_library_policy (tests.test_extract_splitter.Generic.test_library_policy) ... ok
+test_markdown_headings_titles (tests.test_extract_splitter.Generic.test_markdown_headings_titles) ... ok
+test_plain_paragraphs (tests.test_extract_splitter.Generic.test_plain_paragraphs) ... ok
+test_airline (tests.test_extract_splitter.TauPolicies.test_airline) ... ok
+test_retail (tests.test_extract_splitter.TauPolicies.test_retail) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.005s
+
+OK

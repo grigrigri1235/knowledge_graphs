@@ -1,0 +1,12 @@
+test_airline (tests.test_v5_smoke.V5Smoke.test_airline) ... /home/azureuser/venvs/tau-bench/lib/python3.12/site-packages/pydantic/_internal/_config.py:295: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.10/migration/
+  warnings.warn(DEPRECATION_MESSAGE, DeprecationWarning)
+/home/azureuser/venvs/tau-bench/lib/python3.12/site-packages/pydantic/_internal/_config.py:345: UserWarning: Valid config keys have changed in V2:
+* 'fields' has been removed
+  warnings.warn(message, UserWarning)
+ok
+test_retail (tests.test_v5_smoke.V5Smoke.test_retail) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.878s
+
+OK

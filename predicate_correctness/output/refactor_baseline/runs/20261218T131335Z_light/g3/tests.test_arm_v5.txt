@@ -1,0 +1,32 @@
+test_loads_and_blocks_on_the_live_database (tests.test_arm_v5.TestArmV5.test_loads_and_blocks_on_the_live_database) ... /home/azureuser/code_projects/predicate_correctness/vendor/tgr/method_tgr/runtime.py:159: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp2yyyf4od/retail/rule_set.json' mode='r' encoding='utf-8'>
+  return json.load(open(path, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_message_builder_runs_inside_bind_v5 (tests.test_arm_v5.TestArmV5.test_message_builder_runs_inside_bind_v5) ... /home/azureuser/code_projects/predicate_correctness/vendor/tgr/method_tgr/runtime.py:159: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp8l8axe39/retail/rule_set.json' mode='r' encoding='utf-8'>
+  return json.load(open(path, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_no_env_bound_is_a_state_error_not_a_silent_allow (tests.test_arm_v5.TestArmV5.test_no_env_bound_is_a_state_error_not_a_silent_allow) ... /home/azureuser/code_projects/predicate_correctness/vendor/tgr/method_tgr/runtime.py:159: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmprqsrqwum/retail/rule_set.json' mode='r' encoding='utf-8'>
+  return json.load(open(path, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_offline_uses_the_rebuilt_database (tests.test_arm_v5.TestArmV5.test_offline_uses_the_rebuilt_database) ... /home/azureuser/code_projects/predicate_correctness/vendor/tgr/method_tgr/runtime.py:159: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmprfzp4ytz/retail/rule_set.json' mode='r' encoding='utf-8'>
+  return json.load(open(path, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_offline_variants (tests.test_arm_v5.TestArmV5.test_offline_variants) ... ok
+test_registered (tests.test_arm_v5.TestArmV5.test_registered) ... ok
+test_selectable_not_default (tests.test_arm_v5.TestArmV5.test_selectable_not_default) ... ok
+test_v4_arm_is_unaffected (tests.test_arm_v5.TestArmV5.test_v4_arm_is_unaffected) ... /home/azureuser/code_projects/predicate_correctness/vendor/tgr/method_tgr/runtime.py:159: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/azureuser/code_projects/predicate_correctness/data/rules/retail/rule_set.json' mode='r' encoding='utf-8'>
+  return json.load(open(path, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/azureuser/code_projects/predicate_correctness/tests/test_arm_v5.py:86: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/azureuser/code_projects/predicate_correctness/data/rule_tables/rule_table_retail.json' mode='r' encoding='UTF-8'>
+  self.assertEqual(G.load_rule_table("retail"), json.load(open(os.path.join(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_v5_answers_hook_uses_the_v5_questions_file (tests.test_arm_v5.TestArmV5.test_v5_answers_hook_uses_the_v5_questions_file) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 4.796s
+
+OK

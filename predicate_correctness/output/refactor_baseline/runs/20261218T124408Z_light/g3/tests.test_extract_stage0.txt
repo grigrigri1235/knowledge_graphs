@@ -1,0 +1,27 @@
+test_names_safe_and_originals_kept (tests.test_extract_stage0.CamelCaseTest.test_names_safe_and_originals_kept) ... ok
+test_safe_name (tests.test_extract_stage0.CamelCaseTest.test_safe_name) ... ok
+test_targets_and_refers_to_work (tests.test_extract_stage0.CamelCaseTest.test_targets_and_refers_to_work) ... ok
+test_valid (tests.test_extract_stage0.CamelCaseTest.test_valid) ... ok
+/home/azureuser/venvs/tau-bench/lib/python3.12/site-packages/pydantic/_internal/_config.py:295: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.10/migration/
+  warnings.warn(DEPRECATION_MESSAGE, DeprecationWarning)
+/home/azureuser/venvs/tau-bench/lib/python3.12/site-packages/pydantic/_internal/_config.py:345: UserWarning: Valid config keys have changed in V2:
+* 'fields' has been removed
+  warnings.warn(message, UserWarning)
+test_actions_in_real_domains (tests.test_extract_stage0.EnvTest.test_actions_in_real_domains) ... ok
+test_airline_spot_checks (tests.test_extract_stage0.EnvTest.test_airline_spot_checks) ... ok
+test_no_domain_names_in_code (tests.test_extract_stage0.EnvTest.test_no_domain_names_in_code) ... /home/azureuser/code_projects/predicate_correctness/tests/test_extract_stage0.py:193: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/azureuser/code_projects/predicate_correctness/tracker/extract/stage0.py' mode='r' encoding='UTF-8'>
+  src = open(stage0.__file__).read().lower()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_retail_spot_checks (tests.test_extract_stage0.EnvTest.test_retail_spot_checks) ... ok
+test_validate_and_roundtrip (tests.test_extract_stage0.EnvTest.test_validate_and_roundtrip) ... ok
+test_every_tool_is_an_action (tests.test_extract_stage0.LibraryTest.test_every_tool_is_an_action) ... ok
+test_items (tests.test_extract_stage0.LibraryTest.test_items) ... ok
+test_tools (tests.test_extract_stage0.LibraryTest.test_tools) ... ok
+test_types_and_keys (tests.test_extract_stage0.LibraryTest.test_types_and_keys) ... ok
+test_valid (tests.test_extract_stage0.LibraryTest.test_valid) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 2.992s
+
+OK

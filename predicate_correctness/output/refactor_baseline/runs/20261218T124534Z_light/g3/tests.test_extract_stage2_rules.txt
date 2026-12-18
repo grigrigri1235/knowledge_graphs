@@ -1,0 +1,14 @@
+test_logic_parses_and_atoms_are_predicates (tests.test_extract_stage2_rules.Compile.test_logic_parses_and_atoms_are_predicates) ... ok
+test_original_tool_names (tests.test_extract_stage2_rules.Compile.test_original_tool_names) ... ok
+test_shape (tests.test_extract_stage2_rules.Compile.test_shape) ... ok
+test_unknown_sentence (tests.test_extract_stage2_rules.Compile.test_unknown_sentence) ... ok
+test_v4_loader_checks (tests.test_extract_stage2_rules.Compile.test_v4_loader_checks) ... ok
+test_write_and_rule_table (tests.test_extract_stage2_rules.Compile.test_write_and_rule_table) ... ok
+test_bad_links (tests.test_extract_stage2_rules.Exceptions.test_bad_links) ... ok
+test_rewrite_and_drop (tests.test_extract_stage2_rules.Exceptions.test_rewrite_and_drop) ... ok
+test_two_exceptions_nest (tests.test_extract_stage2_rules.Exceptions.test_two_exceptions_nest) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.116s
+
+OK
