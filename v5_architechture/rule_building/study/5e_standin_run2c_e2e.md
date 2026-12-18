@@ -49,3 +49,15 @@ Stubs: run 1 had 20 stubbed facts, run 2 had 9, run 2c has 0. Blocks fell 8, all
 - Fake yes answers hide missing-confirmation blocks (guess, as before).
 - Airline still has no `transfer_to_human_agents` rule (run 2 note, unchanged).
 - Live-DB path not covered.
+
+## C3.r5 check (2026-12-18)
+Verdict: true catch, with one caveat on the cause.
+
+- Policy (S24): a gold member gets 2 free checked bags per basic economy passenger, 3 per economy passenger.
+- State at call #11 (airline/5/0, reservation FQ8APE): cabin basic_economy, gold member, 1 passenger. The tool result of the cabin change (#8) and a fresh get_reservation_details both still show basic_economy.
+- Free allowance: 1 passenger x 2 = 2 bags. The call sets total_baggages 3, nonfree_baggages 0. Correct nonfree is 3 - 2 = 1 ($50). The call under-charges by one bag.
+- Helper: `free_bags_per_passenger('gold','basic_economy')` returns 2. Its table matches S22-S24 in all nine cells. The fact computes max(0, 3 - 1*2) = 1, so expected nonfree is 1 and 0 is false. Helper and fact are right. The earlier summary line "the allowance gives nonfree 1" meant expected nonfree 1, not an allowance of 1.
+- Why the agent got 0: it assumed the upgrade to economy had worked (gold economy = 3 free, so 3 - 3 = 0). It had told the user "0 nonfree, within your Gold allowance". The DB cabin did not change, so the assumption was wrong at the time of the call.
+- Caveat: if the cabin change had really taken effect, nonfree 0 would be correct. The block rests on the stored state (basic_economy), which is what the guard reads. The tool result also showed a $209 charge with no cabin change, so the env looks odd. That affects the task outcome, not the rule.
+- v4 allowed this call. Not checked why.
+- Not checked: the dataset's own ground-truth final DB for this task.

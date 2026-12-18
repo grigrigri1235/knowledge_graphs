@@ -1,6 +1,6 @@
 # Wiki index: v5 ground-first rule extraction
 
-History log, not a status page. Sources are cited by path and never copied. All claims are dated. Code was uncommitted on 2026-12-18 at creation. Session 2 commits on branch v5-extract: a3e01fb, 9365db7, c276ad6, cbd4385; later work is working tree, 2026-12-18. Created 2026-12-18, session 2 ingest 2026-12-18.
+History log, not a status page. Sources are cited by path and never copied. All claims are dated. Code was uncommitted on 2026-12-18 at creation. Session 2 commits on branch v5-extract: a3e01fb, 9365db7, c276ad6, cbd4385, 8e2bd1a; later docs work is working tree, 2026-12-18. Created 2026-12-18, session 2 ingest 2026-12-18.
 
 ## Method
 - [how-we-work](how-we-work.md): subagent rules, token budget, councils, build log, open items, session 2 method, lint list.
@@ -27,7 +27,7 @@ History log, not a status page. Sources are cited by path and never copied. All 
 - [dec-no-v4-domain-data](dec-no-v4-domain-data.md): no hand-made v4 file on the v5 path, and the proof test.
 - [dec-tagger-effect](dec-tagger-effect.md): the LLM tags read, update, create; code checks; unknown fails closed.
 - [council-effect](council-effect.md): create vs update council and the independent Fable tie-break.
-- [dec-formula-language](dec-formula-language.md): cap removed, new operators, None compare reverted, field check, derived_from computed.
+- [dec-formula-language](dec-formula-language.md): cap removed, new operators, None compare reverted, field check, derived_from computed (D1), args per rule (D2).
 - [council-formula](council-formula.md): the layer-2 language council (2 Fable, 1 Opus, three phases).
 
 ## Problems
@@ -36,8 +36,9 @@ History log, not a status page. Sources are cited by path and never copied. All 
 - [prob-window-fallback](prob-window-fallback.md): measured fallback rates, airline case.
 - [prob-review-gaps](prob-review-gaps.md): the 14 findings of the P11a review and their status.
 - [prob-prompt-checker-drift](prob-prompt-checker-drift.md): the prompt did not say what the checker enforces.
-- [prob-fake-answers](prob-fake-answers.md): the fake question backend decides most e2e blocks.
-- [res-standin-runs](res-standin-runs.md): stand-in runs 1, 2 and 2b, numbers and causes.
+- [prob-fake-answers](prob-fake-answers.md): the fake question backend decides most e2e blocks (19 of 20 in run 2c).
+- [res-standin-runs](res-standin-runs.md): stand-in runs 1, 2, 2b and 2c, numbers, causes, the C3.r5 catch.
+- [prob-silent-rule-loss](prob-silent-rule-loss.md): dropped or never-written rules pass every gate; G4 lists.
 - [prob-source-conflicts](prob-source-conflicts.md): contradictions and drift between sources.
 
 ## User preferences
@@ -67,6 +68,6 @@ History log, not a status page. Sources are cited by path and never copied. All 
 - [sub-smoke](sub-smoke.md): $0 smoke tests.
 - [sub-tagger](sub-tagger.md): LLM tool tagger (read, update, create, unclear).
 - [sub-file-backend](sub-file-backend.md): stand-in FileBackend, pending and stale answers.
-- [sub-standin-driver](sub-standin-driver.md): `scripts/v5_standin.py` and the stub-rate gate.
+- [sub-standin-driver](sub-standin-driver.md): `scripts/v5_standin.py`, the stub-rate gate, dropped and uncited lists (G4).
 - [sub-language-spec](sub-language-spec.md): prompt language section generated from the checker.
 - [sub-question-style](sub-question-style.md): question-writing lessons file.

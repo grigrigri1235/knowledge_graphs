@@ -1,5 +1,12 @@
 # Next time: start here
 
+## 2026-12-18 (session 2): v5 hardened and run end to end with a Sonnet stand-in ($0, no paid calls)
+- Branch `v5-extract`, local commits a3e01fb .. 8e2bd1a (+ a final docs commit). NOT pushed (the remote has only the 13:56 "sync" commit).
+- Read first: `v5_architechture/wiki/index.md`, then `v5_architechture/rule_building/run_plan_finish.md` (session-2 plan) and the end of `decisions.md`.
+- Done: no v4 hand-made domain data on the v5 path (acceptance test), LLM tool tagger (read/update/create, councils in `council_effect/`), second review p11b + fixes, formula language council (`formula/formula_and_council.pdf`), stand-in runs 1 / 2 / 2c (`study/5a`..`5e`): run 2c has 0 stubs, 0 dropped rules, one real catch v4 missed (airline baggage, C3.r5).
+- Open, ask the user first: (1) should a dropped rule fail the stand-in run (coordinator: yes); (2) narrow fail-open review of the code after 9365db7 before any paid run (coordinator: yes); (3) report via /write-claude-leads on stand-in results now, or after the paid gpt-5.3-codex run; (4) the paid run itself (check the tagger's gated real-backend path and Azure strict-schema fit at $0 first).
+- Known gaps: rule quality not measured (fake question backend decides most blocks); many uncited policy sentences not sorted (description vs real miss); O has no product field on retail variants; airline run 2 wrote no transfer rule.
+
 ## 2026-12-18: v5 pipeline built ($0), committed on branch `v5-extract` (27540c7, not pushed)
 - Handoff: `/tmp/handoff_2026-12-18_v5.md` (may be wiped by reboot; the wiki has the same knowledge).
 - Memory: `v5_architechture/wiki/index.md`. Decisions: `v5_architechture/rule_building/decisions.md`.

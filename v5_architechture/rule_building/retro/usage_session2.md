@@ -90,3 +90,8 @@
 | D2 args per rule fix | Sonnet high | n/a | 14 | run2c retail clean |
 | D2 tokens | | 75k | 16 | |
 | final check + run2c eval | Sonnet medium | n/a | 22 | |
+| C3.r5 check | Sonnet medium | 59k | 15 | true catch |
+| G4 dropped/uncited report | Sonnet medium | n/a | 13 | |
+| G4 tokens | | 56k | 10 | |
+| close-out wiki | Sonnet medium | n/a | | |
+| close-out plan rev 3 | Sonnet high | n/a | | 6 pages, v5doc style |

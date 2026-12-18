@@ -94,6 +94,10 @@ def run(domain: str, base: Path, policy_path: str | None = None, env_root: str |
     stub_rate = round(100.0 * len(stubs) / len(defined), 1) if defined else 0.0
     rules_at_stub = round(100.0 * len(stub_rules) / n_rules, 1) if n_rules else 0.0
     stub_fail = stub_rate > max_stub_rate
+    chunks, _sents = split_policy(policy_text)
+    cited = {x for r in rule_set["rules"] for x in r["sentences"]}
+    uncited = {c.id: [x for x in c.sentence_ids if x not in cited] for c in chunks}
+    uncited = {k: v for k, v in uncited.items() if v}
     summary = {"domain": domain, "status": status, "rules": len(rule_set["rules"]), "facts": len(facts["facts"]),
                "questions": len(questions["questions"]),
                "helpers": sum(1 for i in o.items if i.kind == "helper" and i.provenance == "added"),
@@ -101,7 +105,7 @@ def run(domain: str, base: Path, policy_path: str | None = None, env_root: str |
                "dropped_rules": s1.get("dropped_rules", []),
                "stubs": stubs, "stub_rate": stub_rate, "rules_reaching_stub": rules_at_stub,
                "max_stub_rate": max_stub_rate, "failed": stub_fail, "warnings": s1["warnings"],
-               "lost_sentences": s1.get("lost_sentences", []), "unknown_effect_tools": unknown,
+               "lost_sentences": s1.get("lost_sentences", []), "uncited_sentences": uncited, "unknown_effect_tools": unknown,
                "problems": problems, "compiled_dir": str(base / "compiled")}
     (base / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return (EXIT_STUB_RATE if stub_fail else 1 if problems else 0), summary
@@ -125,7 +129,8 @@ def main(argv=None) -> int:
     if s is not None:
         print(f"{a.domain}: rules={s['rules']} facts={s['facts']} questions={s['questions']} helpers={s['helpers']} "
               f"drops={s['drops']} stubs={len(s['stubs'])} stub_rate={s['stub_rate']}% rules_reaching_stub={s['rules_reaching_stub']}% warnings={s['warnings']} "
-              f"lost_sentences={len(s['lost_sentences'])} unknown_effect_tools={s['unknown_effect_tools']}")
+              f"lost_sentences={len(s['lost_sentences'])} dropped_rules={[x['id'] for x in s['dropped_rules']]} "
+              f"uncited_sentences={s['uncited_sentences']} unknown_effect_tools={s['unknown_effect_tools']}")
         for x in s["dropped_rules"]:
             print("  DROPPED RULE", json.dumps(x)[:300])
         for p in s["problems"]:

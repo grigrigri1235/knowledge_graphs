@@ -53,7 +53,7 @@ class StandIn(unittest.TestCase):
     def answer(self, req, text):
         Path(str(req).replace(".request.json", ".answer.json")).write_text(text, encoding="utf-8")
 
-    def run_to_end(self, break_expr=False):
+    def run_to_end(self, break_expr=False, c3_edit=None):
         req = self.pending(f"tag_{DOM}", "tagger")
         self.assertIn("json_schema", json.loads(req.read_text()))
         self.answer(req, (FIX / "tagger_answer.json").read_text())
@@ -66,6 +66,8 @@ class StandIn(unittest.TestCase):
             text = canned.read_text() if canned.exists() else json.dumps(NO_RULE)
             if break_expr and key == "C3":
                 text = text.replace("loan__status == 'open'", "loan__status ==")      # a syntax error: a stub
+            if c3_edit and key == "C3":
+                text = text.replace(*c3_edit)
             self.answer(Path(out.split()[1]), text)
         self.fail("never completed")
 
@@ -87,6 +89,31 @@ class StandIn(unittest.TestCase):
         finally:
             sys.path.remove(str(FIX))
         self.assertEqual(info["arm"], "tracker_v5")
+
+    def test_fixture_lists_no_dropped_rules_and_the_uncited_sentences(self):
+        code, s, out = self.run_to_end()
+        self.assertEqual(s["dropped_rules"], [])
+        self.assertEqual(s["uncited_sentences"], {"C2": ["S1", "S2"]})
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            SI.main(["--domain", DOM, "--dir", str(self.dir), "--policy", str(FIX / "policy.txt"),
+                     "--env-root", str(FIX / "v5_nodeps_env"), "--package", "v5_nodeps_env"])
+        self.assertIn("dropped_rules=[]", buf.getvalue())
+        self.assertIn("uncited_sentences={'C2': ['S1', 'S2']}", buf.getvalue())
+
+    def test_forced_drop_is_listed_with_reason_and_its_sentence_becomes_uncited(self):
+        for edit in (('"borrow_book"', '"no_such_action"'),
+                     ('"condition": "get_member__member_id_ok_call"', '"condition": "no_such_predicate"')):
+            with self.subTest(edit=edit):
+                shutil.rmtree(self.dir, ignore_errors=True)
+                code, s, out = self.run_to_end(c3_edit=edit)
+                self.assertEqual(code, 0, out)
+                self.assertEqual([x["id"] for x in s["dropped_rules"]], ["C3.r1"])
+                d = s["dropped_rules"][0]
+                self.assertTrue(d["reason"], d)
+                self.assertEqual(d["sentences"], ["S3"])
+                self.assertEqual(s["uncited_sentences"], {"C2": ["S1", "S2"], "C3": ["S3"]})
+                self.assertEqual(json.loads((self.dir / "summary.json").read_text())["dropped_rules"], s["dropped_rules"])
 
     def test_stub_rate_under_limit_is_reported(self):
         code, s, out = self.run_to_end()

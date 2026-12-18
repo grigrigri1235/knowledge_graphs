@@ -9,3 +9,10 @@ Category: Problems. Related: [stand-in results](res-standin-runs.md), [runtime v
 - Earlier bugs in the same fake, 2026-12-18 (log P10b, bug 4): "yes" quoted the first source and ignored `quote_speaker`. Fixed in log 2-S2 (`make_v5_fake`).
 - Not covered: the live-DB path (state rebuilt from the saved run), a real judge model.
 - A real-model run needs a separate OK ([approval](pref-approval-paid-runs.md)).
+
+## Update: run 2c, 2026-12-18 (`study/5e_standin_run2c_e2e.md`, working tree, 2026-12-18)
+- Run 2c has 20 blocks (airline 2, retail 18). 0 come from stubs, 19 come from a real rule decided by a fake answer (airline 1, retail 18), 1 is a real rule on DB facts only (airline C3.r5).
+- The 18 retail blocks are `reply_neutral` (K2, rule C1.r19) answered "no" by the fake. Same noise as run 2. A real model would likely say yes (a guess).
+- So 19 of 20 blocks depend on the fake. Agreement with v4: 150 of 173 (87%). This number still mostly measures the fake, not the rules.
+- Ask branches in run 2c: yes 78, no 7, empty_window 13. Fake yes answers still hide missing-confirmation blocks (guess).
+- The one block that does not depend on the fake was checked by hand: see [stand-in results](res-standin-runs.md).

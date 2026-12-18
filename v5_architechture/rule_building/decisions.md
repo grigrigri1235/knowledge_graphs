@@ -498,3 +498,9 @@ Smoke test of the v5 pipeline with no guard, no LLM ($0): `predicate_correctness
 - D-check: v5_smoke.py: airline rules/facts/questions/helpers/drops 5/7/3/1/0, retail 6/7/2/0/0.
 - D-check: v5_e2e.py --compile smoke: 6 conversations, 11 blocks, 26 asks, 20 yes, 6 no, 0 unresolved, all 5 criteria PASS.
 - D-check: airline run 2c compiled from run 2 copy: rules 30, facts 27, questions 5, helpers 3, 0 drops, 0 stubs. Guard run in study/5e_standin_run2c_e2e.md: 20 blocks, 87% v4 agreement.
+
+## Build log G4 (dropped rules and uncited sentences reported)
+- scripts/v5_standin.py run()/main(): summary.json gains uncited_sentences ({chunk id: [sentence ids no kept rule cites]}, from split_policy ids and rule_set rules' sentences). dropped_rules (id, action, sentences, reason, problems) was already passed through from Stage 1's drop records; now also printed in the summary line (ids) plus the existing DROPPED RULE lines. No new exit code.
+- tests/test_v5_standin.py: fixture lists no dropped rules and uncited {C2: [S1,S2]}; forced drops (unknown action; unknown predicate in a condition) list C3.r1 with reason and S3 becomes uncited.
+- Run 2c recompile: airline and retail both dropped_rules=[]; uncited lists in summary.json.
+- User (2026-12-18, end of session 2): no paid runs in this session. Open for next session: (1) should a dropped rule fail the stand-in run (coordinator: yes); (2) a narrow fail-open review of the code after 9365db7 before any paid run (coordinator: yes); (3) report on stand-in results now or after the paid run.
