@@ -34,3 +34,7 @@ Coverage: 4 of 15 runs (the over-budget ones). Transcripts were not read.
 - briefs/common.md: never git stash/checkout/reset/restore/clean.
 - Coordinator rule: reviews at most 3-4 modules per reviewer (so 5-6 reviewers for v5), and briefs list only the test modules the agent owns.
 - Coordinator rule: after a parallel fix round, expect one follow-up round for cross-file wiring.
+
+## After wave 4 (added 2026-12-18)
+- D1 put in a fail-open bug (9 retail rules dropped in run 2b). Cause: the coordinator's own brief told the agent to map args['k'] to call-arg items, with no fixture where several tools share an argument name. Lesson: any check that resolves names across tools needs a fixture with shared argument names. A stand-in run caught it, not a test.
+- The stub-rate gate only catches over-blocking. Lost rules (dropped or never written) pass silently. G4 now lists them, but nothing fails on them yet (open question to the user).
