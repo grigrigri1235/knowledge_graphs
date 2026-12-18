@@ -10,7 +10,7 @@ from typing import Any, Dict, Optional, Sequence, Tuple
 from tracker.runner import soft_stop
 
 from tracker.runner.common import (
-    ARMS, B3_TASKS_REL, DRYRUN_ROOT, LLMCACHE_DIR, LLM_ARMS, LOGS_DIR, MAX_STEPS, PROFILE, QUESTION_EFFORT,
+    ARMS, SELECTABLE_ARMS, B3_TASKS_REL, DRYRUN_ROOT, LLMCACHE_DIR, LLM_ARMS, LOGS_DIR, MAX_STEPS, PROFILE, QUESTION_EFFORT,
     QUESTION_MODEL, ROLE_MODELS, RUN_ID_RE, RunRefused, STATE_ERROR_STOP, STEPS, TASKS_REL, TASK_SPLIT,
     UNIT_ATTEMPTS, V4_ROOT, VERSION, _under, utc_stamp)
 from tracker.runner.tasks import load_b3_tasks_file, load_tasks_file, refuse_dropped, shard_suffix
@@ -47,7 +47,7 @@ def resolve_paths(out_root: str, step: str, run_id: str, shard: Tuple[int, int])
     return {"out_root": out_root, "sandbox": sandbox, "step_dir": os.path.join(out_root, step), "run_dir": run_dir,
             "run_json": os.path.join(run_dir, "run.json"), "pids": os.path.join(run_dir, "pids.txt"),
             "stop_file": os.path.join(run_dir, soft_stop.STOP_FILENAME),
-            "episodes": {a: os.path.join(run_dir, a, f"episodes{sfx}.jsonl") for a in ARMS},
+            "episodes": {a: os.path.join(run_dir, a, f"episodes{sfx}.jsonl") for a in SELECTABLE_ARMS},
             "dropped": os.path.join(run_dir, f"dropped_groups{sfx}.jsonl"),
             "questions_store": os.path.join(run_dir, "questions", f"answers{sfx}.jsonl"),
             "live": os.path.join(run_dir, "live", f"shard{shard[0]}of{shard[1]}.json"),

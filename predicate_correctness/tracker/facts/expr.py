@@ -10,9 +10,19 @@ expression that may use only (p5.md, "Format"):
   - len, sum, any, all;
   - simple list comprehensions and generator expressions (`for` target: a name or a tuple of names; `if` filters);
   - indexing on dicts and lists (x["field"], x[0], x[-1]; no slices) and x.get(field) / x.get(field, default);
-  - constants (text, numbers, True, False, None) and list or tuple displays of allowed expressions.
-Anything else is rejected: no other names or functions, no other attributes, no arithmetic, no assignments, no
-lambdas, no imports.
+  - constants (text, numbers, True, False, None) and list or tuple displays of allowed expressions;
+  - arithmetic on numbers: binary + - * / and unary minus (added for v5; v4 fact files never use them).
+Anything else is rejected: no other names or functions, no other attributes, no other operators (% // ** @ & | ^ << >>
+~ +x), no assignments, no lambdas, no imports.
+
+Arithmetic semantics (same spirit as comparison): both operands must be a number, int or float. bool is not a number.
+  - None, text, list, dict or bool as an operand -> TypeError. A comparison with None is a TypeError too, so the
+    evaluator (fact_eval._run_part) gives the usual "type_error" problem and the fact's blocking value.
+  - Division by zero -> TypeError("division by zero"), the same path. It never crashes the guard.
+  - `/` is true division (float). + on text or lists is not allowed (TypeError). Use sum([...]) for a list of numbers.
+  - A negative number literal (x[-1], -5) stays a plain constant; -expr is arithmetic.
+  - The evaluator rewrites each operation to a call of arith() (bound as ARITH) so these checks apply. The
+    expression is validated first, so only the operators above ever reach it.
 
 Meaning of the names (bound to the State methods of state.py):
   db(kind, id)      state.db_get     the object in the database copy, or None          (fact)
@@ -64,6 +74,8 @@ SHOWN_FUNCTIONS = ("shown", "shown_all")
 _BOOL_OPS = (ast.And, ast.Or)
 _CMP_OPS = (ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.In, ast.NotIn, ast.Is, ast.IsNot)
 _GET = "__get"            # internal helper that x.get(...) is rewritten to; not usable in a lookup
+ARITH = "__arith"         # internal helper that + - * / and unary minus are rewritten to; not usable in a lookup
+_ARITH_BIN = (ast.Add, ast.Sub, ast.Mult, ast.Div)
 
 
 class LookupFormatError(ValueError):
@@ -104,10 +116,9 @@ class _Validator:
         if isinstance(node, ast.UnaryOp):
             if isinstance(node.op, ast.Not):
                 return self.visit(node.operand, bound)
-            if (isinstance(node.op, ast.USub) and isinstance(node.operand, ast.Constant)
-                    and type(node.operand.value) in (int, float)):
-                return                                    # a negative number, e.g. x[-1]
-            self.fail(node, f"unary operator {type(node.op).__name__} is not allowed (only 'not' and a negative number)")
+            if isinstance(node.op, ast.USub):
+                return self.visit(node.operand, bound)    # a negative number (x[-1]) or unary minus on a number
+            self.fail(node, f"unary operator {type(node.op).__name__} is not allowed (only 'not' and '-')")
         if isinstance(node, ast.Compare):
             for op in node.ops:
                 if not isinstance(op, _CMP_OPS):
@@ -151,7 +162,11 @@ class _Validator:
         if isinstance(node, ast.Attribute):
             self.fail(node, f"attribute .{node.attr} is not allowed (only x.get(field) as a call)")
         if isinstance(node, ast.BinOp):
-            self.fail(node, f"arithmetic ({type(node.op).__name__}) is not allowed; use sum([...]) to add")
+            if isinstance(node.op, _ARITH_BIN):
+                self.visit(node.left, bound)
+                self.visit(node.right, bound)
+                return
+            self.fail(node, f"arithmetic ({type(node.op).__name__}) is not allowed (only + - * /)")
         self.fail(node, f"{type(node).__name__} is not allowed")
 
     def visit_call(self, node: ast.Call, bound: frozenset) -> None:
@@ -255,6 +270,31 @@ def _get(obj: Any, key: Any, default: Any = None) -> Any:
     return obj.get(key, default)
 
 
+def _is_num(x: Any) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def arith(op: str, a: Any, b: Any = None) -> Any:
+    """One arithmetic step of an expression: op is "+", "-", "*", "/" or "neg" (then only `a`). Numbers only;
+    anything else, and division by zero, raise TypeError (the evaluator's "type_error" path)."""
+    if not _is_num(a) or (op != "neg" and not _is_num(b)):
+        bad = b if _is_num(a) else a
+        raise TypeError(f"arithmetic {op!r} needs numbers, got {type(bad).__name__}")
+    if op == "+":
+        return a + b
+    if op == "-":
+        return a - b
+    if op == "*":
+        return a * b
+    if op == "/":
+        if b == 0:
+            raise TypeError("division by zero")
+        return a / b
+    if op == "neg":
+        return -a
+    raise TypeError(f"unknown arithmetic operator {op!r}")
+
+
 def _date(text: Any) -> Optional[datetime.datetime]:
     from tracker.state.state import parse_date
     return parse_date(text)
@@ -291,4 +331,4 @@ def bindings(state: Any, args: Optional[dict] = None) -> Dict[str, Any]:
 
     return {"__builtins__": {}, "args": args, "today": state.today, "db": db, "db_all": db_all, "shown": shown,
             "shown_all": shown_all, "events": events, "date": _date, "len": len, "sum": sum, "any": any, "all": all,
-            _GET: _get}
+            _GET: _get, ARITH: arith}

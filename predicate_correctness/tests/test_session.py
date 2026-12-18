@@ -222,7 +222,7 @@ class TestRecord(unittest.TestCase):
 # ----------------------------------------------------------------------------------------------- arm registry
 class TestArms(unittest.TestCase):
     def test_names(self):
-        self.assertEqual(arms.ARMS, ("none", "direct", "tgr_frozen", "tgr_tracker_v4"))
+        self.assertEqual(arms.ARMS, ("none", "direct", "tgr_frozen", "tgr_tracker_v4", "tracker_v5"))
         self.assertEqual(set(arms.FACTORIES), set(arms.ARMS))
 
     def test_unknown_arm(self):

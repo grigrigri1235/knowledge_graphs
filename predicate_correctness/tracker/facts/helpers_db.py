@@ -2,7 +2,7 @@
 
 The fact expressions (data/facts/facts_<domain>.json; the p6 overlay
 output/eval_v3/p6_parts/exprs_<domain>.json) are written in the frozen v2 lookup format (tracker/facts/expr.py:
-args, db, db_all, shown, shown_all, events, today, date, len, sum, any, all; no arithmetic, no method calls but .get).
+args, db, db_all, shown, shown_all, events, today, date, len, sum, any, all; arithmetic + - * / on numbers, no method calls but .get).
 Some parts need a little more: arithmetic (a price difference, a bag count, "24 hours before now"), the pending call's
 tool name, or a read that needs a whole table with its ids. This module adds exactly those as NEW names, registered
 by register() (called by fact_eval.register_all(); importing this module registers nothing):

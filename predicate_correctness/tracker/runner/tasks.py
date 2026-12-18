@@ -10,7 +10,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from tracker.runner import soft_stop
 
 from tracker.runner.common import (
-    ARMS, B3_BUILD, B3_GROUP, B3_MIN_ACTIONS, B3_N_TRAIN, B3_TASKS_FILE, B3_TASKS_FILE_SHA256, B3_TASK_SPLIT,
+    ARMS, SELECTABLE_ARMS, B3_BUILD, B3_GROUP, B3_MIN_ACTIONS, B3_N_TRAIN, B3_TASKS_FILE, B3_TASKS_FILE_SHA256, B3_TASK_SPLIT,
     DOMAINS, DROPPED_STEPS, GROUPS, MAX_SHARDS, RunRefused, SPLITS_FILE, STEPS, TASKS_FILE, TASKS_FILE_SHA256,
     TASK_SPLIT, V3_VERSION, WANT_COUNTS, canonical, sha256_file, sha256_text)
 
@@ -246,7 +246,7 @@ def unit_arms(step: Optional[str], domain: str, task: int, only: Optional[Sequen
     """The live arms of one (domain, task) group of a step (soft_stop.group_arms; P10 arm plan); a sandbox's
     --arms (`only`) replaces the step's arms for every task. No step: every arm (ARMS)."""
     if only is not None:
-        return tuple(a for a in ARMS if a in set(only))
+        return tuple(a for a in SELECTABLE_ARMS if a in set(only))
     if step is None:
         return tuple(ARMS)
     return soft_stop.group_arms(step, domain, task)
@@ -269,10 +269,10 @@ def parse_arms(spec: Optional[str]) -> Optional[Tuple[str, ...]]:
     if spec is None:
         return None
     got = [x.strip() for x in spec.split(",") if x.strip()]
-    bad = [x for x in got if x not in ARMS]
+    bad = [x for x in got if x not in SELECTABLE_ARMS]
     if not got or bad or len(set(got)) != len(got):
-        raise RunRefused(f"--arms {spec!r}: a comma list of {ARMS}, each once")
-    return tuple(a for a in ARMS if a in got)
+        raise RunRefused(f"--arms {spec!r}: a comma list of {SELECTABLE_ARMS}, each once")
+    return tuple(a for a in SELECTABLE_ARMS if a in got)
 
 
 def shard_units(units: Sequence[tuple], tasks: Sequence[dict], shard: Tuple[int, int]) -> List[tuple]:

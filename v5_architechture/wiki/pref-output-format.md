@@ -1,0 +1,8 @@
+# Preference: output format (tex and PDF for the user, md for agents)
+
+Category: User preferences. Related: [writing style](pref-writing-style.md), [how we work](how-we-work.md).
+
+- User's global instructions, read 2026-12-18: anything written for the user to read (plans, reports, papers) is a .tex compiled to PDF with real visuals. A text-only .tex is a failure. Anything an agent acts on is .md. Plans get both.
+- Example: `v5_architechture/rule_building/plan.md` and `plan.tex` / `plan.pdf` exist together.
+- On 2026-12-18, the user said the report at the end of the pipeline should use `/write-claude-leads`, and that general subagent work should use `/chief-of-staff`.
+- This wiki is .md because agents read it.

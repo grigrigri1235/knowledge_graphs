@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from tracker.runner import soft_stop
 
-from tracker.runner.common import ARMS, HALFWAY_BACKUP_EVERY_S, INTERIM_MODULE, V4_ARM, _write_lock, utc_stamp
+from tracker.runner.common import SELECTABLE_ARMS, HALFWAY_BACKUP_EVERY_S, INTERIM_MODULE, V4_ARM, _write_lock, utc_stamp
 from tracker.runner.meters import is_api_fact_error, tracker_part
 
 
@@ -76,7 +76,7 @@ class RunFiles:
             self._other_runs()
             if not os.path.isdir(self.run_dir):
                 return self
-            for a in ARMS:
+            for a in SELECTABLE_ARMS:
                 d = os.path.join(self.run_dir, a)
                 if not os.path.isdir(d):
                     continue

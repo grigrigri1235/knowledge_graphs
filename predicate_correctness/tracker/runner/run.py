@@ -13,12 +13,13 @@ import traceback
 from typing import Any, Dict, Optional, Sequence, Tuple
 
 from tracker.runner import soft_stop, write_guard
+from tracker.state import live_db
 from tracker import env as tenv
 
 from tracker.runner.common import (
-    ARMS, B1_GATED_STEPS, B3_BUILD, DOMAINS, GROUPS, HALFWAY_BACKUP_EVERY_S, INTERIM_MODULE, LLM_ARMS,
+    ARMS, SELECTABLE_ARMS, B1_GATED_STEPS, B3_BUILD, DOMAINS, GROUPS, HALFWAY_BACKUP_EVERY_S, INTERIM_MODULE, LLM_ARMS,
     MAIN_CHAT_FLAG, MAX_STEPS, MAX_WORKERS, OUTPUT_DIR, PFX, RunRefused, STATE_ERROR_STOP, STEPS, TASK_SPLIT,
-    UNIT_ATTEMPTS, V4_ARM, V4_MODULE, V4_ROOT, VERSION, WANT_UNITS, WATCHED_STEPS, WATCHER_FILENAME, utc_stamp)
+    UNIT_ATTEMPTS, V4_ARM, V4_MODULE, V4_ROOT, V5_ARM, VERSION, WANT_UNITS, WATCHED_STEPS, WATCHER_FILENAME, utc_stamp)
 from tracker.runner.tasks import (
     b1_tasks, load_splits, parse_arms, parse_shard, parse_task_ids, plan_units, refuse_dropped, select_tasks,
     shard_units, step_task_split)
@@ -43,7 +44,7 @@ def v4_switches() -> Dict[str, Any]:
     return dict(arms.LIVE_SWITCHES)
 
 
-def build_v4_guard(domain: str, tools_info: list, answers: Any, meter: TinyMeter):
+def build_v4_guard(domain: str, tools_info: list, answers: Any, meter: TinyMeter, arm: str = V4_ARM):
     """The tgr_tracker_v4 arm: a live guard session (tracker/guard/arms.py -> tracker/guard/session.py) behind the
     copy's TGRGuard interface. new_episode() returns the copy's Conversation with v4_blocks = [] (the per-conversation
     block memory of the transfer escape); check() sets the hook's `where` (with the check index) before the session's
@@ -53,17 +54,17 @@ def build_v4_guard(domain: str, tools_info: list, answers: Any, meter: TinyMeter
     from repro_online.guards import TGRGuard
 
     class OnlineTGRv4Guard(TGRGuard):
-        name = V4_ARM
+        name = arm
 
         def __init__(self):                                     # noqa: D401 - TGRGuard's fields, our TGR object
-            self.name = V4_ARM
+            self.name = arm
             self.domain = domain
-            self.session, _ = arms.build(V4_ARM, domain, mode="live", tools_info=tools_info, answers=answers)
+            self.session, _ = arms.build(arm, domain, mode="live", tools_info=tools_info, answers=answers)
             self.tgr = self.session.guard
             self.config = self.session.config
             self.meter = meter
             self.answers = answers
-            self.info = dict(self.session.info, arm=V4_ARM, switches_online=dict(self.session.switches),
+            self.info = dict(self.session.info, arm=arm, switches_online=dict(self.session.switches),
                              module=V4_MODULE,
                              online_wrapper="tracker/runner/run_online_v4.py OnlineTGRv4Guard")
 
@@ -83,12 +84,15 @@ def build_arm(arm: str, domain: str, tools_info: list, answers: Any = None, mete
     """(guard object, info) of one arm and domain, from the arm registry (tracker/guard/arms.py). Needs
     tenv.setup_imports("tgr") first. The dropped arms (DROPPED_ARMS: tgr_tracker_v3, direct_facts_v4) and any other
     name are refused."""
-    if arm not in ARMS:
+    if arm not in SELECTABLE_ARMS:
         raise ValueError(f"unknown arm {arm!r} (arms: {ARMS})")
-    if arm == V4_ARM:
+    if arm in (V4_ARM, V5_ARM):
         if answers is None or meter is None:
-            raise ValueError("the tgr_tracker_v4 arm needs the answers hook and its meter")
-        g = build_v4_guard(domain, tools_info, answers, meter)
+            raise ValueError(f"the {arm} arm needs the answers hook and its meter")
+        if arm == V5_ARM:                                       # v5: Questions(backend, doc=data/v5/<domain>/questions.json)
+            from tracker.runner.answers import make_v5_answers
+            answers = make_v5_answers(answers, domain)
+        g = build_v4_guard(domain, tools_info, answers, meter, arm)
         return g, dict(g.info)
     from tracker.guard import arms
     return arms.build(arm, domain, mode="live", tools_info=tools_info, answers=answers)
@@ -196,7 +200,7 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
     limit = soft_stop.STEP_LIMITS_USD[step]
     only = parse_arms(getattr(a, "arms", None))               # sandbox only (refused above outside the sandbox)
     all_units = plan_units(tasks, tries, cfg["first_try"], step, only)
-    live_arms = tuple(x for x in ARMS if x in {u[3] for u in all_units})     # P10: the arms this run builds
+    live_arms = tuple(x for x in SELECTABLE_ARMS if x in {u[3] for u in all_units})     # P10: the arms this run builds
     if not sandbox and (len(all_units) != WANT_UNITS[step] or set(live_arms) != set(soft_stop.step_live_arms(step))):
         raise RunRefused(f"{step}: {len(all_units)} units, the pre-registered size is {WANT_UNITS[step]}")
     mine = shard_units(all_units, tasks, shard)
@@ -378,7 +382,7 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
         try:
             env = get_env(d, user_strategy="llm", user_model=user_model, user_provider="azure",
                           task_split=task_split, task_index=t)
-            with router.use(arm):
+            with router.use(arm), (live_db.bind(env) if arm == V5_ARM else contextlib.nullcontext()):
                 rec = episode.run_episode(env, agent_completion, tools[d], wikis[d], guards_by[arm][d], t,
                                           max_num_steps=MAX_STEPS)
             rec["error"] = None

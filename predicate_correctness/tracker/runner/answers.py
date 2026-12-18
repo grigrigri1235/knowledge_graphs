@@ -152,3 +152,19 @@ def make_answers_hook(sandbox: bool, store_path: Optional[str], approval: str, m
     if memory:
         hook.on_ask = AskLog(None).on_ask
     return hook, meter
+
+
+def make_v5_answers(hook: Any, domain: str, data_dir: Optional[str] = None, qmod: Any = None) -> Any:
+    """The v5 answers hook of one domain: Questions(backend, doc=<data/v5/<domain>/questions.json>), on the v4 hook's
+    own backend (already metered), store, ask log and on_ask, so the budget and the run's records are shared."""
+    import json
+    from tracker.guard import arms
+    Qmod = qmod if qmod is not None else questions_module()
+    with open(arms.v5_files(domain, data_dir)["questions"], encoding="utf-8") as f:
+        doc = json.load(f)
+    kw: Dict[str, Any] = {"doc": doc, "keep_log": False}
+    if getattr(hook, "ask_log_path", None):
+        kw["ask_log"] = hook.ask_log_path
+    out = Qmod.Questions(hook.backend, hook.store, **kw)
+    out.on_ask = hook.on_ask
+    return out

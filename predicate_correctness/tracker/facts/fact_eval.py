@@ -32,9 +32,11 @@ Optional fields, added to the fixed schema (absent = null):
                         is not a list is a type_error. A missing field of the item is a missing argument.
 
 The expression language is the frozen v2 lookup format (tracker/facts/expr.py, imported unchanged: names
-args, db, db_all, shown, shown_all, events, today, date, len, sum, any, all; no arithmetic), plus only the NEW names
+args, db, db_all, shown, shown_all, events, today, date, len, sum, any, all; arithmetic + - * / on numbers only), plus only the NEW names
 registered here with register_name() (p6 helpers, p7 structure helpers, p8 question helpers). A registered helper is
 validated like a built-in name (number of positional arguments, keywords). Unknown names stay rejected.
+v5 adds scoped helpers: `with scoped(HelperScope({...})):` makes extra names usable in this context only; the
+global registry is not changed (tracker/extract/helpers.py builds the scope from O's helper items).
 A helper is called as func(ctx, *args, **keywords); ctx is a Context (the part's recording state, the pending call's
 arguments, the message view, the answers hook). Which parts may call a helper depends on the helper's source
 (HELPER_USE): a question helper only in a question part, a structure helper in structure and question parts, a
@@ -71,7 +73,10 @@ import.
 from __future__ import annotations
 
 import ast
+import contextlib
+import contextvars
 import importlib
+import itertools
 import threading
 import keyword
 import re
@@ -210,6 +215,43 @@ def registered_names() -> Dict[str, Helper]:
     return dict(_REGISTRY)
 
 
+# Scoped helpers (v5): extra names seen only inside `with scoped(scope):`, in this thread / context only. The global
+# registry above is never touched, so v4 arms (and other threads) do not see them. Default: no scope -> v4 as before.
+class HelperScope:
+    """A fixed set of extra helpers (name -> Helper). Build it once (per O) and reuse it: its key is part of the
+    compile cache key, so a new scope per check would compile again."""
+    _ids = itertools.count(1)
+
+    def __init__(self, helpers: Dict[str, Helper], override: Iterable[str] = ()):
+        self.helpers = dict(helpers)
+        self.override = frozenset(override)         # names that may replace a global one (v5 question runtime)
+        self.key = next(HelperScope._ids)
+
+
+_SCOPE: contextvars.ContextVar = contextvars.ContextVar("fact_eval_helper_scope", default=None)
+
+
+@contextlib.contextmanager
+def scoped(scope: HelperScope):
+    """Make the scope's helpers usable (validate, compile, run) inside the with-block, in this context only. A name
+    that is also in the global registry is refused (ValueError): a scope adds names, it never replaces one, except
+    the names it lists in `override` (v5 replaces ask_first_yes inside its own scope)."""
+    clash = sorted((set(scope.helpers) & set(_REGISTRY)) - scope.override)
+    if clash:
+        raise ValueError(f"scoped helpers clash with registered names: {clash}")
+    token = _SCOPE.set(scope)
+    try:
+        yield scope
+    finally:
+        _SCOPE.reset(token)
+
+
+def _active() -> Dict[str, Helper]:
+    """The registry in force: the global one, plus the scoped helpers when a scope is active."""
+    s = _SCOPE.get()
+    return _REGISTRY if s is None else {**_REGISTRY, **s.helpers}
+
+
 # Built-in helper modules, in the registry order of the live guard, and the functions in each that register its
 # helpers. No module registers anything when it is imported: register_all() is called by the build paths (the guard,
 # the tracker, the feedback, the offline drivers) and by the tests.
@@ -301,7 +343,7 @@ def validate_expr(expr: str, kinds: Optional[Iterable[str]] = None, values: Iter
     `values`: ITEM in a for_each fact). Returns {"calls", "kinds", "helpers", "values"}. Raises LookupFormatError
     (UnknownName for a name that is not registered)."""
     tree = L.parse(expr)
-    v = _Validator(kinds, _REGISTRY, values)
+    v = _Validator(kinds, _active(), values)
     v.visit(tree, frozenset())
     return {"calls": sorted(v.calls), "kinds": sorted(v.kinds_used), "helpers": sorted(v.helpers),
             "values": sorted(v.values_used)}
@@ -310,7 +352,8 @@ def validate_expr(expr: str, kinds: Optional[Iterable[str]] = None, values: Iter
 def helper_use_problems(part_source: str, helpers: Iterable[str]) -> List[str]:
     """Problems with the registered helpers a part calls, for the part's source (HELPER_USE)."""
     out = []
-    used = [_REGISTRY[h] for h in helpers if h in _REGISTRY]
+    reg = _active()
+    used = [reg[h] for h in helpers if h in reg]
     for h in used:
         if part_source not in HELPER_USE[h.source]:
             out.append(f"{h.name}() is a {h.source} helper; a part with source {part_source!r} may not call it")
@@ -330,6 +373,19 @@ class _RewriteAccess(ast.NodeTransformer):
                                               args=[node.func.value] + node.args, keywords=[]), node)
         return node
 
+    def visit_BinOp(self, node: ast.BinOp) -> ast.AST:
+        self.generic_visit(node)
+        sym = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/"}[type(node.op)]
+        return ast.copy_location(ast.Call(func=ast.Name(id=L.ARITH, ctx=ast.Load()),
+                                          args=[ast.Constant(sym), node.left, node.right], keywords=[]), node)
+
+    def visit_UnaryOp(self, node: ast.UnaryOp) -> ast.AST:
+        self.generic_visit(node)
+        if isinstance(node.op, ast.USub) and not isinstance(node.operand, ast.Constant):
+            return ast.copy_location(ast.Call(func=ast.Name(id=L.ARITH, ctx=ast.Load()),
+                                              args=[ast.Constant("neg"), node.operand], keywords=[]), node)
+        return node
+
     def visit_Subscript(self, node: ast.Subscript) -> ast.AST:
         self.generic_visit(node)
         return ast.copy_location(ast.Call(func=ast.Name(id=_SUB, ctx=ast.Load()), args=[node.value, node.slice],
@@ -342,7 +398,8 @@ _COMPILED: Dict[tuple, tuple] = {}
 def compile_expr(expr: str, kinds: Optional[Iterable[str]] = None, values: Iterable[str] = ()) -> tuple:
     """(code, validate_expr info). Validated first; cached by text, kinds, extra values and registry version."""
     values = tuple(values)
-    key = (expr, tuple(sorted(kinds)) if kinds else None, values, _STATE["version"])
+    scope = _SCOPE.get()
+    key = (expr, tuple(sorted(kinds)) if kinds else None, values, _STATE["version"], scope.key if scope else 0)
     if key not in _COMPILED:
         info = validate_expr(expr, kinds, values)
         tree = ast.fix_missing_locations(_RewriteAccess().visit(L.parse(expr)))
@@ -698,10 +755,12 @@ def _run_part(name: str, pid: str, entry: dict, code: Any, info: dict, state: An
     env = L.bindings(rs, wargs)
     env[_GET] = _get
     env[_SUB] = _sub
+    env[L.ARITH] = L.arith
     if item is not _NO_ITEM:
         env[ITEM] = item
+    reg = _active()
     for h in info["helpers"]:
-        env[h] = _bind(_REGISTRY[h], ctx)
+        env[h] = _bind(reg[h], ctx)
     out = dict(_blank_part(entry, part), reads=rs.reads, how="value", notes=ctx.notes)
     try:
         raw = eval(code, env)                     # noqa: S307 - validated expression, no builtins

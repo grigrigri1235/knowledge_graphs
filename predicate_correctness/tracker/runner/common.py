@@ -58,8 +58,10 @@ ARMS = soft_stop.ALL_ARMS
 STEP_ARMS = soft_stop.STEP_ARMS
 B3_FILL_ARMS = soft_stop.B3_FILL_ARMS
 B3_FILL_TASKS = soft_stop.B3_FILL_TASKS
+SELECTABLE_ARMS = ARMS + ("tracker_v5",)                           # --arms (sandbox) may name these; no step plan lists tracker_v5
 LLM_ARMS = ("direct", "tgr_frozen")                               # structured calls (one judge cache each)
 V4_ARM = "tgr_tracker_v4"
+V5_ARM = "tracker_v5"                                              # the v5 guard arm (arms.V5_ARM); live_db.bind(env) wraps its episode
 # arms old runs hold but this runner no longer builds (reorg Q12/Q22): read only (b1_check sees their folders)
 DROPPED_ARMS = ("tgr_tracker_v3", "direct_facts_v4")
 V4_MODULE = "tracker.guard.tracker"                                # Tracker (other agents; imported lazily)

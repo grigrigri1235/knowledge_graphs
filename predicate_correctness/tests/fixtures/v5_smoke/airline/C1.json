@@ -1,0 +1,50 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "respond",
+      "condition": "agent_message_grounded",
+      "sentences": [
+        "S4"
+      ],
+      "description": "The agent says only what the user or a tool gave.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [],
+  "question_items": [
+    {
+      "name": "agent_message_grounded",
+      "speaker": "agent",
+      "ask": "Does the agent message give only information that the user or a tool result already gave, with no advice or opinion?",
+      "definitions": [
+        "Information means a fact, price, rule or procedure.",
+        "Advice means a recommendation or a comment on what the user should prefer."
+      ],
+      "yes_forms": [
+        "a restatement of tool results",
+        "a question to the user",
+        "a plain confirmation of what the user said"
+      ],
+      "no": [
+        "a fact that no tool result shows",
+        "a recommendation, such as saying a fare is a good choice",
+        "a procedure the policy does not state"
+      ],
+      "default": "Judge only what is written. If no matching message exists, answer no.",
+      "key_args": [],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Is the agent message limited to facts from the user or from tools, with no advice?",
+      "sentences": [
+        "S4"
+      ],
+      "about": null
+    }
+  ],
+  "subtypes": [],
+  "helper_items": []
+}

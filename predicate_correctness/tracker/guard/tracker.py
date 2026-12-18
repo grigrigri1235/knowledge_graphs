@@ -145,6 +145,8 @@ class Tracker(TGR):
         self.state_source: Optional[Any] = None
         # Optional callable (step, violated, text) called after every block message (the guard session's capture).
         self.on_message: Optional[Any] = None
+        # v5 only: (ontology, questions_doc, facts_doc); every fact evaluation runs inside runtime_v5.bind_v5. None = v4.
+        self.v5: Optional[Tuple[Any, dict, dict]] = None
 
     # --------------------------------------------------------------------------------------------- given values
     def set_given(self, judged: Optional[Dict[str, dict]]) -> None:
@@ -261,8 +263,14 @@ class Tracker(TGR):
                 if d is None:                                # a block with no fact (a rule on the action alone)
                     d = self._message_data(step)
                 mod = importlib.import_module(FEEDBACK_MODULE)
-                text = mod.build_message(self.domain, d["tool"], d["args"], violated, d["results"], d["state"],
-                                         d["view"], self.rule_table, self.rule_set)
+                if self.v5 is None:
+                    text = mod.build_message(self.domain, d["tool"], d["args"], violated, d["results"], d["state"],
+                                             d["view"], self.rule_table, self.rule_set)
+                else:                                        # v5: traced_reads re-evaluates facts, so v5 helpers must resolve
+                    from tracker.extract.runtime_v5 import bind_v5
+                    with bind_v5(*self.v5):
+                        text = mod.build_message(self.domain, d["tool"], d["args"], violated, d["results"],
+                                                 d["state"], d["view"], self.rule_table, self.rule_set)
             if not isinstance(text, str) or not text.strip():
                 raise ValueError(f"the {mode} message is empty or not a text ({type(text).__name__})")
             self._tls.message = {"mode": mode, "built": mode, "fallback": False}
@@ -296,7 +304,11 @@ class Tracker(TGR):
              ) -> Tuple[Optional[dict], Optional[dict]]:
         """(evaluator result, None) or (None, error). Hard stops pass through."""
         try:
-            return F.evaluate(entry, st, args, view=view, answers=hook, name=name), None
+            if self.v5 is None:
+                return F.evaluate(entry, st, args, view=view, answers=hook, name=name), None
+            from tracker.extract.runtime_v5 import bind_v5
+            with bind_v5(*self.v5):
+                return F.evaluate(entry, st, args, view=view, answers=hook, name=name), None
         except HARD_STOPS:
             raise
         except Exception as e:  # noqa: BLE001 - the fact takes its blocking value, counted
@@ -489,8 +501,8 @@ def default_facts_path(domain: str) -> str:
     return os.path.join(env.ROOT, *FACTS_REL.format(domain).split("/"))
 
 
-def load_rule_table(domain: str) -> dict:
-    with open(os.path.join(env.ROOT, *RULE_TABLE_REL.format(domain).split("/")), encoding="utf-8") as f:
+def load_rule_table(domain: str, path: Optional[str] = None) -> dict:
+    with open(path or os.path.join(env.ROOT, *RULE_TABLE_REL.format(domain).split("/")), encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -518,8 +530,8 @@ def load_checked_facts(domain: str, path: Optional[str] = None) -> dict:
 
 def build(domain: str, tools: Optional[List[dict]] = None, *, facts: str = "v4", meaning: str = "saved_judge",
           messages: str = "frozen", lazy: bool = True, answers: Any = None,
-          rules_dir: Optional[str] = None, facts_doc: Optional[dict] = None, facts_path: Optional[str] = None
-          ) -> Tracker:
+          rules_dir: Optional[str] = None, facts_doc: Optional[dict] = None, facts_path: Optional[str] = None,
+          rule_table_path: Optional[str] = None, v5: Optional[Tuple[Any, dict, dict]] = None) -> Tracker:
     """The guard of one domain: the frozen rule set (built with A and B), the v4 fact file (0 problems), the rule
     table. facts_doc / facts_path: tests only."""
     F.register_all()                                   # the built-in fact helpers (idempotent)
@@ -532,10 +544,11 @@ def build(domain: str, tools: Optional[List[dict]] = None, *, facts: str = "v4",
     if rs["flags"]["a"] is not True or rs["flags"]["b"] is not True:
         raise ValueError(f"{NAME} needs a rule set built with A and B; {rules_dir} has {rs['flags']}")
     doc = facts_doc if facts_doc is not None else load_checked_facts(domain, facts_path)
-    rt = load_rule_table(domain)
+    rt = load_rule_table(domain, rule_table_path)
     config = TGRConfig(actionable_feedback=True, judge_effort=JUDGE_EFFORT, epsilon=EPSILON)
     tgr = Tracker(rs, list(tools or []), config, domain, facts=facts, meaning=meaning, messages=messages, lazy=lazy,
                   answers=answers, facts_doc=doc, rule_table=rt)
+    tgr.v5 = v5
     build_state([], None, domain=domain)          # load the τ-bench copy and data once, before worker threads
     fp = None if facts_doc is not None else os.path.abspath(facts_path or default_facts_path(domain))
     tgr.info = {"guard": NAME, "version": VERSION, "domain": domain, "switches": dict(tgr.switches), "lazy": lazy,

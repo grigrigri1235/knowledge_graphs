@@ -21,8 +21,11 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from tracker.guard import session as SN
 
-ARMS = ("none", "direct", "tgr_frozen", "tgr_tracker_v4")
+ARMS = ("none", "direct", "tgr_frozen", "tgr_tracker_v4", "tracker_v5")
 TRACKER_ARM = "tgr_tracker_v4"
+V5_ARM = "tracker_v5"
+V5_DATA_REL = ("data", "v5")                 # data/v5/<domain>/: O.json (or O0.json), rule_set.json, rule_table_<d>.json,
+                                             # facts.json, questions.json
 LIVE_SWITCHES = SN.LIVE_SWITCHES
 
 
@@ -68,8 +71,60 @@ def _tracker(domain: str, mode: str, tools_info: Optional[list], answers: Any, *
     return s, dict(s.info, arm=TRACKER_ARM)
 
 
+def v5_files(domain: str, data_dir: Optional[str] = None) -> Dict[str, str]:
+    """The v5 files of a domain (data_dir = the folder that holds them; default data/v5/<domain>)."""
+    import os
+    from tracker import env
+    d = data_dir or os.path.join(env.ROOT, *V5_DATA_REL, domain)
+    o = os.path.join(d, "O.json")
+    if not os.path.isfile(o):
+        o = os.path.join(d, "O0.json")
+    return {"dir": d, "o": o, "rules_dir": d, "rule_table": os.path.join(d, f"rule_table_{domain}.json"),
+            "facts": os.path.join(d, "facts.json"), "questions": os.path.join(d, "questions.json")}
+
+
+def build_v5_tracker(domain: str, tools_info: Optional[list], answers: Any, *, mode: str, data_dir: Optional[str] = None,
+                     **kw: Any) -> Tuple[Any, dict]:
+    """The v4 guard on the v5 files. Fact evaluation runs inside bind_v5 (v5 questions); the state source is the live
+    database online (live_db.bind(env) wraps the episode, see the runner); offline it stays the rebuilt database."""
+    import json
+    from tracker.extract import ontology as ONT
+    from tracker.extract.runtime_v5 import bind_v5
+    from tracker.facts import fact_file as FF
+    from tracker.state import live_db
+    f = v5_files(domain, data_dir)
+    o = ONT.load(f["o"])
+    with open(f["questions"], encoding="utf-8") as fh:
+        qdoc = json.load(fh)
+    with open(f["facts"], encoding="utf-8") as fh:
+        fdoc_raw = json.load(fh)
+    from tracker.guard import tracker as T
+    T.F.register_all()
+    with bind_v5(o, qdoc, fdoc_raw):                    # the v5 helpers must be known while the facts are checked
+        fdoc = FF.load_facts(domain, path=f["facts"])
+        problems = FF.validate(fdoc, domain)
+    if problems:
+        raise T.FactFileProblem(f"{domain}: {len(problems)} v5 fact file problems: {problems[:3]}")
+    kw = dict(kw, rules_dir=f["rules_dir"], rule_table_path=f["rule_table"], facts_doc=fdoc, v5=(o, qdoc, fdoc))
+    s = SN.open(domain, answers, mode, tools=tools_info, **kw)
+    g = s.guard
+    if mode == "live":
+        g.state_source = live_db.live_source(domain)
+    else:
+        g.state_source = live_db.offline_source()
+    g.info.update({"arm": V5_ARM, "v5_dir": f["dir"], "facts_file": f["facts"], "questions_file": f["questions"],
+                   "o_file": f["o"], "state_source": "live_db" if mode == "live" else "rebuilt"})
+    return s, dict(s.info, arm=V5_ARM)
+
+
+def _tracker_v5(domain: str, mode: str, tools_info: Optional[list], answers: Any, **kw: Any) -> Tuple[Any, dict]:
+    if mode == "live" and answers is None:
+        raise ValueError("the tracker_v5 arm needs the answers hook")
+    return build_v5_tracker(domain, tools_info, answers, mode=mode, **kw)
+
+
 FACTORIES: Dict[str, Callable[..., Tuple[Any, dict]]] = {
-    "none": _none, "direct": _direct, "tgr_frozen": _frozen, TRACKER_ARM: _tracker}
+    "none": _none, "direct": _direct, "tgr_frozen": _frozen, TRACKER_ARM: _tracker, V5_ARM: _tracker_v5}
 
 
 def build(arm: str, domain: str, *, mode: str = "live", tools_info: Optional[list] = None, answers: Any = None,
@@ -88,6 +143,10 @@ OFFLINE_VARIANTS: Dict[str, Dict[str, Any]] = {
     "v4_rule": {"messages": "rule", "lazy": True},
     "v4_full": {"messages": "frozen", "lazy": False},
 }
+V5_OFFLINE_VARIANTS: Dict[str, Dict[str, Any]] = {          # the same switches on the v5 files
+    "v5": {"messages": "frozen", "lazy": True},
+    "v5_rule": {"messages": "rule", "lazy": True},
+}
 
 
 def offline_guard(arm: str, domain: str, **switches: Any) -> Any:
@@ -97,11 +156,14 @@ def offline_guard(arm: str, domain: str, **switches: Any) -> Any:
 
 
 def register_offline(names: Optional[List[str]] = None) -> List[str]:
-    """Add the v4 offline variants to offline_base's registry (once per process)."""
+    """Add the v4 offline variants (and, by name, the v5 ones) to offline_base's registry (once per process)."""
     from tracker.guard import offline_base as O
     done = []
     for name in (names or list(OFFLINE_VARIANTS)):
         if name not in O.GUARDS:
-            O.register_guard(name, functools.partial(offline_guard, TRACKER_ARM, **OFFLINE_VARIANTS[name]))
+            if name in V5_OFFLINE_VARIANTS:
+                O.register_guard(name, functools.partial(offline_guard, V5_ARM, **V5_OFFLINE_VARIANTS[name]))
+            else:
+                O.register_guard(name, functools.partial(offline_guard, TRACKER_ARM, **OFFLINE_VARIANTS[name]))
         done.append(name)
     return done

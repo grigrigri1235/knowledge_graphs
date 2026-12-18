@@ -1,6 +1,6 @@
 # Plan: v5 "ground first" rule extraction
 
-Status: draft for approval. Decisions behind it: `decisions.md`, `council_window/agreed2.md`.
+Status: APPROVED 2026-12-18 (user), with the question-lessons parts L1-L3 added. Decisions behind it: `decisions.md`, `council_window/agreed2.md`.
 No paid calls and no runs in this plan. Smoke tests at the end are $0 (fake LLM answers).
 
 ## The method in one picture
@@ -51,13 +51,18 @@ Code goes in `predicate_correctness/tracker/extract/` (new) plus the arm wiring.
 | P4 | Window rule module (above), pure function: (messages, tool log, pending call, target map) -> window. Made-up chat tests incl. side question, two writes, create, no mention. | P1 | A | Sonnet medium |
 | P5 | Live DB reads: guard reads the live DB at check time instead of the replay copy, behind the new arm only (v4 arm untouched). | none | A | Sonnet medium |
 | P6 | Draft format (Stage 1 output): rules with cited sentences, added O items (code expr / question + skip), subtypes, exception links. Doc + validator. | P1 | B | Opus medium |
-| P7 | Stage 1 prompt + runner: per chunk, send O-so-far + chunk; prefer O items, think if derivable, else add; v4 question-writing lessons in the prompt. Runner with a fake LLM backend; real backend wired but not called. | P3, P6 | C | Opus medium |
+| L1 | Question-writing lessons from v4 docs (report, v3 failure, fix rounds) -> `lessons/q_lessons_docs.md` | none | A | Sonnet high |
+| L2 | Question-writing lessons from v4 code/data (questions.json, few-shots, re-ask wording, case checks, git history of K3/K4/K13 rewrites) -> `lessons/q_lessons_code.md` | none | A | Sonnet high |
+| L3 | Merge L1+L2 into `lessons/question_style.md`: general rules only, each with evidence; this file goes into the Stage 1 prompt | L1, L2 | B | Opus medium |
+| F1a | Fix-up O + Stage 0: all tools + `respond(text)` as actions; safe names; non_code fields quote_from/key_args/second (second required); helper item kind (LLM-written pure Python + docstring) with static safety check and registration for expressions; update O_format.md | P6 | B2 | Opus medium |
+| F1b | Fix-up draft + window: any action allowed; helpers in drafts; window rule for read tools and respond; update draft_format.md | F1a | B3 | Sonnet medium |
+| P7 | Stage 1 prompt + runner: per chunk, send O-so-far + chunk; prefer O items, think if derivable, else add; question-writing rules from `lessons/question_style.md` in the prompt. Runner with a fake LLM backend; real backend wired but not called. | P3, P6, L3, F1b | C | Opus medium |
 | P8 | Stage 2 compiler: draft -> rule_set.json, facts file, questions file, rule table; exception rewrite; bookkeeping fields by code; run v4 validators. Test on a hand-made fake draft. | P6, P2 | C | Sonnet medium |
 | P9 | Stage 3 arm `tracker_v5`: register arm, settable rule-table/facts/questions paths, question windows from P4, DB from P5. v4 arms unchanged. | P4, P5, P8 | D | Sonnet medium |
 | P10 | Smoke tests ($0): full pipeline on airline + retail with fake Stage 1 answers; files pass checks; guard loads arm; run on 3-5 logged conversations with the fake question backend. `proof_gates.sh light` still green for v4. | all | E | Sonnet medium |
 | P11 | Review: Opus reads the diff against this plan and `decisions.md`. | P10 | E | Opus medium |
 
-Order: P1 -> {P2, P3, P4, P5} -> {P6} -> {P7, P8} -> P9 -> P10 -> P11. (P6 can start right after P1, in parallel with group A.)
+Order: P1 -> {P2, P3, P4, P5} -> {P6} -> {P7, P8} -> P9 -> P10 -> P11. L1, L2 start at once; L3 must finish before P7. (P6 can start right after P1, in parallel with group A.)
 
 ## Micro decisions left to the builders (log each in `decisions.md`)
 - Exact JSON field names. Expression language: reuse v4's restricted `expr` language.
