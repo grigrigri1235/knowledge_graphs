@@ -296,5 +296,73 @@ class PackageTest(unittest.TestCase):
                     del sys.modules[m]
 
 
+def payments_domain():
+    tables = {
+        "orders": {f"o{i}": {"order_id": f"o{i}", "user_id": f"u{i % 3}", "status": "open"} for i in range(6)},
+        "users": {f"u{i}": {"user_id": f"u{i}", "name": f"n{i}"} for i in range(3)},
+        "methods": {f"pm{i}": {"payment_method_id": f"pm{i}", "kind": "card"} for i in range(6)},
+        "payments": {f"p{i}": {"payment_id": f"p{i}", "order_id": f"o{i}", "payment_method_id": f"pm{i}"}
+                     for i in range(6)},
+    }
+    infos = [
+        info("modify_order_payment", {"order_id": {"type": "string"}, "payment_method_id": {"type": "string"}}),
+        info("pay_order", {"order_id": {"type": "string"}, "payment_method_id": {"type": "string"}},
+             "Create a payment."),
+        info("ponder", {"note": {"type": "string"}}),
+    ]
+    return tables, infos
+
+
+class ReviewFixesTest(unittest.TestCase):
+    def test_named_type_with_arg_beats_junction(self):            # R1-5
+        tables, infos = payments_domain()
+        o, _ = stage0.build("pay", tables, infos, tags={i["function"]["name"]: "write" for i in infos})
+        mod = o.tool("modify_order_payment")
+        self.assertEqual((mod.effect, mod.target_type, mod.target_arg), ("update", "order", "order_id"))
+        self.assertIsNotNone(o.item("modify_order_payment__target"))
+        pay = o.tool("pay_order")                                  # no arg for the named type: junction create stays
+        self.assertEqual((pay.effect, pay.target_type, pay.target_arg), ("create", "payment", None))
+
+    def test_no_hint_leaves_target_empty(self):                    # R1-8
+        tables, infos = payments_domain()
+        o, log = stage0.build("pay", tables, infos, tags={i["function"]["name"]: "write" for i in infos})
+        t = o.tool("ponder")
+        self.assertTrue(t.writes)
+        self.assertEqual((t.effect, t.target_type, t.target_arg), (None, None, None))
+        self.assertTrue(any("ponder" in l and "no target" in l for l in log))
+        o2, _ = stage0.build("empty", {}, infos[2:], tags={"ponder": "write"})   # no types at all: no IndexError
+        self.assertIsNone(o2.tool("ponder").target_type)
+
+    def _fake_env(self, tmp):
+        d = os.path.join(tmp, "envroot", "dom")
+        os.makedirs(os.path.join(d, "data"))
+        os.makedirs(os.path.join(d, "tools"))
+        with open(os.path.join(d, "data", "things.json"), "w") as f:
+            f.write('{"a": {"thing_id": "a"}, "b": {"thing_id": "b"}}')
+        with open(os.path.join(d, "data", "flat.json"), "w") as f:
+            f.write('[{"id": 1}]')
+        with open(os.path.join(d, "tools", "get_thing.py"), "w") as f:
+            f.write("class GetThing:\n    @staticmethod\n    def get_info():\n"
+                    "        return {'type': 'function', 'function': {'name': 'get_thing', 'description': '', "
+                    "'parameters': {'type': 'object', 'properties': {'thing_id': {'type': 'string'}}}}}\n")
+        return os.path.join(tmp, "envroot")
+
+    def test_env_root_without_package(self):                       # R1-6
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._fake_env(tmp)
+            tables, infos = stage0.load_env("dom", root)
+            self.assertEqual([i["function"]["name"] for i in infos], ["get_thing"])
+
+    def test_skipped_data_files_logged(self):                      # R1-9
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._fake_env(tmp)
+            log = []
+            tables, _ = stage0.load_env("dom", root, log=log)
+            self.assertEqual(list(tables), ["things"])
+            self.assertTrue(any("flat.json" in l for l in log))
+            _, blog = stage0.build_domain("dom", root, tags={"get_thing": "read"})
+            self.assertTrue(any("flat.json" in l for l in blog))
+
+
 if __name__ == "__main__":
     unittest.main()

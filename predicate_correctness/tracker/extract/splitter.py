@@ -111,10 +111,12 @@ def _blocks(text: str) -> list:
     """Return [(title, body_lines)] following the heading rules."""
     lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     md = [i for i, l in enumerate(lines) if _MD_HEADING.match(l)]
+    guessed = False
     if md:
         heads = {i: _MD_HEADING.match(lines[i]).group(2) for i in md}
     else:
         heads = {i: lines[i].strip() for i in range(len(lines)) if _looks_like_heading(lines, i)}
+        guessed = True
     blocks = []
     if heads:
         title, body = "", []
@@ -122,7 +124,9 @@ def _blocks(text: str) -> list:
             if i in heads:
                 if title or any(b.strip() for b in body):
                     blocks.append((title, body))
-                title, body = heads[i], []
+                # A guessed title may really be a short rule ("Never cancel without approval"), so it
+                # stays in the body and gets a sentence id too. A "#" title is never a rule: not numbered.
+                title, body = heads[i], ([l, ""] if guessed else [])
             else:
                 body.append(l)
         if title or any(b.strip() for b in body):

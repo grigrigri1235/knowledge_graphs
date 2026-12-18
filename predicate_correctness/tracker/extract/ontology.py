@@ -717,6 +717,11 @@ def validate(o: Ontology) -> List[str]:
             if any(x is not None for x in (t.effect, t.target_type, t.target_arg, t.target_source)):
                 p.append(f"{pre}: a read tool has no effect, target_type, target_arg or target_source")
             continue
+        if t.effect is None:
+            # an untyped write (Stage 0 had no type hint): nothing says what it writes. Window and facts fail closed.
+            if any(x is not None for x in (t.target_type, t.target_arg, t.target_source)):
+                p.append(f"{pre}: a write tool with no effect has no target_type, target_arg or target_source")
+            continue
         if t.effect not in EFFECTS:
             p.append(f"{pre}: effect must be one of {EFFECTS}, not {t.effect!r}")
         if t.target_type not in type_names:

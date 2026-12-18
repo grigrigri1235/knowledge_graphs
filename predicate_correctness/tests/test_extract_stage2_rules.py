@@ -99,8 +99,9 @@ class Compile(unittest.TestCase):
     def test_original_tool_names(self):
         o = copy.deepcopy(self.o)
         o.tool("renew_loan").original = "renew-loan"
-        with self.assertRaises(S.CompileError):                 # not a valid logic atom
-            S.compile_rules(o, self.rules, SENTS, "library")
+        rs = S.compile_rules(o, self.rules, SENTS, "library")  # R2-7: not a valid atom -> the safe name is used
+        self.assertEqual(rs["rules"][0]["action"], "renew_loan")
+        self.assertEqual(rs["tool_originals"], {"renew_loan": "renew-loan"})
         o.tool("renew_loan").original = "renewloan"
         rs = S.compile_rules(o, self.rules, SENTS, "library")
         self.assertEqual(rs["rules"][0]["action"], "renewloan")

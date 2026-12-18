@@ -225,5 +225,35 @@ class Case(unittest.TestCase):
         self.assertIs(FE._active()["ask_first_yes"].func, Q.h_ask_first_yes_once)
 
 
+
+class ScopeReuseAndStandin(Case):
+    def test_scope_key_stable_across_binds(self):
+        keys = []
+        for _ in range(3):
+            with R5.bind_v5(self.o, self.qs, self.facts):
+                keys.append(FE._SCOPE.get().key)
+        self.assertEqual(len(set(keys)), 1)
+
+    def test_events_stay_per_bind(self):
+        a = self.run_q(CHAT2, answer("yes", "yes, do it"))[1]
+        b = self.run_q(CHAT2, answer("yes", "yes, do it"))[1]
+        self.assertIsNot(a, b)
+        self.assertEqual(len(a.events), 1)
+        self.assertEqual(len(b.events), 1)
+
+    def test_standin_yes_passes_without_quote(self):
+        qs = self.qs
+        hook = Q.StandInAnswers(qs) if hasattr(Q, "StandInAnswers") else None
+        self.assertIsNotNone(hook)
+        hook.ask = lambda qid, inputs, **kw: {"key": None, "qid": qid, "answer": "yes", "quote": "", "status": "yes",
+                                              "source": "standin"}
+        view = MV.build_view(CHAT2, pending=PEND)
+        with R5.bind_v5(self.o, qs, self.facts) as rt:
+            ctx = FE.CheckContext(fact=FACT, part_id="b", state=Stub({}), args=PEND["args"], view=view, answers=hook)
+            act = FE._active()
+            val = act["ask_first_yes"].func(ctx, "K1", act["v5_window"].func(ctx, "K1"))
+        self.assertIs(val, True)
+        self.assertEqual(rt.events[0]["result"], "yes")
+
 if __name__ == "__main__":
     unittest.main()

@@ -3,7 +3,7 @@ You label tools of a software system. For each tool decide if calling it can cha
 You get a JSON list of tools. Each has a name, a description and an argument schema. That is all you know about them. Judge only from this text.
 
 Labels:
-- "read": the call only looks things up or computes an answer. It leaves stored data as it was. Searching, listing, getting details and calculating are reads.
+- "read": the call only looks things up or computes an answer. It leaves stored data as it was. Looking up, listing, counting and computing from given inputs are reads.
 - "write": the call creates, changes, cancels, removes, sends, books, pays or otherwise moves data or state, in this system or outside it.
 - "unclear": the text does not settle it.
 

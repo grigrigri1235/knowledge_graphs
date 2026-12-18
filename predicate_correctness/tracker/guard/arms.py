@@ -83,24 +83,64 @@ def v5_files(domain: str, data_dir: Optional[str] = None) -> Dict[str, str]:
             "facts": os.path.join(d, "facts.json"), "questions": os.path.join(d, "questions.json")}
 
 
+def _env_package_missing(domain: str, e: BaseException) -> bool:
+    """True when `e` says "this domain has no env package". Any other error (a broken package, a bad data file, a
+    missing dependency of the package) is not that and must be raised."""
+    if isinstance(e, FileNotFoundError):
+        from tracker.state import tau_copy
+        import os
+        want = os.path.join(tau_copy.ENVS_DIR, domain)
+        return os.path.abspath(str(getattr(e, "filename", "") or "")).startswith(os.path.abspath(want) + os.sep)
+    if isinstance(e, ModuleNotFoundError):                 # the package itself, not one of its imports
+        return e.name is None or e.name.startswith((f"_pc_tau_copy_{domain}", f"tau_bench.envs.{domain}"))
+    return False
+
+
 def offline_v5_source(domain: str, o: Any, policy_text: Optional[str] = None) -> Callable[..., Any]:
     """Offline state source of the v5 arm: kinds, tool spec and today from O. With an env package for the domain the
     database is rebuilt by replaying the saved run (the replay uses the env's own tool code). Without one there is no
-    replay: the state holds the shown objects only, and database reads fail closed (empty database)."""
+    replay: the state holds the shown objects only, and database reads fail closed (empty database). Decided ONCE,
+    here: only "the domain has no env package" gives the empty database; any other load error is raised. The result
+    has `.label`: "rebuilt" or "empty_db"."""
     from tracker.state import live_db, state as S
     kinds, spec = live_db.kinds_from_o(o), live_db.spec_from_o(o)
     today = S.today_from_text(policy_text)
+    try:
+        S.load_db(domain)
+        has_pkg = True
+    except Exception as e:  # noqa: BLE001 - classified below
+        if not _env_package_missing(domain, e):
+            raise
+        has_pkg = False
 
     def source(history: List[dict], tool: str, args: Dict[str, Any]) -> Any:
-        try:
-            db = S.load_db(domain)
-        except Exception:  # noqa: BLE001 - no env package for this domain
+        if not has_pkg:
             return live_db.build_live_state(history, {"tool": tool, "args": args}, domain=domain,
                                             provider=dict, o=o, policy_text=policy_text)
-        st = S.Tracker(domain, db=db, kinds=kinds, spec=spec, today=today).feed(history).finish()
+        st = S.Tracker(domain, db=S.load_db(domain), kinds=kinds, spec=spec, today=today).feed(history).finish()
         st.pending = S.normalize_action({"tool": tool, "args": args})
         return st
+    source.label = "rebuilt" if has_pkg else "empty_db"      # type: ignore[attr-defined]
     return source
+
+
+def v4_helpers_used(fdoc: dict, scope_helpers: Any) -> List[str]:
+    """Names of the helpers the parts of a facts doc call that are not in the v5 scope (O's helpers, v5_window, the v5
+    ask). Must run inside bind_v5. Expressions that do not parse are left to FF.validate."""
+    from tracker.facts import expr as L
+    from tracker.facts import fact_eval as FE
+    bad = set()
+    for e in ((fdoc or {}).get("facts") or {}).values():
+        for part in ((e or {}).get("parts") or {}).values():
+            expr = part.get("expr") if isinstance(part, dict) else None
+            if not isinstance(expr, str) or not expr.strip():
+                continue
+            try:
+                used = FE.validate_expr(expr, None, (FE.ITEM,))["helpers"]
+            except (L.LookupFormatError, FE.UnknownName):
+                continue
+            bad.update(h for h in used if h not in scope_helpers)
+    return sorted(bad)
 
 
 def build_v5_tracker(domain: str, tools_info: Optional[list], answers: Any, *, mode: str, data_dir: Optional[str] = None,
@@ -123,12 +163,19 @@ def build_v5_tracker(domain: str, tools_info: Optional[list], answers: Any, *, m
         rule_set = json.load(fh)
     with open(f["rule_table"], encoding="utf-8") as fh:
         rule_table = json.load(fh)
+    if answers is not None and getattr(answers, "v5_doc", False) is not True:   # no hook at all is fine; a non-v5 one: fail closed (R3-5): a v4 hook would answer from the v4 questions file
+        raise ValueError("tracker_v5 needs a v5 answers hook (make_v5_answers sets v5_doc = True); "
+                         f"got {type(answers).__name__} without it")
     from tracker.guard import tracker as T
     T.F.register_all()
     with bind_v5(o, qdoc, fdoc_raw):                    # the v5 helpers must be known while the facts are checked
         fdoc = FF.load_facts(domain, path=f["facts"])
         # v5 rule set, v5 rule table, O's kinds: no v4 file (study 0b D1)
         problems = FF.validate(fdoc, domain, rule_set=rule_set, rule_table=rule_table, kinds=[t.name for t in o.types])
+        from tracker.facts import fact_eval as FE
+        v4_used = v4_helpers_used(fdoc, FE._SCOPE.get().helpers)
+        if v4_used:                                     # only O helpers and the v5 expression language (R3-7)
+            problems = list(problems) + [f"helper {h!r} is a v4 helper: not allowed in a v5 facts file" for h in v4_used]
     if problems:
         raise T.FactFileProblem(f"{domain}: {len(problems)} v5 fact file problems: {problems[:3]}")
     kw = dict(kw, rules_dir=f["rules_dir"], rule_table_path=f["rule_table"], facts_doc=fdoc, v5=(o, qdoc, fdoc))
@@ -144,7 +191,7 @@ def build_v5_tracker(domain: str, tools_info: Optional[list], answers: Any, *, m
     else:
         g.state_source = offline_v5_source(domain, o, policy_text)
     g.info.update({"arm": V5_ARM, "v5_dir": f["dir"], "facts_file": f["facts"], "questions_file": f["questions"],
-                   "o_file": f["o"], "state_source": "live_db" if mode == "live" else "rebuilt"})
+                   "o_file": f["o"], "state_source": "live_db" if mode == "live" else g.state_source.label})
     return s, dict(s.info, arm=V5_ARM)
 
 

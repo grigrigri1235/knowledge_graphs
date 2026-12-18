@@ -35,6 +35,7 @@ import importlib
 import importlib.util
 import json
 import keyword
+import logging
 import os
 import pkgutil
 import re
@@ -45,6 +46,8 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 from tracker.extract import ontology as O
 from tracker.extract import tagger as T
+
+_LOG = logging.getLogger(__name__)
 
 PC_ROOT = Path(__file__).resolve().parents[2]
 OUT_ROOT = PC_ROOT / "data" / "v5"
@@ -365,6 +368,17 @@ def types_in_text(text: str, types: List[O.Type]) -> List[str]:
     return [n for _, n in sorted(found)]
 
 
+CREATE_WORDS = frozenset({"create", "creates", "add", "adds", "new", "make", "makes", "place", "places", "open",
+                          "opens", "register", "registers", "issue", "issues", "submit", "submits", "book", "books",
+                          "borrow", "borrows", "insert", "insert", "record", "records"})
+
+
+def creates_row(name: str, description: str) -> bool:
+    """The tool name's first word or the description's first word is a create verb."""
+    first = [name.split("_")[0].lower()] + re.findall(r"[a-z]+", description.lower())[:1]
+    return any(w in CREATE_WORDS for w in first)
+
+
 def junction_type(args: List[O.Arg], types: List[O.Type], named: List[str]) -> Optional[str]:
     """A type no arg refers to, whose foreign keys cover >= 2 of the arg-referred types: the row a create writes."""
     referred = {a.refers_to for a in args if a.refers_to}
@@ -399,15 +413,25 @@ def build_tool(info: Dict[str, Any], name: str, writes: bool, types: List[O.Type
     arg_types = [a.refers_to for a in flat]
     named = types_in_text(name, types) or types_in_text(fn.get("description", ""), types)
     junction = junction_type(args, types, named)
-    if junction:
+    given = [n for n in named if n in arg_types]    # a type the tool name/description names AND an arg identifies
+    if given and junction and creates_row(name, fn.get("description", "")):
+        given = []                                  # says it creates a row: the junction row is what is made
+    if given:
+        target = given[0]                           # an update of that row, not a create of a junction row
+    elif junction:
         target = junction
     elif named:
         target = named[0]
     elif len(set(arg_types)) == 1:
         target = arg_types[0]
     else:
-        target = arg_types[0] if arg_types else types[0].name
-        log.append(f"tool {name}: target type not clear from name/description/args; guessed {target}")
+        if arg_types:
+            target = arg_types[0]
+            log.append(f"tool {name}: target type not clear from name/description/args; guessed {target}")
+        else:                                       # no hint at all: no made-up target; the guard fails closed
+            log.append(f"tool {name}: write with no target type from name/description/args; left no target "
+                       "(effect, target_type, target_arg empty)")
+            return tool
     hit = next((a for a in flat if a.refers_to == target), None)
     if hit is None:                  # named type not given by id: a child row (non-list foreign key to it) is the target
         child = next((a for a in flat if any("[]" not in p and tn == target
@@ -537,18 +561,41 @@ def env_dir(domain: str, env_root: Optional[str] = None, package: str = ENV_PACK
     return Path(next(iter(spec.submodule_search_locations))) / domain
 
 
-def load_env(domain: str, env_root: Optional[str] = None, package: str = ENV_PACKAGE
-             ) -> Tuple[Dict[str, Dict[str, dict]], List[Dict[str, Any]]]:
+def _import_tool_module(pkg: str, tools_dir: Path, name: str) -> Any:
+    """Import by package name when that package is this very folder; else by file path (env_root without package)."""
+    try:
+        spec = importlib.util.find_spec(pkg)
+    except (ImportError, ValueError):
+        spec = None
+    here = tools_dir.resolve()
+    if spec is not None and any(Path(x).resolve() == here for x in (spec.submodule_search_locations or [])):
+        return importlib.import_module(f"{pkg}.{name}")
+    path = tools_dir / f"{name}.py"
+    fspec = importlib.util.spec_from_file_location(f"_env_{abs(hash(str(here)))}_{name}", path)
+    if fspec is None or fspec.loader is None:
+        raise ImportError(f"cannot import tool file {path}")
+    mod = importlib.util.module_from_spec(fspec)
+    fspec.loader.exec_module(mod)
+    return mod
+
+
+def load_env(domain: str, env_root: Optional[str] = None, package: str = ENV_PACKAGE,
+             log: Optional[List[str]] = None) -> Tuple[Dict[str, Dict[str, dict]], List[Dict[str, Any]]]:
     d = env_dir(domain, env_root, package)
     tables: Dict[str, Dict[str, dict]] = {}
     for p in sorted((d / "data").glob("*.json")):
         data = json.loads(p.read_text())
         if isinstance(data, dict) and data and all(isinstance(v, dict) for v in data.values()):
             tables[p.stem] = data
+        else:
+            msg = f"data file {p.name} skipped: not a non-empty id -> record map ({type(data).__name__})"
+            _LOG.warning(msg)
+            if log is not None:
+                log.append(msg)
     pkg = f"{package}.{domain}.tools"
     infos: List[Dict[str, Any]] = []
     for m in sorted(pkgutil.iter_modules([str(d / "tools")]), key=lambda m: m.name):
-        mod = importlib.import_module(f"{pkg}.{m.name}")
+        mod = _import_tool_module(pkg, d / "tools", m.name)
         for obj in vars(mod).values():
             if isinstance(obj, type) and obj.__module__ == mod.__name__ and callable(getattr(obj, "get_info", None)):
                 infos.append(obj.get_info())
@@ -558,8 +605,10 @@ def load_env(domain: str, env_root: Optional[str] = None, package: str = ENV_PAC
 def build_domain(domain: str, env_root: Optional[str] = None, package: str = ENV_PACKAGE,
                  tagger: Optional[Callable[..., Any]] = None, tags: Optional[Dict[str, Any]] = None
                  ) -> Tuple[O.Ontology, List[str]]:
-    tables, infos = load_env(domain, env_root, package)
-    return build(domain, tables, infos, tagger, tags)
+    skipped: List[str] = []
+    tables, infos = load_env(domain, env_root, package, skipped)
+    o, log = build(domain, tables, infos, tagger, tags)
+    return o, skipped + log
 
 
 def main(argv: Optional[List[str]] = None) -> int:

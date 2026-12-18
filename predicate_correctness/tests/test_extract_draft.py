@@ -635,5 +635,82 @@ class Apply(unittest.TestCase):
         self.assertEqual([D.rule_from_dict(D.rule_to_dict(r)) for r in rules], rules)
 
 
+
+class F3bFixes(unittest.TestCase):
+    """Wave 4 fix F3b: R2-2 bad skip equal to the blocking value, R2-3 runner-only keys, R1-7 tool original name."""
+    CH = {"id": "C2", "sentence_ids": ["S%d" % n for n in range(1, 20)]}
+
+    def q(self, d):
+        return next(x for x in d["question_items"] if x["name"] == "member_agreed_new_due_date")
+
+    def skip_problems(self, skip_value, skip="nope_name"):
+        d = good()
+        q = self.q(d)
+        q["skip"], q["skip_value"] = skip, skip_value
+        return D.validate_draft(d, lib_o(), self.CH)
+
+    def test_bad_skip_at_blocking_value_stubs_item(self):
+        # r3 names the item positively: it blocks with False, so skip_value False is a forced block
+        ps = self.skip_problems(False)
+        hard = [p for p in D.blocking(ps) if "skip" in p]
+        self.assertTrue(hard)
+        self.assertTrue(all(p.cls == "structural" and p.fix is None for p in hard))
+        self.assertTrue(any("always blocks" in p for p in hard))
+
+    def test_bad_skip_other_value_is_cleared(self):
+        ps = self.skip_problems(True)          # skip would say "the fact is True": allowing, not a block
+        hard = [p for p in D.blocking(ps) if "skip" in p]
+        self.assertTrue(hard)
+        self.assertTrue(all(p.cls == "field" and p.fix == ("clear_skip",) for p in hard))
+
+    def test_bad_skip_negated_atom(self):
+        d = good()
+        d["rules"][2]["condition"] = "NOT member_agreed_new_due_date"      # blocks with True
+        q = self.q(d)
+        q["skip"], q["skip_value"] = "nope_name", True
+        hard = [p for p in D.blocking(D.validate_draft(d, lib_o(), self.CH)) if "skip" in p]
+        self.assertTrue(all(p.cls == "structural" for p in hard))
+        q["skip_value"] = False
+        hard = [p for p in D.blocking(D.validate_draft(d, lib_o(), self.CH)) if "skip" in p]
+        self.assertTrue(all(p.cls == "field" for p in hard))
+
+    def test_bad_skip_unknown_use_fails_closed(self):
+        d = good()
+        d["rules"] = [r for r in d["rules"] if r["id"] not in ("r3",)]
+        q = self.q(d)
+        q["skip"], q["skip_value"] = "nope_name", True
+        hard = [p for p in D.blocking(D.validate_draft(d, lib_o(), self.CH)) if "skip" in p]
+        self.assertTrue(all(p.cls == "structural" for p in hard))
+
+    def test_bad_skip_without_value_is_cleared(self):
+        hard = [p for p in D.blocking(self.skip_problems(None)) if "skip" in p]
+        self.assertTrue(hard)
+        self.assertTrue(all(p.cls == "field" for p in hard))
+
+    def test_strip_runner_keys(self):
+        d = good()
+        d["question_items"][0]["broken"] = True
+        d["question_items"][0]["broken_reason"] = "x"
+        d["code_items"][0]["broken"] = True
+        notes = D.strip_runner_keys(d)
+        self.assertEqual(len(notes), 3)
+        for k in ("code_items", "question_items", "subtypes"):
+            for rec in d.get(k) or []:
+                self.assertNotIn("broken", rec)
+                self.assertNotIn("broken_reason", rec)
+        self.assertEqual(D.strip_runner_keys(d), [])
+        self.assertEqual(D.strip_runner_keys("not a dict"), [])
+
+    def test_action_by_original_name_is_applied_as_safe_name(self):
+        o = lib_o()
+        t = o.tool("renew_loan")
+        t.original = "renewLoan"
+        d = good()
+        for r in d["rules"]:
+            r["action"] = "renewLoan"
+        self.assertEqual(D.blocking(D.validate_draft(d, o, self.CH)), [])
+        _, rules = D.apply_draft(o, [], d)
+        self.assertEqual({r.action for r in rules}, {"renew_loan"})
+
 if __name__ == "__main__":
     unittest.main()

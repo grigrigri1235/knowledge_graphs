@@ -4,8 +4,8 @@
     tagger = make_tagger(backend)                              # callable (domain, tool_infos) -> tags, for stage0.build
 
 Backend: any object with complete(key: str, messages: {"system": str, "user": str}, schema: dict | None = None) -> str.
-Key: "tag_<domain>". Fail closed: a missing, unclear or invalid label is write; a whole failed answer makes every
-tool write. Every fallback is logged. The prompt shows name, description and argument schema only. Nothing here names a
+Key: "tag_<domain>". Fail closed: a missing, unclear or invalid label is write; a whole unusable answer makes every
+tool write. A backend error (AnswerPending, StaleAnswer, API) is not caught: it aborts the build. Every fallback is logged. The prompt shows name, description and argument schema only. Nothing here names a
 domain, and no data file is read.
 """
 from __future__ import annotations
@@ -62,37 +62,45 @@ def resolve_tags(names: List[str], tags: Optional[Dict[str, Any]], log: List[str
 
 
 def tag_tools(backend: Any, domain: str, infos: List[Dict[str, Any]], log: Optional[List[str]] = None) -> Dict[str, bool]:
-    """One backend call for all tools of a domain. Returns {tool name: is_write}. Never raises on a bad answer."""
+    """One backend call for all tools of a domain. Returns {tool name: is_write}. A bad answer (parse or content) is write; a backend error propagates."""
     log = log if log is not None else []
     names = [(i.get("function") or {}).get("name") for i in infos]
     names = [n for n in names if isinstance(n, str)]
+    raw = backend.complete(f"tag_{domain}", build_messages(infos), SCHEMA)   # backend errors propagate (pending, stale, API)
     try:
-        raw = backend.complete(f"tag_{domain}", build_messages(infos), SCHEMA)
         data = json.loads(raw)
         rows = data["tools"]
         if not isinstance(rows, list):
             raise ValueError("'tools' is not a list")
-    except Exception as e:                      # fail closed: the whole answer is unusable
+    except (ValueError, KeyError, TypeError) as e:       # fail closed: the answer itself is unusable
         log.append(f"tag fallback: whole answer failed ({type(e).__name__}: {e}); every tool is write")
         return {n: True for n in names}
-    got: Dict[str, str] = {}
+    got: Dict[str, Any] = {}
+    reasons: Dict[str, Any] = {}
     for r in rows:
         if not isinstance(r, dict) or not isinstance(r.get("tool"), str):
             log.append(f"tag fallback: ignored an answer row that is not a tool entry: {r!r}")
             continue
-        if r["tool"] in got:
-            log.append(f"tag fallback: tool {r['tool']!r} answered twice; the first answer is used")
+        name, tag = r["tool"], r.get("tag")
+        if name in got:
+            if got[name] != tag:
+                log.append(f"tag fallback: tool {name!r} answered twice with different tags ({got[name]!r}, {tag!r}); write")
+                got[name] = UNCLEAR
+            else:
+                log.append(f"tag fallback: tool {name!r} answered twice with the same tag; one is used")
             continue
-        got[r["tool"]] = r.get("tag")
+        got[name] = tag
+        reasons[name] = r.get("reason")
     for extra in sorted(set(got) - set(names)):
         log.append(f"tag fallback: answer names unknown tool {extra!r}; ignored")
     out: Dict[str, bool] = {}
     for n in names:
         t = got.get(n)
+        out[n] = t != READ                      # only the exact string "read" gives read; anything else is write
         if t == UNCLEAR:
             log.append(f"tag fallback: tool {n!r} tagged unclear; write")
-        out[n] = resolve_tags([n], {n: t}, log, "the answer")[n] if t != UNCLEAR else True
-    reasons = {r["tool"]: r.get("reason") for r in rows if isinstance(r, dict) and isinstance(r.get("tool"), str)}
+        elif t not in (READ, WRITE):
+            log.append(f"tag fallback: tool {n!r} has no valid read/write tag in the answer ({t!r}); write")
     for n in names:
         log.append(f"tag {n}: {'write' if out[n] else 'read'} ({reasons.get(n)})")
     return out

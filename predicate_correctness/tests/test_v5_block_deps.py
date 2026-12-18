@@ -121,6 +121,12 @@ class TestMemory(unittest.TestCase):
         self.assertEqual(BM.write_tools_from(onto()),
                          frozenset({"ship_crate", "Mint-Coin", "mintCoin", "clear_manifest"}))
 
+    def test_write_tools_from_uses_writes_only(self):             # R3-10
+        o = ON.Ontology(domain=DOM, tools=[ON.Tool(name="a_tool", writes=False, args=[], kind="write"),
+                                           ON.Tool(name="b_tool", writes=True, args=[])])
+        self.assertEqual(BM.write_tools_from(o), frozenset({"b_tool"}))
+        self.assertEqual(set(BM.object_id_paths_from(o)), {"b_tool"})
+
     def test_object_id_paths_from_o(self):
         p = BM.object_id_paths_from(onto())
         self.assertEqual(p["ship_crate"], "crate.id")

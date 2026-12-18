@@ -117,6 +117,14 @@ class WindowRule(unittest.TestCase):
         self.assertTrue(r.fallback_used)
         self.assertEqual(texts(r.primary), ["now cancel it", "Cancel the booking?", "yes"])
 
+    def test_floor_matches_ids_case_and_hash_insensitively(self):
+        h = [U("change seat on bk7731"), A("ok?"), U("yes"),
+             *CALL("change_seat", {"booking_id": "bk7731", "seat": "4B"}),
+             A("Done."), U("now seat 14C"), A("Change seat 14C?"), U("yes")]
+        r = W.pick_window(h, None, P("change_seat", {"booking_id": "#BK7731", "seat": "14C"}), self.o)
+        self.assertIsNotNone(r.floor_index)
+        self.assertTrue(r.fallback_used)
+
     def test_two_items_floor_ignores_other_item(self):
         h = [U("change seat on BK1111 and cancel BK7731"),
              *CALL("change_seat", {"booking_id": "BK1111", "seat": "4B"}),
@@ -204,6 +212,26 @@ class WindowRule(unittest.TestCase):
         h2 = [U("I am member_7741, borrow Dune"), A("Which copy?"), U("any")]
         r2 = W.pick_window(h2, None, P("lend_book", {"member_id": "member_7741", "copy_id": "CP-9001"}), self.o)
         self.assertTrue(r2.fallback_used)              # the owner id is not a key
+
+
+class UntypedWrite(unittest.TestCase):
+    """FU6: a write tool with no effect and no target has no key: the no-mention fallback window, no floor."""
+
+    def test_untyped_write_uses_fallback_window(self):
+        o = _o()
+        o.tools.append(O.Tool("misc_write", True, [O.Arg("booking_id", "string", refers_to="booking")]))
+        h = [U("cancel BK7731"), A("BK7731 costs 120. Do it?"), U("ok do it")]
+        r = W.pick_window(h, None, P("misc_write", {"booking_id": "BK7731"}), o)
+        self.assertTrue(r.fallback_used)
+        self.assertEqual(r.keys, [])
+        self.assertEqual(texts(r.primary)[-1], "ok do it")
+
+    def test_untyped_write_in_events_does_not_break_other_floors(self):
+        o = _o()
+        o.tools.append(O.Tool("misc_write", True, [O.Arg("booking_id", "string", refers_to="booking")]))
+        h = [U("cancel BK7731"), *CALL("misc_write", {"booking_id": "BK7731"}), A("Done. Cancel it too?"), U("yes")]
+        r = W.pick_window(h, None, P("cancel_booking", {"booking_id": "BK7731"}), o)
+        self.assertEqual(r.keys, ["BK7731"])
 
 
 class OtherActions(unittest.TestCase):

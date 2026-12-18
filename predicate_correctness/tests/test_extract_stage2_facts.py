@@ -136,9 +136,10 @@ class Compile(unittest.TestCase):
 
     def test_problems_are_reported(self):
         o = make_o()
-        with self.assertRaises(SF.CompileError) as c:
-            SF.compile_facts(o, ["vip_member"], {"vip_member": False})        # no action given: cannot bind
-        self.assertIn("vip_member", str(c.exception))
+        w = []
+        f, _ = SF.compile_facts(o, ["vip_member"], {"vip_member": False}, warnings=w)   # cannot bind: stubbed (R2-6)
+        self.assertIn("v5_broken", f["facts"]["vip_member"]["parts"]["a"]["expr"])
+        self.assertTrue(any("vip_member" in x for x in w))
         with self.assertRaises(SF.CompileError):
             SF.compile_facts(o, ["booking__fare"], {"booking__fare": False})  # not boolean
         with self.assertRaises(SF.CompileError):
@@ -267,7 +268,8 @@ class Splits(unittest.TestCase):
         f = facts2["facts"]
         self.assertIs(f["vip_member"]["blocking_value"], False)
         self.assertIs(f["vip_member__bv_true"]["blocking_value"], True)
-        self.assertEqual(f["vip_member__bv_true"]["parts"], f["vip_member"]["parts"])
+        strip = lambda parts: {k: {a: b for a, b in v.items() if a != "if_nonexistent"} for k, v in parts.items()}
+        self.assertEqual(strip(f["vip_member__bv_true"]["parts"]), strip(f["vip_member"]["parts"]))
         self.assertEqual(SF.check(facts2, qs, "toy", o, rs2, rt), [])
 
 
@@ -333,3 +335,155 @@ class Broken(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FailClosed(unittest.TestCase):
+    """R2-1/R3-1: a missing row (or an id of the wrong type) gives the fact its BLOCKING value."""
+
+    def _facts(self, bv):
+        o = make_o()
+        facts, qs = SF.compile_facts(o, {"vip_member": ["change_booking"]}, {"vip_member": bv})
+        return o, facts, qs
+
+    def _eval(self, o, facts, name, rows, args):
+        with SF.bound(o):
+            return FE.evaluate(facts["facts"][name], Stub(rows), args, name=name)
+
+    def test_missing_row_gives_blocking_value_both_polarities(self):
+        for bv in (True, False):
+            o, facts, _ = self._facts(bv)
+            self.assertIs(facts["facts"]["vip_member"]["parts"]["a"]["if_nonexistent"], bv)
+            for args in ({"booking_id": "B9"}, {"booking_id": 123}):          # no row; an int id reads None
+                r = self._eval(o, facts, "vip_member", {}, args)
+                self.assertIs(r["value"], bv, (bv, args, r))
+
+    def test_untyped_write_db_field_takes_blocking_value(self):
+        """FU6: a write tool with no target cannot bind a db field on its target: the fact is stubbed (blocks)."""
+        for bv in (True, False):
+            o = make_o()
+            o.tools.append(O.Tool("misc_write", True, [O.Arg("note", "string")]))
+            self.assertEqual(O.validate(o), [])
+            warns = []
+            facts, _ = SF.compile_facts(o, {"vip_member": ["misc_write"]}, {"vip_member": bv}, warnings=warns)
+            self.assertTrue(any("vip_member" in w and "stubbed" in w for w in warns), warns)
+            self.assertIs(self._eval(o, facts, "vip_member", {}, {"note": "x"})["value"], bv)
+
+    def test_row_one_hop_away_missing(self):
+        o, facts, _ = self._facts(True)
+        rows = {("booking", "B1"): {"booking_id": "B1", "user_id": "U9", "fare": 100}}      # the user row is absent
+        self.assertIs(self._eval(o, facts, "vip_member", rows, {"booking_id": "B1"})["value"], True)
+
+    def test_skip_part_of_not_a_and_b_takes_the_opposite(self):
+        d = fixture()
+        d["items"][-1]["key_args"] = ["change_booking__new_fare"]
+        d["items"].append({"name": "asked", "kind": "non_code", "provenance": "added", "sentences": ["S3"],
+                           "derived_from": ["vip_member"], "question": "Did the user say yes?", "second": "Yes?",
+                           "quote_from": "user", "skip": "vip_member", "skip_value": False,
+                           "on_unclear": "block", "key_args": ["change_booking__new_fare"]})
+        o = O.from_dict(d)
+        self.assertEqual(O.validate(o), [])
+        for bv in (True, False):
+            facts, _ = SF.compile_facts(o, {"asked": ["change_booking"]}, {"asked": bv})
+            e = facts["facts"]["asked"]
+            self.assertEqual(e["combine"], "NOT a AND b")
+            self.assertIs(e["parts"]["a"]["if_nonexistent"], not bv)
+            self.assertIs(e["parts"]["b"]["if_nonexistent"], bv)
+
+    def test_fill_from_rule_table_and_twin_recompute(self):
+        from tracker.facts import rule_table as RT
+        o = make_o()
+        rs = Splits._rules(None, o, [("change_booking", "fare_goes_up OR vip_member"),
+                                     ("change_booking", "NOT vip_member OR fare_goes_up")])
+        facts, _ = SF.compile_facts(o, {"vip_member": ["change_booking"], "fare_goes_up": []},
+                                    {"vip_member": False, "fare_goes_up": False})
+        rs2, facts2 = SF.finalize(rs, facts)
+        self.assertEqual(SF.fill_from_rule_table(facts2, RT.build_table(rs2)), [])
+        f = facts2["facts"]
+        self.assertIs(f["vip_member"]["parts"]["a"]["if_nonexistent"], False)
+        self.assertIs(f["vip_member__bv_true"]["parts"]["a"]["if_nonexistent"], True)
+        r = self._eval(o, facts2, "vip_member__bv_true", {}, {"booking_id": "B9"})
+        self.assertIs(r["value"], True)
+        r = self._eval(o, facts2, "vip_member", {}, {"booking_id": "B9"})
+        self.assertIs(r["value"], False)
+
+
+class AllowAfterSplits(unittest.TestCase):
+    """R2-5: allow values come from the final facts (twins and splits)."""
+
+    def test_twin_gets_its_own_allow_and_is_listed(self):
+        from tracker.facts import rule_table as RT
+        o = make_o()
+        rs = Splits._rules(None, o, [("change_booking", "user_approved_fare_increase OR fare_goes_up"),
+                                     ("change_booking", "NOT user_approved_fare_increase OR fare_goes_up")])
+        facts, qs = SF.compile_facts(o, {"user_approved_fare_increase": ["change_booking"], "fare_goes_up": []},
+                                     {"user_approved_fare_increase": False, "fare_goes_up": False})
+        rs2, facts2 = SF.finalize(rs, facts)
+        self.assertEqual(SF.fill_from_rule_table(facts2, RT.build_table(rs2)), [])
+        SF.refresh_questions(facts2, qs)
+        q = qs["questions"]["K1"]
+        twin = "user_approved_fare_increase__bv_true"
+        self.assertEqual(q["facts"]["toy"], sorted(["user_approved_fare_increase", twin]))
+        self.assertEqual(q["allow"], {"user_approved_fare_increase": True, twin: False})
+        self.assertEqual(q["text_sha256"], Q.question_hash(q))
+
+    def test_action_split_allow_uses_each_sites_blocking_value(self):
+        from tracker.facts import rule_table as RT
+        d = fixture()
+        d["items"][-1]["key_args"] = ["change_booking__new_fare"]
+        d["items"].append({"name": "asked", "kind": "non_code", "provenance": "added", "sentences": ["S3"],
+                           "derived_from": ["vip_member"], "question": "Did the user say yes?", "second": "Yes?",
+                           "quote_from": "user", "skip": "vip_member", "skip_value": True,
+                           "on_unclear": "allow", "key_args": ["change_booking__new_fare"]})
+        o = O.from_dict(d)
+        rs = Splits._rules(None, o, [("change_booking", "asked"), ("open_booking", "NOT asked")])
+        facts, qs = SF.compile_facts(o, {"asked": ["change_booking", "open_booking"]}, {"asked": False})
+        rs2, facts2 = SF.finalize(rs, facts)
+        problems = SF.fill_from_rule_table(facts2, RT.build_table(rs2))
+        self.assertEqual(problems, [])
+        SF.refresh_questions(facts2, qs)
+        a = qs["questions"]["K1"]["allow"]
+        for fname, e in facts2["facts"].items():
+            self.assertIn(fname, a)
+            self.assertIs(a[fname], not e["blocking_value"], fname)         # the value that clears the block
+
+
+class UnboundStub(unittest.TestCase):
+    """R2-6: a fact that cannot bind is stubbed and the rest of the domain compiles."""
+
+    def test_unbindable_fact_is_stubbed_and_listed(self):
+        o = make_o()
+        warns = []
+        facts, qs = SF.compile_facts(o, {"vip_member": [], "fare_goes_up": []},
+                                     {"vip_member": True, "fare_goes_up": False}, warnings=warns)
+        f = facts["facts"]
+        self.assertIn("v5_broken", f["vip_member"]["parts"]["a"]["expr"])
+        self.assertIn("cannot be bound", f["vip_member"]["parts"]["a"]["plain"])
+        self.assertNotIn("v5_broken", f["fare_goes_up"]["parts"]["a"]["expr"])
+        self.assertTrue(any("vip_member" in w and "stubbed" in w for w in warns), warns)
+        with SF.bound(o):
+            r = FE.evaluate(f["vip_member"], Stub({}), {"booking_id": "B1"}, name="vip_member")
+        self.assertIs(r["value"], True)                                # the blocking value
+
+
+class OriginalToolNames(unittest.TestCase):
+    """R2-7: a tool whose original name is not snake_case compiles end to end."""
+
+    def test_camel_case_original(self):
+        from tracker.extract import stage2_rules as SR
+        from tracker.facts import rule_table as RT
+        o = make_o()
+        o.tool("change_booking").original = "changeBooking"
+        rs = Splits._rules(None, o, [("change_booking", "vip_member OR fare_goes_up"),
+                                     ("open_booking", "vip_member")])
+        self.assertEqual(rs["rules"][0]["logic"], "change_booking IMPLIES (vip_member OR fare_goes_up)")
+        self.assertEqual(rs["tool_originals"], {"change_booking": "changeBooking"})
+        facts, qs = SF.compile_facts(o, {"vip_member": ["changeBooking", "open_booking"], "fare_goes_up": []},
+                                     {"vip_member": False, "fare_goes_up": False})
+        self.assertIn("vip_member__at_change_booking", facts["facts"])
+        rs2, facts2 = SF.finalize(rs, facts)
+        self.assertEqual(rs2["rules"][0]["condition"], "vip_member__at_change_booking OR fare_goes_up")
+        rt = RT.build_table(rs2)
+        self.assertEqual(SF.fill_from_rule_table(facts2, rt), [])
+        self.assertEqual(SF.check(facts2, qs, "toy", o, rs2, rt), [])
+        with tempfile.TemporaryDirectory() as td:
+            SR.write_rule_files(rs2, td, "toy")

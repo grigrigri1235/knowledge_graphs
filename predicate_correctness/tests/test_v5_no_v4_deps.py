@@ -208,7 +208,9 @@ def fake_answers(qdoc, word):
     """The v5 answers hook on a fake backend that gives `word` to every question, quoting from the given doc (never from
     a v4 file: FakeBackend falls back to load_questions() when doc is None; the tripwire would catch that)."""
     backend = Q.FakeBackend(word, doc=qdoc)
-    return Q.Questions(backend, Q.MemoryStore(), doc=qdoc, keep_log=False), backend
+    hook = Q.Questions(backend, Q.MemoryStore(), doc=qdoc, keep_log=False)
+    hook.v5_doc = True                                   # arms.build_v5_tracker refuses a hook without it (R3-5)
+    return hook, backend
 
 
 CONV = history(("user", "Hi, I am member m1. Please return loan l1, the book is back."),
@@ -315,7 +317,7 @@ class NoV4Deps(unittest.TestCase):
     def test_arm_offline_builds_and_fails_closed_without_a_database(self):
         s, info = arms.build("tracker_v5", DOM, mode="offline", data_dir=self.dir)
         self.assertEqual(info["arm"], "tracker_v5")
-        self.assertEqual(s.guard.info["state_source"], "rebuilt")
+        self.assertEqual(s.guard.info["state_source"], "empty_db")
         rec = check(s.guard, CONV, "return_book", {"loan_id": "l1"})
         self.assertFalse(rec["action_allowed"])                                    # no env package: db facts block
         self.assertNotIn("state_build_error", json.dumps(rec["v4"]["state_errors"]))

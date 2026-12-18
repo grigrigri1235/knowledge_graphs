@@ -63,3 +63,8 @@ Formats: /home/azureuser/code_projects/v5_architechture/rule_building/specs/O_fo
 - During your work run only your module's tests: `cd predicate_correctness && ~/venvs/tau-bench/bin/python -B -m unittest tests.test_extract_<module> -v` (plus `tests.test_no_gold_scan` if you add files).
 - Run the full suite (`scripts/run_tests_parallel.sh`) only if your brief says you are the final checker. Other agents may be mid-edit.
 - A brief has at most 3 deliverables and touches 1-2 modules. If yours is bigger, say so and stop.
+
+## Running v5 and test fixtures (2026-12-18)
+- End to end at $0: `scripts/v5_smoke.py` (compile canned drafts) and `scripts/v5_e2e.py` (guard arm offline on saved conversations). The τ-bench runner (`cmd_run`) is two-domain only; do not use it for v5 domains.
+- A made-up domain for tests already exists: `tests/fixtures/v5_nodeps/` (env package, DB, 4 tools, policy, tagger answer, draft). Reuse it; do not build a new one. `tests/test_v5_no_v4_deps.py` has the tripwire helper.
+- Stand-in model runs: `--backend standin --standin-dir DIR` (tracker/extract/backends.py).

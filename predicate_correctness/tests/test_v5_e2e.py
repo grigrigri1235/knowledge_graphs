@@ -59,8 +59,8 @@ class V5E2E(unittest.TestCase):
         backend = E2E.make_v5_fake("yes")
         hook = OE.make_questions(backend, OE._Q().MemoryStore())
         ans = A.make_v5_answers(hook, "retail", data_dir=str(self.folder / "retail"))
-        self.assertIsNotNone(backend.doc)
-        self.assertEqual(backend.doc["questions"].keys(), ans.doc["questions"].keys())
+        self.assertIsNone(backend.doc)                                  # the shared backend is not changed (R3-4)
+        self.assertIn("questions", ans.doc)
 
     def test_fake_quotes_latest_message_of_required_speaker(self):
         b = E2E.make_v5_fake("yes")

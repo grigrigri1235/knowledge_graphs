@@ -184,6 +184,11 @@ class StateFromOTest(unittest.TestCase):
             st = L.build_live_state(hist, None, domain="library", o=self.o)
         self.assertTrue(st.events[0]["changes_db"])
 
+    def test_changes_db_is_writes_only(self):
+        """R3-10: `writes` is the one write tag; a tool with kind "write" and writes false is not a db change."""
+        o = ONT.Ontology(domain="x", types=[], tools=[ONT.Tool(name="t", writes=False, kind="write", args=[])])
+        self.assertFalse(L.spec_from_o(o)["t"]["changes_db"])
+
     def test_today_from_policy_text(self):
         with L.bind(LIB_DB):
             st = L.build_live_state([], None, domain="library", o=self.o,

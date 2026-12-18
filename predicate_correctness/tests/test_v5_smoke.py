@@ -43,6 +43,30 @@ class V5Smoke(unittest.TestCase):
                 rows = json.load(fh)["tools"]
             self.assertTrue(all(r["tag"] in ("read", "write") for r in rows))
 
+    def test_refuses_run_that_is_not_complete(self):
+        real = SMOKE.stage1.run
+        SMOKE.stage1.run = lambda *a, **k: dict(real(*a, **k), status="pending at C4")
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                with self.assertRaises(RuntimeError):
+                    SMOKE.run_domain("airline", SMOKE.Path(td))
+        finally:
+            SMOKE.stage1.run = real
+
+    def test_refresh_questions_runs_between_fill_and_check(self):
+        calls = []
+        names = ("fill_from_rule_table", "refresh_questions", "check")
+        real = {n: getattr(SMOKE.SF, n) for n in names}
+        for n in names:
+            setattr(SMOKE.SF, n, (lambda n: lambda *a, **k: (calls.append(n), real[n](*a, **k))[1])(n))
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                SMOKE.run_domain("airline", SMOKE.Path(td))
+        finally:
+            for n in names:
+                setattr(SMOKE.SF, n, real[n])
+        self.assertEqual(calls[:3], list(names))
+
     def test_airline(self):
         r = self.run_domain("airline")
         self.assertEqual((r["rules"], r["questions"], r["helpers"]), (5, 3, 1))   # r3 of C5 is folded as an exception

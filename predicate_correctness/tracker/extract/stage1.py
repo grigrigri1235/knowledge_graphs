@@ -555,8 +555,12 @@ def run(domain: str, backend: Any, *, policy_text: Optional[str] = None, o0: Opt
         summary["subtypes"] = len(o.subtypes)
         if hasattr(backend, "usage"):
             summary["usage"] = dict(backend.usage)
-        O.save(o, str(out / "O.json"))
-        _write_json(out / "rules.json", [D.rule_to_dict(r) for r in rules])
+        final = status in ("complete", "incomplete")
+        # a run that is not finished (pending, aborted) must not leave files that look final: partial names only
+        for name, pname in (("O.json", "O.partial.json"), ("rules.json", "rules.partial.json")):
+            (out / (pname if final else name)).unlink(missing_ok=True)
+        O.save(o, str(out / ("O.json" if final else "O.partial.json")))
+        _write_json(out / ("rules.json" if final else "rules.partial.json"), [D.rule_to_dict(r) for r in rules])
         _write_json(out / "summary.json", summary)
         return summary
 
@@ -568,6 +572,12 @@ def run(domain: str, backend: Any, *, policy_text: Optional[str] = None, o0: Opt
             raw = backend.complete(ch.id, prompt)
         except AnswerPending as e:                      # stand-in backend: stop here, resume by rerun
             log(str(e))
+            later = False
+            for c2 in chunks:                           # files of chunks after the pause point are leftovers of an older run
+                later = later or c2.id == ch.id
+                if later and c2.id != ch.id:
+                    for suffix in ("draft.json", "raw.txt"):
+                        (out / f"{c2.id}.{suffix}").unlink(missing_ok=True)
             return finish(f"pending at {ch.id}")
         except Exception as e:                          # noqa: BLE001 - a backend error aborts the run
             finish(f"aborted at {ch.id}: {type(e).__name__}: {e}")
@@ -579,9 +589,10 @@ def run(domain: str, backend: Any, *, policy_text: Optional[str] = None, o0: Opt
             drops = [{"chunk": ch.id, "kind": "chunk", "name": ch.id, "reason": err, "problems": [], "part": None}]
             clean, notes = None, []
         else:
-            notes = []
-            obj.pop("chunk_id", None)                   # the runner sets it, never the model
             notes: List[dict] = []
+            obj.pop("chunk_id", None)                   # the runner sets it, never the model
+            for msg in D.strip_runner_keys(obj):        # model-set broken flags removed before any check (FU3)
+                notes.append({"chunk": ch.id, "class": "field", "part": None, "problem": msg, "default": "the flag is removed"})
             clean, drops = prune(obj, o, ch, rules, notes)
         if clean is not None:
             clean["chunk_id"] = ch.id

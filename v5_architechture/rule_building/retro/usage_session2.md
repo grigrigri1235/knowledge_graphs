@@ -17,3 +17,20 @@
 | 2-B3 guard wiring | Sonnet medium | 112k | 36 | slightly over (v4 glue) |
 | 2-S2 scripts + e2e rerun | Sonnet medium | 89k | 19 | in budget |
 | 2-B6 acceptance test | Sonnet medium | 133k | 30 | OVER budget (new fixture env package) |
+| wave 3 checker | Sonnet medium | 47k | 9 | in budget |
+| R1 review | Opus medium | 143k | 29 | OVER budget (7 modules) |
+| R2 review | Opus medium | 181k | 43 | OVER budget (6 modules + prompt) |
+| R3 review | Opus medium | 163k | 59 | OVER budget (8 files, never reviewed before) |
+| F5 runtime fixes | Sonnet medium | 54k | 9 | in budget |
+| F2 splitter/window | Sonnet medium | 54k | 12 | in budget; tried git stash (denied) |
+| F1a tagger fixes | Sonnet medium | 53k | 9 | in budget; tried git stash (denied); stage0 tests red mid-F1b edit |
+| F6a answers hook | Sonnet medium | 65k | 12 | in budget |
+| F1b stage0 fixes | Sonnet medium | 62k | 16 | in budget |
+| F6b arm/tracker | Sonnet medium | 79k | 22 | in budget |
+| F3b draft fixes | Sonnet medium | 84k | 19 | in budget |
+| F4 stage2 fixes | Sonnet medium | 97k | 22 | near edge |
+| F3a stage1/backend/prompt | Sonnet medium | 90k | 18 | in budget |
+| G1 stage1 follow-ups | Sonnet medium | 70k | 12 | in budget |
+| G3 O follow-ups | Sonnet medium | 67k | 9 | in budget |
+| G2 guard/runner follow-ups | Sonnet medium | 72k | 20 | in budget |
+| wave 4 checker | Sonnet medium | 59k | 15 | in budget |

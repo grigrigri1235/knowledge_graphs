@@ -1,8 +1,8 @@
 # How to write a non-code question
 
-You add a non-code item when a fact needs meaning, not data. The item is a yes/no question. A small, cheap LLM (the judge) answers it. The judge sees a short span of chat that code picks, the pending call's arguments, and your question. It answers yes, no or unclear, plus a short exact quote. Code checks the quote. You get one shot: nobody tests or fixes your question before it is used.
+You add a non-code item when a fact needs meaning, not data. The item is a yes/no question. A small, cheap LLM (the judge) answers it. The judge sees a span of chat that code picks, the key arguments of the pending call, and your question. The span starts a little before the last message that names the id of the thing being changed (at most the last 8 messages after the previous change to it). If nothing names it, the span is the last agent message and the last 2 user turns. A second try may use a wider span, from the first message that names it. It answers yes, no or unclear, plus a short exact quote. Code checks the quote. You get one shot: nobody tests or fixes your question before it is used.
 
-Pointers in brackets name the lesson file: "docs" = q_lessons_docs.md, "code" = q_lessons_code.md.
+Pointers in brackets name the v4 lesson file: "docs" = q_lessons_docs.md, "code" = q_lessons_code.md. They are for readers of this file. The Stage 1 prompt pastes the text without them.
 
 ## 1. Rules, most important first
 
@@ -22,9 +22,9 @@ Pointers in brackets name the lesson file: "docs" = q_lessons_docs.md, "code" = 
    Why: half of the old questions carry "a message that asks for nothing new is no", and a test pins it [docs A7, code B3].
 8. **If two parts of the text can clash, say which wins.** For example: "A message that only says X is yes, even if it asks for nothing else."
    Why: a clash between a default and a yes form likely caused 3 yes-side misses [code A8].
-9. **Point at the arguments that matter.** Code attaches the call's full arguments. Do not copy them into the question. Name the one or two the question is about, and say the others do not matter for it.
+9. **Point at the arguments that matter.** Code shows the judge only the arguments you list in `key_args`, as the action name plus those arguments. It does not show the others. List the one or two the question is about, and do not copy their values into the question.
    Why: showing a whole call made the judge read a detail as a change in 14 cases [docs A9].
-10. **Do not ask what the chat cannot show.** The judge sees only the chat span and the arguments. If the answer needs a fact from outside, get it from O, or drop the question.
+10. **Do not ask what the chat cannot show.** The judge sees only the chat span and the key arguments. If the answer needs a fact from outside, get it from O, or drop the question.
     Why: a question about who owns an account got "unclear" and blocked a login [docs A8, code A10, code G3].
 11. **Say "judge only what is written; do not guess".** Facts the message does not give are not there.
     Why: the judge sees no data, so a guess is not grounded; the old questions about ownership and scope carry this line [code A10].
@@ -110,7 +110,7 @@ P8, compiler and question backend:
 - Hash each text. A changed text gets a new version. Cache key = (item, version, model, effort, normalized input) [code F3, docs E5].
 - Add the system line "If the question names a default or defines a word, use it." [code A4].
 - Render: inputs first, question last, then "Answer yes, no or unclear. For yes, the quote is copied exactly from <speaker>." [code, render order].
-- Attach the call arguments as a labeled block, outside the chat span, so they cannot be quoted.
+- Attach the action name and the `key_args` values as a labeled block, outside the chat span, so they cannot be quoted.
 - Two-key rule: a yes never opens a write alone; the code part must hold too [docs C4].
 - Exit path: after 2 question blocks on the same write, allow a hand-off [docs C5].
 - Lint (warning only): no K-ids or τ-bench words; length over about 600 characters; a "No:" list and a default are present.
@@ -118,7 +118,7 @@ P8, compiler and question backend:
 
 ## Open doubts
 
-1. The full call arguments go to the judge (agreed2 step 6), but v4 found that showing the whole call caused misreads [docs A9]. Rule 9 is a guess at a fix. Not tested.
+1. v4 found that showing the whole call caused misreads [docs A9]. Since F3a the judge sees only the action name plus the `key_args` the question lists (not the full call). This is a guess at a fix. Not tested.
 2. No rule here was A/B tested. The effects of few-shots, the re-ask and the defaults were never isolated [docs D1, code doubts].
 3. v4 questions were fixed after 30+30 made-up case tests. v5 questions are one shot with no test. Whether one shot reaches v4 quality is not known.
 4. v4 windows were fixed per question by hand, with role labels ("message A"). v5 uses one code-picked span of mixed speakers. Rules 2 and 12 need a fresh check on that span [docs open 5].

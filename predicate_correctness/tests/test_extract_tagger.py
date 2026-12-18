@@ -57,12 +57,52 @@ class TaggerTest(unittest.TestCase):
         self.assertEqual(sum("fallback" in l for l in log), 3)
 
     def test_whole_answer_failed(self):
-        for ans in ("not json", "{}", '{"tools": 3}', RuntimeError("boom")):
+        for ans in ("not json", "{}", '{"tools": 3}', "null", "[]"):
             with self.subTest(ans=str(ans)):
                 log = []
                 out = tagger.tag_tools(Fake(ans), "dom", INFOS, log)
                 self.assertEqual(out, {n: True for n in ("find_things", "make_thing", "poke")})
                 self.assertTrue(any("whole answer failed" in l for l in log))
+
+    def test_backend_errors_propagate(self):
+        from tracker.extract import backends
+        for exc in (RuntimeError("boom"), backends.AnswerPending("k", "r", "a"), backends.StaleAnswer("s")):
+            with self.subTest(exc=type(exc).__name__):
+                with self.assertRaises(type(exc)):
+                    tagger.tag_tools(Fake(exc), "dom", INFOS, [])
+
+    def test_file_backend_no_answer_aborts(self):
+        import tempfile
+        from tracker.extract import backends
+        with tempfile.TemporaryDirectory() as d:
+            fb = backends.FileBackend(d)
+            with self.assertRaises(backends.AnswerPending):
+                tagger.tag_tools(fb, "zz", INFOS, [])
+
+    def test_duplicate_conflict_is_write(self):
+        for order in (("read", "write"), ("write", "read")):
+            ans = rows(find_things="read", make_thing="write", poke="read")
+            ans["tools"] += [{"tool": "poke", "tag": order[1], "reason": "x"}]
+            ans["tools"][2]["tag"] = order[0]
+            log = []
+            out = tagger.tag_tools(Fake(ans), "dom", INFOS, log)
+            self.assertEqual(out["poke"], True)
+            self.assertTrue(any("twice" in l for l in log))
+        ans = rows(find_things="read", make_thing="write", poke="read")
+        ans["tools"].append({"tool": "poke", "tag": "read", "reason": "again"})
+        self.assertEqual(tagger.tag_tools(Fake(ans), "dom", INFOS, [])["poke"], False)
+
+    def test_only_exact_read_is_read(self):
+        for bad in (False, True, "READ", " read", "Read ", None, 0):
+            with self.subTest(tag=bad):
+                ans = rows(find_things="read", make_thing="write")
+                ans["tools"].append({"tool": "poke", "tag": bad, "reason": "r"})
+                self.assertEqual(tagger.tag_tools(Fake(ans), "dom", INFOS, [])["poke"], True)
+
+    def test_prompt_has_no_benchmark_tool_names(self):
+        low = tagger.PROMPT.read_text().lower()
+        for w in ("get_", "details", "calculate", "think", "transfer"):
+            self.assertNotIn(w, low)
 
     def test_junk_rows_and_unknown_tools_logged(self):
         ans = rows(find_things="read", make_thing="read", poke="read", ghost="read")
@@ -70,9 +110,9 @@ class TaggerTest(unittest.TestCase):
         ans["tools"].append({"tool": "find_things", "tag": "write", "reason": "dup"})
         log = []
         out = tagger.tag_tools(Fake(ans), "dom", INFOS, log)
-        self.assertEqual(out["find_things"], False)                      # first answer wins
+        self.assertEqual(out["find_things"], True)                       # conflicting duplicate: write
         self.assertNotIn("ghost", out)
-        self.assertEqual(sum("fallback" in l for l in log), 3)
+        self.assertEqual(sum("fallback" in l for l in log), 4)
 
     def test_through_stage0(self):
         tables = {"things": {f"t{i}": {"thing_id": f"t{i}"} for i in range(4)}}

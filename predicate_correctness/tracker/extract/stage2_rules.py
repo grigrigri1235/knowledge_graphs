@@ -6,7 +6,8 @@
 
 Choices for the keys v4 needs (see also decisions.md, "Build log P8a"):
   flags         {"a": True, "b": True, "label": "v5"}: the guard refuses a rule set without a and b.
-  rules         one per non-exception rule. logic = "<original tool name> IMPLIES (<final condition>)".
+  rules         one per non-exception rule. logic = "<action atom> IMPLIES (<final condition>)". The atom is the
+                tool's original name when that is snake_case, else its safe name (tool_names / tool_originals map it).
                 id = the global id (e.g. "C2.r1"). `actions` = [original tool name]. model_id = id.
   predicates    every O name used in a final condition (items AND subtypes, since an exception adds the subtype
                 as an atom). {name, description, source}. `source` is v4's list of where the fact comes from.
@@ -34,6 +35,7 @@ from tracker.extract import ontology as O
 env.setup_imports("tgr")
 from repro_core import ltlf                                        # noqa: E402
 
+_ATOM = __import__("re").compile(r"[a-z][a-z0-9_]*\Z")
 FLAGS = {"a": True, "b": True, "label": "v5"}
 
 
@@ -124,9 +126,13 @@ def compile_rules(o: O.Ontology, rules: Sequence[D.Rule], sentences: Sequence[An
     sent = [_sent(s) for s in sentences]
     sids = {i for i, _ in sent}
     final = apply_exceptions(rules)
-    orig = {t.name: (t.original or t.name) for t in o.tools}
+    # the action atom of a tool: its original name when that is a valid logic atom (the guard sees real names),
+    # else its safe name (a camelCase or dashed original cannot be an atom). `tool_names` maps atom -> safe name
+    # so the guard (and stage2_facts.finalize) can find the tool from the real call name.
+    orig = {t.name: (t.original if t.original and _ATOM.match(t.original) else t.name) for t in o.tools}
     if len(set(orig.values())) != len(orig):
         raise CompileError("two tools share an original name")
+    real_of = {t.name: (t.original or t.name) for t in o.tools}
     out_rules, preds, circuits = [], {}, {}
     for r, cond in final:
         if r.action not in orig:
@@ -180,6 +186,8 @@ def compile_rules(o: O.Ontology, rules: Sequence[D.Rule], sentences: Sequence[An
         "predicates": dict(sorted(preds.items())),
         "actions": {},
         "action_names": sorted(orig.values()),
+        "tool_names": {a: n for n, a in sorted(orig.items())},                  # atom -> safe name
+        "tool_originals": {a: real_of[n] for n, a in sorted(orig.items()) if real_of[n] != a},   # atom -> real name
         "circuits": dict(sorted(circuits.items())),
         "dispositions": disp,
         "background": [],

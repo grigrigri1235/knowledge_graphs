@@ -117,7 +117,7 @@ class AskLog:
 
 def make_answers_hook(sandbox: bool, store_path: Optional[str], approval: str, max_usd: float, max_calls: int,
                       log: Callable[[str], None], fake_policy: Any = "yes", asks_path: Optional[str] = None,
-                      memory: bool = False, qmod: Any = None, approval_flag: bool = False):
+                      memory: bool = False, qmod: Any = None, approval_flag: bool = False, doc: Optional[dict] = None):
     """(Questions hook, TinyMeter). tracker/questions/questions.py: the doc load_questions(); sandbox:
     FakeBackend (the module's FakeBackend); real: RealBackend (the user's approval words, a dollar budget = the
     step's hard limit, a call budget, and approval_flag: True only on the real-run path, after the approval words
@@ -125,7 +125,8 @@ def make_answers_hook(sandbox: bool, store_path: Optional[str], approval: str, m
     new record gets its conversation id and `where` (ConversationStore). The ask log: Questions's own
     (ask_log=asks_path) when it takes that keyword, else AskLog through on_ask."""
     Qmod = qmod if qmod is not None else questions_module()
-    doc = Qmod.load_questions()
+    if doc is None:                                            # v4 default; the v5 path passes its own doc (R3-12)
+        doc = Qmod.load_questions()
     from tracker.questions import questions as Q3
     if store_path is not None:
         banned = {os.path.abspath(Q3.ANSWERS_PATH)} | {os.path.abspath(p) for p in QUESTIONS_FILES}
@@ -154,19 +155,41 @@ def make_answers_hook(sandbox: bool, store_path: Optional[str], approval: str, m
     return hook, meter
 
 
+class V5QuestionRefused(KeyError):
+    """A v5 hook was asked a question that is not in its v5 questions doc (fail closed: the fact takes its blocking
+    value)."""
+
+
+def _v5_questions_class(Qmod: Any) -> Any:
+    class V5Questions(Qmod.Questions):
+        """Questions that refuses any question outside its own doc, before any store read or backend call."""
+        v5_doc = True
+
+        def ask(self, qid: str, inputs: Dict[str, Any], **kw: Any) -> dict:
+            if qid not in (self.doc.get("questions") or {}):
+                raise V5QuestionRefused(f"question {qid!r} is not in the v5 questions doc")
+            return super().ask(qid, inputs, **kw)
+    return V5Questions
+
+
 def make_v5_answers(hook: Any, domain: str, data_dir: Optional[str] = None, qmod: Any = None) -> Any:
     """The v5 answers hook of one domain: Questions(backend, doc=<data/v5/<domain>/questions.json>), on the v4 hook's
-    own backend (already metered), store, ask log and on_ask, so the budget and the run's records are shared."""
+    backend (already metered), store, ask log and on_ask, so the budget and the run's records are shared. The shared
+    backend is never changed (Questions passes the v5 doc to every backend call); the v5 doc must carry the model,
+    effort and price of the run's backend, else the run is refused. The hook refuses a question outside the v5 doc."""
     import json
     from tracker.guard import arms
     Qmod = qmod if qmod is not None else questions_module()
     with open(arms.v5_files(domain, data_dir)["questions"], encoding="utf-8") as f:
         doc = json.load(f)
+    bdoc = getattr(hook.backend, "doc", None)
+    ref = bdoc if isinstance(bdoc, dict) and "model" in bdoc else hook.doc
+    for k in ("model", "effort", "price"):
+        if doc.get(k) != ref.get(k):
+            raise RunRefused(f"v5 questions ({domain}): {k} {doc.get(k)!r} != the run's {ref.get(k)!r}")
     kw: Dict[str, Any] = {"doc": doc, "keep_log": False}
     if getattr(hook, "ask_log_path", None):
         kw["ask_log"] = hook.ask_log_path
-    if hasattr(hook.backend, "doc"):
-        hook.backend.doc = doc          # the backend's quote sources / schema come from the v5 doc, not v4's questions file
-    out = Qmod.Questions(hook.backend, hook.store, **kw)
+    out = _v5_questions_class(Qmod)(hook.backend, hook.store, **kw)
     out.on_ask = hook.on_ask
     return out

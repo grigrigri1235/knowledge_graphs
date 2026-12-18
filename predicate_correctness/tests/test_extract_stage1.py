@@ -195,6 +195,8 @@ class RunTests(unittest.TestCase):
             with self.assertRaises(S.BackendError):
                 S.run("library", Boom(), policy_text=POLICY, o0=lib_o(), out_dir=Path(t), log=lambda *_: None)
             self.assertTrue(json.loads((Path(t) / "summary.json").read_text())["status"].startswith("aborted"))
+            self.assertFalse((Path(t) / "rules.json").exists())          # not final: partial names only
+            self.assertTrue((Path(t) / "rules.partial.json").exists())
 
 
 def qitem(name, **kw):
@@ -301,6 +303,16 @@ class FailedPartPolicyTests(RunTests):
         self.assertEqual([r["id"] for r in json.loads((out / "rules.json").read_text())], ["C2.r1", "C2.r2"])
         self.assertEqual([x["id"] for x in self.summary["dropped_rules"]], ["C2.r3"])
 
+    def test_model_broken_flag_never_drops_a_safety_rule(self):
+        q = qitem("member_agrees")
+        q["broken"] = True                                         # the model sets the runner's flag, no reason
+        out = self.c2(draft_with([rule("r1", "renew_loan", "member_agrees", ["S3"])], [q]))
+        self.assertEqual([r["id"] for r in json.loads((out / "rules.json").read_text())], ["C2.r1"])
+        self.assertEqual(self.summary["dropped_rules"], [])
+        item = next(i for i in json.loads((out / "O.json").read_text())["items"] if i["name"] == "member_agrees")
+        self.assertFalse(item.get("broken"))
+        self.assertTrue(any("set by the runner only" in x.get("problem", "") for x in lines(out, "warnings.jsonl")))
+
     def test_whole_chunk_failure_is_incomplete_and_run_continues(self):
         c3 = draft_with([rule("r1", "open_loan", "TRUE", ["S6"])])
         out = self.run_stage1({"C2": "this is not json", "C3": c3})
@@ -346,8 +358,20 @@ class PromptTests(unittest.TestCase):
 
     def test_template_has_lessons_and_no_domain_words(self):
         system, user = S.load_template()
-        lessons = "\n".join(Path(LESSONS).read_text(encoding="utf-8").splitlines()[:93])
-        self.assertIn(lessons.strip(), system)
+        # the prompt pastes lessons lines 1-93 minus the bracket pointers the model cannot follow, with the
+        # key-args-only wording for rule 9 and the judge's inputs
+        skip = ("Pointers in brackets", "Code attaches the call", "Why: showing a whole call", "You add a non-code item", "The judge sees only the chat span")
+        for ln in Path(LESSONS).read_text(encoding="utf-8").splitlines()[:93]:
+            if ln.strip() and not any(k in ln for k in skip):
+                want = re.sub(r"\s*\[(?:docs|code|council|plan)[^\]]*\]", "", ln).rstrip()
+                self.assertIn(want, system, ln)
+        self.assertNotIn("[docs", system)
+        self.assertNotIn("agreed3", system)
+        self.assertNotIn("plan window", system)
+        self.assertIn("only the arguments you list in `key_args`", system)
+        self.assertIn("The judge sees a span of chat that code picks, the key arguments of the pending call", system)
+        self.assertNotIn("full arguments", system)
+        self.assertNotIn("the pending call's arguments", system)
         text = (system + user).lower()
         for w in ("airline", "retail", "flight", "reservation", "baggage", "tau", "τ"):
             self.assertIsNone(re.search(rf"\b{w}\b", text), w)

@@ -18,6 +18,7 @@ How to work:
 - Write the failing test first and see it fail. Then fix.
 - Run only your own test modules (your brief names them) plus tests.test_no_gold_scan. Never the full suite. Never proof_gates.sh: the final checker runs them. List every v4 file you edited in your report.
 - No paid call, no network, no approval flag, no commit.
+- Never run git stash, checkout, reset, restore or clean: other agents' uncommitted work in the same tree would be lost (an agent tried `git stash` on 2026-12-18; auto mode denied it). Use `git diff` to look.
 - Build log: at the end, append your lines with ONE shell append (`cat >> v5_architechture/rule_building/decisions.md <<'EOF'` ... ), under the heading your brief gives. Never use an editor on decisions.md (others append at the same time). Never edit old lines.
 - Budget: about 100k tokens. Proxy stop: after about 40 tool calls, finish with tests passing and report what is left.
 - Final message: at most 12 lines: what changed (file:function), tests run and their result, v4 files edited, anything left or blocking, your tool-call count.

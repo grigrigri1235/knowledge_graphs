@@ -78,13 +78,25 @@ class Generic(unittest.TestCase):
     def test_library_policy(self):
         chunks, sents = split_policy(LIBRARY)
         self.assertEqual([c.title for c in chunks], ["Library Loan Policy", "Fines", "Renewals"])
-        self.assertEqual(len(sents), 7)
-        self.assertEqual(sents[1].text, "Loans last 21 days, e.g. novels and textbooks alike.")
-        self.assertIn("$0.5", sents[2].text)
-        self.assertIn("$10.5", sents[3].text)
-        self.assertEqual(sents[4].text, "Dr. Smith's reserve shelf is exempt (see Sec. 4).")
+        # guessed titles are numbered as sentences too (R1-4): 7 body sentences + 3 titles
+        self.assertEqual(len(sents), 10)
+        self.assertEqual(sents[0].text, "Library Loan Policy")
+        self.assertEqual(sents[2].text, "Loans last 21 days, e.g. novels and textbooks alike.")
+        self.assertIn("$0.5", sents[4].text)
+        self.assertIn("$10.5", sents[5].text)
+        self.assertEqual(sents[6].text, "Dr. Smith's reserve shelf is exempt (see Sec. 4).")
         self.assertEqual(sents[-1].text, "Reserved books cannot be renewed!")
         self.assertEqual(sents[-1].chunk_id, "C3")
+
+    def test_short_rule_line_is_a_sentence_without_headings(self):
+        for line in ("Do not refund gift card purchases", "Never cancel an order without explicit user approval"):
+            chunks, sents = split_policy(f"Intro text here.\n\n{line}\nRefunds go to the original payment method.\n")
+            self.assertIn(line, [s.text for s in sents])
+            self.assertTrue(all(i in [x.id for x in sents] for c in chunks for i in c.sentence_ids))
+
+    def test_markdown_title_not_a_sentence(self):
+        _, sents = split_policy("# A\nx y.\n## B\nz.")
+        self.assertEqual([s.text for s in sents], ["x y.", "z."])
 
     def test_json_roundtrip_and_empty(self):
         chunks, sents = split_policy(LIBRARY)

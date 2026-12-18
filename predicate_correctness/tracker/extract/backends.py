@@ -45,14 +45,18 @@ class FileBackend:
         self.dir.mkdir(parents=True, exist_ok=True)
         req, ans = self.dir / f"{key}.request.json", self.dir / f"{key}.answer.json"
         sha = request_sha(messages, schema)
-        if ans.exists() and req.exists():
+        if ans.exists():
+            # an answer counts only for the request it was written for: the request file must exist, hold a sha,
+            # and the sha must equal the one rendered now.
             try:
-                old = json.loads(req.read_text(encoding="utf-8")).get("sha256")
-            except ValueError:
+                old = json.loads(req.read_text(encoding="utf-8")).get("sha256") if req.exists() else None
+            except (ValueError, AttributeError):
                 old = None
             if old != sha:
-                raise StaleAnswer(f"{key}: {ans.name} was written for another request (stored sha {old}, now "
-                                  f"{sha}); an earlier answer changed. Delete {ans.name} and answer again.")
+                why = ("there is no request file" if not req.exists() else
+                       "the request file has no sha" if old is None else "an earlier answer changed")
+                raise StaleAnswer(f"{key}: {ans.name} was not written for this request ({why}; stored sha {old}, "
+                                  f"now {sha}). Delete {ans.name}, rerun to get the request, then answer again.")
         req.write_text(json.dumps({"key": key, "system": messages["system"], "user": messages["user"],
                                    "json_schema": schema, "answer_file": str(ans), "sha256": sha},
                                   indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

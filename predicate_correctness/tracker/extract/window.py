@@ -190,6 +190,12 @@ def _key_pattern(key: str) -> "re.Pattern[str]":
     return re.compile(r"(?<![A-Za-z0-9_])" + re.escape(key.lstrip("#")) + r"(?![A-Za-z0-9_])", re.I)
 
 
+def _norm_id(v: Any) -> str:
+    """Same id rule as _key_pattern (strip a leading '#', ignore case): used for the floor comparison.
+    Case-folding fails closed: a floor found for a case-variant id drops stale approvals."""
+    return str(v).strip().lstrip("#").casefold()
+
+
 # ----------------------------------------------------------------------------------------------- the rule
 
 def pick_window(messages: Any, events: Optional[Sequence[dict]], pending_call: Dict[str, Any], o: Any,
@@ -240,17 +246,17 @@ def pick_window(messages: Any, events: Optional[Sequence[dict]], pending_call: D
                 floor = ev["ref"] if floor is None else max(floor, ev["ref"])
     elif tool is not None and (kind == "write" and effect == "update" or kind in ("read", "respond")):
         if kind == "write":
-            want = set(_target_values(tool, args))
+            want = {_norm_id(v) for v in _target_values(tool, args)}
         else:
-            want = set(keys) if kind == "respond" else set(raw)
+            want = {_norm_id(v) for v in (keys if kind == "respond" else raw)}
         for ev in events:
             t = _tool(o, ev["tool"])
             if not _is_write(t) or not ev.get("ok"):
                 continue
             if kind == "write" and t is not tool:        # write: same tool only (agreed3)
                 continue
-            have = set(_target_values(t, ev.get("args") or {})) if kind == "write" \
-                else set(_ref_values(t, ev.get("args") or {}))
+            have = {_norm_id(v) for v in (_target_values(t, ev.get("args") or {}) if kind == "write"
+                                          else _ref_values(t, ev.get("args") or {}))}
             if want & have:
                 floor = ev["ref"] if floor is None else max(floor, ev["ref"])
 

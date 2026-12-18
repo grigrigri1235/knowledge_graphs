@@ -42,11 +42,14 @@ import ast
 import contextlib
 import copy
 import json
+import logging
 import os
 import re
 from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 from tracker import env as tenv
+
+_LOG = logging.getLogger(__name__)
 from tracker.extract import helpers as H
 from tracker.extract import ontology as O
 from tracker.facts import expr as L
@@ -181,9 +184,11 @@ class _Binder:
         return f"{ASK_HELPER}({_lit(k)}, {WINDOW_HELPER}({_lit(k)}))"
 
     def _own(self, tool: Optional[str], name: str) -> Any:
-        if self.tool_name is not None and tool != self.tool_name:
+        tl = self.o.tool(tool or "")
+        here = self.T.name if self.T is not None else self.tool_name
+        if self.tool_name is not None and (tl.name if tl is not None else tool) != here:
             raise _Unbound(f"{name}: belongs to action {tool}, not to {self.tool_name}")
-        return self.o.tool(tool or "")
+        return tl
 
     def _expand(self, name: str) -> str:
         o = self.o
@@ -413,6 +418,50 @@ def _ask_sites(expr: str, pol: Optional[bool] = True) -> List[Tuple[str, Optiona
     return out
 
 
+def _canon(o: O.Ontology, t: Optional[str]) -> Optional[str]:
+    """A tool's safe name (a hint or an item may give its original name)."""
+    tl = o.tool(t) if t else None
+    return tl.name if tl is not None else t
+
+
+def set_if_nonexistent(facts_doc: dict, only: Optional[Iterable[str]] = None) -> None:
+    """R2-1/R3-1 (fail closed): every part gets `if_nonexistent` = the value that gives the FACT its blocking value
+    when a row (or an id of the wrong type) is missing. A part counts toward the fact positively, except the skip
+    part of "NOT a AND b" (negated: it takes `not blocking_value`). Uses the facts' current blocking_value, so call
+    it again after fill_from_rule_table, and for every twin (a twin has its own blocking value)."""
+    for fname, e in facts_doc["facts"].items():
+        if only is not None and fname not in only:
+            continue
+        bv = e.get("blocking_value")
+        if not isinstance(bv, bool):
+            continue
+        for pid, p in e["parts"].items():
+            neg = e.get("combine") == "NOT a AND b" and pid == "a"
+            p["if_nonexistent"] = (not bv) if neg else bv
+
+
+def refresh_questions(facts_doc: dict, questions_doc: dict) -> None:
+    """R2-5: recompute each question's `facts` list and per-fact `allow` values from the FINAL facts (after the
+    action splits, the polarity twins and fill_from_rule_table), in place. One entry per final fact name."""
+    from tracker.questions import questions as Q
+    domain = facts_doc.get("domain") or next(iter(next(iter(questions_doc["questions"].values()))["facts"]), "")
+    facts_of: Dict[str, Set[str]] = {}
+    allow_of: Dict[str, Dict[str, Optional[bool]]] = {}
+    for fname, e in facts_doc["facts"].items():
+        bval = e.get("blocking_value")
+        for pid, p in e["parts"].items():
+            base_pol = False if (e.get("combine") == "NOT a AND b" and pid == "a") else True
+            for qid, pol in _ask_sites(p["expr"], base_pol):
+                facts_of.setdefault(qid, set()).add(fname)
+                val = None if (pol is None or not isinstance(bval, bool)) else ((not bval) if pol else bval)
+                seen = allow_of.setdefault(qid, {})
+                seen[fname] = val if seen.get(fname, val) == val else None
+    for qid, q in questions_doc["questions"].items():
+        q["facts"] = {domain: sorted(facts_of.get(qid, []))}
+        q["allow"] = dict(sorted((f, v) for f, v in allow_of.get(qid, {}).items() if v is not None))
+        q["text_sha256"] = Q.question_hash(q)
+
+
 def _question_entry(o: O.Ontology, it: O.Item, qid: str, facts_of: List[str], domain: str,
                     allow: Optional[Dict[str, bool]] = None) -> dict:
     from tracker.questions import questions as Q
@@ -508,7 +557,8 @@ def compile_facts(o: O.Ontology, used_names: Any, blocking: Dict[str, Any], *, d
             binders[tool] = _Binder(o, tool, qids)
         return binders[tool]
 
-    def emit(n: str, fname: str, cl: List[str], it: Any, sk: Optional[str], main: str, stub: bool = False) -> None:
+    def emit(n: str, fname: str, cl: List[str], it: Any, sk: Optional[str], main: str, stub: bool = False,
+             why: Optional[str] = None) -> None:
         bv = blocking.get(n)
         extra = bv if isinstance(bv, dict) else {}
         bval = extra.get("blocking_value") if isinstance(bv, dict) else bv
@@ -517,8 +567,8 @@ def compile_facts(o: O.Ontology, used_names: Any, blocking: Dict[str, Any], *, d
             return
         parts: Dict[str, dict] = {}
         if stub:
-            why = next((getattr(o.item(m) or o.subtype(m), "broken_reason", None) for m in cl if _is_broken(o, m)),
-                       None)
+            why = why or next((getattr(o.item(m) or o.subtype(m), "broken_reason", None)
+                               for m in cl if _is_broken(o, m)), None)
             parts["a"] = {"source": "structure", "plain": f"{n}: broken, always blocks ({why})", "expr": main,
                           "question": None, "about": None}
             combine = "a"
@@ -576,7 +626,7 @@ def compile_facts(o: O.Ontology, used_names: Any, blocking: Dict[str, Any], *, d
             "reason": f"Compiled from O {n}" + (f" (sentences {', '.join(policy)})" if policy else "") + ".",
             "v2": "none: a v5 fact (no v2 counterpart).",
         }
-        for m in cl:
+        for m in ([] if stub else cl):
             if m in asked_by and fname not in asked_by[m]:
                 asked_by[m].append(fname)
 
@@ -588,11 +638,13 @@ def compile_facts(o: O.Ontology, used_names: Any, blocking: Dict[str, Any], *, d
             if o.value_type(n) != "boolean":
                 problems.append(f"{n}: a fact must be boolean, not {o.value_type(n)}")
                 continue
-            tools: List[Optional[str]] = sorted(_leaf_tools(o, cl))
+            tools: List[Optional[str]] = sorted(_canon(o, t) for t in _leaf_tools(o, cl))
             if not tools:
-                tools = list(hints[n]) or [None]
+                tools = sorted({_canon(o, t) for t in hints[n]}) or [None]
+            tools = sorted(set(tools), key=str)
             it = o.item(n)
             exprs: Dict[Optional[str], Tuple[Optional[str], str]] = {}
+            unbound: List[str] = []
             for t in tools:
                 try:
                     b = binder(t)
@@ -601,7 +653,17 @@ def compile_facts(o: O.Ontology, used_names: Any, blocking: Dict[str, Any], *, d
                     else:
                         exprs[t] = (None, b.expand(n))
                 except (_Unbound, L.LookupFormatError, ValueError) as e:
-                    problems.append(f"{n}: {e}")
+                    unbound.append(str(e))
+            if unbound:
+                # R2-6: one fact that cannot bind must not stop the domain. Stub it (blocking value, as a broken
+                # item) and keep the rest; list it in the warnings and the log.
+                why = "cannot be bound: " + "; ".join(unbound)
+                msg = f"{n}: stubbed (always blocks), {why}"
+                _LOG.warning("stage2_facts: %s", msg)
+                if warnings is not None and msg not in warnings:
+                    warnings.append(msg)
+                emit(n, n, cl, None, None, f"{BROKEN_HELPER}({_lit(n)})", stub=True, why=why)
+                continue
             if not exprs:
                 continue
             if len(set(exprs.values())) > 1:
@@ -613,6 +675,7 @@ def compile_facts(o: O.Ontology, used_names: Any, blocking: Dict[str, Any], *, d
                 variants = [(n, next(iter(exprs.values())))]
             for fname, (sk, main) in variants:
                 emit(n, fname, cl, it, sk, main)
+    ordered_nc = [n for n in ordered_nc if asked_by[n]]      # a question only a stubbed fact would use is dropped
     for n in ordered_nc:
         _check_item_texts(o.item(n), problems, warnings) if n not in facts else None
     if problems:
@@ -624,6 +687,7 @@ def compile_facts(o: O.Ontology, used_names: Any, blocking: Dict[str, Any], *, d
                            f"Question parts call {ASK_HELPER}('K<n>', {WINDOW_HELPER}('K<n>')); {WINDOW_HELPER} is a "
                            f"scoped structure helper P9 provides.",
                  "domain": domain, "schema_version": FF.SCHEMA_VERSION, "facts": facts}
+    set_if_nonexistent(facts_doc)
     return facts_doc, _questions_doc(questions, domain, base_questions)
 
 
@@ -643,6 +707,7 @@ def fill_from_rule_table(facts_doc: dict, rule_table: dict) -> List[str]:
             e["blocking_value"] = r["blocking"][0]
         else:
             out.append(f"{n}: the rule table gives blocking values {r['blocking']}")
+    set_if_nonexistent(facts_doc)
     return out
 
 
@@ -656,7 +721,9 @@ def finalize(rule_set: dict, facts_doc: dict) -> Tuple[dict, dict]:
     from tracker.extract import stage2_rules as SR
     from tracker.facts import rule_table as RT
     have = facts_doc["facts"]
-    rs = SR.rename_atoms(rule_set, lambda r, a: (f"{a}{AT}{r['action']}" if f"{a}{AT}{r['action']}" in have
+    safe = rule_set.get("tool_names") or {}                 # action atom -> safe name (facts are split by safe name)
+    rs = SR.rename_atoms(rule_set, lambda r, a: (f"{a}{AT}{safe.get(r['action'], r['action'])}"
+                                                 if f"{a}{AT}{safe.get(r['action'], r['action'])}" in have
                                                  and a not in have else None))
     facts = dict(have)
     table = RT.build_table(rs)
@@ -670,6 +737,7 @@ def finalize(rule_set: dict, facts_doc: dict) -> Tuple[dict, dict]:
         if new not in facts and n in facts:
             facts[new] = copy.deepcopy(facts[n])
             facts[new]["blocking_value"] = True
+            set_if_nonexistent({"facts": {new: facts[new]}})          # R2-1: the twin's own blocking value
     return rs, dict(facts_doc, facts=facts)
 
 
@@ -691,6 +759,7 @@ def check(facts_doc: dict, questions_doc: dict, domain: str, o: O.Ontology, rule
 def write_files(facts_doc: dict, questions_doc: dict, out_dir: str) -> Tuple[str, str]:
     """facts.json and questions.json in out_dir (data/v5/<domain>/). Stable: indent 2, trailing newline."""
     os.makedirs(out_dir, exist_ok=True)
+    refresh_questions(facts_doc, questions_doc)
     paths = []
     for name, doc in (("facts.json", facts_doc), ("questions.json", questions_doc)):
         p = os.path.join(out_dir, name)

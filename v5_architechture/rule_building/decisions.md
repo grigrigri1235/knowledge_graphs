@@ -327,3 +327,85 @@ Smoke test of the v5 pipeline with no guard, no LLM ($0): `predicate_correctness
 - v5_smoke both: airline rules=5 facts=7 questions=3 helpers=1 drops=0; retail rules=6 facts=7 questions=2 helpers=0 drops=0.
 - v5_e2e --compile smoke, same 6 conversations: 5 of 5 criteria PASS. Actions = checks in all 6 (8,11,14,6,7,13), blocks 13, asks 26 (yes 20, no 6), unresolved 0, network events 0, judge calls {}, workarounds none. Identical to the wave 2 rerun.
 - Failures: none.
+- R2-2 (user, 2026-12-18): option (b). A bad skip whose skip_value equals the blocking value makes the whole item a stub that always blocks. Other bad skips: cleared as before. User: "it shouldnt happen at all": so also make bad skips hard to write (prompt rules, schema names), follow-up brief.
+
+## Build log F5 (runtime_v5 review fixes)
+- R3-2: runtime_v5._scope_for keeps ONE HelperScope per O (cap 16, keyed by id(o), o held). The v5 ask helper (_ask_current) reaches the current Runtime through a ContextVar set by bind_v5, so events stay per bind and per thread. Scope key is stable, so the compile cache no longer grows per check.
+- R3-3: runtime_v5.Runtime._call skips the quote check when hook.standin is true (stand-in "yes" carries quote ""). Real answers keep the full check. Errors still raise UseBlockingValue (no block turned into allow).
+- Tests: ScopeReuseAndStandin in tests/test_extract_runtime_v5.py (stable scope key, per-bind events, stand-in yes passes). Ran test_extract_runtime_v5, test_no_gold_scan, test_arm_v5: OK.
+
+## Build log F1a (tagger review fixes)
+- R1-1: tagger.tag_tools calls backend.complete outside the try; AnswerPending, StaleAnswer and API errors propagate and abort the Stage 0 build. Only parse/shape errors (ValueError, KeyError, TypeError) fall back to all-write.
+- R1-2: a tool with two rows of different tags is write (logged). Same tag twice is fine.
+- R1-3: in answer rows only the exact string "read" gives read; bool, "READ", padded strings, null are write (logged). Bool stays valid in the tags= dict (as_write unchanged).
+- R1-11: prompts/tagger.md read examples now generic ("looking up, listing, counting and computing from given inputs").
+- Tests added in tests/test_extract_tagger.py; old RuntimeError "whole answer failed" case replaced by a propagation test.
+
+## Build log F2 (splitter and window review fixes)
+- R1-4 (splitter.py _blocks): in heading-guess mode (no "#" lines) the guessed title line stays in the body as its own unit, so it gets a sentence id and a short rule line cannot be lost. Chosen over a verb word list: simpler, no list to maintain, fails closed. Cost: title text also appears as a sentence (library test goes 7 to 10 sentences). "#" titles are not numbered. Airline and retail splits are byte-identical (json md5 unchanged: 8790fdf4.., 0af8c7e7..).
+- R1-10 (window.py _norm_id): floor id comparison (want/have) now strips a leading "#" and casefolds, same rule as the mention regex (re.I, "#" stripped). Case-insensitive on both sides fails closed: a floor found for a case variant drops stale approvals, while a missed floor keeps them.
+- Tests added: splitter (short rule line without headings, md title not a sentence), window (case/hash floor match). tests.test_extract_splitter, test_extract_window, test_no_gold_scan: 52 OK.
+
+## Build log F6a (answers hook review fixes)
+- R3-4: tracker/runner/answers.py make_v5_answers no longer sets hook.backend.doc (Questions passes the v5 doc to every backend call). It refuses (RunRefused) a v5 doc whose model/effort/price differ from the run's backend doc, so the shared backend and the v4 arm are untouched.
+- R3-5: make_v5_answers returns a Questions subclass (V5Questions) whose ask raises V5QuestionRefused (KeyError) for a qid not in its own v5 doc, before any store read or call. arms.build_v5_tracker check (v5_doc = True marker on the hook) is left to F6b.
+- R3-12: make_answers_hook has a new optional `doc=` (default None = v4 file, unchanged); the runner's v5 path can pass the v5 doc so no v4 questions file is read. The run.py wiring and the DOMAINS/preload part belong to F6b (run.py, not mine).
+- Tests: new tests/test_v5_answers.py (5). tests/test_v5_e2e.py test_make_v5_answers_sets_backend_doc now asserts the backend doc stays None.
+
+## Build log F1b (stage0 review fixes)
+- R1-5 stage0.build_tool: a type named in the tool name/description that a non-list arg identifies now wins over a junction type (update, not create). Exception: when the tool name's or description's first word is a create verb (CREATE_WORDS), the junction still wins (borrow_book stays create loan).
+- R1-6 stage0.load_env: tool modules import by package name only when that package is the env folder; otherwise by file path. env_root without package works.
+- R1-8 stage0.build_tool: write tool with no type hint (no name/description/arg type) gets no target: effect, target_type, target_arg stay None, logged. No more types[0] guess, no IndexError on empty data. NOTE: O.validate rejects such a write tool (effect must be create/update); ontology.py not edited by F1b.
+- R1-9 stage0.load_env: new optional log param; each skipped data file is logged (logging warning + log line); build_domain puts these lines first in its log.
+- Airline and retail Stage 0 tool effects/targets/owners unchanged (diffed before/after, canned tagger). Tests: ReviewFixesTest in tests/test_extract_stage0.py.
+
+## Build log F6b (arm and tracker review fixes)
+- R3-6: tracker/guard/tracker.py `_EventProbe` (Probe + push_event into tls.v5_events); `_fact_values` uses it, so probe-pass events (empty_window) reach rec["v4"]["v5_events"].
+- R3-7: arms.py `v4_helpers_used`; `build_v5_tracker` adds a problem for every helper a fact part calls that is not in the v5 scope (inside bind_v5), so FactFileProblem is raised.
+- R3-8: arms.py `offline_v5_source` decides once at build: only "no env package" (FileNotFoundError under the domain's env dir, or ModuleNotFoundError of the package itself) gives the empty database; any other load error is raised. `source.label` -> info["state_source"] is "rebuilt" or "empty_db".
+- R3-10: one write tag = O `writes` (the validator requires it as a bool; `kind` is optional and unchecked). tracker.py `_WritesOnly` feeds write_tools_from / object_id_paths_from; live_db already used writes. block_memory.py still reads kind or writes (not mine): change it to `writes` only if wanted.
+- tests: test_arm_v5 (4 new), test_live_db (1 new). tests/test_v5_no_v4_deps.py line 318 still expects "rebuilt" for a domain without env package; it must expect "empty_db" (not my file).
+
+## Build log F3b (draft review fixes)
+- R2-2: draft.py validate_draft now post-processes skip faults (_skip_stubs). A bad skip with a boolean skip_value equal to the item's blocking value (polarity of its atom in this draft's and earlier rules' conditions; exception rules count as both; unknown use = unknown) is tagged structural, so prune stubs the item (broken, reason names the bad skip). Unknown blocking value also stubs (fail closed). Other bad skips (skip_value null/junk, or the allowing value) are cleared as before. No stage1.py change needed.
+- R2-3: draft.py strip_runner_keys(obj) removes broken/broken_reason from every item/subtype of a model answer, in place, returns notes. NEEDS stage1.run to call it on the parsed object (next to the chunk_id strip) before prune; not wired (stage1.py is F3a's).
+- R1-7: validate_draft accepts a rule action given by the tool's original name (as Ontology.tool does); apply_draft rewrites it to the safe name, so Stage 2 agrees. Key-arg and exception-parent action checks compare safe names.
+- Tests: tests.test_extract_draft class F3bFixes (7 tests); tests.test_extract_draft + tests.test_no_gold_scan pass.
+
+## Build log F4 (stage2 review fixes)
+- R2-1/R3-1: stage2_facts.set_if_nonexistent sets every part's if_nonexistent to the value that gives the fact its blocking value (skip part of "NOT a AND b": the opposite). Called at the end of compile_facts, fill_from_rule_table, and for each twin in finalize (own bv). Tests: FailClosed (bv True and False, int id, row one hop away).
+- R2-5: new SF.refresh_questions(facts_doc, questions_doc) recomputes each question's `facts` list and `allow` from the FINAL facts (splits, twins), and rehashes. write_files calls it. NEEDS CALLER: scripts/v5_smoke.py and the runner must call SF.refresh_questions after SF.fill_from_rule_table (before SF.check) if they do not go through write_files first. Tests: AllowAfterSplits.
+- R2-6: an unbindable fact is stubbed (v5_broken, reason in plain text), logged and appended to `warnings`; compile no longer raises for it. Questions only a stubbed fact would use are dropped (K numbers may have gaps). Only validation problems still raise.
+- R2-7: stage2_rules uses the original name as the action atom only when it is snake_case, else the safe name. rule_set gets `tool_names` {atom: safe} and `tool_originals` {atom: real name} (only where they differ). compile_facts and _Binder._own canonicalize tool names to safe names; finalize maps rule action atom -> safe name for __at_ splits. Old test "renew-loan raises" changed to compile. NEEDS GUARD: tracker/guard/tracker.py:417 must map the real call name through rule_set["tool_originals"] (invert it) before `aspm.circuit([tool])`; not done (not my file).
+
+## Build log F3a (stage1, backend, prompt review fixes)
+- R2-4: stage1.run finish(): status complete/incomplete writes O.json / rules.json and deletes O.partial.json / rules.partial.json; any other status (pending, aborted) writes only O.partial.json / rules.partial.json and deletes O.json / rules.json of an older run. On pending at Ck, leftover C<j>.draft.json / raw.txt of later chunks are deleted. scripts/v5_smoke.py run_domain raises RuntimeError unless stage1 status is complete.
+- R2-8: FileBackend.complete: an answer is returned only when the request file exists, holds a sha256, and equals the sha rendered now. Otherwise StaleAnswer (message says delete the answer, rerun, answer again). Pre-written answers with no request are refused.
+- R2-10/11/12: prompts/stage1.md lessons section: bracket pointers (docs/code/council/plan) removed; rule 9 and rule 10 and the section intro say the judge sees only the key_args (as action name plus those args) and describe the window (8-message span from the last mention, fallback last agent message + 2 user turns, wider span on retry). Kept: all Why lines, no domain words. Prompt still says `second` is shorter than the whole question (matches stage2_facts / ontology; draft.py compare-to-ask is another agent's file). questions_base system 2 text not touched (out of scope).
+- Tests: stage1 prompt test now checks lessons lines 1-93 minus pointers (no verbatim paste), plus the new wording; backends tests pre-write no answers, read rules.partial.json while pending; new tests for refusal, partial files, smoke refusal.
+
+## Build log G1 (stage1 follow-ups)
+- FU3: stage1.run calls `D.strip_runner_keys(obj)` right after chunk_id is popped, before prune. Each removal is a "field" warning note. Also fixed a duplicate `notes` init there. Test: model-set `broken: true` without reason keeps the rule and the item (tests/test_extract_stage1.py).
+- FU2: skip is a free expression string in draft_schema.json; a schema cannot constrain the names inside it. So no per-chunk enum. Added a "Skip rules" section to prompts/stage1.md (allowed names, skip_value strictly true/false, both-or-neither, what a bad skip does: blocking skip_value or unknown -> always-block stub, else skip cleared). Generic wording.
+- Lessons: lessons/question_style.md intro, rule 9, rule 10, open doubt 1 and builder note now match stage1.md after F3a (judge sees action name + key_args only). Evidence refs in brackets kept (for readers); the prompt strips them. Prompt test passes.
+
+## Build log G3 (O follow-ups)
+- FU6: ontology.validate allows a write tool with effect, target_type, target_arg, target_source all None (untyped write from Stage 0). Any one of them set without an effect is a problem. target_id on such a tool still fails validation (needs an update tool).
+- FU6 window.py: no code change needed. With no effect the key list is empty, so pick_window takes the no-mention fallback window (last user turns + last agent message), no floor. Test: UntypedWrite in test_extract_window.
+- FU6 stage2_facts.py: no code change needed. A db field on the target of an untyped write has no start row, so the binder raises _Unbound and the fact is stubbed with its blocking value (warning logged). Test: FailClosed.test_untyped_write_db_field_takes_blocking_value.
+- FU8: scripts/v5_smoke.py calls SF.refresh_questions(facts, questions) between fill_from_rule_table and check. Stage1 status check kept. Test: test_v5_smoke call-order test.
+
+## Build log G2 (guard and runner follow-ups)
+- FU1: runner/run.py already passes the v5 doc through make_v5_answers (R3-12), no change needed. arms.build_v5_tracker now raises ValueError for an answers hook without `v5_doc is True` (R3-5, fail closed). `answers=None` (offline, no hook) still allowed: no v4 questions can be read without a hook. Test helpers (test_arm_v5 v5hook(), test_v5_no_v4_deps fake_answers) set v5_doc; tests: test_non_v5_hook_is_refused, test_v5_hook_carries_the_v5_doc_flag.
+- FU9: guard/tracker.py Tracker._rule_atom (new, additive) maps the real call name to the rule atom via rule_set["tool_originals"] (atom -> real); used before aspm.circuit in _fact_values. v4 rule sets have no key: unchanged. Tests: test_call_name_maps_to_the_rule_atom, test_camel_tool_circuit_is_found (made-up changeBooking).
+- FU7: test_v5_no_v4_deps expects state_source "empty_db". block_memory.write_tools_from and object_id_paths_from use `writes` only (R3-10); test_write_tools_from_uses_writes_only.
+- v4 files edited: tracker/guard/tracker.py (v5 part only).
+
+## Build log wave 4 (final check)
+- Full suite (scripts/run_tests_parallel.sh, output/logs/v4_tests_20261218T144650Z_totals.txt): 43 modules, 1177 tests, all OK, 0 not exit 0 (wave 3: 42 modules, 1099).
+- proof_gates.sh light: OVERALL PASS. G3 1177 tests/43 modules; G1:standin rows c59687f9eaa5 = baseline; G1:saved rows 544ad5e6cc0f = baseline.
+- v5_smoke: airline rules 5, facts 7, questions 3, helpers 1, drops 0; retail 6/7/2/0/0. Same as wave 3, no change. (script prints no stubs count; drops 0.)
+- v5_e2e --compile smoke, same 6 conversations, policy yes: 5 criteria PASS. 13 blocks, 26 fake calls, 20 yes, 6 no, 0 unresolved, network 0, judge calls {}, state source rebuilt. Same as the wave 2 rerun. v5 event column is now 30 (was 26) because 4 empty_window events (no call, answer no) are logged; ask branches yes 20, no 6, empty_window 4.
+- Check a (standin quote skip): runtime_v5.py:143,149,175 test getattr(hook,"standin",False). hook = ctx.answers() (runtime_v5.py:~191). Only questions.py:280 StandInAnswers sets standin=True (plus guard/fact_pass.py:54 test helper, tracker.py:392,401 v4 saved_judge meaning). arms.py:166-168 build_v5_tracker raises unless answers.v5_doc is True; only runner/answers.py:166 (make_v5_answers hook, standin = False from questions.py:1129 base) sets v5_doc. StandInAnswers has no v5_doc, so it is rejected. runner/run.py has no standin use. Confirmed: cannot be true on the live path.
+- Check b (answers=None): arms.py:166 allows None for offline mode (live raises at arms.py:199). With None, ctx.answers() (fact_eval.py:677-679) raises MissingInput before any ask; runtime_v5.run (ask_first_yes) never reaches _allow_value. No allow path exists without a hook. Caveat: the exception is MissingInput, not UseBlockingValue; that it becomes the blocking value depends on the caller (fact_eval/guard) catching it. Not verified by a run here; no test grep hit for answers=None in tests/test_arm_v5.py.
+- Failures: none.

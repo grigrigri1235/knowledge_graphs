@@ -230,6 +230,26 @@ def shape_problems(d: Any) -> List[str]:
     return p
 
 
+RUNNER_KEYS = ("broken", "broken_reason")
+
+
+def strip_runner_keys(obj: Any) -> List[str]:
+    """Remove `broken` / `broken_reason` from every item and subtype of a parsed model answer, in place. Only the
+    runner (prune) may set them: a model that writes them would turn a stub into a drop or skip every content
+    check. Returns a note for each part that had one. Call it on the model's object before any check."""
+    out: List[str] = []
+    if not isinstance(obj, dict):
+        return out
+    for key in ("code_items", "question_items", "subtypes"):
+        for n, rec in enumerate(obj.get(key) or []):
+            if isinstance(rec, dict):
+                for k in RUNNER_KEYS:
+                    if k in rec:
+                        rec.pop(k)
+                        out.append(f"{key}[{n}]: {k} is set by the runner only; removed from the answer")
+    return out
+
+
 def from_dict(d: Any) -> Draft:
     """Build a Draft from parsed JSON. Raises DraftFormatError on a bad shape. Missing lists = [], missing
     nullable keys = null, on_unclear null = "block"."""
@@ -547,6 +567,110 @@ def _tag(text: str) -> Problem:
     return pr
 
 
+def _polarity(text: str, out: Dict[str, Set[bool]]) -> None:
+    """Add to `out` the blocking values of each atom of a condition: an atom under an even number of NOT can make
+    the condition false with False, one under an odd number with True. Raises ValueError on a bad condition."""
+    toks = [m.group(1) or m.group(2) or m.group(3) or m.group(4) for m in _TOKEN.finditer(text)]
+    i = 0
+
+    def peek() -> Optional[str]:
+        return toks[i] if i < len(toks) else None
+
+    def take() -> str:
+        nonlocal i
+        if i >= len(toks):
+            raise ValueError("ends too early")
+        i += 1
+        return toks[i - 1]
+
+    def or_(neg: bool) -> None:
+        and_(neg)
+        while peek() == "OR":
+            take()
+            and_(neg)
+
+    def and_(neg: bool) -> None:
+        unary(neg)
+        while peek() == "AND":
+            take()
+            unary(neg)
+
+    def unary(neg: bool) -> None:
+        if peek() == "NOT":
+            take()
+            unary(not neg)
+            return
+        tok = take()
+        if tok == "(":
+            or_(neg)
+            if take() != ")":
+                raise ValueError("missing ')'")
+        elif _ATOM.match(tok) and tok not in COND_CONSTS:
+            out.setdefault(tok, set()).add(neg)
+        elif tok not in COND_CONSTS:
+            raise ValueError(f"unexpected {tok!r}")
+
+    or_(False)
+    if i != len(toks):
+        raise ValueError("unexpected end")
+
+
+def _blocking_values(name: str, d: Draft, o: O.Ontology, rules: Optional[Sequence[Any]]) -> Optional[Set[bool]]:
+    """The values `name` blocks with, from the conditions of this draft's rules and the earlier rules. None when
+    not known: no rule names it, it is reached only through other items, or a condition does not parse. An
+    exception rule counts as both values (its condition is folded into the parent's with OR)."""
+    pol: Dict[str, Set[bool]] = {}
+    conds = [(r.condition, r.exception_of is not None) for r in d.rules]
+    for r in rules or []:
+        rr = r if isinstance(r, Rule) else rule_from_dict(r)
+        conds.append((rr.condition, rr.exception_of is not None))
+    indirect: Set[str] = set()
+    for text, is_exc in conds:
+        local: Dict[str, Set[bool]] = {}
+        try:
+            _polarity(text, local)
+        except ValueError:
+            return None
+        for a, v in local.items():
+            pol.setdefault(a, set()).update({True, False} if is_exc else v)
+        indirect |= _reach(local, _merge(o, d)) - set(local)
+    if name in indirect or name not in pol:
+        return None
+    return pol[name]
+
+
+def _skip_stubs(tagged: List[Problem], draft: Any, o: O.Ontology, rules: Optional[Sequence[Any]]) -> List[Problem]:
+    """A bad skip normally falls back to no skip. But a skip whose skip_value is the item's blocking value is a
+    forced block: clearing it would loosen the rule. Then the whole item is a stub (always blocks). When the
+    blocking value is not known, the same: fail closed. A skip with no boolean skip_value is cleared. User decision 2026-12-18."""
+    if not any(getattr(p, "fix", None) == ("clear_skip",) for p in tagged):
+        return tagged
+    d = draft if isinstance(draft, Draft) else from_dict(draft)
+    qs = {q.name: q for q in d.question_items if not q.broken}
+    for n, p in enumerate(list(tagged)):
+        if getattr(p, "fix", None) != ("clear_skip",):
+            continue
+        m = re.search(r"'([^']+)'", str(p))
+        q = qs.get(m.group(1)) if m else None
+        if q is None or q.skip is None:               # "skip_value without skip": nothing was meant to be skipped
+            continue
+        if not isinstance(q.skip_value, bool):         # no value to force: cleared as before
+            continue
+        bv = _blocking_values(q.name, d, o, rules)
+        if bv is None or q.skip_value in bv:
+            why = "blocking value not known" if bv is None else "skip_value is the blocking value"
+            new = Problem(f"{p} [bad skip, {why}: the item is a stub that always blocks]")
+            new.cls, new.fix = "structural", None
+            tagged[n] = new
+    return tagged
+
+
+def _safe_action(o: O.Ontology, action: str) -> str:
+    """The safe name of the tool a rule action names (the action may be the tool's original name)."""
+    t = o.tool(action)
+    return t.name if t is not None else action
+
+
 def blocking(problems: Iterable[str]) -> List[str]:
     """The problems that are not wording warnings."""
     return [p for p in problems if getattr(p, "cls", "structural") != "wording"]
@@ -559,7 +683,8 @@ def validate_draft(draft: Any, o: O.Ontology, chunk: Any = None, rules: Optional
     chunk id are not checked). rules: the rule list so far (Rule or dict; None: links to earlier chunks and global
     id clashes are not checked)."""
     try:
-        return [_tag(x) for x in _validate(draft, o, chunk, rules)]
+        tagged = [_tag(x) for x in _validate(draft, o, chunk, rules)]
+        return _skip_stubs(tagged, draft, o, rules)
     except Exception as e:                    # a bug or a very odd input must not crash the runner
         return [f"draft: validator error {type(e).__name__}: {e}"]
 
@@ -689,7 +814,7 @@ def _validate(draft: Any, o: O.Ontology, chunk: Any, rules: Optional[Sequence[An
         tool = o.tool(r.action)
         if tool is None:
             p.append(f"{pre}: action {r.action!r} must be a tool of O (read, write or respond)")
-        elif not _ATOM.match(r.action):
+        elif not _ATOM.match(tool.name):
             p.append(f"{pre}: action {r.action!r} must be lower case to be a rule-logic name")
         atoms: List[str] = []
         try:
@@ -720,12 +845,12 @@ def _validate(draft: Any, o: O.Ontology, chunk: Any, rules: Optional[Sequence[An
             else:
                 if parent.exception_of is not None:
                     p.append(f"{pre}: exception_of {r.exception_of!r} is itself an exception (no chains)")
-                if parent.action != r.action:
+                if _safe_action(o, parent.action) != _safe_action(o, r.action):
                     p.append(f"{pre}: exception has action {r.action!r}, parent has {parent.action!r}")
         # binding: a call argument reached from the rule must belong to the rule's action
         for n in sorted(_reach(reach_from, o_and_draft)):
             it = o_and_draft.item(n)
-            if it is not None and it.kind in KEY_ARG_KINDS and it.tool != r.action:
+            if it is not None and it.kind in KEY_ARG_KINDS and it.tool != _safe_action(o, r.action):
                 p.append(f"{pre}: uses {n!r}, an argument of {it.tool!r}, but the action is {r.action!r}")
         local[r.id] = r
     return p
@@ -750,7 +875,8 @@ def apply_draft(o: O.Ontology, rules: Sequence[Any], draft: Any) -> Tuple[O.Onto
         raise DraftError(p)
     o2 = _merge(o, draft)
     gid = {r.id: f"{draft.chunk_id}.{r.id}" for r in draft.rules}
-    new = [Rule(id=gid[r.id], action=r.action, condition=r.condition, sentences=list(r.sentences),
+    new = [Rule(id=gid[r.id], action=o.tool(r.action).name,        # original name -> safe name (Stage 2 keys on it)
+                condition=r.condition, sentences=list(r.sentences),
                 chunk_id=draft.chunk_id, description=r.description,
                 exception_of=gid.get(r.exception_of, r.exception_of) if r.exception_of is not None else None,
                 exception_subtype=r.exception_subtype) for r in draft.rules]

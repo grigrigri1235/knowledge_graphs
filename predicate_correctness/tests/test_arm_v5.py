@@ -73,6 +73,13 @@ def make_dir(root):
     return d
 
 
+def v5hook():
+    """A test hook marked as a v5 hook (make_v5_answers sets v5_doc = True on the real one)."""
+    h = TG.hook(TG.P_DB)
+    h.v5_doc = True
+    return h
+
+
 def history(*calls):
     h = [{"role": "system", "content": "policy"}, {"role": "user", "content": "ship crate c2"}]
     for i, (tool, args, out) in enumerate(calls):
@@ -99,7 +106,7 @@ class TestArmV5(unittest.TestCase):
         self.assertEqual(arms.v5_files(DOM, self.dir)["o"], os.path.join(self.dir, "O.json"))
 
     def test_loads_and_blocks_on_the_live_database(self):
-        s, info = arms.build("tracker_v5", DOM, mode="live", answers=TG.hook(TG.P_DB), data_dir=self.dir)
+        s, info = arms.build("tracker_v5", DOM, mode="live", answers=v5hook(), data_dir=self.dir)
         self.assertEqual(info["arm"], "tracker_v5")
         self.assertIsNotNone(s.guard.v5)
         self.assertEqual(s.guard.info["state_source"], "live_db")
@@ -134,7 +141,7 @@ class TestArmV5(unittest.TestCase):
         self.assertEqual(seen, [])
         self.assertEqual(info["arm"], "tracker_v5")
         self.assertIsNotNone(s.guard.v5)
-        self.assertEqual(s.guard.info["state_source"], "rebuilt")
+        self.assertEqual(s.guard.info["state_source"], "empty_db")     # DOM has no env package
         self.assertFalse(rec["action_allowed"])             # no database offline: the fact takes its blocking value
         self.assertNotIn("state_build_error", json.dumps(rec["v4"]["state_errors"]))
 
@@ -157,8 +164,87 @@ class TestArmV5(unittest.TestCase):
         rec = check(g, TOOL, {"crate_id": "c2"})
         self.assertEqual(rec["v4"]["v5_events"], [])
 
+    def test_probe_pass_events_reach_the_record(self):
+        """R3-6: an event pushed to the probe hook (empty_window) is in rec["v4"]["v5_events"]."""
+        s, _ = arms.build("tracker_v5", DOM, mode="offline", data_dir=self.dir)
+        g = s.guard
+        real = g._run
+
+        def run(n, entry, st, args, view, probe):
+            probe.push_event({"v5": "ask", "qid": "Q9", "branch": "empty_window", "calls": []})
+            return real(n, entry, st, args, view, probe)
+        with mock.patch.object(g, "_run", run):
+            rec = check(g, TOOL, {"crate_id": "c2"})
+        self.assertIn("empty_window", [e["branch"] for e in rec["v4"]["v5_events"]])
+
+    def test_v4_helper_in_a_v5_facts_file_is_refused(self):
+        """R3-7: only O helpers and the v5 expression language; a v4 helper name is refused at build."""
+        doc = json.loads(json.dumps(FACTS_DOC))
+        doc["facts"][FACT]["parts"]["a"]["expr"] = "looked_up('crate')"
+        with open(os.path.join(self.dir, "facts.json"), "w") as f:
+            json.dump(doc, f)
+        with self.assertRaises(G.FactFileProblem) as cm:
+            arms.build("tracker_v5", DOM, mode="offline", data_dir=self.dir)
+        self.assertIn("looked_up", str(cm.exception))
+
+    def test_offline_source_label_and_broken_package(self):
+        """R3-8: no package -> empty_db; a package that fails to import -> raises; a loaded one -> rebuilt."""
+        from tracker.state import tau_copy
+        s, _ = arms.build("tracker_v5", DOM, mode="offline", data_dir=self.dir)    # no env package for DOM
+        self.assertEqual(s.guard.info["state_source"], "empty_db")
+        with mock.patch.object(tau_copy, "load_data_fresh", side_effect=ImportError("bad dep")):
+            with self.assertRaises(ImportError):
+                arms.build("tracker_v5", DOM, mode="offline", data_dir=self.dir)
+        with mock.patch.object(tau_copy, "load_data_fresh", side_effect=ModuleNotFoundError("no dep", name="numpy_x")):
+            with self.assertRaises(ModuleNotFoundError):
+                arms.build("tracker_v5", DOM, mode="offline", data_dir=self.dir)
+        with mock.patch.object(tau_copy, "load_data_fresh", return_value=json.loads(json.dumps(DB))):
+            s, _ = arms.build("tracker_v5", DOM, mode="offline", data_dir=self.dir)
+        self.assertEqual(s.guard.info["state_source"], "rebuilt")
+
+    def test_write_tag_comes_from_writes_only(self):
+        """R3-10: kind "write" with writes false is not a write tool on any v5 path."""
+        from tracker.extract import ontology as ON
+        o = make_o()
+        o.tools[1] = ON.Tool(name="look_up_crate", writes=False, kind="write", args=[])
+        d = os.path.join(self.tmp, "m")
+        os.makedirs(d)
+        for n in os.listdir(self.dir):
+            shutil.copy(os.path.join(self.dir, n), d)
+        ON.save(o, os.path.join(d, "O.json"))
+        s, _ = arms.build("tracker_v5", DOM, mode="offline", data_dir=d)
+        self.assertEqual(s.guard.write_tools, frozenset({TOOL}))
+        self.assertFalse(live_db.spec_from_o(o)["look_up_crate"]["changes_db"])
+
+    def test_non_v5_hook_is_refused(self):                       # R3-5 (FU1): fail closed
+        for bad in (TG.hook(TG.P_DB), object()):
+            with self.assertRaises(ValueError) as cm:
+                arms.build("tracker_v5", DOM, mode="live", answers=bad, data_dir=self.dir)
+            self.assertIn("v5", str(cm.exception))
+
+    def test_call_name_maps_to_the_rule_atom(self):               # FU9: a camelCase tool still matches its rules
+        from tracker.guard import tracker as T
+        g = object.__new__(T.Tracker)
+        g.rule_set = {"tool_originals": {"change_booking": "changeBooking"}}
+        self.assertEqual(g._rule_atom("changeBooking"), "change_booking")
+        self.assertEqual(g._rule_atom("return_book"), "return_book")
+        g.rule_set = {}                                           # v4 rule set: unchanged
+        self.assertEqual(g._rule_atom("changeBooking"), "changeBooking")
+
+    def test_camel_tool_circuit_is_found(self):                   # FU9, through the aspm of a real rule set
+        from tracker.guard import tracker as T
+        from method_tgr.rules import to_aspm
+        rs = {"rules": [{"id": "1", "logic": "change_booking IMPLIES paid", "actions": ["change_booking"], "description": "d", "sentences": [], "action": "change_booking", "condition": "paid"}],
+              "predicates": {"paid": {"description": "paid"}}, "action_names": ["change_booking"], "actions": {},
+              "circuits": {"change_booking": ["1"]}, "tool_originals": {"change_booking": "changeBooking"}}
+        g = object.__new__(T.Tracker)
+        g.rule_set, g.aspm = rs, to_aspm(rs)
+        atom = g._rule_atom("changeBooking")
+        self.assertIn(atom, g.aspm.action_predicates)
+        self.assertEqual(g.aspm.circuit([atom]), ["1"])
+
     def test_no_env_bound_is_a_state_error_not_a_silent_allow(self):
-        s, _ = arms.build("tracker_v5", DOM, mode="live", answers=TG.hook(TG.P_DB), data_dir=self.dir)
+        s, _ = arms.build("tracker_v5", DOM, mode="live", answers=v5hook(), data_dir=self.dir)
         rec = check(s.guard, TOOL, {"crate_id": "c1"})
         self.assertFalse(rec["action_allowed"])
         errs = rec["v4"]["fact_errors"]
@@ -170,11 +256,11 @@ class TestArmV5(unittest.TestCase):
         with open(os.path.join(self.dir, "policy.txt"), "w") as f:
             f.write("The current time is 2024-05-15 15:00:00 EST.")
         with mock.patch.object(live_db, "live_source", wraps=live_db.live_source) as ls:
-            arms.build("tracker_v5", DOM, mode="live", answers=TG.hook(TG.P_DB), data_dir=self.dir)
+            arms.build("tracker_v5", DOM, mode="live", answers=v5hook(), data_dir=self.dir)
         self.assertIn("2024-05-15", ls.call_args.kwargs["policy_text"])
         with mock.patch.object(live_db, "live_source", wraps=live_db.live_source) as ls:
             os.remove(os.path.join(self.dir, "policy.txt"))
-            arms.build("tracker_v5", DOM, mode="live", answers=TG.hook(TG.P_DB), data_dir=self.dir)
+            arms.build("tracker_v5", DOM, mode="live", answers=v5hook(), data_dir=self.dir)
         self.assertIsNone(ls.call_args.kwargs["policy_text"])
 
     def test_v4_arm_is_unaffected(self):
@@ -210,7 +296,7 @@ class TestArmV5(unittest.TestCase):
             seen.append("in")
             with real(*a, **k) as rt:
                 yield rt
-        s, _ = arms.build("tracker_v5", DOM, mode="live", answers=TG.hook(TG.P_DB), data_dir=self.dir)
+        s, _ = arms.build("tracker_v5", DOM, mode="live", answers=v5hook(), data_dir=self.dir)
         R5.bind_v5 = spy
         try:
             with live_db.bind(DB):

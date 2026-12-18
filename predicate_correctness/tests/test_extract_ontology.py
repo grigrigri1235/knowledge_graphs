@@ -439,6 +439,25 @@ class TypesAndTools(unittest.TestCase):
         d["tools"][2]["target_arg"] = "user_id"
         self.assertTrue(any("a create has no target_arg" in x for x in problems(d)))
 
+    def test_untyped_write_tool_is_valid(self):
+        """FU6: Stage 0 makes a write tool with no type hint: effect, target_type, target_arg all None."""
+        d = fixture()
+        d["tools"].append({"name": "misc_write", "writes": True, "args": [{"path": "note", "value_type": "string"}],
+                           "effect": None, "target_type": None, "target_arg": None, "target_source": None})
+        self.assertEqual(problems(d), [])
+        d["tools"][-1]["target_type"] = "booking"                       # half typed is still wrong
+        self.assertTrue(any("no effect" in x for x in problems(d)))
+        d["tools"][-1]["target_type"] = None
+        d["tools"][-1]["target_arg"] = "note"
+        self.assertTrue(any("no effect" in x for x in problems(d)))
+
+    def test_target_id_on_untyped_write_is_a_problem(self):
+        d = fixture()
+        d["tools"].append({"name": "misc_write", "writes": True, "args": [{"path": "note", "value_type": "string"}]})
+        d["items"].append({"name": "misc_write__target", "kind": "target_id", "provenance": "layer0",
+                           "tool": "misc_write"})
+        self.assertTrue(any("target_id needs a write tool" in x for x in problems(d)))
+
     def test_read_tool_has_no_effect(self):
         d = fixture()
         d["tools"][0]["effect"] = "update"

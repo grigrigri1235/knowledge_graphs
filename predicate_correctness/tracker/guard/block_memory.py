@@ -34,11 +34,11 @@ def write_tools(domain: str) -> FrozenSet[str]:
 
 
 def write_tools_from(o: Any) -> FrozenSet[str]:
-    """v5: the write tools of the ontology O (tool kind "write", or writes true): the tool names and the names the
+    """v5: the write tools of the ontology O (`writes` true; R3-10: not `kind`): the tool names and the names the
     agent calls (`original`). No v4 file. Anything not a write tool is not in the set."""
     out = set()
     for t in getattr(o, "tools", None) or []:
-        if getattr(t, "kind", None) == "write" or getattr(t, "writes", False):
+        if getattr(t, "writes", False):
             out.add(t.name)
             if getattr(t, "original", None):
                 out.add(t.original)
@@ -50,7 +50,7 @@ def object_id_paths_from(o: Any) -> Dict[str, Optional[str]]:
     create or when O names none). Keys: the tool name and its `original` name."""
     out: Dict[str, Optional[str]] = {}
     for t in getattr(o, "tools", None) or []:
-        if getattr(t, "kind", None) == "write" or getattr(t, "writes", False):
+        if getattr(t, "writes", False):
             for n in (t.name, getattr(t, "original", None)):
                 if n:
                     out[n] = getattr(t, "target_arg", None)

@@ -28,6 +28,7 @@ unresolved_retry, standin, empty_window (no message: answer no, no call). Every 
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import json
 import threading
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -145,7 +146,9 @@ class Runtime:
             rec = hook.ask(qid, inputs, fact=ctx.fact, part=ctx.part_id, wording=wording)
         st = rec.get("status")
         quote_ok = None
-        if st == "yes":
+        if st == "yes" and getattr(hook, "standin", False):
+            pass        # stand-in answers carry no quote by design; real answers still need a real quote
+        elif st == "yes":
             want = SPEAKERS.get(q.get("quote_speaker") or "either", SPEAKERS["either"])
             mine = [t for t, r in zip(texts, roles) if r in want]
             quote_ok = Q.quote_in(rec.get("quote"), mine)
@@ -234,6 +237,38 @@ class Runtime:
 
 # --------------------------------------------------------------------------------------------------- the entry point
 
+_RT: contextvars.ContextVar = contextvars.ContextVar("runtime_v5_current", default=None)
+_SCOPES: Dict[int, Tuple[Any, F.HelperScope]] = {}     # id(o) -> (o, scope); o is kept so the id stays valid
+_SCOPES_LOCK = threading.Lock()
+_SCOPES_MAX = 16
+
+
+def _ask_current(ctx: Any, qid: str, candidates: Any, focus: Optional[str] = None, items: Optional[str] = None,
+                 also: Optional[str] = None, limit: Optional[int] = None) -> bool:
+    rt = _RT.get()
+    if rt is None:
+        raise F.UseBlockingValue("v5 ask_first_yes used outside bind_v5", kind="unclear")
+    return rt.ask_first_yes(ctx, qid, candidates, focus, items, also, limit)
+
+
+def _scope_for(o: Any) -> "F.HelperScope":
+    """ONE helper scope per O, reused by every bind_v5 call: the scope key is part of the compile cache key, so a
+    new scope per call would compile again and grow the cache. The scope reaches the current Runtime through a
+    context variable, so threads keep their own runtime."""
+    with _SCOPES_LOCK:
+        hit = _SCOPES.get(id(o))
+        if hit is not None and hit[0] is o:
+            return hit[1]
+        base = SF.scope_for(o, make_window(o))
+        ask = F.Helper(ASK_HELPER, _ask_current, 2, 2, ("focus", "items", "also", "limit"), "question",
+                       "v5: first yes among window candidates, one merged retry (runtime_v5)")
+        scope = F.HelperScope({**base.helpers, ASK_HELPER: ask}, override=(ASK_HELPER,))
+        if len(_SCOPES) >= _SCOPES_MAX:
+            _SCOPES.pop(next(iter(_SCOPES)))
+        _SCOPES[id(o)] = (o, scope)
+        return scope
+
+
 @contextlib.contextmanager
 def bind_v5(o: Any, questions_doc: dict, facts_doc: Optional[dict] = None):
     """with bind_v5(o, questions_doc, facts_doc) as rt: evaluate facts of the v5 files. ONE merged scope (O's helpers,
@@ -241,9 +276,10 @@ def bind_v5(o: Any, questions_doc: dict, facts_doc: Optional[dict] = None):
     each question entry (`allow`: fact -> value); without a stored value an 'allow' question blocks. Yields the Runtime (rt.events)."""
     F.register_all()
     rt = Runtime(o, Q.normalize_doc(questions_doc), facts_doc)
-    base = SF.scope_for(o, make_window(o))
-    ask = F.Helper(ASK_HELPER, rt.ask_first_yes, 2, 2, ("focus", "items", "also", "limit"), "question",
-                   "v5: first yes among window candidates, one merged retry (runtime_v5)")
-    scope = F.HelperScope({**base.helpers, ASK_HELPER: ask}, override=(ASK_HELPER,))
-    with F.scoped(scope):
-        yield rt
+    scope = _scope_for(o)
+    token = _RT.set(rt)
+    try:
+        with F.scoped(scope):
+            yield rt
+    finally:
+        _RT.reset(token)

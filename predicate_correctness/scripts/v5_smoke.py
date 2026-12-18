@@ -54,6 +54,9 @@ def run_domain(domain: str, out_dir: Path) -> dict:
     o0, _log = stage0.build_domain(domain, tagger=TG.make_tagger(tb))
     O.save(o0, str(out_dir / "O0.json"))
     s1 = stage1.run(domain, stage1.FakeBackend(str(canned)), o0=o0, out_dir=out_dir / "stage1", log=lambda *_: None)
+    status = s1.get("status")
+    if status != "complete":                                 # a paused or aborted run has partial files only
+        raise RuntimeError(f"stage1 run is not complete (status {status!r}): refusing to compile it")
     drops = [json.loads(x) for x in (out_dir / "stage1" / "drops.jsonl").read_text().splitlines() if x.strip()]
     # the fake backend answers "no rule here" for a chunk with no file; that is no drop. Everything else is.
     unexpected = [d for d in drops if d.get("kind") != "no_rule_reason"]
@@ -82,6 +85,7 @@ def run_domain(domain: str, out_dir: Path) -> dict:
     paths = SR.write_rule_files(rule_set, str(out_dir), domain)
     rule_table = json.loads(Path(paths["rule_table"]).read_text())
     problems += SF.fill_from_rule_table(facts, rule_table)
+    SF.refresh_questions(facts, questions)                    # R2-5: questions follow the final facts, before the check
     problems += SF.check(facts, questions, domain, o, rule_set, rule_table)
     SF.write_files(facts, questions, str(out_dir))
     return {"domain": domain, "rules": len(rule_set["rules"]), "facts": len(facts["facts"]),

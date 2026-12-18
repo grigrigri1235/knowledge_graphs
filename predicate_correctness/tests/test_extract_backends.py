@@ -52,18 +52,21 @@ class StandinTests(unittest.TestCase):
         self.answer("C2", c2_draft())
         self.assertEqual(self.go()["status"], "pending at C3")
         self.assertIn("fines_within_limit", self.req("C3")["user"])
-        self.assertEqual(len(json.loads((self.out / "rules.json").read_text())), 3)
+        self.assertEqual(len(json.loads((self.out / "rules.partial.json").read_text())), 3)
 
     def test_bad_answer_dropped_by_real_checks(self):
         bad = dict(NO_RULE, no_rule_reason=None, rules=[rule("r1", "no_such_action_tool", "TRUE", ["S3"])])
+        self.go()
         self.answer("C1", NO_RULE)
+        self.go()
         self.answer("C2", bad)
         s = self.go()
         self.assertEqual(s["status"], "pending at C3")
         self.assertTrue([x for x in drops_of(self.out) if x["chunk"] == "C2"])
-        self.assertEqual(json.loads((self.out / "rules.json").read_text()), [])
+        self.assertEqual(json.loads((self.out / "rules.partial.json").read_text()), [])
 
     def test_stale_answer_refused(self):
+        self.go()
         self.answer("C1", NO_RULE)
         self.go()
         self.answer("C2", NO_RULE)
@@ -74,6 +77,46 @@ class StandinTests(unittest.TestCase):
         self.answer("C2", c2_draft())              # an earlier answer changes: C3 was made for another O
         with self.assertRaises(B.StaleAnswer):
             self.go()
+
+    def test_answer_without_request_refused(self):
+        self.answer("C1", NO_RULE)                 # no request file: the answer was not made for this request
+        with self.assertRaises(B.StaleAnswer):
+            self.go()
+
+    def test_answer_with_request_missing_sha_refused(self):
+        self.go()
+        r = self.req("C1")
+        r.pop("sha256")
+        (self.d / "C1.request.json").write_text(json.dumps(r))
+        self.answer("C1", NO_RULE)
+        with self.assertRaises(B.StaleAnswer):
+            self.go()
+
+    def test_answer_not_reused_for_another_prompt(self):
+        fb = B.FileBackend(self.d)
+        with self.assertRaises(B.AnswerPending):
+            fb.complete("k", {"system": "s", "user": "A"})
+        self.answer("k", {"x": 1})
+        fb.complete("k", {"system": "s", "user": "A"})
+        with self.assertRaises(B.StaleAnswer):
+            fb.complete("k", {"system": "s", "user": "B"})
+
+    def test_pending_run_writes_partial_files_only(self):
+        s = self.go()
+        self.assertEqual(s["status"], "pending at C1")
+        for n in ("O.json", "rules.json"):
+            self.assertFalse((self.out / n).exists(), n)
+        self.assertTrue((self.out / "O.partial.json").exists())
+        self.assertTrue((self.out / "rules.partial.json").exists())
+        self.answer("C1", NO_RULE)
+        self.go()
+        self.answer("C2", NO_RULE)
+        self.go()
+        self.answer("C3", NO_RULE)
+        s = self.go()
+        self.assertEqual(s["status"], "complete")
+        self.assertTrue((self.out / "O.json").exists())
+        self.assertFalse((self.out / "O.partial.json").exists())
 
     def test_any_key_schema_and_no_network(self):
         fb = B.FileBackend(self.d)

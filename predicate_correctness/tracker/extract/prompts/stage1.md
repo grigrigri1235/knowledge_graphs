@@ -1,7 +1,7 @@
 <!-- Stage 1 prompt template (P7). Built by tracker/extract/stage1.py build_prompt(). Two parts, split at the
 marker lines "=== SYSTEM ===" and "=== USER ===". Placeholders in the user part: {{O}}, {{RULES}}, {{CHUNK_ID}},
 {{CHUNK_TITLE}}, {{CHUNK}}. The section "How to write a non-code question" is lessons/question_style.md lines 1-93,
-pasted as is. This text must stay general: no domain words. This comment is not sent. -->
+pasted with the bracket pointers removed, the judge-input wording matched to runtime_v5 / window.py, and rule 9 reworded (key args only). This text must stay general: no domain words. This comment is not sent. -->
 === SYSTEM ===
 # Your job
 
@@ -67,46 +67,52 @@ A subtype has a `parent` (a type or a subtype) and exactly one test: `test_expr`
 # Names you add
 Lower case: a letter, then letters, digits and `_`. New: not an O name, not a tool name, not used twice in the draft. Choose names that say the fact (`under_renewal_limit`, not `check1`).
 
+# Skip rules
+`skip` is a code expression. The output format cannot restrict it, so you must keep to these rules:
+- It may use only names that are in O or that you add in this same draft, and only the functions and operators of the expression language above. It may not use the question item itself or any name you are not sure exists.
+- Use `skip` only for a fact that code can decide, so that the question is not needed. A skip that cannot be written with existing names: leave `skip` and `skip_value` null.
+- `skip_value` must be exactly `true` or `false`, never text and never null when `skip` is set. It is the answer the item takes when the skip is true. Pick it with care: a wrong value can let a step through or block it.
+- If the skip uses a name or function that does not exist, or the expression does not parse, the skip is not trusted. When its `skip_value` is the value that blocks the step, or when that value is not known, the whole item becomes a stub that always blocks. Otherwise the skip is cleared and the question is asked every time.
+- Set `skip` and `skip_value` both, or neither.
+
 # Question-writing lessons (pasted as is)
 
 # How to write a non-code question
 
-You add a non-code item when a fact needs meaning, not data. The item is a yes/no question. A small, cheap LLM (the judge) answers it. The judge sees a short span of chat that code picks, the pending call's arguments, and your question. It answers yes, no or unclear, plus a short exact quote. Code checks the quote. You get one shot: nobody tests or fixes your question before it is used.
-
-Pointers in brackets name the lesson file: "docs" = q_lessons_docs.md, "code" = q_lessons_code.md.
+You add a non-code item when a fact needs meaning, not data. The item is a yes/no question. A small, cheap LLM (the judge) answers it. The judge sees a span of chat that code picks, the key arguments of the pending call, and your question. The span starts a little before the last message that names the id of the thing being changed (at most the last 8 messages after the previous change to it). If nothing names it, the span is the last agent message and the last 2 user turns. A second try may use a wider span, from the first message that names it. It answers yes, no or unclear, plus a short exact quote. Code checks the quote. You get one shot: nobody tests or fixes your question before it is used.
 
 ## 1. Rules, most important first
 
 1. **If code can know it, do not ask.** Ids, amounts, dates, statuses, kinds and ownership come from O. Put them in `skip` or in the rule, not in the question.
-   Why: six old questions were string or database checks; all were moved to code or merged [docs B1, code A2].
+   Why: six old questions were string or database checks; all were moved to code or merged.
 2. **Ask one thing, in one sentence, about one speaker.** Start with "Does the user ...?" or "Does the agent ...?". Never mix two facts in one question.
-   Why: one question that checked all details at once caused 11-12 of 17 long-task losses [docs A1, code A1, code G2].
+   Why: one question that checked all details at once caused 11-12 of 17 long-task losses.
 3. **Ask only what the policy sentence asks.** Copy its words. Add no extra condition, detail or form.
-   Why: a question that asked for details the policy never named was too strict in 24 of 45 sampled cases [docs A3, docs G1].
+   Why: a question that asked for details the policy never named was too strict in 24 of 45 sampled cases.
 4. **Never require one exact form.** Say "in any words". Name the indirect forms too: as a statement, as a restated instruction, as a hint.
-   Why: a required form that users never write matched 0 of 742 times; all first-run yes-side misses were indirect forms [docs A4, docs A6, code A7].
+   Why: a required form that users never write matched 0 of 742 times; all first-run yes-side misses were indirect forms.
 5. **Write a "No:" list of the look-alikes.** Name the nearest wrong neighbours: a question vs an action, a mention vs a reason, a topic word vs a real intent, a confirm vs a check, who benefits vs who holds it.
-   Why: most hard-no misses in the first test run were one of these neighbours [docs A5, code A5, code A6, code A9].
+   Why: most hard-no misses in the first test run were one of these neighbours.
 6. **Define every open word inside the question.** Say what counts and what does not. The judge will use your definition.
-   Why: an undefined "another person" gave 11 live yeses, all wrong (it matched poets and the user's own name) [docs A7, code A4].
+   Why: an undefined "another person" gave 11 live yeses, all wrong (it matched poets and the user's own name).
 7. **State the default.** Say what a chat with nothing relevant is. Usually: "If no message does this, answer no." For agreement, say "silence is not agreement".
-   Why: half of the old questions carry "a message that asks for nothing new is no", and a test pins it [docs A7, code B3].
+   Why: half of the old questions carry "a message that asks for nothing new is no", and a test pins it.
 8. **If two parts of the text can clash, say which wins.** For example: "A message that only says X is yes, even if it asks for nothing else."
-   Why: a clash between a default and a yes form likely caused 3 yes-side misses [code A8].
-9. **Point at the arguments that matter.** Code attaches the call's full arguments. Do not copy them into the question. Name the one or two the question is about, and say the others do not matter for it.
-   Why: showing a whole call made the judge read a detail as a change in 14 cases [docs A9].
-10. **Do not ask what the chat cannot show.** The judge sees only the chat span and the arguments. If the answer needs a fact from outside, get it from O, or drop the question.
-    Why: a question about who owns an account got "unclear" and blocked a login [docs A8, code A10, code G3].
+   Why: a clash between a default and a yes form likely caused 3 yes-side misses.
+9. **Point at the arguments that matter.** Code shows the judge only the arguments you list in `key_args`, as the action name plus those arguments. It does not show the others. List the one or two the question is about, and do not copy their values into the question.
+   Why: showing a whole call made the judge read a detail as a change in 14 cases.
+10. **Do not ask what the chat cannot show.** The judge sees only the chat span and the key arguments. If the answer needs a fact from outside, get it from O, or drop the question.
+    Why: a question about who owns an account got "unclear" and blocked a login.
 11. **Say "judge only what is written; do not guess".** Facts the message does not give are not there.
-    Why: the judge sees no data, so a guess is not grounded; the old questions about ownership and scope carry this line [code A10].
+    Why: the judge sees no data, so a guess is not grounded; the old questions about ownership and scope carry this line.
 12. **Handle the time order.** The span can hold several turns. Say that a later message that takes it back counts as no. Say when one yes covers a listed batch.
-    Why: one "yes" for several listed actions read as no in 21 cases [docs A10, plan window step 7].
+    Why: one "yes" for several listed actions read as no in 21 cases.
 13. **Say that surface words do not decide.** If a common word suggests yes but is not the point, say the word does not change the answer.
-    Why: alarm words on a normal request were the most common miss of the hardest question [code A12].
+    Why: alarm words on a normal request were the most common miss of the hardest question.
 14. **Keep it short.** Aim for under about 600 characters. If you need more, split into two items or move a part into code.
-    Why: the longest question (about 1,400 characters) stayed below the pass mark after two fix rounds. This is one question, so treat it as a hint [code A11].
+    Why: the longest question (about 1,400 characters) stayed below the pass mark after two fix rounds. This is one question, so treat it as a hint.
 15. **For approval or consent, ask about THIS change.** Ask whether the user approved the change shown in the call (its action and key arguments), not "a change" or "the changes". An approval of a different change does not count.
-    Why: a general "did the user approve changes" question let an earlier approval of another change pass [council agreed3 D].
+    Why: a general "did the user approve changes" question let an earlier approval of another change pass.
 
 ## 2. The template
 
@@ -148,16 +154,16 @@ on_unclear: block
 Decide by the cost of a wrong block.
 - **block** (default): the item gates a write or a reply. A wrong block costs one turn: the agent asks again.
 - **allow**: a block would leave the user with no way forward. Examples: handing the user to a person, letting the user in, ending a dead end. Code logs each allow.
-Why: in the old system, half of the blocked hand-offs came right after another wrong block, and 10 of 11 lost chats had a blocked hand-off [docs C3, code B1].
+Why: in the old system, half of the blocked hand-offs came right after another wrong block, and 10 of 11 lost chats had a blocked hand-off.
 
-Be strict in the text on the side the guard cannot undo. Do not make the text lenient to avoid blocks. The re-ask and the exit path pay for strictness [code B4].
+Be strict in the text on the side the guard cannot undo. Do not make the text lenient to avoid blocks. The re-ask and the exit path pay for strictness.
 
 ## 4. Few-shot examples: write none
 
 Put no examples in the question. Put each trap in the "No:" list instead.
 Why:
-- The old system added 1 yes + 1 hard no only after a real failure showed where the boundary was. You have no failures to look at, so an example would repeat your guess in a longer form [code E2].
-- The effect of examples was never measured. Four of twelve old questions had none and passed their tests (one after a fix round) [docs D1, code E1].
+- The old system added 1 yes + 1 hard no only after a real failure showed where the boundary was. You have no failures to look at, so an example would repeat your guess in a longer form.
+- The effect of examples was never measured. Four of twelve old questions had none and passed their tests (one after a fix round).
 - Examples add about 100 tokens to every call, and length hurts a small judge (rule 14).
 Examples can be added later, in a fix round, once real failures are known.
 

@@ -125,6 +125,30 @@ class _EventHook(CountingHook):
             push(ev)
 
 
+class _WritesOnly:
+    """A view of O whose tools are write tools by `writes` alone (R3-10): block_memory's helpers read kind or writes."""
+
+    def __init__(self, o: Any):
+        from types import SimpleNamespace
+        self.tools = [SimpleNamespace(name=t.name, original=getattr(t, "original", None),
+                                      target_arg=getattr(t, "target_arg", None), writes=bool(t.writes),
+                                      kind="write" if t.writes else "read")
+                      for t in (getattr(o, "tools", None) or [])]
+
+
+class _EventProbe(Probe):
+    """The first-pass hook that also keeps the v5 events (empty_window, ...) of the check (R3-6): a fact decided in
+    the probe pass gets no _EventHook run, so its events would be lost."""
+
+    def __init__(self, standin: bool, events: Optional[List[dict]] = None):
+        super().__init__(standin)
+        self.events = events
+
+    def push_event(self, ev: dict) -> None:
+        if self.events is not None and isinstance(ev, dict) and ev.get("v5"):
+            self.events.append(ev)
+
+
 class Tracker(TGR):
     """TGR with the facts from our evaluator, no judge, block memory, the transfer escape; see the module text."""
 
@@ -153,8 +177,11 @@ class Tracker(TGR):
             self.id_paths: Optional[Dict[str, Optional[str]]] = None
             self.transfer_fact = TRANSFER_FACTS.get(domain)
         else:                                              # v5: from the ontology only (study 0b D6, D7)
-            self.write_tools = write_tools_from(o)
-            self.id_paths = object_id_paths_from(o)
+            # one write tag: O's `writes` (the ontology validator requires it, as a bool; `kind` is optional and is
+            # not checked against it). A tool with kind "write" and writes false is not a write tool.
+            w_only = _WritesOnly(o)
+            self.write_tools = write_tools_from(w_only)
+            self.id_paths = object_id_paths_from(w_only)
             self.transfer_fact = transfer_fact_from(o)
         # per thread, during one check: data (state, view, results), message, info (rec["tracker"]), conv, escape,
         # asks (the counting hooks' ask log)
@@ -405,6 +432,14 @@ class Tracker(TGR):
                 return True
         return False
 
+    def _rule_atom(self, tool: str) -> str:
+        """The rule atom of a real call name. v5 rule sets carry tool_originals (atom -> real name) for tools whose
+        real name is not snake_case; v4 rule sets do not, so the name is returned unchanged."""
+        for atom, real in (self.rule_set.get("tool_originals") or {}).items():
+            if real == tool:
+                return atom
+        return tool
+
     def _fact_values(self, step, names: List[str], circuit: Optional[List[str]]
                      ) -> Tuple[Dict[str, dict], List[dict], Optional[dict]]:
         """Every fact of `names` from the evaluator, on the state built WITH the pending call (the two passes, then
@@ -414,7 +449,8 @@ class Tracker(TGR):
         tool = RESPOND if step.kind == "respond" else step.name
         args = step.arguments if isinstance(step.arguments, dict) else {}
         if circuit is None:
-            circuit = self.aspm.circuit([tool]) if tool in self.aspm.action_predicates else []
+            atom = self._rule_atom(tool)
+            circuit = self.aspm.circuit([atom]) if atom in self.aspm.action_predicates else []
         d = new_data(tool, args)
         self._tls.data = d
         st, view, serr, info = self._state_view(step.history, tool, args)
@@ -429,7 +465,7 @@ class Tracker(TGR):
                 results[n] = F.blocking_result(entries[n], serr["kind"], serr["detail"], name=n)
                 kinds[n] = "state_error"
         else:
-            probe = Probe(standin=self.switches["meaning"] == "saved_judge")
+            probe = _EventProbe(self.switches["meaning"] == "saved_judge", getattr(self._tls, "v5_events", None))
             probed: Dict[str, dict] = {}
             for n in names:                                    # 1. every code part (the probe stops at a question)
                 r, err = self._run(n, entries[n], st, args, view, probe)
