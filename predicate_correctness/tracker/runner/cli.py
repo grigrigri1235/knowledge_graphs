@@ -79,6 +79,8 @@ rules of questions.check_real_mode) and its stdout must be the log file. Sandbox
 output/eval_v4/dryrun/ blocks the network, refuses every write outside output/eval_v4/dryrun/, uses fake tiny-question
 answers and never builds a real client. --dry-run: plan only (network blocked, no client, guards built, nothing
 written, 0 LLM calls; get_env is only called with user_strategy="human").
+Paid-call gate (W0-A): the guards' paid calls pass tracker/guard/paid_gate.py, which refuses them until cmd_run
+opens it (run.open_paid_gate), on the real path only, after every check above.
 
 Commands (run from predicate_correctness/, ~/venvs/tau-bench/bin/python -B, PYTHONDONTWRITEBYTECODE=1):
   python -B -m tracker.runner.run_online_v4 tasks-file                    check output/eval_v3/online_tasks.json (never written)

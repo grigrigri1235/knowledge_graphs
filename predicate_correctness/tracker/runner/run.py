@@ -38,6 +38,20 @@ from tracker.runner.locks import acquire_shard_lock, release_shard_lock, shard_l
 from tracker.runner.gates import b1_check, b1_gate, baseline_check, baseline_info
 
 
+def open_paid_gate(sandbox: bool, dry: bool, step: str, run_id: str, approval: Any) -> bool:
+    """W0-A: open the paid-call gate of the guards (tracker/guard/paid_gate.py) on the real path only. The caller has
+    passed every real-mode check (the approval words, the main chat's flag, the B1v4 gate). A sandbox run and a dry
+    run never open it. True when it was opened."""
+    if sandbox or dry:
+        return False
+    prob = approval_problem(approval)
+    if prob:                                                  # belt and braces: checked by the caller
+        raise RunRefused(prob)
+    from tracker.guard import paid_gate
+    paid_gate.approve(f"tracker.runner.run cmd_run {step}/{run_id}", approval)
+    return True
+
+
 def v4_switches() -> Dict[str, Any]:
     """The keywords the live guard session passes to the v4 tracker's build() besides answers (arms.LIVE_SWITCHES)."""
     from tracker.guard import arms
@@ -257,6 +271,7 @@ def _cmd_run_locked(a, argv, step, run_id, cfg, shard, p, sandbox, dry, prob, lo
         answers, meter = make_answers_hook(sandbox, p["questions_store"], a.approval, tiny_usd, tiny_calls,
                                            log_fn, asks_path=p["asks_log"],
                                            approval_flag=real_approval_flag(sandbox, dry, main_chat_given(a)))
+        open_paid_gate(sandbox, dry, step, run_id, a.approval)    # W0-A: before any guard is built
     guards_by: Dict[str, Dict[str, Any]] = {a_: {} for a_ in live_arms}
     infos: Dict[str, Dict[str, Any]] = {a_: {} for a_ in live_arms}
     for d in DOMAINS:

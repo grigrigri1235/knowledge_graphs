@@ -1150,6 +1150,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 2
     a.real = None if got is None else {"approved": got[0], "max_usd": got[1], "max_calls": got[2],
                                        "ledger": DEV_LEDGER, "room": room}
+    if got is not None:                                       # W0-A: the real check passed; open the paid-call gate
+        from tracker.guard import paid_gate
+        paid_gate.approve("tracker.scoring.offline.offline_eval main (backend real)", got[0])
     if os.environ.get("PYTHONHASHSEED") != "0":
         raise SystemExit("set PYTHONHASHSEED=0 (the hash seed must be fixed before Python starts)")
     from tracker.guard.data_manifest import check_manifest
