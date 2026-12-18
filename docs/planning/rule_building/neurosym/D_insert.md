@@ -1,3 +1,18 @@
+# Is the 3-step idea an improvement? (brainstorm)
+
+Gut verdict, nothing run. Read for this: `plan_step3.md`, tracker report §2, §3.1, §5, §10.2, §11.
+
+- **Verdict: a real gain, but a small-to-medium one.** It gives a cheap automatic first draft for a new domain. It does not replace the v3→v4 work. Expect v3 quality out of the box, not v4 quality.
+- **Price: no real change.** Offline cost stays at cents. Runtime cost is about what v4 already has, because v4 already uses code facts plus tiny questions. The big saving (no judge) is already banked.
+- **Effectiveness: likely somewhat better facts.** Rules written over a known list should invent fewer facts and leave fewer dead ones (the airline file has 10 unused facts). Facts should also come out smaller, which makes them easier to sort. Guess, not measured.
+- **Automation: it automates the easy part.** The sort into code or question was already one agent pass that no person checked (§10.2). The costly part was elsewhere: the listing check, message windows, value forms on the database, question wording, 720 made-up cases and 2 fix rounds (§11.1). One call per fact does none of that.
+- **Biggest hole: step 1's list is too narrow.** DB fields plus tool args cover about 23 of v4's 40 code facts (9 call args + 14 DB, §3.1). The other 17 need the tool log or message structure ("looked up first", "the user typed the email"). If the list lacks those, they fall to questions. That means more LLM calls and less steady values than v4.
+- **Biggest risk: one-shot questions.** v3 failed because one question written without checking the data was too strict (K2, §5.1). Step 3 writes every question in one shot. That is the same setup. The made-up cases and the strictness check are still needed.
+- **Generality: this is where it helps most.** A new policy gets rules, facts and question drafts for cents with no hand work. That is a real step for "can it move to a new domain", as long as we call it a draft.
+- **Side cost:** new rules mean we lose the "same rules as TGR" comparison that the v4 result rests on.
+
+---
+
 # D. The big idea from the paper, and a gut call
 
 Status: gut feeling only. Nothing tested or run. The paper is weak, so it is a prompt for thinking, not evidence.

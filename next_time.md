@@ -1,5 +1,10 @@
 # Next time: start here
 
+## 2026-12-15: two active directions (work on both at once)
+1. **Close the paper with v4** (current guard: tracker v4).
+2. **v5 architecture**, in `/home/azureuser/code_projects/v5_architechture/`. This is an active work item.
+   - Rule building workflow (brainstorm stage): `v5_architechture/rule_building/workflow.md`.
+
 ## 2026-12-15: NEXT TASK = analyze the paper in `docs/online_material/`
 - File: `docs/online_material/Neuro_Symbolic_Ai_For_Context-Aware_Decision_Making_In_Real_Time_Systems.pdf` (not read yet).
 - Goal: understand it, then judge how well it fits our pipeline (guard = code facts + tiny yes/no questions). Output for the user: .tex compiled to PDF with visuals (user's CLAUDE.md rule 6).

@@ -1,0 +1,62 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{tikz,booktabs,tabularx,xcolor,tcolorbox}
+\usetikzlibrary{positioning,arrows.meta}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\newtcolorbox{note}[1]{colback=gray!6,colframe=gray!60,title=#1,fonttitle=\bfseries}
+\begin{document}
+{\Large\bfseries Plan: test step 3 (sort each fact, say how to set it)}
+
+\begin{note}{What we test}
+Step 3 of the idea is one LLM call per non-code fact. It says whether the fact is \textbf{code}, \textbf{code + question}, or \textbf{question}.
+For code it writes the formula. For a question it writes the yes/no text, what it reads, and its default.
+We feed it TGR's 66 existing facts. We compare it against v4's split: 40 code and 26 code + question.
+\end{note}
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm and 7mm, box/.style={draw,rounded corners,align=center,minimum height=10mm,text width=24mm,font=\small}, paid/.style={box,fill=orange!20}, free/.style={box,fill=green!12}]
+\node[free] (v) {1. code-fact list\\(schemas + DB)};
+\node[free,below=of v] (g) {2. v4 split\\as a table};
+\node[free,right=of v] (p) {3. prompt\\+ runner};
+\node[paid,right=of p] (r) {4. run 66 calls\\(ask first)};
+\node[free,right=of r] (s) {5. score\\3$\times$3 table};
+\node[free,below=of s] (j) {6. Opus reads\\disagreements};
+\node[free,left=of j] (t) {7. report PDF};
+\draw[-{Stealth}] (v)--(p); \draw[-{Stealth}] (p)--(r); \draw[-{Stealth}] (r)--(s);
+\draw[-{Stealth}] (g) to[out=0,in=200] (s); \draw[-{Stealth}] (s)--(j); \draw[-{Stealth}] (j)--(t);
+\end{tikzpicture}
+
+{\small Green = free. Orange = paid (cents). Steps 1 and 2 run in parallel.}
+\end{center}
+
+\begin{tabularx}{\linewidth}{@{}clX@{}}
+\toprule
+\# & Who & Task \\ \midrule
+1 & Sonnet 5.5 & Script: list fields, enum values and tool args from the $\tau$-bench schemas and the DB. \\
+2 & Sonnet 5.5 & Turn report Appendix A + B into a table: fact, class, code part, question id. \\
+3 & me & Prompt + runner. Input: fact name, description and policy sentences, plus the list. It never sees v4. \\
+4 & runner & 66 calls on Azure Foundry, one model (proposal: Opus 5.5). \textbf{Paid: ask first.} \\
+5 & Sonnet 5.5 & Class table vs v4, and a list of every disagreement. \\
+6 & Opus 5.5 & For each disagreement: step 3 better, v4 better, or tie. Match questions to v4's 12. \\
+7 & Sonnet/Fable & Short report PDF. \\ \bottomrule
+\end{tabularx}
+
+\medskip
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Measure & What it shows \\ \midrule
+Class agreement (3$\times$3) & Main number: how many of v4's 40 code facts step 3 sends to code. \\
+New moves to code & v4 code + question facts that step 3 calls pure code. Each one is either a saving or an over-derivation, so check each by hand. \\
+Question match & How many step-3 questions mean the same as one of v4's 12. \\
+Over-derivation & Formulas that claim meaning code can't see. \\ \bottomrule
+\end{tabularx}
+
+\begin{note}{Caveat}
+LLM agents wrote v4's split, not people. So agreement shows consistency with v4, not truth. A disagreement can be a win for step 3.
+\end{note}
+
+\textbf{Not in this check:} running the formulas on logged conversations, the extraction pass (steps 1--2 of the idea), repeat runs for stability.\\
+\textbf{Open:} the model for step 4 (proposal: Opus 5.5); the folder \texttt{neurosym/step3/}.
+\end{document}
