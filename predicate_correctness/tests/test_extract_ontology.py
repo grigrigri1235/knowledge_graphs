@@ -306,11 +306,12 @@ class Expressions(unittest.TestCase):
     def test_syntax_error(self):
         self.assertTrue(any("not a Python expression" in x for x in self._expr_problems("a >")))
 
-    def test_arithmetic_allowed_but_not_power(self):
-        self.assertFalse(any("arithmetic" in x for x in
-                             self._expr_problems("change_booking__new_fare - booking__fare > 0")))
-        p = self._expr_problems("change_booking__new_fare ** 2 > 0")
+    def test_arithmetic_allowed_but_not_matmul(self):
+        for ok in ("change_booking__new_fare - booking__fare > 0", "change_booking__new_fare ** 2 > 0"):
+            self.assertFalse(any("arithmetic" in x for x in self._expr_problems(ok)), ok)
+        p = self._expr_problems("change_booking__new_fare @ 2 > 0")
         self.assertTrue(any("arithmetic" in x for x in p))
+        self.assertTrue(any("not allowed" in x for x in self._expr_problems("change_booking__new_fare & 2 > 0")))
 
     def test_unknown_name(self):
         p = self._expr_problems("ghost_item > 0")
@@ -867,6 +868,67 @@ class Broken(unittest.TestCase):
         d = fixture()
         item(d, "fare_goes_up")["broken_reason"] = "x"
         self.assertTrue(any("broken_reason without broken" in x for x in problems(d)))
+
+
+class FieldCheck(unittest.TestCase):
+    """B5: every literal field a code item reads from db()/db_all()/shown()/shown_all() must be a field of that type."""
+
+    def probs(self, expr, derived=None):
+        d = fixture()
+        i = item(d, "fare_goes_up")
+        i["expr"] = expr
+        i["derived_from"] = derived or []
+        return [x for x in problems(d) if "field" in x and "is not a field of" in x]
+
+    def test_real_fields_pass(self):
+        for e in ("db('user', 'u1')['membership'] == 'vip'", "db('user', 'u1').get('membership') == 'vip'",
+                  "db('user', 'u1').get('membership', 'regular') == 'vip'",
+                  "any(c['card_id'] == 'x' for c in db('user', 'u1')['cards'])",
+                  "db('user', 'u1')['cards'][0]['card_id'] == 'x'",
+                  "db('user', 'u1')['cards']['k1']['card_id'] == 'x'",       # a map keyed by data
+                  "sum([b['fare'] for b in db_all('booking')]) > 3",
+                  "len(shown_all('booking')) > 0 and shown('booking', 'b')['fare'] > 1"):
+            self.assertEqual(self.probs(e), [], e)
+
+    def test_typo_is_a_problem(self):
+        for e, key in (("db('user', 'u1')['membrship'] == 'vip'", "membrship"),
+                       ("db('user', 'u1').get('membrship') == 'vip'", "membrship"),
+                       ("db('user', 'u1').get('membrship', 'x') == 'vip'", "membrship"),
+                       ("any(c['cardid'] == 'x' for c in db('user', 'u1')['cards'])", "cardid"),
+                       ("db('user', 'u1')['cards'][0]['nope'] == 'x'", "nope"),
+                       ("sum([b['fares'] for b in db_all('booking')]) > 3", "fares"),
+                       ("shown('booking', 'b')['faree'] > 1", "faree"),
+                       ("db('booking', 'b')['fare'] > 1 and db('booking', 'b')['user'] == 'u'", "user")):
+            p = self.probs(e)
+            self.assertEqual(len(p), 1, (e, p))
+            self.assertIn(repr(key), p[0])
+
+    def test_the_other_type_is_not_searched(self):
+        self.assertEqual(len(self.probs("db('user', 'u1')['fare'] > 1")), 1)     # fare is a booking field
+
+    def test_unknown_type_is_left_to_the_kind_check(self):
+        self.assertEqual(self.probs("db('order', 'o1')['zz'] == 1"), [])
+
+    def test_skipped_when_type_unknown_and_logged(self):
+        d = fixture()
+        o = O.from_dict(d)
+        for e in ("args['a']['zz'] == 1", "[x['zz'] for x in args['a']] == []"):
+            self.assertEqual(O.field_problems(e, o), ([], []), e)         # args are not data: nothing to log
+        pr, sk = O.field_problems("[r['zz'] for r in [db('user', 'u1')]] == []", o)       # list display: not tracked
+        self.assertEqual(pr, [])
+        self.assertTrue(sk and "not known statically" in sk[0])
+        with self.assertLogs("tracker.extract.ontology", level="INFO") as cm:
+            d["items"][-1:] = []
+            i = item(d, "fare_goes_up")
+            i["expr"] = "[r['zz'] for r in [db('user', 'u1')]] == []"
+            i["derived_from"] = []
+            problems(d)
+        self.assertTrue(any("field check skipped" in m for m in cm.output))
+
+    def test_skip_and_subtype_test_are_checked_too(self):
+        d = fixture()
+        d["subtypes"][0]["test"]["expr"] = "db('user', 'u1')['membrship'] == 'vip'"
+        self.assertTrue(any("'membrship'" in x and "is not a field of" in x for x in problems(d)))
 
 
 if __name__ == "__main__":

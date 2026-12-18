@@ -32,7 +32,7 @@ Optional fields, added to the fixed schema (absent = null):
                         is not a list is a type_error. A missing field of the item is a missing argument.
 
 The expression language is the frozen v2 lookup format (tracker/facts/expr.py, imported unchanged: names
-args, db, db_all, shown, shown_all, events, today, date, len, sum, any, all; arithmetic + - * / on numbers only), plus only the NEW names
+args, db, db_all, shown, shown_all, events, today, date, len, sum, any, all, min, max, abs, round, exists; arithmetic + - * / % // ** on numbers only), plus only the NEW names
 registered here with register_name() (p6 helpers, p7 structure helpers, p8 question helpers). A registered helper is
 validated like a built-in name (number of positional arguments, keywords). Unknown names stay rejected.
 v5 adds scoped helpers: `with scoped(HelperScope({...})):` makes extra names usable in this context only; the
@@ -51,6 +51,12 @@ Values when something is missing (p5.md, "The fact sources", rule 5):
   - a missing field of an object that exists (x[k] on a real dict without k; a list index out of range) -> a bug:
     the fact takes its blocking_value; problem "missing_field";
   - a TypeError on the way (a comparison with None, ...) -> the blocking value; problem "type_error";
+  - a None operand of == != in / not in (x.get('k') != 'gold' on a record without 'k') -> a TypeError the same way
+    (B1, 2026-12-18: a missing value never passes a check quietly). `is None`, `is not None` and exists(x) stay plain;
+  - a value that is not True or False (None from `db(..) and db(..)['n'] > 1` with no record, a number, ...) -> the
+    blocking value; problem "not_boolean" (B1: it no longer raises FactEvalError);
+  - a None argument into a SCOPED helper (v5 O helper) -> MissingObject: the part takes its if_nonexistent value and
+    the helper does not run (B1). Global (v4) helpers are called as before;
   - a helper may raise UseBlockingValue(kind, detail), e.g. p8's "unclear" -> the blocking value; problem kind.
     An "unclear" in a QUESTION part (p12 fix) gives only that part the fact's blocking value: combine (AND / OR) then
     goes on with it, so the other branch of an OR is still evaluated. When the fact's value rests on such a part (it
@@ -60,8 +66,8 @@ Values when something is missing (p5.md, "The fact sources", rule 5):
     reads "problems -> blocking value" stays right). Every other problem (any kind in a code part, any other kind in
     a question part) gives the whole fact its blocking value, as before.
 Definition errors raise, they never become a value: NotDefinedYet (a part with expr null, or a name not registered
-yet), LookupFormatError (not in the format), FactEvalError (a result that is not True or False: two values only),
-LookupEvalError (unknown kind).
+yet), LookupFormatError (not in the format), LookupEvalError (unknown kind). (FactEvalError is no longer raised by
+evaluate(): a result that is not True or False is the problem "not_boolean".)
 
 Order: every code part (database, event, arguments, structure) runs. A question part runs only while `combine` still
 needs it (a tiny question is asked only when a check needs it, p8). After a problem in a code part, no question part
@@ -375,7 +381,7 @@ class _RewriteAccess(ast.NodeTransformer):
 
     def visit_BinOp(self, node: ast.BinOp) -> ast.AST:
         self.generic_visit(node)
-        sym = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/"}[type(node.op)]
+        sym = L.ARITH_SYMBOLS[type(node.op)]
         return ast.copy_location(ast.Call(func=ast.Name(id=L.ARITH, ctx=ast.Load()),
                                           args=[ast.Constant(sym), node.left, node.right], keywords=[]), node)
 
@@ -706,8 +712,13 @@ class CheckContext:
 
 
 
-def _bind(h: Helper, ctx: CheckContext) -> Callable:
+def _bind(h: Helper, ctx: CheckContext, none_blocks: bool = False) -> Callable:
+    """The helper as the expression calls it. none_blocks (v5 scoped helpers only): a None argument is a record that
+    does not exist -> MissingObject (the part takes its if_nonexistent value) and the helper does not run. Absence is
+    tested outside the helper (exists(x), x is None). The global (v4) helpers are called as before."""
     def call(*a, **kw):
+        if none_blocks and (any(x is None for x in a) or any(x is None for x in kw.values())):
+            raise MissingObject(f"{h.name}(): an argument is None: the record does not exist")
         return h.func(ctx, *a, **kw)
     call.__name__ = h.name
     return call
@@ -761,8 +772,10 @@ def _run_part(name: str, pid: str, entry: dict, code: Any, info: dict, state: An
     if item is not _NO_ITEM:
         env[ITEM] = item
     reg = _active()
+    scope = _SCOPE.get()
+    o_helpers = frozenset(scope.helpers) - scope.override if scope is not None else frozenset()
     for h in info["helpers"]:
-        env[h] = _bind(reg[h], ctx)
+        env[h] = _bind(reg[h], ctx, h in o_helpers)
     out = dict(_blank_part(entry, part), reads=rs.reads, how="value", notes=ctx.notes)
     try:
         raw = eval(code, env)                     # noqa: S307 - validated expression, no builtins
@@ -778,9 +791,10 @@ def _run_part(name: str, pid: str, entry: dict, code: Any, info: dict, state: An
     except TypeError as e:
         out.update(how="problem", detail=f"TypeError: {e}", problem="type_error")
         return out
-    if raw is not True and raw is not False:
-        raise FactEvalError(f"{name}: part {pid!r} gave a {type(raw).__name__} ({str(raw)[:80]}), not True or False "
-                            f"(two values only)")
+    if raw is not True and raw is not False:        # None, a number, a dict ...: the blocking value, never a raise
+        out.update(how="problem", problem="not_boolean",
+                   detail=f"gave a {type(raw).__name__} ({str(raw)[:80]}), not True or False (two values only)")
+        return out
     out["value"] = raw
     return out
 

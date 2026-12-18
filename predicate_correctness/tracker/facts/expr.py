@@ -6,20 +6,27 @@ A lookup computes one predicate's value from the state (state.py) and the pendin
 expression that may use only (p5.md, "Format"):
   - the names  args, db(kind, id), db_all(kind), shown(kind, id), shown_all(kind), events(tool=..., ok=...), today,
     date(text);
-  - comparisons (== != < <= > >= in, not in, is, is not), and, or, not;
-  - len, sum, any, all;
+  - comparisons (== != < <= > >= in, not in, is, is not), and, or, not. A None operand of == != in / not in is a
+    TypeError (the fact_eval evaluator rewrites these; same path as `<` with None): a missing value never passes a
+    check quietly. `is None`, `is not None` and exists(x) are the plain True/False absence tests;
+  - len, sum, any, all, min, max, abs, round, exists;
   - simple list comprehensions and generator expressions (`for` target: a name or a tuple of names; `if` filters);
   - indexing on dicts and lists (x["field"], x[0], x[-1]; no slices) and x.get(field) / x.get(field, default);
   - constants (text, numbers, True, False, None) and list or tuple displays of allowed expressions;
-  - arithmetic on numbers: binary + - * / and unary minus (added for v5; v4 fact files never use them).
-Anything else is rejected: no other names or functions, no other attributes, no other operators (% // ** @ & | ^ << >>
-~ +x), no assignments, no lambdas, no imports.
+  - arithmetic on numbers: binary + - * / % // ** and unary minus (added for v5; v4 fact files never use them).
+Anything else is rejected: no other names or functions, no other attributes, no other operators (@ & | ^ << >> ~ +x),
+no assignments, no lambdas, no imports. It is not Python: no `if/else`, no `or {}`, no `x and x[k]` habits.
 
 Arithmetic semantics (same spirit as comparison): both operands must be a number, int or float. bool is not a number.
   - None, text, list, dict or bool as an operand -> TypeError. A comparison with None is a TypeError too, so the
     evaluator (fact_eval._run_part) gives the usual "type_error" problem and the fact's blocking value.
-  - Division by zero -> TypeError("division by zero"), the same path. It never crashes the guard.
+  - Division by zero (also % and //) -> TypeError("division by zero"), the same path. It never crashes the guard.
+    A result that is not a real number (a complex number from (-8) ** 0.5, a float overflow) is a TypeError too.
   - `/` is true division (float). + on text or lists is not allowed (TypeError). Use sum([...]) for a list of numbers.
+  - There is no limit on the size of a number: 10 ** 10 ** 8 can hang the guard (user decision, 2026-12-18).
+  - min(a, b) or min([..]), max the same, abs(x), round(x) or round(x, n): numbers only (bool is not a number), same
+    TypeError rule. min/max of an empty list and round with a non-int digit count are TypeErrors.
+  - exists(x) is `x is not None`: a plain True/False, the explicit absence test (as `x is None`).
   - A negative number literal (x[-1], -5) stays a plain constant; -expr is arithmetic.
   - The evaluator rewrites each operation to a call of arith() (bound as ARITH) so these checks apply. The
     expression is validated first, so only the operators above ever reach it.
@@ -34,11 +41,10 @@ Meaning of the names (bound to the State methods of state.py):
   date(text)        state.parse_date 'YYYY-MM-DD[ HH:MM:SS]' -> datetime, or None
   args              the pending call's arguments (dict)
 
-Result: True, False or None (unknown).
-  - The expression's value must be True, False or None. None, and a missing object or field on the way (KeyError,
-    IndexError, TypeError, e.g. None["status"] or a comparison with None), give the lookup's `if_missing` value:
-    "false" -> False, "unknown" -> None.
-  - Any other result (a number, a dict, ...) and an unknown kind are errors in the lookup itself (LookupEvalError).
+Result (fact_eval._run_part): the value must be True or False. Anything else (None, a number, a dict, ...) is the
+problem "not_boolean": the fact takes its blocking value (it does not raise). None, and a missing object or field on
+the way (x[k] on None, ...), follow the missing-object rules of fact_eval (if_nonexistent / missing_field). An unknown
+kind is an error in the lookup itself (LookupEvalError).
 
 Standard library only. No LLM calls. Never imports gold code.
 """
@@ -65,6 +71,11 @@ FUNCTIONS: Dict[str, tuple] = {
     "sum": (1, 1, ()),
     "any": (1, 1, ()),
     "all": (1, 1, ()),
+    "min": (1, 2, ()),
+    "max": (1, 2, ()),
+    "abs": (1, 1, ()),
+    "round": (1, 2, ()),
+    "exists": (1, 1, ()),
 }
 VALUES = ("args", "today")
 KIND_FUNCTIONS = ("db", "db_all", "shown", "shown_all")     # first argument: a kind, written as a text constant
@@ -74,8 +85,10 @@ SHOWN_FUNCTIONS = ("shown", "shown_all")
 _BOOL_OPS = (ast.And, ast.Or)
 _CMP_OPS = (ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.In, ast.NotIn, ast.Is, ast.IsNot)
 _GET = "__get"            # internal helper that x.get(...) is rewritten to; not usable in a lookup
-ARITH = "__arith"         # internal helper that + - * / and unary minus are rewritten to; not usable in a lookup
-_ARITH_BIN = (ast.Add, ast.Sub, ast.Mult, ast.Div)
+ARITH = "__arith"         # internal helper that + - * / % // ** and unary minus are rewritten to; not usable in a lookup
+_ARITH_BIN = (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Mod, ast.FloorDiv, ast.Pow)
+ARITH_SYMBOLS = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/", ast.Mod: "%", ast.FloorDiv: "//",
+                 ast.Pow: "**"}
 
 
 class LookupFormatError(ValueError):
@@ -166,7 +179,7 @@ class _Validator:
                 self.visit(node.left, bound)
                 self.visit(node.right, bound)
                 return
-            self.fail(node, f"arithmetic ({type(node.op).__name__}) is not allowed (only + - * /)")
+            self.fail(node, f"arithmetic ({type(node.op).__name__}) is not allowed (only + - * / % // **)")
         self.fail(node, f"{type(node).__name__} is not allowed")
 
     def visit_call(self, node: ast.Call, bound: frozenset) -> None:
@@ -275,8 +288,9 @@ def _is_num(x: Any) -> bool:
 
 
 def arith(op: str, a: Any, b: Any = None) -> Any:
-    """One arithmetic step of an expression: op is "+", "-", "*", "/" or "neg" (then only `a`). Numbers only;
-    anything else, and division by zero, raise TypeError (the evaluator's "type_error" path)."""
+    """One arithmetic step of an expression: op is "+", "-", "*", "/", "%", "//", "**" or "neg" (then only `a`).
+    Numbers only; anything else, division or modulo by zero, a complex result and a float overflow raise TypeError
+    (the evaluator's "type_error" path)."""
     if not _is_num(a) or (op != "neg" and not _is_num(b)):
         bad = b if _is_num(a) else a
         raise TypeError(f"arithmetic {op!r} needs numbers, got {type(bad).__name__}")
@@ -286,13 +300,69 @@ def arith(op: str, a: Any, b: Any = None) -> Any:
         return a - b
     if op == "*":
         return a * b
-    if op == "/":
+    if op in ("/", "%", "//"):
         if b == 0:
             raise TypeError("division by zero")
-        return a / b
+        return a / b if op == "/" else (a % b if op == "%" else a // b)
+    if op == "**":
+        try:
+            r = a ** b
+        except (ZeroDivisionError, OverflowError) as e:           # 0 ** -1, 10.0 ** 400
+            raise TypeError(f"arithmetic '**': {type(e).__name__}: {e}") from None
+        if isinstance(r, complex):                                # (-8) ** 0.5
+            raise TypeError("arithmetic '**': the result is not a real number")
+        return r
     if op == "neg":
         return -a
     raise TypeError(f"unknown arithmetic operator {op!r}")
+
+
+def _number(x: Any, what: str) -> Any:
+    if not _is_num(x):
+        raise TypeError(f"{what} needs a number, got {type(x).__name__}")
+    return x
+
+
+def _numbers(args: tuple, what: str) -> list:
+    """min/max operands: min(a, b) or min([a, b, ...]); numbers only, a list must not be empty."""
+    if len(args) == 1:
+        if not isinstance(args[0], (list, tuple)):
+            raise TypeError(f"{what}() with one argument needs a list, got {type(args[0]).__name__}")
+        if not args[0]:
+            raise TypeError(f"{what}() of an empty list")
+        items = list(args[0])
+    else:
+        items = list(args)
+    return [_number(x, what) for x in items]
+
+
+def _min(*args: Any) -> Any:
+    return min(_numbers(args, "min"))
+
+
+def _max(*args: Any) -> Any:
+    return max(_numbers(args, "max"))
+
+
+def _abs(x: Any) -> Any:
+    return abs(_number(x, "abs"))
+
+
+_NO_DIGITS = object()
+
+
+def _round(x: Any, digits: Any = _NO_DIGITS) -> Any:
+    _number(x, "round")
+    if digits is not _NO_DIGITS and (not isinstance(digits, int) or isinstance(digits, bool)):
+        raise TypeError(f"round() needs a whole number of digits, got {type(digits).__name__}")
+    try:
+        return round(x) if digits is _NO_DIGITS else round(x, digits)
+    except (OverflowError, ValueError) as e:                      # round(float('inf'))
+        raise TypeError(f"round(): {type(e).__name__}: {e}") from None
+
+
+def _exists(x: Any) -> bool:
+    return x is not None
 
 
 def _date(text: Any) -> Optional[datetime.datetime]:
@@ -331,4 +401,5 @@ def bindings(state: Any, args: Optional[dict] = None) -> Dict[str, Any]:
 
     return {"__builtins__": {}, "args": args, "today": state.today, "db": db, "db_all": db_all, "shown": shown,
             "shown_all": shown_all, "events": events, "date": _date, "len": len, "sum": sum, "any": any, "all": all,
+            "min": _min, "max": _max, "abs": _abs, "round": _round, "exists": _exists,
             _GET: _get, ARITH: arith}

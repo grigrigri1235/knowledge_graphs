@@ -2,115 +2,188 @@
 \usepackage[a4paper,margin=2cm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,fit,calc,decorations.pathreplacing}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
 \usepackage{booktabs,tabularx,tcolorbox,xcolor}
 \usepackage{enumitem}
 \setlist{nosep,leftmargin=1.4em}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{3pt}
+\emergencystretch=4em
 \definecolor{codec}{RGB}{200,225,250}
 \definecolor{llmc}{RGB}{255,220,170}
 \definecolor{datac}{RGB}{235,235,235}
 \newcommand{\tx}[1]{\texttt{#1}}
+\newtcolorbox{closed}[1]{colback=red!5,colframe=red!60!black,fonttitle=\bfseries\small,title=#1,boxrule=0.6pt,left=3pt,right=3pt,top=2pt,bottom=2pt}
 \tikzset{
   code/.style={draw,rounded corners,fill=codec,align=center,minimum height=8mm,font=\small},
   llm/.style={draw,rounded corners,fill=llmc,align=center,minimum height=8mm,font=\small},
   data/.style={draw,fill=datac,align=center,minimum height=8mm,font=\small},
   arr/.style={-{Stealth[length=2mm]},thick},
-  sub/.style={-{Stealth[length=2mm]},thick},
   der/.style={-{Stealth[length=2mm]},thick,dashed},
 }
 \begin{document}
-{\Large\bfseries Plan: v5 ``ground first'' rule extraction}\\[2pt]
-Status: draft for approval. Decisions behind it: \tx{decisions.md}, \tx{council\_window/agreed2.md}.
-No paid calls and no runs in this plan. Smoke tests at the end are \$0 (fake LLM answers).
+{\Large\bfseries Method: v5 ``ground first'' rule extraction (rev 2)}\\[2pt]
+Status as of 2026-12-18 (session 2). Replaces the session 1 plan (kept as history in \tx{plan.md}).
+Sources, newest line wins: \tx{decisions.md}, the three council results (window \tx{agreed3}, drops, effect), \tx{run\_plan\_finish.md}, \tx{p11b\_review.md}.
+This page says how the method works. It does not tell the build story.
+No paid call has been made. Every run so far used fake or stand-in answers (2026-12-18).
 
-\section*{The method in one picture}
+\section*{1. The method in one picture}
 \begin{center}
-\begin{tikzpicture}[node distance=7mm and 9mm]
-\node[data] (pol) {policy text};
-\node[data,below=9mm of pol] (db) {DB + tools};
-\node[code,right=of db] (s0) {Stage 0\\(code)};
-\node[data,right=of s0] (O) {O};
-\node[llm] (s1) at (6.3,0) {Stage 1\\(LLM, per chunk)};
-\node[data,right=of s1] (dr) {draft};
-\node[code,right=of dr] (s2) {Stage 2\\(code)};
-\node[data] (files) at (s2|-O) {rule\_set + facts\\+ questions};
-\node[code] (s3) at ($(files)+(0,-1.6cm)$) {Stage 3: guard arm\\\tx{tracker\_v5}};
-\draw[arr] (db)--(s0);
+\begin{tikzpicture}[scale=0.8,transform shape]
+\node[data] (db) at (0,0) {DB + tool\\schemas};
+\node[llm] (tag) at (3,0) {Tagger\\(LLM, 1 call)};
+\node[code] (s0) at (6,0) {Stage 0\\(code)};
+\node[data,minimum width=8mm] (O) at (8.6,0) {O};
+\node[data] (pol) at (0,-2.3) {policy text};
+\node[code] (sp) at (3,-2.3) {splitter\\(code)};
+\node[llm] (s1) at (6.5,-2.3) {Stage 1\\(LLM, per chunk)};
+\node[data] (dr) at (10,-2.3) {draft};
+\node[code] (s2) at (13,-2.3) {Stage 2\\(code)};
+\node[data,text width=3.2cm] (files) at (9.3,-4.5) {rule\_set, facts,\\questions, rule table};
+\node[code] (s3) at (4.8,-4.5) {Stage 3: guard arm\\\tx{tracker\_v5}};
+\draw[arr] (db)--(tag);
+\draw[arr] (tag)--(s0);
 \draw[arr] (s0)--(O);
-\draw[arr] (pol)--(s1);
-\draw[arr] (O)--(s1);
+\draw[arr] (pol)--(sp);
+\draw[arr] (sp)--(s1);
 \draw[arr] (s1)--(dr);
 \draw[arr] (dr)--(s2);
-\draw[arr] (s2)--(files);
+\draw[arr] (s2)|-(files);
 \draw[arr] (files)--(s3);
-\draw[arr,dashed] (s1.south east) to[bend left=25] node[midway,right,font=\scriptsize]{O grows} (O.north east);
-\matrix[draw,font=\scriptsize,row sep=1pt,inner sep=3pt,anchor=north west] at ([yshift=-6mm]db.south west) {
+\draw[arr] (O.south)--++(0,-0.9)-|(s1.north east);
+\draw[der] (dr.north)|-node[pos=0.8,above,font=\scriptsize]{adds items to O}(O.east);
+\matrix[draw,font=\scriptsize,row sep=1pt,inner sep=3pt,anchor=north west] at (0,-5.3) {
 \node[code,minimum height=4mm,minimum width=6mm]{}; & \node[anchor=west]{code step}; \\
 \node[llm,minimum height=4mm,minimum width=6mm]{}; & \node[anchor=west]{LLM step}; \\
 };
 \end{tikzpicture}
 \end{center}
-O grows: subtypes, derived items, non-code items.
 
-\section*{What changes vs v4}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4cm}>{\raggedright}X>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright}p{4.2cm}>{\raggedright\arraybackslash}X@{}}
 \toprule
-Part & v4 & v5 \\
+Stage & Input & Output \\
 \midrule
-Rules + facts & TGR writes rules, invents facts, agents sort them later & Stage 0 builds O first; Stage 1 writes rules over O, adds to O only when needed \\
-Question windows & hand-written pickers per question & one general rule: id match (\tx{agreed2.md}) \\
-DB reads & private DB copy, replayed & live DB at check time \\
-Guard engine, question backend, \tx{action IMPLIES condition} & v4 & unchanged \\
+0 (code, plus one tagger call) & DB JSON, tool schemas and descriptions, tagger answer & O layer 0 (\tx{O0.json}) \\
+splitter (code) & policy text & chunks, each with numbered sentences S1, S2, \dots \\
+1 (LLM, one pass) & one chunk + O so far & one draft per chunk: rules, new O items, subtypes, helpers \\
+2 (code) & drafts + O & \tx{rule\_set.json}, \tx{facts.json}, \tx{questions.json}, rule table; v4 validators run on them \\
+3 (guard) & the four files + live DB & allow or block, for every agent step \\
 \bottomrule
 \end{tabularx}
 
-So v4 must be rerun later with the live DB for a fair comparison.
+Stage 1 has no fix loop. A failed draft part is dropped or stubbed (section 4). The guard checks every agent step before it runs: any tool (read or write) and \tx{respond(text)}. Rules may name any of them.
 
-\section*{O (the type tree)}
-\begin{itemize}
-\item Nodes = types from the DB kinds (user, reservation, order, \dots), with their fields.
-\item Edges: ``subtype of'' (gold member $<$ user; test is code or, rarely, a question) and ``derived from'' (fare difference $\leftarrow$ fares).
-\item Layer 0 items, built by code: DB fields; the pending write call's arguments; target id per write tool from schema foreign keys; tool log events (``X was looked up'').
-\item Items Stage 1 may add:
- \begin{itemize}
- \item code item: an expression over O (policy constants are literals);
- \item non-code item: a yes/no question + optional code skip. Window comes from the general rule, not per item.
- \item subtype: parent + test.
- \end{itemize}
-\item Exceptions: a looser subtype rule names its parent rule. Code rewrites the parent to \tx{action IMPLIES parent\_cond OR (subtype\_test AND exception\_cond)}. No link = parent stays (safe).
-\item Unused added items stay in O.
-\end{itemize}
+\section*{2. What changes vs v4}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.6cm}>{\raggedright}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Part & v4 & v5 (2026-12-18) \\
+\midrule
+Rules and facts & TGR writes rules, invents facts, agents sort them later & Stage 0 builds O first. Stage 1 writes rules over O and adds items only when needed. \\
+Per-domain data & hand-made files (tool table, kinds, fact files) & none on the v5 path. Everything comes from O. \\
+Read or change tag & hand-made \tx{tool\_table.json} & an LLM tags each tool from its description \\
+Question windows & hand-written picker per question & one general id-match rule \\
+Questions & first wording, re-ask on unresolved & key args only; one merged retry (max 2 calls) \\
+Expression language & no arithmetic & adds \tx{+ - * /}; model-written pure helpers \\
+Actions checked & as v4 & every tool step and \tx{respond} \\
+DB reads & private DB copy, replayed & live DB at check time \\
+Guard engine, \tx{action IMPLIES condition} & v4 & unchanged \\
+\bottomrule
+\end{tabularx}
+
+The v4 comparison is not fair until v4 is rerun with the live DB (open, section 9).
+
+\section*{3. O, the tagger and Stage 0}
+\textbf{O} is one JSON file: types, subtypes, tools, items. It is a type tree with two edge kinds. ``Subtype of'' (gold member $<$ user; rules flow down). ``Derived from'' (an item built from other items).
 
 \begin{center}
 \begin{tikzpicture}
 \node[data] (user) at (0,0) {user};
-\node[data] (gold) at (0,-2) {gold member};
-\node[data] (fd) at (5,0) {fare difference};
-\node[data] (of) at (3.8,-2) {old fare};
-\node[data] (nf) at (6.2,-2) {new fare};
-\node[llm] (ua) at (9.5,-1) {user approved\\(non-code item)};
-\draw[sub] (gold)--node[right,font=\scriptsize]{subtype of}(user);
+\node[data] (gold) at (0,-1.8) {vip member};
+\node[data] (fd) at (5,0) {new $>$ old fare};
+\node[data] (of) at (3.8,-1.8) {old fare};
+\node[data] (nf) at (6.2,-1.8) {new fare};
+\node[llm] (ua) at (9.7,-0.9) {user approved\\(non-code item)};
+\draw[arr] (gold)--node[right,font=\scriptsize]{subtype of}(user);
 \draw[der] (fd)--node[left,font=\scriptsize]{derived from}(of);
 \draw[der] (fd)--(nf);
-\matrix[draw,font=\scriptsize,inner sep=3pt,row sep=2pt,anchor=north west] at (11.2,0.3) {
-\draw[sub] (0,0)--(0.8,0); & \node[anchor=west]{subtype of}; \\
-\draw[der] (0,0)--(0.8,0); & \node[anchor=west]{derived from}; \\
-};
 \end{tikzpicture}
 \end{center}
 
-\section*{Window rule for non-code questions (run time, code only)}
+Items in O:
+\begin{itemize}
+\item \textbf{Layer 0, made by Stage 0 (code):} a DB field per leaf field; a call argument per argument of every action (read, write, \tx{respond}); a target id per update tool; a log event per tool (``X was called ok'') and per id argument.
+\item \textbf{Added by Stage 1:} a code item (an expression over O; policy constants are literals); a non-code item (a yes/no question, optional code skip); a subtype (parent + test); a helper (a small pure Python function with a docstring, reusable by later chunks).
+\item Unused items stay in O. Names are lower case. Expressions use the v4 language plus \tx{+ - * /}.
+\item Helpers pass a static safety check (no I/O, no \tx{eval}, no clock, no loops that run unbounded) and run on copies of the data. Any error gives the blocking value.
+\end{itemize}
+
+\textbf{The tagger} is one LLM call in Stage 0, reading only tool name, description and argument schema. For each tool it answers \tx{read}, \tx{update}, \tx{create} or \tx{unclear}. For an update it also names the target argument and the target type.
+
+\begin{closed}{Fail closed: tagger}
+Only the exact answer \tx{read} counts as read. Missing, unclear, malformed or conflicting answers count as a change. A whole failed parse tags every tool as a change.
+Code accepts \tx{update} only if the target argument exists, is not a list, and its \tx{refers\_to} equals the named target type. Otherwise the effect is \emph{unknown}: no effect, no target item, the unknown-effect window (section 6). Every unknown is logged and counted.
+A wrong \tx{update} is the only fail-open path. It gets a prompt line (``adding a record under a parent is create, even if the parent id is an argument'') and the type check.
+Network and backend errors abort the build. They are not turned into tags.
+\end{closed}
+
+Where the tag is used: the approval floor, the target row, create vs update, one line in the Stage 1 prompt. It does not decide what gets checked. No run-time monitor is added (user, GATE A, 2026-12-18: the LLM tags at build time).
+
+\textbf{Exceptions.} A looser subtype rule names its parent rule. Code rewrites the parent to \tx{action IMPLIES parent\_cond OR (subtype\_test AND exception\_cond)}. No link means the parent stays and blocks.
+
+\section*{4. Stage 1: one pass, no fix loop}
+The policy is cut into chunks (markdown headings, else heading-like lines, else paragraphs). Code numbers the sentences. O grows from chunk to chunk. The model may answer ``no rule here''. The extraction model is \tx{gpt-5.3-codex}. The prompt carries v4's question-writing lessons, with no few-shot examples. Traps go in the question's ``No:'' list.
+
+\textbf{Drop and stub policy} (council, approved by the user 2026-12-18):
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{5.2cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Failed part & What happens \\
+\midrule
+Wording fault (e.g.\ \tx{second} not shorter) & warning, part kept \\
+Field fault (\tx{on\_unclear}, speaker, name clash) & fixed code default, logged \\
+Bad \tx{key\_args} & item becomes a stub (a default would be reused for every call) \\
+Broken item or subtype & stub: its fact always takes the blocking value \\
+Rule that reads a stub (read or write action) & kept; it fails closed \\
+\tx{respond} rule that reads a stub & dropped and listed (a stub would block every answer) \\
+Broken rule, helper, or exception & dropped and listed; a dropped exception leaves the parent in force \\
+Problem not tied to one part & the chunk is lost: run is \tx{incomplete}, its sentences are listed as lost, the run continues \\
+\bottomrule
+\end{tabularx}
+
+\begin{closed}{Fail closed: the bad-skip rule}
+A skip lets code answer a question without asking. A bad skip whose \tx{skip\_value} equals the blocking value, or whose blocking value is unknown, stubs the whole item (it always blocks). Other bad skips are cleared. The prompt carries explicit skip rules so this should not happen at all (user, 2026-12-18). A model cannot set \tx{broken} itself: the runner strips those keys.
+\end{closed}
+
+No second model call is made for a failed part. A backend error aborts the run (status ``aborted'' or ``pending''), because a missing answer is not a bad draft. Every drop, stub and warning is written to \tx{drops.jsonl} and \tx{warnings.jsonl}. \tx{summary.json} reports status, lost sentences, dropped rules and stubbed items.
+
+\section*{5. Stage 2: compile}
+Code turns the drafts into v4's file formats and runs v4's validators. The LLM fills no bookkeeping field.
+\begin{itemize}
+\item \textbf{Rules:} \tx{action IMPLIES (condition)}. Each atom is one fact. Exception rules fold into their parent. The action atom is the tool's original name when it is snake case, else the safe name.
+\item \textbf{Splits:} one fact whose binding differs per action becomes \tx{<name>\_\_at\_<action>} (v4 has one expression per fact and cannot read the pending tool name).
+\item \textbf{Twins:} v4 stores the blocking value per rule, but the facts file stores one per fact. A fact needed with both values gets a twin \tx{<name>\_\_bv\_true}. A single rule needing both values of one fact still fails (not split).
+\item \textbf{\tx{if\_nonexistent}:} every part is set to the value that gives the fact its blocking value. A missing row blocks.
+\item \textbf{Unbindable fact:} stubbed with its blocking value, logged. Compile does not raise.
+\item \textbf{Integer rule ids:} files carry digit-string ids \tx{"1"..."n"}, because vendor TGR sorts ids with \tx{int}. The readable id (\tx{C1.r2}) is kept in \tx{rule\_ids}.
+\item \textbf{Questions file:} one entry per non-code item reached, with \tx{allow} values recomputed from the final facts (section 7).
+\end{itemize}
+
+\section*{6. The window rule (non-code questions, run time, code only)}
+Source: \tx{council\_window/agreed2.md} plus \tx{agreed3.md}. Value matching is dropped. Only ids are searched.
 \begin{enumerate}
-\item Floor: last executed write on the same target id (creates: last executed call of the same tool).
-\item Search the last 8 user/agent messages after the floor; tool calls/outputs removed.
-\item Keys: target id (updates/cancels) or the new row's other foreign keys (creates; owner id skipped). Exact whole-token match; ids $<$ 4 chars or dictionary words ignored.
-\item Start = latest mention with a user reply after it, padded one message back. Window runs to now.
-\item Judge says ``no'' and an earlier mention exists in the span: ask once more from the earliest mention. Still ``no'': block.
-\item No mention: last agent message + last 2 user turns.
-\item The question carries the call's full arguments; it asks for approval not withdrawn later.
+\item \textbf{Floor:} the last \emph{successful} executed call of the \emph{same tool} on the same target id. Creates: the last successful call of the same tool. A failed call never sets the floor.
+\item Search the last 8 user and agent messages after the floor. Tool calls and outputs are removed.
+\item \textbf{Keys:} updates use the target id. Creates use the new row's other foreign keys (owner id skipped). Reads use every id argument. \tx{respond} uses ids found in the reply text. Match is exact whole token. Ids under 4 characters, or dictionary words, are ignored.
+\item \textbf{Start:} the latest mention that has a user reply after it, padded one message back. A user message that names the id is a start by itself. Agent mentions need a later user reply. The window runs to now.
+\item The judge says ``no'' and an earlier mention exists: one retry from the earliest mention (section 7).
+\item No mention: last agent message plus last 2 user turns.
+\item The question asks whether the user approved \emph{this} change, and shows the action name and key arguments.
 \end{enumerate}
+
+\begin{closed}{Fail closed: unknown-effect window}
+A write whose effect is unknown uses the same-tool floor with any arguments. Its keys are every non-list argument with \tx{refers\_to}, owner arguments included. There is no target item, so facts on the target row take their blocking value. This only over-blocks.
+\end{closed}
 
 \begin{center}
 \begin{tikzpicture}[x=1.0cm,y=1cm,m/.style={draw,minimum width=1.0cm,minimum height=0.7cm,font=\scriptsize,fill=white}]
@@ -128,87 +201,64 @@ So v4 must be rerun later with the live DB for a fair comparison.
 \node[below=1mm of m8,font=\scriptsize,align=center] {latest id\\mention};
 \draw[<->,thick] ([yshift=9mm]m5.north west) -- node[above,font=\scriptsize]{span: last 8 messages} ([yshift=9mm]m12.north east);
 \draw[thick] ([yshift=-12mm]m7.south west)--node[below,font=\scriptsize]{first window: pad to now}([yshift=-12mm]m12.south east);
-\draw[thick,dashed] ([yshift=-18mm]m6.south west)--node[below,font=\scriptsize]{retry after ``no'': earliest mention to now}([yshift=-18mm]m12.south east);
+\draw[thick,dashed] ([yshift=-18mm]m6.south west)--node[below,font=\scriptsize]{wide retry: earliest mention to now}([yshift=-18mm]m12.south east);
 \end{tikzpicture}
 
-{\scriptsize Made-up chat. Tool calls and outputs are removed. U = user, A = agent. The latest mention (m8) has a user reply after it (m9).}
+{\scriptsize Made-up chat. U = user, A = agent. m8 is the latest mention and has a user reply (m9). Not drawn: the floor cuts the window.}
 \end{center}
 
-\section*{Work parts (small, parallel where marked)}
-Code goes in \tx{predicate\_correctness/tracker/extract/} (new) plus the arm wiring. Outputs in \tx{predicate\_correctness/data/v5/\{domain\}/}. Each part has its own unit tests, \$0.
+Not adopted (user, 2026-12-18): listing the writes already executed on that id inside the question. Add it only if planted tests show the judge accepting a broad ``yes''. Weak spot: a domain with one generic update tool falls back to today's behaviour (safe, annoying).
 
-\small
-\begin{tabularx}{\linewidth}{@{}lX>{\raggedright}p{2.0cm}>{\raggedright}p{1.5cm}>{\raggedright\arraybackslash}p{1.8cm}@{}}
+\section*{7. Run-time question flow}
+\begin{itemize}
+\item \textbf{Key args only.} The question shows the action name and 1--2 key arguments, under the header ``The change being checked''. The full call is not sent.
+\item \textbf{Quote check.} A ``yes'' needs a verbatim quote from one message of the required speaker (user, agent, or either) inside the window used for that call. Otherwise it is unresolved. Stand-in answers carry no quote and skip this check.
+\item \textbf{One merged retry, at most 2 calls.} Call 1 uses the first wording and the primary window. ``No'' with a wide window: call 2 uses the first wording and the wide window. Unresolved (unclear, failed quote, bad output): call 2 uses the \tx{second} wording, on the wide window if one exists. Call 2 wins. Stage 1 writes \tx{second} for every question.
+\item \textbf{Empty window:} no call, answer ``no'', logged.
+\item \textbf{\tx{on\_unclear}:} \tx{block} (default) or \tx{allow}.
+\end{itemize}
+
+\begin{closed}{Fail closed: allow polarity}
+An \tx{allow} question returns the value \emph{opposite} to the fact's blocking value, taken from the \tx{allow} map that Stage 2 stores per fact (flipped under \tx{not}). A conflicting or unknown polarity gets no entry and blocks. An old questions file with no \tx{allow} map blocks. Any error raises the blocking value. With no answers hook, a question fact blocks.
+\end{closed}
+
+\section*{8. Live DB and no v4 per-domain data}
+\begin{itemize}
+\item \textbf{Live DB:} the guard reads the DB at check time through \tx{live\_db}. No tool is replayed. The episode binds the env: \tx{live\_db.bind(env)}. Offline there is no env, so the DB is rebuilt from the saved run when the env package exists, else it is empty (state source \tx{empty\_db}; DB reads fail closed).
+\item \textbf{No v4 per-domain data on the v5 path:} no \tx{data/tool\_table.json}, no v4 kinds, fact files or questions file. Maps come from O. A test with a made-up domain runs Stage 0 through the arm with a tripwire on every known v4 read (\tx{test\_v5\_no\_v4\_deps}); it passed 2026-12-18. Airline and retail alone cannot show this, because their names match the v4 files.
+\item Block messages and block memory are built from O. If the rich message fails, a generic one is used, then TGR's frozen message.
+\item v4 code was edited only additively. v4 defaults are unchanged, and the proof gates stayed at baseline (2026-12-18).
+\end{itemize}
+
+\section*{9. The stand-in backend, and what is open}
+\textbf{Stand-in.} A Sonnet 5.5 subagent plays the extraction model. Its tagger and Stage 1 answers enter as saved files (\tx{FileBackend}), pass the real schema checks, and Stage 2 compiles them (\tx{scripts/v5\_standin.py}). A request file carries a hash. A changed request makes a stored answer stale and aborts the run. All output is labelled ``stand-in''. It shows the pipeline works. It does not show that \tx{gpt-5.3-codex} writes good rules, or that Azure accepts the strict schema. How close Sonnet 5.5 is to \tx{gpt-5.3-codex} is not known.
+
+\textbf{Test state, 2026-12-18:} full suite 44 modules, 1192 tests, all OK. Proof gates light: PASS, G1 rows equal baseline. End-to-end (fake backend, 6 conversations): 5 of 5 criteria pass, 0 paid calls. This does not cover the live-DB path against a real env.
+
+\textbf{Open items (all dated 2026-12-18):}
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4.6cm}>{\raggedright}X>{\raggedright\arraybackslash}p{2.4cm}@{}}
 \toprule
-\# & Part & Depends on & Parallel group & Agent \\
+Item & Why it is open & Needs \\
 \midrule
-P1 & O schema: JSON format for the type tree (types, fields, edges, item kinds, added items). One small doc + dataclasses + validator. & none & first, alone & Opus medium \\
-P2 & Stage 0 builder: read $\tau$-bench v1 DB JSON + tool schemas generically $\to$ O layer 0 (types, fields, enums, foreign keys, write tools + target arg, log item templates). Domain name is the only input. & P1 & A & Sonnet medium \\
-P3 & Policy splitter: generic text $\to$ chunks (headings, else paragraphs) + numbered sentences S1.. & none & A & Sonnet medium \\
-P4 & Window rule module (above), pure function: (messages, tool log, pending call, target map) $\to$ window. Made-up chat tests incl. side question, two writes, create, no mention. & P1 & A & Sonnet medium \\
-P5 & Live DB reads: guard reads the live DB at check time instead of the replay copy, behind the new arm only (v4 arm untouched). & none & A & Sonnet medium \\
-P6 & Draft format (Stage 1 output): rules with cited sentences, added O items (code expr / question + skip), subtypes, exception links. Doc + validator. & P1 & B & Opus medium \\
-P7 & Stage 1 prompt + runner: per chunk, send O-so-far + chunk; prefer O items, think if derivable, else add; v4 question-writing lessons in the prompt. Runner with a fake LLM backend; real backend wired but not called. & P3, P6 & C & Opus medium \\
-P8 & Stage 2 compiler: draft $\to$ \tx{rule\_set.json}, facts file, questions file, rule table; exception rewrite; bookkeeping fields by code; run v4 validators. Test on a hand-made fake draft. & P6, P2 & C & Sonnet medium \\
-P9 & Stage 3 arm \tx{tracker\_v5}: register arm, settable rule-table/facts/questions paths, question windows from P4, DB from P5. v4 arms unchanged. & P4, P5, P8 & D & Sonnet medium \\
-P10 & Smoke tests (\$0): full pipeline on airline + retail with fake Stage 1 answers; files pass checks; guard loads arm; run on 3-5 logged conversations with the fake question backend. \tx{proof\_gates.sh light} still green for v4. & all & E & Sonnet medium \\
-P11 & Review: Opus reads the diff against this plan and \tx{decisions.md}. & P10 & E & Opus medium \\
+Real \tx{gpt-5.3-codex} run (tagger and Stage 1) & never called; real backend is gated by an approval flag, budget and prices & separate OK from the user \\
+Azure strict-schema acceptance & the draft schema was never sent; strict-mode fit not checked & the real run \\
+v4 rerun with the live DB & v4 still uses the replayed copy; the comparison is unfair until it is rerun & user OK, paid \\
+Task-success runs & success of the guarded agent is not measured at all & user OK, paid \\
+Fallback rate of the window rule & agents may rarely say ids aloud; measured only on logged $\tau$-bench chats & free, run when asked \\
+Stand-in tags vs v4 table & one-off measurement of error direction; not done in this plan & the stand-in run \\
+Known low findings & helper run time has no run-time guard (R2-9); a $\tau$-bench tool name can appear in message text (R3-9); failed call is detected by output starting with ``Error'' (R3-11, assumption D17); \tx{runner/run.py} still limits domains to airline and retail (D16) & logged, not fixed \\
+Gaps in design & one rule needing both values of one fact is not split; a question nested in a bigger expression gets one allow polarity; non-relational schemas get target ids only from the tagger; lists of objects with ids stay as \tx{[]} paths & not scheduled \\
+Unexplained number & e2e blocks per conversation sum to 11, the log said 13 (FU13) & check in the stand-in eval \\
 \bottomrule
 \end{tabularx}
-\normalsize
 
-Order: P1 $\to$ \{P2, P3, P4, P5\} $\to$ \{P6\} $\to$ \{P7, P8\} $\to$ P9 $\to$ P10 $\to$ P11. (P6 can start right after P1, in parallel with group A.)
-
-\begin{center}
-\begin{tikzpicture}[p/.style={draw,rounded corners,minimum width=9mm,minimum height=7mm,font=\small}]
-\node[p,fill=gray!25] (p1) at (0,0) {P1};
-\node[p,fill=codec] (p2) at (2.5,2.7) {P2};
-\node[p,fill=codec] (p3) at (2.5,1.2) {P3};
-\node[p,fill=codec] (p4) at (2.5,-0.3) {P4};
-\node[p,fill=codec] (p5) at (2.5,-1.8) {P5};
-\node[p,fill=llmc] (p6) at (2.5,-3.3) {P6};
-\node[p,fill=green!15] (p7) at (5.5,1.2) {P7};
-\node[p,fill=green!15] (p8) at (5.5,-2.2) {P8};
-\node[p,fill=yellow!25] (p9) at (8,-1) {P9};
-\node[p,fill=red!15] (p10) at (10,-1) {P10};
-\node[p,fill=red!15] (p11) at (12,-1) {P11};
-\draw[arr] (p1)--(p2);
-\draw[arr] (p1)--(p4);
-\draw[arr] (p1)--(p6);
-\draw[arr] (p3)--(p7);
-\draw[arr] (p6)--(p7);
-\draw[arr] (p6)--(p8);
-\draw[arr] (p2)--(p8);
-\draw[arr] (p4)--(p9);
-\draw[arr] (p5)--(p9);
-\draw[arr] (p8)--(p9);
-\draw[arr] (p9)--(p10);
-\draw[arr] (p7)--(p10);
-\draw[arr] (p10)--(p11);
-\node[font=\scriptsize,align=left,anchor=north west] at (6.5,-3) {Groups: first = P1; A = P2--P5; B = P6; C = P7, P8; D = P9; E = P10, P11.};
-\end{tikzpicture}
-\end{center}
-
-\section*{Micro decisions left to the builders (log each in \tx{decisions.md})}
+\section*{10. Risks}
 \begin{itemize}
-\item Exact JSON field names. Expression language: reuse v4's restricted \tx{expr} language.
-\item How Stage 0 finds foreign keys in JSON data (field name \tx{*\_id} matching a kind's id field, or value overlap).
-\item What ``unclear'' means per question (v4 had block/allow per question): default block, Stage 1 may set allow.
-\item Extraction model: chosen when the first paid run is approved.
-\end{itemize}
-
-\section*{Not in this plan}
-\begin{itemize}
-\item Any paid call (Stage 1 real run costs cents; ask first).
-\item Task-success runs and the v4 rerun with the live DB.
-\item Measuring the fallback rate of the window rule on logged conversations (free; worth doing early, ask).
-\end{itemize}
-
-\section*{Risks}
-\begin{itemize}
-\item Agents may rarely say ids aloud $\to$ fallback fires often $\to$ more blocks. Not measured.
-\item One-shot questions may be too strict (v3's failure). Mitigation: v4 lessons in the prompt.
-\item Stage 0 foreign-key finding works for relational data only.
+\item Agents may rarely say ids aloud. The fallback window then fires often and blocks more. Not measured outside $\tau$-bench.
+\item One-shot questions may be too strict (v3's failure). Mitigation: v4 lessons in the prompt, the retry, the \tx{second} wording.
+\item Foreign-key finding works for relational data with rows only.
+\item The tagger can tag a tool wrongly. The dangerous error is a change tagged as read. Only the prompt line and the type check guard it.
 \item New rules: the ``same rules as TGR'' comparison is lost.
 \end{itemize}
 \end{document}

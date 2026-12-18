@@ -1,3 +1,5 @@
+As of 2026-12-18 (session 2) the current method is in plan.tex/plan.pdf rev 2; this file is the plan approved on 2026-12-18 (session 1) and is kept as history.
+
 # Plan: v5 "ground first" rule extraction
 
 Status: APPROVED 2026-12-18 (user), with the question-lessons parts L1-L3 added. Decisions behind it: `decisions.md`, `council_window/agreed2.md`.

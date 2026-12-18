@@ -1,0 +1,50 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{../style/v5doc}
+\begin{document}
+\doctitle{The formula language (layer 2)}{What a code item may say. Checked against the code at commit c276ad6 plus working tree.}
+
+\begin{v5box}
+\textbf{Point.} A code item is one Python expression, checked against a short whitelist. It is not Python and not layer 1. The engine already handles a missing record. The prompt does not say so.
+\end{v5box}
+
+\dochead{What a definition may contain}
+\begin{tabularx}{\linewidth}{@{}L{1.9cm}Y Y@{}}
+\toprule
+ & \hd{Allowed} & \hd{Rejected} \\
+\midrule
+Names, calls & \code{args}, \code{today}, O item names; \code{db}, \code{db\_all}, \code{shown}, \code{events}, \code{date}, \code{len}, \code{sum}, \code{any}, \code{all}, O helpers & any other name or call, such as \code{str(x)} \\
+Values & text, numbers, \code{True False None}, lists, tuples & dict, set, f-string \\
+Logic & comparisons, \code{in}, \code{not in}, \code{is}, \code{is not}; \code{and or not} & \code{a if b else c}, \code{lambda} \\
+Reading & \code{x[k]}, \code{x.get(k)}, \code{x.get(k, d)}, comprehensions & \code{x.m}, \code{x.keys()}, slices \\
+Arithmetic & \code{+ - * /} on numbers & \code{\% // **} \\
+\bottomrule
+\end{tabularx}
+
+\dochead{A missing record}
+The fact takes its \emph{blocking value}: the value that makes the guard stop the step.
+
+\begin{tabularx}{\linewidth}{@{}Y Y@{}}
+\toprule
+\hd{Case} & \hd{Result} \\
+\midrule
+record missing, then \code{x['m']} or \code{.get('m')} & blocking value, no problem logged \\
+\code{db(..) is None} & plain True/False, the only exists-test \\
+record found, key absent, \code{x['q']} & problem \code{missing\_field}, blocking value \\
+field is \code{None}, then \code{>1} or \code{+1} & problem \code{type\_error}, blocking value \\
+final value not True/False & \code{FactEvalError} is raised. The checker does not catch it. \\
+\bottomrule
+\end{tabularx}
+
+\begin{v5warn}
+\textbf{What the prompt does not say.}
+\begin{itemize}
+\item The language is not Python, and dict is rejected.
+\item A missing record gives the blocking value. \code{x is None} is the explicit test.
+\item \code{x.get(k, d)}, \code{shown}, \code{in}, \code{is} and list displays are allowed.
+\item A failed item becomes an always-block stub. The prompt says ``dropped''.
+\item The helper size limits, 4000 characters and 600 syntax nodes, are in the code only.
+\end{itemize}
+\end{v5warn}
+
+\textcolor{black!65}{Sources: tracker/facts/expr.py, facts/fact\_eval.py, extract/helpers.py, extract/prompts/stage1.md.}
+\end{document}

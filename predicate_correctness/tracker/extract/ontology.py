@@ -27,8 +27,10 @@ Standard library only. No LLM call, no network. Generic: no domain names in this
 """
 from __future__ import annotations
 
+import ast
 import json
 import keyword
+import logging
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
@@ -37,6 +39,7 @@ from tracker.facts import expr as L
 from tracker.facts import fact_eval as FE
 from tracker.extract import helpers as H
 
+_LOG = logging.getLogger(__name__)
 SCHEMA_VERSION = 1
 VALUE_TYPES = ("string", "integer", "number", "boolean", "object", "list", "any")
 PROVENANCE = ("layer0", "added")
@@ -578,7 +581,172 @@ def _check_expr(pre: str, expr: Any, o: Ontology) -> Tuple[List[str], Optional[S
         return [f"{pre}: unknown name {e.name!r} (not an O item or subtype, and not in the expression language)"], None
     except L.LookupFormatError as e:
         return [f"{pre}: {e}"], None
-    return [], set(info["names"])
+    bad, skipped = field_problems(expr, o)
+    for sk in skipped:
+        _LOG.info("%s: field check skipped: %s", pre, sk)
+    return [f"{pre}: {b}" for b in bad], set(info["names"])
+
+
+# ----------------------------------------------------------------------------------------------- field check
+# User decision 2026-12-18: field names come from the database, so a field a code item reads must be a field of the
+# O type it reads from (a missing value then really means "absent", and compares as plain None). Static, no data.
+
+_KIND_CALLS = {"db": False, "shown": False, "db_all": True, "shown_all": True}     # name -> returns many rows
+
+
+class _Ref:
+    """A value the checker knows: a row of `type` (path "") or a field inside it (path in the O field notation,
+    "[]" = each element of a list or map). many: a list of rows (db_all)."""
+    __slots__ = ("type", "path", "many")
+
+    def __init__(self, type_: str, path: str = "", many: bool = False):
+        self.type, self.path, self.many = type_, path, many
+
+
+def _prefixes(t: Type) -> Set[str]:
+    """Every path that is a field or lies on the way to one ("cards[].id" -> cards, cards[], cards[].id)."""
+    out: Set[str] = set()
+    for f in t.fields:
+        cur = ""
+        for seg in f.path.split("."):
+            if seg.endswith("[]"):
+                out.add(cur + seg[:-2])
+            cur = cur + seg
+            out.add(cur)
+            cur += "."
+    return out
+
+
+class _FieldWalk:
+    def __init__(self, o: Ontology):
+        self.o = o
+        self.pref: Dict[str, Set[str]] = {}
+        self.problems: List[str] = []
+        self.skipped: List[str] = []
+        self.argvars: Set[str] = set()                 # loop variables over a value read from args (not data)
+
+    def prefixes(self, tname: str) -> Set[str]:
+        if tname not in self.pref:
+            self.pref[tname] = _prefixes(self.o.type(tname))
+        return self.pref[tname]
+
+    def _children(self, tname: str, path: str) -> List[str]:
+        pre = path + "." if path else ""
+        return sorted({x[len(pre):].split(".")[0].replace("[]", "") for x in self.prefixes(tname)
+                       if x.startswith(pre) and x != path})
+
+    def access(self, base: Optional[_Ref], key: ast.AST, via: str) -> Optional[_Ref]:
+        lit = key.value if isinstance(key, ast.Constant) and isinstance(key.value, str) else None
+        if base is None:
+            return None
+        pref = self.prefixes(base.type)
+        if base.many:                                  # db_all(...)[0] (any index): one row
+            return None if lit is not None else _Ref(base.type)
+        p = base.path
+        if lit is None:                                # an index or a data key: one element
+            return _Ref(base.type, p + "[]") if p + "[]" in pref else None
+        child = (p + "." if p else "") + lit
+        if "." not in lit and "[" not in lit and child in pref:
+            return _Ref(base.type, child)
+        if p + "[]" in pref:                           # a map keyed by data (dates['2024-05-01'], payments['card_1'])
+            return _Ref(base.type, p + "[]")
+        container = p == "" or any(x.startswith(p + ".") for x in pref)
+        if container:
+            where = f"{base.type!r}" + (f" at {p!r}" if p else "")
+            kids = self._children(base.type, p)
+            self.problems.append(f"field {lit!r} (read with {via}) is not a field of {where}"
+                                 + (f"; fields there: {', '.join(kids[:12])}{', ...' if len(kids) > 12 else ''}"
+                                    if kids else ""))
+        return None                                    # a leaf (free-form value): not known inside
+
+    def _rooted_in_args(self, n: ast.AST) -> bool:
+        while True:
+            if isinstance(n, ast.Subscript):
+                n = n.value
+            elif isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute):
+                n = n.func.value
+            else:
+                return isinstance(n, ast.Name) and (n.id == "args" or n.id in self.argvars)
+
+    def skip(self, node: ast.AST, why: str) -> None:
+        self.skipped.append(f"{why}: {ast.unparse(node)}")
+
+    def walk(self, n: ast.AST, env: Dict[str, Optional[_Ref]]) -> Optional[_Ref]:
+        if isinstance(n, ast.Name):
+            return env.get(n.id)
+        if isinstance(n, ast.Subscript):
+            base = self.walk(n.value, env)
+            self.walk(n.slice, env)
+            if base is None and isinstance(n.slice, ast.Constant) and isinstance(n.slice.value, str) \
+                    and not self._rooted_in_args(n.value):
+                self.skip(n, f"type of the value not known statically (key {n.slice.value!r} not checked)")
+            return self.access(base, n.slice, f"[{n.slice.value!r}]" if isinstance(n.slice, ast.Constant) else "[...]")
+        if isinstance(n, ast.Call):
+            f = n.func
+            if isinstance(f, ast.Attribute):           # x.get(k[, d])
+                base = self.walk(f.value, env)
+                for a in n.args[1:]:
+                    self.walk(a, env)
+                if n.args:
+                    self.walk(n.args[0], env)
+                    if base is None and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str) \
+                            and not self._rooted_in_args(f.value):
+                        self.skip(n, f"type of the value not known statically (key {n.args[0].value!r} not checked)")
+                    return self.access(base, n.args[0], f".get({ast.unparse(n.args[0])})")
+                return None
+            args = [self.walk(a, env) for a in n.args]
+            for k in n.keywords:
+                self.walk(k.value, env)
+            if isinstance(f, ast.Name) and f.id in _KIND_CALLS:
+                k = n.args[0] if n.args else None
+                if isinstance(k, ast.Constant) and isinstance(k.value, str) and self.o.type(k.value) is not None:
+                    return _Ref(k.value, "", _KIND_CALLS[f.id])
+                return None
+            if isinstance(f, ast.Name) and f.id not in L.FUNCTIONS and any(a is not None for a in args):
+                self.skip(n, "a record is passed to a helper; fields read inside it are not checked")
+            return None
+        if isinstance(n, (ast.ListComp, ast.GeneratorExp)):
+            inner = dict(env)
+            for g in n.generators:
+                it = self.walk(g.iter, inner)
+                elem = None
+                if it is not None:
+                    pref = self.prefixes(it.type)
+                    if it.many:
+                        elem = _Ref(it.type)
+                    elif it.path + "[]" in pref:
+                        elem = _Ref(it.type, it.path + "[]")
+                if isinstance(g.target, ast.Name):
+                    inner[g.target.id] = elem
+                    if self._rooted_in_args(g.iter):
+                        self.argvars.add(g.target.id)
+                else:
+                    for t in ast.walk(g.target):
+                        if isinstance(t, ast.Name):
+                            inner[t.id] = None
+                for c in g.ifs:
+                    self.walk(c, inner)
+            self.walk(n.elt, inner)
+            return None
+        if isinstance(n, ast.BoolOp):                  # (db(..) or []): the one typed operand, others plain constants
+            tys = [self.walk(v, env) for v in n.values]
+            typed = [t for t in tys if t is not None]
+            plain = all(t is not None or isinstance(v, (ast.Constant, ast.List, ast.Tuple))
+                        for t, v in zip(tys, n.values))
+            return typed[0] if len(typed) == 1 and plain else None
+        for c in ast.iter_child_nodes(n):
+            self.walk(c, env)
+        return None
+
+
+def field_problems(expr: str, o: Ontology) -> Tuple[List[str], List[str]]:
+    """(problems, skipped). Every literal field name an expression reads from a db() / db_all() / shown() /
+    shown_all() result (x['f'], x.get('f'[, d]), nested, through comprehension variables) must be a field of that
+    O type. A value whose type is not known statically (passed through a helper, a loop over an unknown value) is not
+    checked and is listed in `skipped`. `expr` must already be a valid expression."""
+    w = _FieldWalk(o)
+    w.walk(L.parse(expr), {})
+    return sorted(set(w.problems)), w.skipped
 
 
 def _sentences(pre: str, prov: str, sentences: List[str]) -> List[str]:

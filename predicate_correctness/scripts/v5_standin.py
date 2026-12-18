@@ -6,7 +6,9 @@ Stage 0 (tagger, key tag_<D>) -> Stage 1 (one request per chunk) -> Stage 2 comp
 a request is written as <key>.request.json, the stand-in writes <key>.answer.json next to it, then reruns.
 Exit 3 and one line `PENDING <absolute request file>` while an answer is missing. Exit 4 for a stale answer.
 When every answer exists: compile into DIR/compiled/, run the v4 validators, write DIR/summary.json, exit 0
-(exit 1 when a validator reports a problem). Reruns replay the saved answers. No LLM call, no network.
+(exit 1 when a validator reports a problem).
+Exit 5 (line `STUB RATE x% above limit y%`) when the stubbed share of the items the drafts defined is above
+--max-stub-rate (default 10); the files are still written, summary.json says failed. Reruns replay the saved answers. No LLM call, no network.
 """
 from __future__ import annotations
 
@@ -28,7 +30,8 @@ from tracker.extract.backends import AnswerPending, FileBackend, StaleAnswer   #
 from tracker.extract.splitter import split_policy           # noqa: E402
 from tracker.facts import fact_file as FF, rule_table as RT                  # noqa: E402
 
-EXIT_PENDING, EXIT_STALE = 3, 4
+EXIT_PENDING, EXIT_STALE, EXIT_STUB_RATE = 3, 4, 5
+DEFAULT_MAX_STUB_RATE = 10.0      # percent of the items the drafts defined
 
 
 def compile_stage2(o: O.Ontology, s1_dir: Path, policy_text: str, domain: str, out: Path) -> tuple:
@@ -59,7 +62,7 @@ def compile_stage2(o: O.Ontology, s1_dir: Path, policy_text: str, domain: str, o
 
 
 def run(domain: str, base: Path, policy_path: str | None = None, env_root: str | None = None,
-        package: str = stage0.ENV_PACKAGE, log=print) -> tuple:
+        package: str = stage0.ENV_PACKAGE, log=print, max_stub_rate: float = DEFAULT_MAX_STUB_RATE) -> tuple:
     """Returns (exit code, summary or None). Prints the PENDING line itself."""
     base = Path(base).resolve()
     base.mkdir(parents=True, exist_ok=True)
@@ -84,16 +87,24 @@ def run(domain: str, base: Path, policy_path: str | None = None, env_root: str |
     o = O.load(str(s1_dir / "O.json"))
     rule_set, facts, questions, problems = compile_stage2(o, s1_dir, policy_text, domain, base / "compiled")
     unknown = sorted(t.name for t in o.tools if t.writes and t.kind != "respond" and not t.effect)
+    stubs = s1.get("stubbed_items", [])
+    defined = [i for i in o.items if i.provenance == "added"] + [t for t in o.subtypes if t.provenance == "added"]
+    n_rules = len(rule_set["rules"])
+    stub_rules = {r for x in stubs for r in x["rules"]}
+    stub_rate = round(100.0 * len(stubs) / len(defined), 1) if defined else 0.0
+    rules_at_stub = round(100.0 * len(stub_rules) / n_rules, 1) if n_rules else 0.0
+    stub_fail = stub_rate > max_stub_rate
     summary = {"domain": domain, "status": status, "rules": len(rule_set["rules"]), "facts": len(facts["facts"]),
                "questions": len(questions["questions"]),
                "helpers": sum(1 for i in o.items if i.kind == "helper" and i.provenance == "added"),
                "drops": s1["drops"], "unexpected_drops": sum(v for k, v in s1["drops"].items() if k != "no_rule_reason"),
                "dropped_rules": s1.get("dropped_rules", []),
-               "stubs": s1.get("stubbed_items", []), "warnings": s1["warnings"],
+               "stubs": stubs, "stub_rate": stub_rate, "rules_reaching_stub": rules_at_stub,
+               "max_stub_rate": max_stub_rate, "failed": stub_fail, "warnings": s1["warnings"],
                "lost_sentences": s1.get("lost_sentences", []), "unknown_effect_tools": unknown,
                "problems": problems, "compiled_dir": str(base / "compiled")}
     (base / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return (1 if problems else 0), summary
+    return (EXIT_STUB_RATE if stub_fail else 1 if problems else 0), summary
 
 
 def main(argv=None) -> int:
@@ -102,22 +113,26 @@ def main(argv=None) -> int:
     ap.add_argument("--dir", required=True, help="working folder: tagger/, stage1/, compiled/, summary.json")
     ap.add_argument("--policy", default=None, help="default: the domain's policy text input (as stage1's CLI)")
     ap.add_argument("--env-root", default=None, help="folder holding <domain>/data and <domain>/tools (default: the env package)")
+    ap.add_argument("--max-stub-rate", type=float, default=DEFAULT_MAX_STUB_RATE,
+                    help="fail (exit 5) above this percent of defined items being stubs (default 10)")
     ap.add_argument("--package", default=stage0.ENV_PACKAGE)
     a = ap.parse_args(argv)
     try:
-        code, s = run(a.domain, Path(a.dir), a.policy, a.env_root, a.package)
+        code, s = run(a.domain, Path(a.dir), a.policy, a.env_root, a.package, max_stub_rate=a.max_stub_rate)
     except StaleAnswer as e:
         print(f"STALE {e}", file=sys.stderr)
         return EXIT_STALE
     if s is not None:
         print(f"{a.domain}: rules={s['rules']} facts={s['facts']} questions={s['questions']} helpers={s['helpers']} "
-              f"drops={s['drops']} stubs={len(s['stubs'])} warnings={s['warnings']} "
+              f"drops={s['drops']} stubs={len(s['stubs'])} stub_rate={s['stub_rate']}% rules_reaching_stub={s['rules_reaching_stub']}% warnings={s['warnings']} "
               f"lost_sentences={len(s['lost_sentences'])} unknown_effect_tools={s['unknown_effect_tools']}")
         for x in s["dropped_rules"]:
             print("  DROPPED RULE", json.dumps(x)[:300])
         for p in s["problems"]:
             print("  PROBLEM", p)
         print(f"compiled: {s['compiled_dir']}")
+        if s["failed"]:
+            print(f"STUB RATE {s['stub_rate']}% above limit {s['max_stub_rate']:g}%")
     return code
 
 

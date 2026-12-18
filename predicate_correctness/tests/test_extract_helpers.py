@@ -77,19 +77,16 @@ class HelperHoles(unittest.TestCase):
             self.call(src("return [map(int, x)]"), ["1"])
         self.assertEqual(self.call(src("return {'a': [1, (2.5, None, 'z', True)]}"), 0), {"a": [1, (2.5, None, "z", True)]})
 
-    def test_j_power_rejected(self):
-        for body in ("return 10**10**9", "return x ** 2", "x **= 2\nreturn x"):
-            self.rejected(src(body))
+    def test_j_power_allowed(self):
+        for body in ("return 10**10", "return x ** 2", "x **= 2\nreturn x"):
+            self.assertEqual(H.check("f", ["x"], src(body)), [], body)
 
-    def test_k_big_literal_rejected(self):
-        self.rejected(src("return 1000001"))
-        self.rejected(src("return -10000000"))
-        self.assertEqual(H.check("f", ["x"], src("return 1000000")), [])
+    def test_k_big_literal_allowed(self):
+        self.assertEqual(H.check("f", ["x"], src("return 1000000000000")), [])
+        self.assertEqual(H.check("f", ["x"], src("return -10000000")), [])
 
-    def test_l_big_range_rejected(self):
-        self.rejected(src("for i in range(1000000000):\n    pass\nreturn x"))
-        self.rejected(src("for i in range(1000 * 1000 * 1000):\n    pass\nreturn x"))
-        self.assertEqual(H.check("f", ["x"], src("for i in range(10):\n    pass\nreturn x")), [])
+    def test_l_big_range_allowed(self):
+        self.assertEqual(H.check("f", ["x"], src("for i in range(1000000000):\n    pass\nreturn x")), [])
 
     def test_m_while_still_rejected(self):
         self.rejected(src("while True:\n    pass"))

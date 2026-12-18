@@ -13,8 +13,7 @@ Static check (AST, no run): imports only from `datetime` and `math`; no `open ev
 locals vars getattr setattr delattr input breakpoint` (and other names outside an allow-list); no `__x__` name and no
 attribute starting with "_"; no attribute or name `os sys subprocess`; no `.format` / `.format_map` (they can read
 attributes from a text); no while loop (for loops only); no nested def, lambda or class; no with, global, nonlocal,
-yield, async; no decorators, default values or annotations; no `**` (a power operator hangs on 10**10**9); no int literal above
-MAX_LITERAL (10**6) and no range() whose literal-only bound is above it (a helper cannot loop 10**9 times); no frame/code/traceback attributes (gi_frame, f_back,
+yield, async; no decorators, default values or annotations; no frame/code/traceback attributes (gi_frame, f_back,
 f_globals, co_* ...) and no clock or random access (now, utcnow, today, time, random ...); a size limit. A name read in the body must be an argument, a local, an
 import, or an allowed builtin.
 
@@ -45,7 +44,6 @@ ALLOWED_MODULES = ("datetime", "math")
 MAX_CHARS = 4000
 MAX_LINES = 80
 MAX_NODES = 600
-MAX_LITERAL = 10 ** 6                # largest int literal, and largest literal range() bound, in a helper
 HELPER_SOURCE = "arguments"          # fact_eval source: callable from any part kind (HELPER_USE)
 
 SAFE_BUILTINS = ("abs", "all", "any", "bool", "dict", "divmod", "enumerate", "filter", "float", "int", "isinstance",
@@ -111,25 +109,6 @@ def _bound_names(fn: ast.FunctionDef) -> set:
     return out
 
 
-def _literal_value(e: ast.AST) -> Optional[int]:
-    """Value of an expression made only of int literals and + - * // % (else None). Used for range() bounds."""
-    if isinstance(e, ast.Constant):
-        return e.value if type(e.value) is int else None
-    if isinstance(e, ast.UnaryOp) and isinstance(e.op, (ast.USub, ast.UAdd)):
-        v = _literal_value(e.operand)
-        return None if v is None else (-v if isinstance(e.op, ast.USub) else v)
-    if isinstance(e, ast.BinOp) and isinstance(e.op, (ast.Add, ast.Sub, ast.Mult, ast.FloorDiv, ast.Mod)):
-        a, b = _literal_value(e.left), _literal_value(e.right)
-        if a is None or b is None:
-            return None
-        try:
-            return {ast.Add: a + b, ast.Sub: a - b, ast.Mult: a * b}.get(type(e.op)) if not isinstance(
-                e.op, (ast.FloorDiv, ast.Mod)) else (a // b if isinstance(e.op, ast.FloorDiv) else a % b)
-        except ZeroDivisionError:
-            return None
-    return None
-
-
 def check(name: Any, params: Any, python: Any) -> List[str]:
     """Static safety problems of one helper. [] when fine. Never raises."""
     if not isinstance(python, str) or not python.strip():
@@ -188,14 +167,6 @@ def check(name: Any, params: Any, python: Any) -> List[str]:
                 p.append(f"line {n.lineno}: attribute {n.attr!r} is not allowed (no '_' or '__x__' attributes)")
             elif n.attr in DENY_ATTRS or n.attr.startswith(DENY_ATTR_PREFIXES):
                 p.append(f"line {n.lineno}: attribute {n.attr!r} is not allowed")
-        elif isinstance(n, ast.Constant):
-            if type(n.value) is int and abs(n.value) > MAX_LITERAL:
-                p.append(f"line {n.lineno}: int literal above {MAX_LITERAL} is not allowed")
-        elif isinstance(n, (ast.BinOp, ast.AugAssign)) and isinstance(n.op, ast.Pow):
-            p.append(f"line {n.lineno}: the power operator ** is not allowed")
-        elif isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "range":
-            p += [f"line {n.lineno}: range() bound above {MAX_LITERAL}" for a_ in n.args if _literal_value(a_) is not None
-                  and abs(_literal_value(a_)) > MAX_LITERAL]
         elif isinstance(n, ast.arg):
             if n.arg.startswith("_"):
                 p.append(f"line {n.lineno}: argument names may not start with '_'")

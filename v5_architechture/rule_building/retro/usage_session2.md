@@ -45,3 +45,31 @@
 | H1 tagger effect | Sonnet medium | 100k | 18 | at the edge |
 | W5-prep driver | Sonnet medium | 77k | 12 | in budget |
 | pre-wave-5 checker | Sonnet medium | n/a | 12 | |
+| 6a plan.tex refresh | Sonnet medium | 107k | 21 | slightly over |
+| stand-in retail part 1 | Sonnet medium | 78k | 14 | tagger + C1-C5 |
+| stand-in airline part 1 | Sonnet medium | 85k | 14 | tagger + C1-C5 |
+| stand-in airline part 2 | Sonnet medium | 62k | 4 | C6, compiled |
+| stand-in retail part 2 | Sonnet medium | 71k | 8 | C6-C8, compiled |
+| E1 stand-in build eval | Sonnet medium | 81k | 22 | in budget |
+| E2 stand-in guard eval | Sonnet medium | 99k | 24 | near edge |
+| E1/E2 done; L2 cap removal | Sonnet medium | 48k | 7 | |
+| council formula p1 opus | Opus medium | 58k | 10 | |
+| council formula p1 fable_b | Fable medium | 72k | 8 | |
+| council formula p1 fable_a | Fable medium | 74k | 10 | |
+| formula rundown writer | Sonnet high | 124k | 34 | over (high effort) |
+| formula rundown Opus check | Opus medium | 75k | 20 | 6 claims + 3 line cites fixed |
+| council formula p2 fable_a | Fable medium | 48k | 5 | |
+| council formula p2 opus | Opus medium | 48k | 4 | |
+| council formula p2 fable_b | Fable medium | 55k | 8 | |
+| council formula p3 fable_a | Fable medium | 51k | 2 | |
+| council formula p3 fable_b | Fable medium | 51k | 2 | |
+| council formula p3 opus | Opus medium | 52k | 4 | |
+| council formula result writer | Sonnet high | 72k | 9 | |
+| pdf merge | Sonnet medium | 37k | 1 | |
+| formula pages redo (style file) | Sonnet high | 73k | 17 | |
+| B4 stub-rate gate | Sonnet medium | 53k | 8 | |
+| B1 formula engine | Sonnet high | 98k | 23 | |
+| B3 prompt from checker | Sonnet high | 109k | 17 | slightly over |
+| B5 revert + field check | Sonnet high | 115k | 36 | slightly over |
+| formula checker (stopped) | Sonnet medium | n/a | | stopped by coordinator |
+| formula checker v2 | Sonnet medium | n/a | 10 | |

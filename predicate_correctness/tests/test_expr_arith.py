@@ -39,7 +39,8 @@ class Parse(unittest.TestCase):
             F.validate_expr(e)
 
     def test_other_operators_rejected(self):
-        for e in ("1 % 2 == 1", "1 // 2 == 0", "2 ** 2 == 4", "1 & 1 == 1", "~1 == 0", "+1 == 1", "+args['a'] == 1"):
+        for e in ("1 @ 2 == 1", "1 & 1 == 1", "1 | 1 == 1", "1 ^ 1 == 0", "1 << 1 == 2", "~1 == 0", "+1 == 1",
+                  "+args['a'] == 1"):
             with self.assertRaises(L.LookupFormatError, msg=e):
                 L.validate(e)
 

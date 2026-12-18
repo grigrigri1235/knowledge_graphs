@@ -53,7 +53,7 @@ class StandIn(unittest.TestCase):
     def answer(self, req, text):
         Path(str(req).replace(".request.json", ".answer.json")).write_text(text, encoding="utf-8")
 
-    def run_to_end(self):
+    def run_to_end(self, break_expr=False):
         req = self.pending(f"tag_{DOM}", "tagger")
         self.assertIn("json_schema", json.loads(req.read_text()))
         self.answer(req, (FIX / "tagger_answer.json").read_text())
@@ -63,7 +63,10 @@ class StandIn(unittest.TestCase):
                 return code, summary, out
             key = Path(out.split()[1]).name.split(".")[0]
             canned = FIX / "drafts" / f"{key}.json"
-            self.answer(Path(out.split()[1]), canned.read_text() if canned.exists() else json.dumps(NO_RULE))
+            text = canned.read_text() if canned.exists() else json.dumps(NO_RULE)
+            if break_expr and key == "C3":
+                text = text.replace("loan__status == 'open'", "loan__status ==")      # a syntax error: a stub
+            self.answer(Path(out.split()[1]), text)
         self.fail("never completed")
 
     def test_pending_steps_then_compiled_and_arm_builds(self):
@@ -84,6 +87,41 @@ class StandIn(unittest.TestCase):
         finally:
             sys.path.remove(str(FIX))
         self.assertEqual(info["arm"], "tracker_v5")
+
+    def test_stub_rate_under_limit_is_reported(self):
+        code, s, out = self.run_to_end()
+        self.assertEqual(code, 0, out)
+        self.assertEqual((s["stub_rate"], s["rules_reaching_stub"], s["failed"]), (0.0, 0.0, False))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = SI.main(["--domain", DOM, "--dir", str(self.dir), "--policy", str(FIX / "policy.txt"),
+                          "--env-root", str(FIX / "v5_nodeps_env"), "--package", "v5_nodeps_env"])
+        self.assertEqual(rc, 0)
+        self.assertIn("stub_rate=0.0%", buf.getvalue())
+        self.assertNotIn("STUB RATE", buf.getvalue())
+
+    def test_forced_stub_over_limit_exits_5_and_keeps_files(self):
+        code, s, out = self.run_to_end(break_expr=True)
+        self.assertEqual(code, 5, out)
+        self.assertEqual(len(s["stubs"]), 1)
+        self.assertGreater(s["stub_rate"], 10.0)
+        self.assertGreater(s["rules_reaching_stub"], 0.0)
+        self.assertTrue(s["failed"])
+        self.assertTrue(json.loads((self.dir / "summary.json").read_text())["failed"])
+        self.assertTrue((self.dir / "compiled" / "rule_set.json").is_file())
+        err = io.StringIO()
+        out2 = io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(out2):
+            rc = SI.main(["--domain", DOM, "--dir", str(self.dir), "--policy", str(FIX / "policy.txt"),
+                          "--env-root", str(FIX / "v5_nodeps_env"), "--package", "v5_nodeps_env"])
+        self.assertEqual(rc, 5)
+        self.assertIn("STUB RATE", out2.getvalue())
+        self.assertIn("above limit 10%", out2.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()):                # a looser limit passes
+            rc = SI.main(["--domain", DOM, "--dir", str(self.dir), "--policy", str(FIX / "policy.txt"),
+                          "--env-root", str(FIX / "v5_nodeps_env"), "--package", "v5_nodeps_env",
+                          "--max-stub-rate", "100"])
+        self.assertEqual(rc, 0)
 
     def test_rerun_is_idempotent(self):
         self.run_to_end()

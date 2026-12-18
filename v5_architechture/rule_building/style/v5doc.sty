@@ -1,0 +1,52 @@
+% v5doc.sty: shared style for every document the user reads (pdflatex, a4, one page or more).
+% Font: Helvetica (Nimbus Sans) for body, headings, tables and boxes. Sans stays clear at 11pt on screen and print,
+%       and one family keeps every element looking the same. Mono: txtt for code (heavier than Courier, matches sans).
+% Rules: 11pt, no \small/\footnotesize/\scriptsize, margins 2.2 cm, line spacing 1.15, two accent colours.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{v5doc}[2026/12/18 v5 reading documents]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\renewcommand{\ttdefault}{txtt}
+\RequirePackage{microtype}
+\RequirePackage[a4paper,margin=2.2cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.15}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\pagestyle{empty}
+
+% colours: one main accent, one warning accent
+\RequirePackage{xcolor}
+\definecolor{v5blue}{HTML}{1F3A5F}
+\definecolor{v5amber}{HTML}{A8560F}
+
+% text helpers
+\newcommand{\code}[1]{{\ttfamily\fontsize{11.5}{13}\selectfont #1}}
+\newcommand{\doctitle}[2]{{\Large\bfseries\color{v5blue}#1}\par\vspace{0.1em}{\color{black!65}#2}\par\vspace{0.3em}}
+\newcommand{\dochead}[1]{\par\vspace{0.3em}{\bfseries\color{v5blue}#1}\par\nopagebreak\vspace{-0.1em}}
+
+% lists: one idea per item, space between items
+\RequirePackage{enumitem}
+\setlist{nosep,leftmargin=1.4em,itemsep=0.35em,topsep=0.2em}
+
+% tables: booktabs, body size, left aligned
+\RequirePackage{booktabs,array,tabularx}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{5pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcommand{\hd}[1]{\textbf{#1}}
+
+% boxes: one style, two colours
+\RequirePackage{tcolorbox}
+\tcbuselibrary{skins}
+\tcbset{v5base/.style={enhanced,boxrule=0.7pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,
+  before skip=0.6em,after skip=0.6em,parskip}}
+\newtcolorbox{v5box}{v5base,colback=v5blue!6,colframe=v5blue}
+\newtcolorbox{v5warn}{v5base,colback=v5amber!7,colframe=v5amber}
+
+\endinput

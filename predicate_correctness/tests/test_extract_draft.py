@@ -712,5 +712,37 @@ class F3bFixes(unittest.TestCase):
         _, rules = D.apply_draft(o, [], d)
         self.assertEqual({r.action for r in rules}, {"renew_loan"})
 
+
+class FieldCheckStub(unittest.TestCase):
+    """B5: a code item reading a field that is not on its O type is a structural problem, so the item becomes a stub."""
+    CH = {"id": "C2", "sentence_ids": ["S%d" % n for n in range(1, 20)]}
+
+    def draft(self, expr):
+        d = good()
+        c = d["code_items"][0]
+        c["expr"], c["derived_from"] = expr, []
+        return d, c["name"]
+
+    def test_real_field_passes(self):
+        d, _ = self.draft("db('loan', 'l1')['renewals'] < 2")
+        self.assertEqual([p for p in D.blocking(D.validate_draft(d, lib_o(), self.CH)) if "renewals" in p], [])
+
+    def test_typo_field_is_structural(self):
+        d, _ = self.draft("db('loan', 'l1')['renewls'] < 2")
+        hard = [p for p in D.blocking(D.validate_draft(d, lib_o(), self.CH)) if "'renewls'" in p]
+        self.assertEqual(len(hard), 1)
+        self.assertEqual((hard[0].cls, hard[0].fix), ("structural", None))
+
+    def test_typo_field_becomes_a_stub(self):
+        from types import SimpleNamespace
+        from tracker.extract import stage1
+        d, name = self.draft("db('loan', 'l1')['renewls'] < 2")
+        out, drops = stage1.prune(d, lib_o(), SimpleNamespace(**self.CH), [])
+        self.assertIsNotNone(out)
+        c = next(x for x in out["code_items"] if x["name"] == name)
+        self.assertTrue(c["broken"])
+        self.assertIn(("stub", name), {(x["kind"], x["name"]) for x in drops})
+
+
 if __name__ == "__main__":
     unittest.main()
