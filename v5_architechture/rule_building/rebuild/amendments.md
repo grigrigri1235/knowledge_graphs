@@ -47,3 +47,10 @@ Only the lead edits this file. Every change to contracts after freeze goes here 
 - replay errors step (2026-12-19): `replay` errors.jsonl row: step = Step.index. Source: ar_rulings_g23 G3.
 - Arg path key (2026-12-19): `guard, state, fact_eval, questions, stage2` guard B31, state B22, fact_eval B24, questions Pending, Bind.arg: args keyed by arg path, not name. Source: ar_rulings_g23 G3.
 - module_map (2026-12-19): `module_map` rows 1, 16: source_for takes o; assert_tgr_safe dropped, Gate.count added. Source: ar_rulings_g23 G3.
+
+## Session C part 2 (2026-12-19)
+- AR-C2-R1 (2026-12-19): `ontology, guard` ontology B16, B39, guard decision table rows 3-4: B16 exemption only for the generic respond tool (kind respond, no `original`); real names unique (O4-3); a call step that resolves to the respond tool blocks `unknown_tool`. Source: ar_rulings_c2 R1; reviews F4-2, O4-1, O4-3.
+- AR-C2-R2 (2026-12-19): `stage2` B16, B19, B54(i): part source and question per part's own expr; question-holding `p` → `combine = "a AND p"`; 2+ questions → Stage 2 stub `reaches several questions`; check requires a K id on every question part. Source: ar_rulings_c2 R2; review O10-1, O10-2.
+- AR-C2-R3 (2026-12-19): `state` new B20a: shown records for added-id types from a keyed map (map key) or a top-level bare record (the one arg that refers to the type). Source: ar_rulings_c2 R3; review O13-1.
+- AR-C2-R4 (2026-12-19): `fact_eval, guard` FactResult `inner`, new fact_eval B22a, guard B32: nested fact results carried in `inner`; guard logs their questions and allows. Source: ar_rulings_c2 R4; review O14-1.
+- AR-C2-R5 (2026-12-19): `state, guard` new state B5a, guard B24: per-call check on the live DB, no effect model; seam refuses a message with 2+ calls (`several_calls`). User answer Q4 = C. Source: ar_rulings_c2 R5.
