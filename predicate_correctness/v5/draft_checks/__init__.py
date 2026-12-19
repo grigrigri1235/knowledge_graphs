@@ -134,8 +134,8 @@ def _safe_form(path: str) -> str:
 
 def _args_reads(expr: str) -> list[str]:
     try:
-        tree = ast.parse(expr.strip(), mode="eval")
-    except (SyntaxError, ValueError):
+        tree = formula.parse_expr(expr)
+    except formula.FormulaSyntaxError:
         return []
     out = []
     for n in ast.walk(tree):
@@ -186,6 +186,7 @@ class _Run:
                     gone = t[key][i].get("name")
                     del t[key][i]
                     _scrub(t, gone)
+        # draft.merge is unchecked on content (S30); if it raises, that is exit 2 by design
         try:
             return _draft.merge(_draft.from_dict(t), self.o, self.rules, self.cid).o
         except (ontology.OntologyFormatError, _draft.DraftError) as e:
@@ -206,9 +207,8 @@ class _Run:
         name = _pname(key, i, p)
         p["broken"], p["broken_reason"] = True, reason
         p["derived_from"] = []
-        if reason.startswith("unknown sentence id"):
-            ids = set(self.chunk.sentence_ids)
-            p["sentences"] = [s for s in p.get("sentences") or [] if s in ids]
+        ids = set(self.chunk.sentence_ids)
+        p["sentences"] = [s for s in p.get("sentences") or [] if s in ids]
         self.stubs[(key, name)] = StubRecord(PartRef(_PKIND[key], name), reason)
         self.warnings.append(CheckWarning("part_stubbed", name, reason))
 
@@ -276,10 +276,7 @@ class _Run:
             grew = False
             for it in merged.items:
                 if it.kind == "code" and it.extra.get("broken") is not True and isinstance(it.extra.get("expr"), str):
-                    try:
-                        rt = item_record_type(it.extra["expr"], merged, item_types=types)
-                    except Exception:
-                        rt = None
+                    rt = item_record_type(it.extra["expr"], merged, item_types=types)
                     if rt is not None and types.get(it.name) != rt:
                         types[it.name] = rt
                         grew = True
@@ -357,7 +354,7 @@ class _Run:
                     continue
                 q = d["question_items"][i]
                 val = bv.get(q["name"])
-                if val is None or q.get("skip_value") == val:
+                if val is None or not isinstance(q.get("skip_value"), bool) or q.get("skip_value") == val:
                     put(("question_items", i), "stub", f"bad skip: {why}")
                 else:
                     clears.append(i)
@@ -371,6 +368,7 @@ class _Run:
                 changed = True
         for i in clears:
             q = d["question_items"][i]
+            # draft rule B40: question derived_from = names read by skip only, so [] is right
             q["skip"], q["derived_from"] = None, []
             self.cleared.append(ClearedSkip(q["name"], q.get("skip_value")))
             self.warnings.append(CheckWarning("skip_cleared", q["name"], "bad skip cleared"))
@@ -440,7 +438,7 @@ class _Run:
         for t in self.alive_conditions():
             try:
                 pd = formula.polarity(formula.parse_condition(t))
-            except Exception:
+            except formula.FormulaSyntaxError:
                 continue
             for a, v in pd.items():
                 pol.setdefault(a, set()).add(v)
@@ -484,8 +482,8 @@ class _Run:
         start: list[str] = []
         try:
             start += list(formula.atoms(formula.parse_condition(r.get("condition") or "")))
-        except Exception:
-            pass
+        except formula.FormulaSyntaxError:
+            pass  # unparsable condition is already a broken rule from validate_draft
         if r.get("exception_subtype"):
             start.append(r["exception_subtype"])
         seen: dict[str, None] = {}
@@ -593,7 +591,6 @@ class _Run:
             b = self.phase_b()
             if not (a or b):
                 break
-        merged = self.tmp_merge(d)
         applied = None
         try:
             applied = _draft.apply_draft(_draft.from_dict(copy.deepcopy(d)), self.o, self.rules, self.cid)
@@ -638,5 +635,7 @@ def check_and_fix(raw: dict, o: "O", rules: list["Rule"], chunk: "Chunk") -> Out
         return pt.split(":", 1)[1] if ":" in pt else pt
     run.warnings = [CheckWarning(w.kind, _wpart(w), w.detail) for w in ws]
     run.d = nd.to_dict()
+    if dr.chunk_id != chunk.id:
+        run.warnings.append(CheckWarning("chunk_id_replaced", chunk.id, f"draft chunk_id {dr.chunk_id!r} replaced"))
     run.d["chunk_id"] = chunk.id
     return run.run()

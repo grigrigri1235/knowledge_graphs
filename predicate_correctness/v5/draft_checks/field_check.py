@@ -5,6 +5,8 @@ import ast
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, Mapping
 
+from v5 import formula
+
 if TYPE_CHECKING:
     from v5.ontology import O
 
@@ -236,8 +238,8 @@ class _Checker:
 
 def _parse(expr: str) -> ast.Expression | None:
     try:
-        return ast.parse(expr.strip(), mode="eval")
-    except (SyntaxError, ValueError, RecursionError):
+        return formula.parse_expr(expr)
+    except formula.FormulaSyntaxError:
         return None
 
 
@@ -251,7 +253,7 @@ def field_check(expr: str, o: "O", *, item_types: Mapping[str, RecType] | None =
     try:
         c.ev(tree.body, {})
     except RecursionError:
-        pass
+        c.problems.append("expression too deep to field-check")
     return FieldResult(c.problems, c.unchecked)
 
 
