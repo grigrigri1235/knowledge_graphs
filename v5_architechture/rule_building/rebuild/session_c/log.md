@@ -11,3 +11,10 @@
 - 2026-12-19: C1.6a done: 13 G1 ruling tests in tests/v5/test_*_sc_ar.py (splitter, ontology, stage0, draft, tagger), all pass (regression only). Cases appended to RB/cases/*.md.
 - 2026-12-19: C1.5 done: 59 contract/module_map edits, 36 rows in RB/amendments.md 'Session C'. Stale lines fixed (O.save, arg names, source_for).
 - 2026-12-19: C1.6b done: 16 G2/G3 ruling tests; 14 pass, 2 fail as expected (formula non-text subtype name → bad_record). Gap: guard Pending.args side of arg-path not covered (left to F4/e2e).
+- 2026-12-19: formula bad_record fix committed ab1924e. Suite 4474 pass, 4 skip. Note: conftest refused one network call (socket=1) somewhere in the suite; find the test later.
+- 2026-12-19: O1 (envload/backends/tagger) GAPS: 0 blocker, 2 should (O1-1 non-text request_hash → exit 3 not 2; O1-2 fake backends no type check). Fix batch later.
+- 2026-12-19: O3 (ontology 1-450) GAPS: 0 blocker, 4 should (test expr non-text; unknown test keys; bad foreign_keys/nested_in hides other problems; broken:false round-trip B8).
+- 2026-12-19: F4 (guard) GAPS: 2 blocker, 2 should. F4-1 Guard.load expects <dir>/compiled/ but replay passes compiled/ itself → every real replay exits 2 (probe confirmed; guard.py:162-165, replay.py:331,343). F4-2 call named respond → reply pseudo-tool allow/no_rule, not unknown_tool (follows ontology B39 by the letter; needs ruling).
+- 2026-12-19: O4 (ontology 451-end, names) GAPS: 0 blocker, 4 should (respond B16 exemption too wide, links F4-2; ok:1 read differently by fact_eval/state; tool real names not checked unique — lead decides: add check, fail closed; provenance error text). names.py clean.
+- 2026-12-19: O2 (stage0) GAPS: 0 blocker, 2 should (O2-1 objects inside lists skip map rules B17/B19, path spelling l[].k; O2-2 record-level field keys with '.' not checked, state reads null silently; contract gap B16).
+- 2026-12-19: C2.2 done (Opus 125k, over limit): e2e.md reviewed, 51 cases; seams ruled (v1 layout; source_for(inputs,o,*,live_env); staff binding via fk; simplified drafts ok). Lead decides E2E-030 key_args: keyed by Arg.path per G3 ruling.
