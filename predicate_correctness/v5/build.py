@@ -486,6 +486,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     _report(run)
     for line in run.stdout:
         print(line)
+    if run_result.exit_code == 2:
+        for r in run_result.summary.get("reasons", []):
+            print(f"build: {r}", file=sys.stderr)
     print(f"build: exit {run_result.exit_code}")
     return run_result.exit_code
 

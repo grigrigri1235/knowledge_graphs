@@ -299,7 +299,7 @@ def windows(conv: Conversation, step: Step, pending: Pending, o: O, *,
     if not msgs:
         return Windows(Window((), None), None, "empty", floor, ids, pool)
     first = Window(tuple(msgs), msgs[0].pos)
-    record_free = (kind == "unknown" and tool.writes
+    record_free = (kind in ("unknown", "create", "update") and tool.writes
                    and not any(a.refers_to for a in tool.args))
     if record_free and pool:
         return Windows(_extend(first, pool, False), None, "fallback", floor, ids, pool, "chat")
