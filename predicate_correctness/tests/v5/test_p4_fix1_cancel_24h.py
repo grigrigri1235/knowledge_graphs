@@ -156,4 +156,4 @@ def test_F1_7_prompt_names_hours_since_and_version():
     from test_stage1_c import sysp
     from v5.stage1.prompt import PROMPT_VERSION
     assert "hours_since(x) <= N" in sysp()
-    assert PROMPT_VERSION == "s1-5"  # ar_rulings_part4 R7d
+    assert PROMPT_VERSION == "s1-6"  # ar_rulings_part4 R9b

@@ -78,3 +78,19 @@ def test_P7_4_r3_pins_hold():
     for ph in ("names no record", "shown_all('type')", "no tool of O can carry out",
                "only arguments are free text"):
         assert ph in s, ph
+
+
+# R9 (ar_rulings_part4 9b)
+def test_P9_1_once_for_each_action():
+    assert "once for each action the sentence names" in _sysp()
+
+
+def test_P9_2_first_action_citation_not_second():
+    assert "does not cover the second action" in _sysp()
+
+
+def test_P9_3_p7_still_hold():
+    test_P7_1_no_parent_writes_rule()
+    test_P7_2_exception_subtype_null_for_record_free()
+    test_P7_3_hours_since_in_p7_and_p10()
+    test_P7_4_r3_pins_hold()
