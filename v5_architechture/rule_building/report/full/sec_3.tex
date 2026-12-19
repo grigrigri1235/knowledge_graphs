@@ -52,7 +52,7 @@ Functions the expression calls, such as \code{db} or \code{hours\_since}, are no
 
 % block 3.4 [F]
 \textbf{What Stage 0 makes.}
-Stage~0 reads the database files and the tool schemas.
+Stage~0 reads the database files, the tool schemas and the tags.
 It makes types, actions, arguments and items.
 It gives each a safe name.
 The parts below take them in turn.
@@ -119,7 +119,7 @@ The figure shows the order for \code{new\_item\_ids}.
 \node[ares,text width=12.2cm] (one) at (5.1,-2.2) {The name points to exactly one type: the argument refers to that type. Code stops.};
 \foreach \a in {n1,n2,n3,n4}
   \draw[arr] (\a.south)--(\a.south |- one.north);
-\node[albl,anchor=north,text width=15.4cm,align=left] at (6.7,-2.9) {A name points to a type when it is that type's id field name, or the name of a foreign-key field that holds ids of that type. An arrow to the right: the name points to no type, or to two or more.};
+\node[albl,anchor=north,text width=15.4cm,align=left] at (6.7,-2.9) {An arrow to the right: the name points to no type, or to two or more.};
 \end{tikzpicture}
 \end{center}
 \end{figure}
@@ -133,7 +133,9 @@ A leading digit gets \code{n\_} in front.
 % not-in-sheet: reserved names = Python keywords, formula functions and values, AND/OR/NOT (stage0.py safe action name; ontology.py RESERVED)
 A tool name that is a Python keyword or a word of the rule expressions, such as \code{class} or \code{len}, or is \code{respond}, gets \code{\_tool} after it.
 A tool name clash gets \code{\_2}, then \code{\_3}.
-A type name that is such a word, or is taken, gets its parent type's name in front if it is nested, else \code{t\_}.
+A type name can be such a word, or already taken.
+Then a nested type gets its parent type's name in front.
+Any other type gets \code{t\_} in front.
 Every real tool name is reserved before any safe name is given out.
 So a safe name never equals the real name of another tool.
 O keeps each real name beside its safe name.
@@ -142,7 +144,7 @@ Field and argument paths keep their real keys, because they read the database ro
 
 % not-in-sheet: item kinds, names and meanings (specs/O_format.md "Item", "Layer 0 names"; stage0.py layer0_items; validation rule 5)
 \par\medskip\noindent{\bfseries\color{v5blue}Items}\par\nopagebreak
-Before any rule exists, Stage~0 makes four kinds of items.
+Before any rule exists, Stage~0 makes four kinds of items, the layer 0 items.
 Log events come in two forms, so the table has five rows.
 None of these items cites a policy sentence or has a derived-from list.
 Stage~1 adds more kinds (section~4).
@@ -190,7 +192,7 @@ A tool is a read tool only if its tag is exactly ``read''.
 For an update the tagger also gives two names: the \emph{target argument}, the argument that holds the changed row's id, and the \emph{target type}, the type of that row.
 Each answer has a one-line reason.
 Code accepts an update or create tag only when it passes a check (From tag to effect, below).
-Every other tool is a write with \emph{unknown effect}.
+A tool with any other tag, or with a failed check, is a write with \emph{unknown effect}.
 
 % block 3.6 [F]
 Tags reach Stage~0 in one of three ways: from a tag table the caller gives, else from the tagger, else not at all.
@@ -203,56 +205,22 @@ A tool the given table leaves out counts as unclear.
 Code never guesses an effect from the schema or from words in the tool name.
 
 % not-in-sheet: the required rule covers each object on a dotted path (review ticket W1-I item 3)
-\medskip\noindent\begin{minipage}{\linewidth}
-\textbf{From tag to effect.}
+\Needspace{8\baselineskip}
+\medskip\noindent\textbf{From tag to effect.}
 Code turns each tool's tag into an effect.
 \par\smallskip
-\begin{tabularx}{\linewidth}{@{}L{2.4cm}Y Y@{}}
+\begin{xltabular}{\linewidth}{@{}L{2.4cm}Y Y@{}}
 \toprule
 \hd{Tag} & \hd{Code accepts it when} & \hd{Result} \\
 \midrule
+\endhead
 \code{read}, exactly & Always. & Read tool. No target. \\
 \code{update} & All five hold. (1) \code{target\_arg} is the path of one of the tool's arguments. (2) That argument is not a list. (3) It refers to a type. (4) That type is \code{target\_type}. (5) The argument is in the schema's \code{required} list. So is each object on its dotted path. & Write tool with effect update, its target argument and its target type. Stage~0 adds its target id item. \\
-\code{create} & \code{target\_type} names a type in O. & Write tool with effect create. No target argument. \\
+\code{create} & \code{target\_type} names a type in O. & Write tool with effect create. No target argument. An owner argument when exactly one fits (below). \\
 Any other tag, or a failed check & Never. & Write tool with unknown effect. Target type and target argument stay empty. No target id item. \\
 \bottomrule
-\end{tabularx}
-\end{minipage}
+\end{xltabular}
 \smallskip
-
-% figure: from tag to effect (the table above as a flow; tagger.py tag_effects, stage0.py build_tool)
-\begin{figure}[H]
-\begin{center}
-\begin{tikzpicture}[
-  every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
-  tsrc/.style={draw=black!60,fill=black!6,align=center,text width=2.6cm,font=\small,inner sep=4pt},
-  ttag/.style={draw=black!60,fill=black!6,align=center,text width=2.0cm,minimum height=9mm,font=\small},
-  tchk/.style={draw=v5blue,rounded corners=3pt,fill=v5blue!12,align=center,text width=2.6cm,minimum height=9mm,font=\small},
-  tres/.style={draw=black!60,thick,fill=white,align=left,text width=3.4cm,minimum height=9mm,font=\small},
-  tlbl/.style={font=\scriptsize,color=black!70,inner sep=1pt},
-]
-\node[tsrc] (src) at (0,0) {The tag of one tool: from the caller's table, else from the tagger};
-\node[ttag] (t1) at (3.9,2.4) {\code{read}, exactly};
-\node[ttag] (t2) at (3.9,0.8) {\code{update}};
-\node[ttag] (t3) at (3.9,-0.8) {\code{create}};
-\node[ttag] (t4) at (3.9,-2.4) {any other tag, or no tag};
-\node[tchk] (c2) at (7.6,0.8) {the five checks of the table};
-\node[tchk] (c3) at (7.6,-0.8) {\code{target\_type} is a type in O};
-\node[tres] (e1) at (12.4,2.4) {Read tool. No target.};
-\node[tres] (e2) at (12.4,0.8) {Write, update. Target argument and target type. Target id item.};
-\node[tres] (e3) at (12.4,-0.8) {Write, create. Owner argument when exactly one fits.};
-\node[tres] (e4) at (12.4,-2.4) {Write, unknown effect.};
-\foreach \t in {t1,t2,t3,t4} \draw[arr] (src.east)--(\t.west);
-\draw[arr] (t1.east)--(e1.west);
-\draw[arr] (t2.east)--(c2.west);
-\draw[arr] (c2.east)--node[tlbl,above]{pass}(e2.west);
-\draw[arr] (t3.east)--(c3.west);
-\draw[arr] (c3.east)--node[tlbl,above]{pass}(e3.west);
-\draw[arr] (t4.east)--(e4.west);
-\node[tlbl,anchor=north west,text width=15.4cm,align=left] at (-1.5,-3.4) {Blue: a code check. A failed check also gives a write with unknown effect.};
-\end{tikzpicture}
-\end{center}
-\end{figure}
 
 % not-in-sheet: exact compare kept on purpose (council_valid verdict on P12-43; review section on held findings)
 Both type checks compare exact text against the type names in O.

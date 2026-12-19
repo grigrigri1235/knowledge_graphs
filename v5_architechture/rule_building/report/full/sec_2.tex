@@ -14,10 +14,11 @@ Each is a small step that feeds a numbered stage: the tagger feeds Stage 0, and 
 Every stage before the guard belongs to the build.
 The table gives each stage's input and output, and says whether code or an LLM does the work.
 
-\begin{tabularx}{\linewidth}{@{}L{2.2cm}YYL{2.5cm}L{0.8cm}@{}}
+\begin{xltabular}{\linewidth}{@{}L{2.2cm}YYL{2.5cm}L{0.8cm}@{}}
 \toprule
 \hd{Stage} & \hd{Input} & \hd{Output} & \hd{Done by} & \hd{Sec.} \\
 \midrule
+\endhead
 Tagger & The tool schemas. & A \emph{tag} for each tool: read, update, create or unclear. & LLM, one call & 3 \\
 Stage 0 & The database records, the tool schemas and the tags. & The \emph{object map} O: the record types with their fields, and the tools with their arguments. & code & 3 \\
 Splitter & The policy text. & \emph{Chunks}, the passages the model reads one at a time. Every sentence gets a number. & code & 4 \\
@@ -25,7 +26,7 @@ Stage 1 & One chunk and O. & A draft: rules in O's terms, plus what the chunk ne
 Stage 2 & The drafts and O. & The rule files the guard reads. & code & 5 \\
 Guard (Stage 3) & The pending step, the rule files and the live database. & Allow or block. & code, plus LLM yes/no questions & 6 \\
 \bottomrule
-\end{tabularx}
+\end{xltabular}
 
 The build also writes a \emph{log}, with one line per notable step.
 The \emph{build summary} is one more file, with the build's counts, lists and result.
@@ -43,12 +44,14 @@ The LLM is used only where English must be read.
 That happens in three places: the tagger, Stage 1, and the yes/no questions at run time.
 The reason for the split: a rule names only what O holds, or what Stage 1 adds to O along with the rule.
 So code can check, before any step runs, that every name a rule uses exists in O.
+
 Each LLM call goes through a \emph{backend}: the connection that sends the call and returns the model's answer.
 
 % block 2.4 [S]
 The report follows one example through every stage.
 It comes from the airline policy that the stand-in runs used (section~8).
 The policy gives the free checked-bag allowance in three sentences, S22 to S24:
+\Needspace{9\baselineskip}
 \begin{quote}
 \textbf{S22} ``Checked bag allowance: If the booking user is a regular member, 0 free checked bag for each basic economy passenger, 1 free checked bag for each economy passenger, and 2 free checked bags for each business passenger.''
 
