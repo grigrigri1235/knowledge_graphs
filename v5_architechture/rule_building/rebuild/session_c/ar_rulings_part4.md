@@ -408,3 +408,8 @@ Class: **minor**.
 - If 36#3 blocks in run 4: count it as a false block, cause "K2 scope reading". No extra prompt round (R9 uses the last one).
 - Report wording for run 3: "allow, correct by policy, not stable (n=1)".
 - Open, unchanged from R3: render the O tool list into scope questions. That is the real fix. Not part 4.
+
+## User decisions M1, M2 (2026-12-19)
+- **M1: DEFER.** No change. Reason (user): if a question needs a tool call result, that result is a fact, so the system already knows it. Facts read records directly.
+- **M2: option (a), leave it for now.** No code or prompt change. Prompt s1-6 stays as committed (no revert).
+- Known limit, to be named in the final report: rule building is still not perfect. A sentence that speaks about two actions (S47: cancel not allowed, transfer needed if a segment was flown) is not reliably split into a rule per action. Run 3 (s1-5): 2 false transfer blocks (26#4, 26#13). Run 4 (s1-6): S47 reached transfer, but its fact reads any shown record, so 29#5 got a wrong allow.

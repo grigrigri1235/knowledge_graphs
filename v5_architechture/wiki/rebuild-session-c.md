@@ -45,3 +45,9 @@ Sources: `git log 7d63336..HEAD`, `RB/session_c/replay_fix_diff.md`, `retro_part
 - Retro part 6: `v5-extract-p5@9998c4a`. Env fixes in [agent-environment-fixes](agent-environment-fixes.md).
 - Report: `RB/session_c/report_part6.pdf` (`v5-extract-p5@0168016`, `v5-extract-p5@5846d5a`).
 - Parked as of 2026-12-19: M1, M2 (Fable pick b); merge `v5-extract-p5` into `v5-extract` (ff-only) and push, both by the user.
+## User decisions M1, M2 (2026-12-19)
+- M1 defer: a tool result is a fact, and facts read records directly. No change.
+- M2 option a: leave it. No code or prompt change; prompt s1-6 stays (`v5-extract-p5@356d2ef`, commit "Session C part 7: user decisions M1 defer, M2 a" follows it).
+- Supersedes "Parked as of 2026-12-19: M1, M2" above. Merge and push still wait for the user.
+## Known limits
+- Rule building is not perfect. A sentence about two actions (S47: cancel not allowed, transfer needed if a segment was flown) is not reliably split into one rule per action. Run 3: 2 false transfer blocks (26#4, 26#13). Run 4: 29#5 wrong allow (fact reads any shown record). Open by user decision M2 a. Name it in the final report.

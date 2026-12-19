@@ -12,7 +12,7 @@ User rules: as in `RB/session_c/handoff_part5.md` "User rules" (Fable for minor,
 
 ## Open
 - The planned part 6 work is done. Nothing runs without a user decision.
-- Parked for the user: M1 (tool output in judge window, Fable: defer), M2 (R9 M2 table, Fable pick b). The 29#5 trade waits on M2.
+- Decided 2026-12-19: M1 defer (tool result is a fact), M2 a (leave it, prompt s1-6 stays). Known limit for the final report: two-action sentences (S47) not reliably split per action (26#4, 26#13 run 3; 29#5 run 4).
 - Merge: user runs `git merge --ff-only v5-extract-p5` on `v5-extract` in the main checkout, then pushes.
 - Not checked: report line "uncited sentences stay at 23".
 - Possible lint: the conftest autouse fixture in 69e288d sets TAU_BENCH_DIR for all tests. Check that it does not hide env bugs.
