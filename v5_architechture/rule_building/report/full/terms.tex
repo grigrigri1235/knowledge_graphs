@@ -44,21 +44,29 @@ bad skip & A skip whose expression fails code's check. \\
 formula language & The small, whitelisted expression language of code items. It is not Python. \\
 exception rule & A looser rule that names its parent rule. It names a subtype too, unless its action touches no record, such as \code{respond}. \\
 fact & The compiled form of an item, as the guard evaluates it. \\
+fact part & One piece a fact's value is built from. The item's \code{combine} field says how. \\
+missing-row value & The value a fact takes when the row it reads is missing. \\
 rule table & Code's table of each fact's blocking value, rules and sentences. \\
 readable id, integer id & \code{C3.r5} (chunk and local rule id), and the digit id \code{"17"} that the guard files use. \\
 live database & The database at the moment of the check. The guard reads it at run time. \\
 window & The part of the conversation a question item is answered on. Code picks it by matching ids. \\
-floor & The point the window never reaches back past: the last successful earlier call of the same tool on the same row. \\
-fallback window & The window used when no id matches. Its base is the last agent message and the last 2 user turns. Two cases widen it (section~6). \\
-key arguments & The 0 to 2 call arguments a question shows the judge. \\
+match ids & The ids the pending call works on, such as a reservation number. Code looks for them in recent messages. \\
+confirmation question & The question item that asks whether the user confirmed the action. \\
+floor & The point the window never reaches back past: the last successful earlier call that matches the pending action, by the table in section~6. \\
+fallback window & The window used when no id matches. Its base is the last agent message and the last 2 user turns. Two cases widen it (section~6). Wide agent also widens a window found by a mention. \\
+key arguments & The 0 to 2 call arguments a question shows the LLM. \\
 quote check & A yes counts only with a word-for-word quote. The quote must sit inside one message of the right speaker in the window. \\
+retry window & The wider window used by the second call of a merged retry. A fallback window has none. \\
+wide chat, wide agent & The two cases that widen a window by up to 12,000 characters. Wide chat adds earlier chat messages. Wide agent adds agent messages. \\
 merged retry & At most one second question call, on a wider window or with shorter wording. \\
+unresolved & An answer that is unclear, fails the quote check, or is not valid. It goes to \code{on\_unclear}. \\
 blocking value & The value of a fact that makes the guard stop the step. \\
+pending (build) & A build state: a file answer is missing, blank or stale, so the build stops and waits. \\
 stub & A placeholder item that replaces a broken one. It always takes the blocking value. \\
 dropped rule & A rule that failed code's checks and was removed. Its action is then not checked by it. \\
 lost chunk & A chunk whose draft has a fault tied to no single part. The whole chunk is dropped and its sentences are listed. The build exits 6. \\
 allow polarity, allow map & For each question, the answer that makes its fact differ from the blocking value. Code stores it. \\
-stub rate & Stubbed items over the items and subtypes the drafts added, in percent. Above 10\%, the build exits 5. \\
+stub rate & Stubbed items over the items and subtypes the drafts added, in percent. Above the limit (10\% by default), the build exits 5. \\
 uncited sentence & A policy sentence that no kept rule cites. A person must sort it. \\
 stand-in & A Claude subagent that wrote a model's answers into files. Sonnet stood in for the build model. Haiku answered the run-time questions. \\
 fake backend & Code that gives set answers in place of a model. The tests use it. \\

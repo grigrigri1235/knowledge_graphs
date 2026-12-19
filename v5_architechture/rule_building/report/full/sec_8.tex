@@ -42,7 +42,7 @@ A \emph{wrong allow} is a step the policy forbids and the guard allows.
 part 3 & s1-3 & not known & 25 & 0 & 0 & 6 & 1 \\
 1 & s1-4 & 3: answer pending at C3 & 0 & 0 & no replay & -- & -- \\
 2 & s1-5 & 5: stub rate 21.7\%, above 10\% & 24 & 5 & no replay & -- & -- \\
-3 & s1-5 & 0 & 22 & 0 & 0 & 2 & 0 \\
+3 & s1-5 & 0 & 22 & 0 & 0 & 2 & none reported \\
 4 & s1-6 & 0 & 25 & 0 & 0 & 2 & 1 \\
 4 after fix & s1-6 & no new build & 25 & 0 & 0 & 1 & 1 \\
 \bottomrule
@@ -95,7 +95,8 @@ Stand-in runs & A full airline build with stand-in answers, then offline replay 
 \bottomrule
 \end{xltabular}
 
-The v4 proof gates and v4 validators of the earlier draft are void, because v4 is deleted.
+The earlier spec draft had v4 proof gates and v4 validators.
+They are void, because v4 is deleted.
 
 % block 8.5 [S] source: final_report.tex:137-150; ar_rulings_part4.md:412-415 (M1, M2 a). Issues SA-04, SA-05.
 \textbf{Known limits.}
@@ -118,7 +119,7 @@ No code change.
 One Stage~1 answer per chunk moves about 3 of 25 rules between runs (part 3 against run 3).
 A paid build is also one shot per chunk, so this is a risk.
 Part 3 had 25 rules and run 3 had 22.
-That drop is sampling variance, not a fix effect.
+Ruling R10 calls that drop sampling variance, not a fix effect.
 The reason: runs 2 and 3 used the same prompt and still differ.
 Run 4 had 25 rules, but it used a new prompt (s1-6).
 So the run 3 to run 4 change is not variance alone.
@@ -138,6 +139,7 @@ Not known: whether the test conftest (\code{69e288d}, which sets \code{TAU\_BENC
 Not known: the run 4 status of the part 3 rule gaps (cancel confirm, S43, compensation, S33 and S34).
 
 % block 8.6 [S] source: final_report.tex:152-158; ar_rulings_part4.md:410 (tool list). Fix-plan ruling U3.
+\Needspace{8\baselineskip}
 \textbf{Open items.}
 
 \begin{tabularx}{\linewidth}{@{}L{3.6cm}Y@{}}
@@ -146,7 +148,7 @@ Not known: the run 4 status of the part 3 rule gaps (cancel confirm, S43, compen
 \midrule
 O6-2 & A broken subtype skips \code{parent\_unknown}. No fix was found. The log says it is caught later. Whether it is caught is not known. \\
 Coverage gate (R7, R10) & No build warning or gate on lost rule coverage against a baseline. It needs a design. A gate would be a design change, so it is the user's call. \\
-Tool list in scope questions & Render the O tool list into scope questions. The part 4 rulings name this the real fix. Not done. \\
+Tool list in scope questions & A scope question asks whether the step is about this rule's action. Give it the list of O tools. The part 4 rulings name this the real fix. Not done. \\
 Paid run & A new explicit OK from the user. Nothing paid has run. \\
 \bottomrule
 \end{tabularx}

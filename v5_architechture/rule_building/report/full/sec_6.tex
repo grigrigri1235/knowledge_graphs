@@ -13,11 +13,12 @@ Code picks the window by matching ids, not the LLM.
 In the worked example, the bag-update call raises two checks.
 The baggage rule is code only.
 The confirmation rule needs an LLM call for its question item, the \emph{confirmation question}.
-The figure shows the conversation and both checks.
+Figure~\ref{fig:runtime} shows the conversation and both checks.
 It is one saved check from an earlier test (airline 5/0, check 11).
 It shows how the guard reaches its decision.
 It is not a measured result.
-In stand-in runs 1 to 4, stand-in models answered the questions (section~8).
+In part 3 and stand-in runs 3 and 4, a stand-in answered the questions (section~8).
+Runs 1 and 2 stopped before replay.
 No paid model has answered them.
 
 The baggage rule blocks the call.
@@ -29,6 +30,7 @@ Then 0 paid bags would be right.
 
 \begin{figure}[H]
 \input{fig/runtime}
+\caption{One saved check: the conversation and both checks.}\label{fig:runtime}
 \end{figure}
 
 % block 6.3 [S]
@@ -91,7 +93,7 @@ A match id is ignored when one of three tests in the table holds.
 \midrule
 is shorter than 4 characters & ``L1'' & ``BK7731'' \\
 has letters only (no digit, ``\_'' or ``-'') and is not all upper case & ``refund'', ``Premium'' & ``ABCDEF'', ``mia\_li\_3468'' \\
-is in the system's word list, case ignored, when the machine has one & ``GOLD'' (the word ``gold'') & ``ABCDEF'' \\
+is in the system's word list, case ignored, when the system has a word list & ``GOLD'' (the word ``gold'') & ``ABCDEF'' \\
 \bottomrule
 \end{tabularx}
 \smallskip
@@ -148,13 +150,14 @@ Wide agent & The question quotes the agent. The window was found by a mention or
 A mention window that is not widened is also logged as \code{generic\_v5}.
 A question that quotes the user, or either speaker, is never widened.
 
-The figure below shows the window rule.
+Figure~\ref{fig:window} shows the window rule.
 Strip 1 is a window found by a mention.
 Strip 2 shows the three fallback cases.
 Strip 3 is the example.
 
 \begin{figure}[H]
 \input{fig/window}
+\caption{The window rule: a mention window, the fallback cases, and the example.}\label{fig:window}
 \end{figure}
 
 % block 6.6 [F]
@@ -168,11 +171,11 @@ So it shows only the action's name.
 
 \textbf{Merged retry.}
 A question gets at most 2 LLM calls per check.
+Reason: one call alone blocks too often on unclear answers.
 Call 1 uses the item's question, its \code{ask} field (section~4), on the first window.
 Call 2 is the \emph{merged retry}.
 It uses a wider window, the item's shorter second wording (its \code{second} field), or both.
 For a question that quotes the agent, code widens both windows before call~1 (wide agent, above).
-Reason: one call alone blocks too often on unclear answers.
 An answer is \emph{unresolved} when it is unclear, fails the quote check (below), or is not a valid answer.
 
 \begin{xltabular}{\linewidth}{@{}L{2.5cm}L{1.9cm}L{4.0cm}Y@{}}
@@ -216,7 +219,7 @@ A NOT around the question does not flip a set answer.
 So a saved block still blocks.
 
 % block 6.7 [F]
-\Needspace{16\baselineskip}
+\Needspace{8\baselineskip}
 \textbf{Where the live database comes from.}
 The \emph{environment} is the program that holds the domain's database and runs its tools.
 The guard gets its database from one of three sources.

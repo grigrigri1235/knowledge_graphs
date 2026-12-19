@@ -14,12 +14,12 @@ Worktree `/home/azureuser/code_projects/.claude/worktrees/session-c-p5`, branch 
 - PDF review (`SA/brief_review_pdf.md`): P2 (pp 9-19) 0 high/5 med/10 low; P3 (pp 20-39) 0 high/6 med/11 low.
 
 ## In flight when this was written (they commit on their own; check `git log`)
-- Opus P1 review pp 1-8 → `SA/review_pdf_P1.md`. Then a Sonnet fixes its rows in sec_0-sec_3 only.
+- P1 review done 2e40fdd (0 high/2 med/12 low). Sonnet fixing its rows in sec_0-sec_3 ("Spec fix: P1 review rows").
 - Sonnet fixing P2 rows in sec_4 ("Spec fix: P2 review rows"); Sonnet fixing P3 rows in sec_5-9, terms, figs ("Spec fix: P3 review rows").
 - Opus concretizer SHEET → `SA/edits_SHEET.md`; Opus concretizer LOG → `SA/edits_LOG.md`. Then Sonnet implementers per group (brief_implement.md).
 
 ## Next
-1. When the above land: implement SHEET and LOG; fix P1 rows.
+1. When the above land: implement SHEET and LOG (one Sonnet per group).
 2. Recompile report_full.pdf (two passes, from RR/report). One Opus looks only at changed pages.
 3. Wave 6 (fixes_general.md): write `SA/drift_base.txt` with HEAD sha, run `PC/scripts/contract_drift.sh`, commit.
 4. Retro (by hand, see `RB/session_c/retro_part6.md` for method): Opus concretizers ran over budget (R1 104k, CB 118k, R3 151k, R2 176k): one package spanned several big files. Candidate fix: one concretizer per file. Also: an agent told to add an index line appended it to every history line (fixed 63313e5).
