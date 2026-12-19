@@ -46,3 +46,6 @@ Format: `## AR-<module>-<n>`: contract line, the change, the reason, what it blo
 
 ## AR-stage0-2 (2026-12-19, Opus code reviewer, stage0 r1)
 - stage0 B6: pin the field order for a table with several records. Built (8423b33): depth-first over the union of record keys in first-seen order; a child field sits right after its container. Blocks nothing.
+
+## AR-draft-2 (2026-12-19, draft r1 item 7)
+- draft Errors row for `merge`: `merge` raises `ontology.OntologyFormatError` when a part's name, parent or a field type cannot form an O record. Callers validate first or catch it. `apply_draft` catches it and raises DraftError. Blocks nothing.

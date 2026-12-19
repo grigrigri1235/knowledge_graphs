@@ -325,6 +325,10 @@ def _field_problems(obj: dict, o: "O", chunk: "Chunk | None", rules: list[Rule] 
                 for k in _KINDS[kind][4]:
                     if p.get(k) is None and not (kind == "question_items" and k == "second"):
                         add(pid, "field_missing", f"missing {k}")
+            else:
+                for k in (("name", "parent") if kind == "subtypes" else ("name",)):
+                    if p.get(k) is None:
+                        add(pid, "field_missing", f"missing {k}")
             s = p.get("sentences")
             if isinstance(s, list):
                 if not s:
@@ -470,7 +474,8 @@ def _field_problems(obj: dict, o: "O", chunk: "Chunk | None", rules: list[Rule] 
         if _is_broken("subtypes", p):
             continue
         pid = _pid("subtypes", i, p)
-        if sum(1 for k in ("test_expr", "test_item") if _text(p.get(k))) != 1:
+        set_keys = [k for k in ("test_expr", "test_item") if p.get(k) is not None]
+        if not (len(set_keys) == 1 and _text(p.get(set_keys[0]))):
             add(pid, "test_count", "exactly one of test_expr and test_item is needed")
         par = p.get("parent")
         if par is not None and o.type(par) is None and o.subtype(par) is None and par not in d_sub:
@@ -562,7 +567,9 @@ def normalize_draft(draft: Draft, o: "O", rules: list[Rule] | None, chunk_id: st
                 except formula.FormulaSyntaxError:
                     continue
                 old = p.get("derived_from")
-                if set(old if isinstance(old, list) else []) != set(used):
+                old_l = old if isinstance(old, list) else []
+                if (set(x for x in old_l if isinstance(x, str)) != set(used)
+                        or any(not isinstance(x, str) for x in old_l)):
                     warn("code_items", i, "derived_from_replaced", f"derived_from {old!r} replaced by {used!r}")
                 p["derived_from"] = used
     # B43
@@ -605,7 +612,7 @@ def merge(draft: Draft, o: "O", rules: list[Rule], chunk_id: str) -> Applied:
     def base(p: dict, kind: str, broken: bool) -> dict:
         rec = {"name": p.get("name"), "kind": kind, "provenance": "added",
                "sentences": _lst(p.get("sentences")) or []}
-        if p.get("about") is not None:
+        if p.get("about") is not None and (not broken or _text(p.get("about"))):
             rec["about"] = p["about"]
         if broken:
             rec["broken"] = True
@@ -644,7 +651,7 @@ def merge(draft: Draft, o: "O", rules: list[Rule], chunk_id: str) -> Applied:
         br = _is_broken("subtypes", p)
         rec = {"name": p.get("name"), "parent": p.get("parent"), "provenance": "added",
                "sentences": _lst(p.get("sentences")) or []}
-        if p.get("about") is not None:
+        if p.get("about") is not None and (not br or _text(p.get("about"))):
             rec["about"] = p["about"]
         if _text(p.get("test_expr")):
             rec["test"] = {"expr": p["test_expr"]}
@@ -674,14 +681,17 @@ def merge(draft: Draft, o: "O", rules: list[Rule], chunk_id: str) -> Applied:
 def apply_draft(draft: Draft, o: "O", rules: list[Rule], chunk_id: str) -> Applied:
     """[S30] normalize, validate, merge, ontology.validate; a new problem -> DraftError. Inputs are left unchanged. [A2-X7]"""
     if not _text(chunk_id):
-        raise DraftError("chunk_id is missing", [DraftProblem("top", "chunk_id_missing", "chunk_id is missing", True)])
+        raise DraftError("chunk_id is missing", [DraftProblem("top", "chunk_id_missing", "chunk_id is missing", False)])
     nd, warns = normalize_draft(draft, o, rules, chunk_id)
     raw = nd.to_dict()
     raw["chunk_id"] = chunk_id
     probs = [p for p in validate_draft(raw, o, None, rules) if not (p.part == "top" and p.kind == "no_rule_reason")]
     if probs:
         raise DraftError("; ".join(f"{p.part}: {p.kind}" for p in probs), probs)
-    applied = merge(nd, o, rules, chunk_id)
+    try:
+        applied = merge(nd, o, rules, chunk_id)
+    except ontology.OntologyFormatError as e:
+        raise DraftError(str(e), [DraftProblem("top", "o_format", str(e), False)]) from e
     base = set(ontology.validate(o, content_check=formula.content_problems))
     new = [p for p in ontology.validate(applied.o, content_check=formula.content_problems) if p not in base]
     if new:
@@ -690,6 +700,7 @@ def apply_draft(draft: Draft, o: "O", rules: list[Rule], chunk_id: str) -> Appli
             for p in getattr(nd, kind):
                 if isinstance(p.get("name"), str):
                     by_name.setdefault(p["name"], f"{_KINDS[kind][0]}:{p['name']}")
-        conv = [DraftProblem(by_name.get(p.record or "", p.record or "top"), p.code, p.text, False) for p in new]
+        conv = [DraftProblem(by_name.get(p.record or "", "top"), p.code,
+                              p.text if p.record in by_name else f"{p.record}.{p.field}: {p.text}", False) for p in new]
         raise DraftError("; ".join(f"{p.part}: {p.kind}" for p in conv), conv)
     return Applied(applied.o, applied.rules, warns)
