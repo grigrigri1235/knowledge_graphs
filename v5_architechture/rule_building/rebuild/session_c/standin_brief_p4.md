@@ -22,6 +22,7 @@ EOF
 export TAU_BENCH_DIR=/home/azureuser/opt/tau-bench-59a200c/tau_bench/envs
 ~/.venvs/v5/bin/python -m v5.build --domain airline --out output/v5_rebuild_standin_p4/airline_build; echo exit=$?
 ```
+   Run it exactly once, with the `export` in the same shell command. A second run without `TAU_BENCH_DIR` exits 2 and deletes `compiled/` (seen in part 6, C6).
 5. Answer once. If the build reports a problem with your answer (exit 1, 5, 6, or a parse/schema error), do NOT rewrite the answer. Report it.
 6. Report at most 40 words: build exit code, the last PENDING line, and any error text.
 
