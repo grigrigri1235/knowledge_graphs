@@ -139,6 +139,12 @@ class _HelperMap(Mapping):
         return name == "v5_broken" or bool(self._b._helpers.has(name))
 
 
+def _strict_bool(v: Any, what: str) -> bool:
+    if type(v) is not bool:
+        raise FactBookError(f"{what} must be a bool, got {v!r}")
+    return v
+
+
 class _Run:
     """State of one fact evaluation."""
 
@@ -147,6 +153,7 @@ class _Run:
         self.part = part
         self.resolver_fault: Fault | None = None
         self.pending: tuple[str, ...] | None = None
+        self.refused: BaseException | None = None
 
 
 class _Names(Mapping):
@@ -178,7 +185,8 @@ class _Names(Mapping):
             elif self._run.resolver_fault is None:
                 self._run.resolver_fault = ab.fault
             raise KeyError(name) from None
-        except PaidCallRefused:
+        except PaidCallRefused as e:
+            self._run.refused = e
             raise
         except formula.ReadUnknown as e:
             self._run.resolver_fault = self._run.resolver_fault or Fault("read_unknown", self._run.part, str(e))
@@ -237,6 +245,8 @@ class _Names(Mapping):
                 res = formula.evaluate(expr, self._env_box[0])
             finally:
                 self._st.name_stack.discard(name)
+            if self._run.refused is not None:
+                raise self._run.refused
             if self._run.pending is not None:
                 raise KeyError(name)
             if self._run.resolver_fault is not None:
@@ -281,8 +291,8 @@ class FactBook:
         self._atoms: dict[str, list[str]] = {}
         try:
             self._scope = formula.Scope.from_o(o)
-        except Exception:  # noqa: BLE001
-            self._scope = None
+        except Exception as e:  # noqa: BLE001
+            raise FactBookError(f"Scope.from_o failed: {e!r}") from None
         self._bare_names = self._collect_bare_names(o)
         self._helper_fns = _HelperMap(self)
         known_funcs = set(getattr(formula, "FUNCTIONS", {}) or {})
@@ -330,7 +340,7 @@ class FactBook:
             if pid not in atoms:
                 raise bad(f"part {pid!r} unused by combine")
         qparts = [pid for pid, p in parts.items() if p.get("source") == "question"]
-        bv = bool(fact["blocking_value"])
+        bv = _strict_bool(fact["blocking_value"], "blocking_value")
         for pid, p in parts.items():
             if p.get("source") == "question":
                 qid = p.get("question")
@@ -347,7 +357,7 @@ class FactBook:
                         raise bad(f"skip combine must be {want!r}")
             inf = p.get("if_nonexistent")
             exempt = pid == "b" and bool(qparts)
-            if inf is not None and not exempt and bool(inf) is not bv:
+            if inf is not None and not exempt and _strict_bool(inf, "if_nonexistent") is not bv:
                 raise bad(f"part {pid!r} if_nonexistent differs from blocking_value")
             expr = p.get("expr")
             if expr:
@@ -361,7 +371,7 @@ class FactBook:
     def blocking_value(self, name: str) -> bool:
         if name not in self._facts:
             raise UnknownFact(name)
-        return bool(self._facts[name]["blocking_value"])
+        return _strict_bool(self._facts[name]["blocking_value"], "blocking_value")
 
     def evaluate(self, names: Sequence[str], ctx: EvalContext) -> dict[str, FactResult]:
         """Evaluate the named facts in the given order, once each, for one check."""
@@ -381,7 +391,7 @@ class FactBook:
         if name not in self._facts:
             raise UnknownFact(name)
         fact = self._facts[name]
-        bv = bool(fact["blocking_value"])
+        bv = _strict_bool(fact["blocking_value"], "blocking_value")
         parts: dict[str, bool | None] = {pid: None for pid in fact["parts"]}
         if name in st.in_progress:
             res = FactResult(name, bv, "blocking_value", Fault("internal", None, "fact cycle"), parts, None, False, ())
@@ -481,6 +491,8 @@ class FactBook:
             raise _fault("read_unknown", pid, str(e)) from None
         except Exception as e:  # noqa: BLE001
             raise _fault("internal", pid, repr(e)) from None
+        if run.refused is not None:
+            raise run.refused
         if run.pending is not None:
             raise _Abort("pending", None, pending=run.pending)
         if run.resolver_fault is not None:
@@ -525,7 +537,7 @@ class FactBook:
     def _question_part(self, fname: str, fact: dict, pid: str, p: dict, ctx: EvalContext, st: _State) -> bool:
         qid = p["question"]
         entry = self._questions[qid]
-        bv = bool(fact["blocking_value"])
+        bv = _strict_bool(fact["blocking_value"], "blocking_value")
         sa = ctx.set_answers.get(qid) if ctx.set_answers is not None else None
         if sa is not None:
             if sa == "block":
@@ -543,8 +555,8 @@ class FactBook:
             if ctx.windows is None:
                 raise _fault("no_window", pid, "no window available")
             if not st.windows_done:
-                st.windows = ctx.windows()
                 st.windows_done = True
+                st.windows = ctx.windows()
             if st.windows is None:
                 raise _fault("no_window", pid, "no window available")
             try:
@@ -552,9 +564,9 @@ class FactBook:
             except PaidCallRefused:
                 raise
             except AnswerPending as e:
-                r = _Abort("pending", None, pending=(str(e.key),))
+                r = _Abort("pending", None, pending=(str(getattr(e, "key", e)),))
             except StaleAnswer as e:
-                r = _Abort("pending", None, pending=(str(e.key) + ":stale",))
+                r = _Abort("pending", None, pending=(str(getattr(e, "key", e)) + ":stale",))
             except Exception as e:  # noqa: BLE001
                 r = _Abort("blocking_value", None, Fault("internal", pid, repr(e)))
             st.asked[qid] = r
