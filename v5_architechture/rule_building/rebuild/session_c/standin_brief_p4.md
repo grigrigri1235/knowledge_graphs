@@ -1,7 +1,7 @@
 # Stand-in brief, part 4 rerun (2026-12-19)
 
 You stand in for a paid model. $0. Never set an API key. Never import or run `vendor/`, `third_party/`, `v5-old`.
-Root `/home/azureuser/code_projects/predicate_correctness`. `PY=~/.venvs/v5/bin/python`.
+Root `/home/azureuser/code_projects/predicate_correctness`. Python is always `~/.venvs/v5/bin/python` (full path; never `python3`).
 
 ## Stage 1 stand-in (Sonnet, one chunk)
 1. Read only your request file: `request.system`, `request.user`, `request.schema`. Answer only from that text.
@@ -10,7 +10,7 @@ Root `/home/azureuser/code_projects/predicate_correctness`. `PY=~/.venvs/v5/bin/
 3. Wrap it with the writer helper:
 ```
 mkdir -p /tmp/standin_p4
-$PY -I - <<'EOF' REQ TEXTFILE
+~/.venvs/v5/bin/python -I - <<'EOF' REQ TEXTFILE
 import json,sys
 req,txt=sys.argv[1],sys.argv[2]
 r=json.load(open(req))
@@ -20,7 +20,7 @@ EOF
 4. Run the build once:
 ```
 export TAU_BENCH_DIR=/home/azureuser/opt/tau-bench-59a200c/tau_bench/envs
-$PY -m v5.build --domain airline --out output/v5_rebuild_standin_p4/airline_build; echo exit=$?
+~/.venvs/v5/bin/python -m v5.build --domain airline --out output/v5_rebuild_standin_p4/airline_build; echo exit=$?
 ```
 5. Answer once. If the build reports a problem with your answer (exit 1, 5, 6, or a parse/schema error), do NOT rewrite the answer. Report it.
 6. Report at most 40 words: build exit code, the last PENDING line, and any error text.
