@@ -105,7 +105,10 @@ def load_saved(path: str, *, select: Select | None = None,
                               f"(<set>/<domain>/<arm>/episodes.jsonl) or a domain")
         if domain is None and not (arm and dom_dir.name and set_dir.name):
             raise ReplayError(f"{f}: path has no <set>/<domain>/<arm> folders; pass a domain")
-        dom = domain if domain is not None else dom_dir.name
+        if domain is not None and dom_dir.name != domain:
+            raise ReplayError(f"{f}: rows are domain {dom_dir.name!r} but "
+                              f"--domain is {domain!r}; refusing to relabel")
+        dom = dom_dir.name if domain is None else domain
         explicit = domain is not None and Path(path).is_file()
         if arm not in sel.arms and not explicit:
             continue

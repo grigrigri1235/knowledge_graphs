@@ -61,7 +61,7 @@ CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--b
 | # | Rule |
 |---|---|
 | B6 | `load_saved(path)`: `path` is one `episodes.jsonl` file, or a folder searched recursively for `episodes.jsonl`. Files are sorted by path; rows by line number. (G6.15, `data/partner_runs`) |
-| B7 | Each line is one JSON object. `domain` and `arm` come from the folder names `<set>/<domain>/<arm>/episodes.jsonl`. `load_saved(domain=...)` given → sets `SavedConv.domain` (and the id) for every row. Else `domain` = the folder two levels above `episodes.jsonl`; fewer than three parent folders under the given root → `ReplayError`. [G3-A4] (G6.15) |
+| B7 | Each line is one JSON object. `domain` and `arm` come from the folder names `<set>/<domain>/<arm>/episodes.jsonl`. `load_saved(domain=...)` given → a row folder whose domain differs raises `ReplayError` (never relabel); matching rows keep their domain. Else `domain` = the folder two levels above `episodes.jsonl`; fewer than three parent folders under the given root → `ReplayError`. [G3-A4] (G6.15) |
 | B8 | The conversation is the row's `executed` list when present, else `messages`. Blocked calls never ran, so they are not in `executed`. Arm other than `none` and no `executed` key → `ReplayError`. [B-X35] (G6.16) |
 | B9 | `SavedConv.id` = `<set>/<domain>/<arm>/<task_index>#<row>`. The row number keeps ids unique when a task has several trials. |
 | B10 | `Select.arms` defaults to `("none",)`: the saved run had no guard, so every call ran. Other arms are loaded only when asked for. (U8) |
