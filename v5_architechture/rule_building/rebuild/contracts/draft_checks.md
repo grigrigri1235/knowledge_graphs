@@ -125,7 +125,7 @@ Words used below: a **part** is a rule, code item, question item, subtype or hel
 | B26 | Before check 1, a code item's `derived_from` fix-up is done by `draft.normalize_draft` (draft B42) `[A2-X22]`. Same scope rule as B24 `[A2-X13]`. | F4.152, C4.1 |
 | B27 | Cycles are searched on the merged graph. Edges: `names_used` of every non-stub code expression, skip and subtype test expression, plus stored `derived_from`, `subtype_of` parents and test items. A cycle through draft parts stubs every draft part on the cycle (`cycle`). Two items whose expressions name each other form a cycle. | F4.132 |
 | B28 | A question item whose rendered question or `second` holds a `{placeholder}` is a stub `placeholder in question`. The pattern is `\{[A-Za-z_][A-Za-z0-9_.\[\]]*\}`. | F7.9 |
-| B29 | A question item with bad `key_args` is a stub `bad key_args`. It is never defaulted to `[]`. Bad = more than 2, repeats, a name not a `call_arg`/`target_id` item, a name not in O, or items of more than one action. | F7.8, F6.65 |
+| B29 | A question item with bad `key_args` is a stub `bad key_args`. It is never defaulted to `[]`. Bad = more than 2, repeats, a name not a `call_arg`/`target_id` item, a name not in O, or items of more than one action. A bare argument name is resolved first by `draft.normalize_draft` (draft B43b) [AR-P4-R8]. Only a name that stays unresolved gets this stub. | F7.8, F6.65 |
 
 ### Check 2: field check
 
@@ -154,6 +154,7 @@ Words used below: a **part** is a rule, code item, question item, subtype or hel
 | B40 | For a bad skip, find the item's blocking value. If `skip_value` equals it, or the blocking value is not known → the whole item becomes a stub `bad skip`. Otherwise the skip is cleared: `skip` null, `derived_from` recomputed, the question is asked every check, a `skip_cleared` warning is written. | F4.149, F7.52 |
 | B41 | [S10] The kept value stays in `skip_value`; `skip` becomes null. An item with `skip: null` and `skip_value` not null is valid and means "cleared skip". There is no runner key `cleared_skip_value`. `stage2` reads `skip_value` after it has blocking values over all rules. | F4.151 (context, owned by stage2), F7.53, S10 |
 | B42 | [S20] Polarity comes from `formula.polarity(tree)` (`dict` atom → `pos`/`neg`/`both`; an atom not in the tree is not a key). The blocking value of an item is computed from the rules alive at the round start: the earlier rules of `rules` plus this draft's rules, after the exception rewrite `(parent) OR (subtype AND (exc))`, or `(parent) OR (exc)` for a null subtype. An item that is an atom is `False` when it only appears positive, `True` when it only appears negated. Mixed use, no use, or any use outside condition atoms (inside another item's expression, skip, key_args) → not known. An exception subtype's test item counts: it takes the polarity of the subtype atom. | F4.108, F4.149, F4.150 |
+| B42a | A null subtype is skipped. `alive_conditions` lists each rule's condition. For an exception with a subtype it also lists `<subtype> AND (<condition>)`. For an exception with a null subtype it adds nothing more, so no `None AND (...)` text is ever built. The closure of such a rule starts from its condition atoms only. Only a record-free action may have a null subtype (draft B21). [ar_rulings_part4 R2] [e4d725e] | F4.108 |
 
 ### Holes that stay
 
@@ -161,7 +162,7 @@ Words used below: a **part** is a rule, code item, question item, subtype or hel
 |---|---|---|
 | B43 | Keys of argument elements are not checked: `args['lines'][0].get('qty_wrong')` gives no problem and no log line. | F4.142 |
 | B44 | A tool name in `events(tool=…)` is not checked at build by this module. A wrong name gives a build with no problem here. (`formula` refuses non-constant or non-action values by its own rule G4.12.) | F4.155, F7.65 |
-| B45 | No build check for the two held rows (argument element keys, `events` names) and no code half of P12-6. | F7.65 |
+| B45 | This module adds no build check for the two held rows (argument element keys, `events` names) and no code half of P12-6. `formula` checks one case. An `events()` tool name that is not an O action is a problem (`events_argument`), so the item becomes a stub. An `events()` name that is an O action but the wrong one is not caught. The list is then about the wrong tool. [r9, F6] | F7.65 |
 
 ### Output
 
