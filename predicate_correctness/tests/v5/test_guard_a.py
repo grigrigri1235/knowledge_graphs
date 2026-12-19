@@ -398,7 +398,8 @@ def test_gd_014_reply_maps_to_respond(monkeypatch, tmp_path):
 
 
 def test_gd_015_reply_without_circuit_is_no_rule(monkeypatch, tmp_path):
-    e = make(monkeypatch, tmp_path, circuits={"book": ["2", "10"]})
+    rules = [r for r in default_rules() if r["id"] != "3"]  # no respond rule, so no respond circuit
+    e = make(monkeypatch, tmp_path, rules=rules, circuits={"book": ["2", "10"]})
     step = reply_step(2)
     rec = e.guard.check(FakeConv([step]), step)
     assert rec.decision == "allow"
