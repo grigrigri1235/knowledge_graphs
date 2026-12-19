@@ -8,7 +8,8 @@ Fail closed: any fault inside a check gives a block, never an allow (B14, B19).
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping
+import time
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -27,8 +28,6 @@ if TYPE_CHECKING:
 _PREFIX = "BLOCKED by policy guardrail:"
 _MSG_UNKNOWN_TOOL = _PREFIX + " unknown tool {tool}."      # notes LEAD-2
 _MSG_GUARD_ERROR = _PREFIX + " guard error."               # notes LEAD-2
-_MSG_SEVERAL_CALLS = _PREFIX + (" several tool calls in one message. Send one tool call per "
-                                "message.")                # B24, AR-C2-R5
 _PENDING_TEXT = "Guard answer pending: this step cannot be decided until the answer arrives."
 _WINDOW_TYPE = "generic_v5"                                # notes LEAD-3
 _HOWS = ("combine", "skip", "blocking_value", "allow", "pending")
@@ -532,18 +531,20 @@ class EpisodeGuard:
         """Fresh state (B23)."""
         return {"records": []}
 
-    def check(self, state: dict, executed: list[dict], msg: dict, index: int) -> dict:
-        """Check the step(s) of `msg`; at most one call step (B24, B24a, B25)."""
+    def check(self, state: dict, executed: list[dict], msg: dict, index: int, pos: int = 0,
+              replies: "Sequence[dict]" = ()) -> dict:
+        """Check step (len(executed), pos) of `msg` (B24, B24a, B25; R5: one call per check).
+
+        `msg` is cut to calls 0..pos; `replies` are the tool messages of calls 0..pos-1 (they ran).
+        """
         try:
-            messages = list(executed) + [msg]
+            messages = list(executed) + [msg] + list(replies)
             make = self._make if self._make is not None else conversation.parse
             conv = make(messages)
-            at = len(executed)   # LEAD-7: steps of the last list item
-            steps = [s for s in conv.steps if s.index == at]
+            at = len(executed)   # LEAD-7: steps of the assistant message
+            steps = [s for s in conv.steps if s.index == at and s.pos == pos]
             if not steps:
                 rec = self._error_record(index, "no_steps")   # LEAD-6
-            elif sum(1 for s in steps if s.kind == "call") >= 2:   # B24, AR-C2-R5
-                rec = self._error_record(index, "several_calls", _MSG_SEVERAL_CALLS)
             else:
                 recs = [self._guard.check(conv, s, {}) for s in steps]
                 rec = next((r for r in recs if r.decision != "allow"), recs[-1])  # LEAD-5
@@ -576,3 +577,22 @@ class EpisodeGuard:
     def commit(self, state: dict, rec: dict) -> None:
         """Call ran: advance state (B26). Only the record is stored."""
         state["records"].append(rec["record"])
+
+
+class OnlineGuard(EpisodeGuard):
+    """EpisodeGuard plus the keys `repro_online.episode.run_episode` reads (B28)."""
+
+    def check(self, state: dict, executed: list[dict], msg: dict, index: int, pos: int = 0,
+              replies: "Sequence[dict]" = ()) -> dict:
+        t0 = time.monotonic()
+        out = super().check(state, executed, msg, index, pos=pos, replies=replies)
+        out["action_allowed"] = not out["blocked"]
+        out["usage"] = {"cost_usd": 0.0, "n_llm_calls": 0}   # $0 guard
+        out["seconds"] = time.monotonic() - t0
+        return out
+
+
+def online_guard(guard: Guard, *,
+                 make_conversation: "Callable[[list[dict]], Conversation] | None" = None) -> OnlineGuard:
+    """Wrap `guard` for the live loop (multicall_interface.md)."""
+    return OnlineGuard(guard, make_conversation=make_conversation)

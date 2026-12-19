@@ -48,6 +48,33 @@ def _slim(rec: dict) -> dict:
     return out
 
 
+def _takes_pos(guard) -> bool:
+    """True for guards whose check takes `pos` and `replies` (v5 OnlineGuard); old guards check one call."""
+    import inspect
+    try:
+        return "pos" in inspect.signature(guard.check).parameters
+    except (TypeError, ValueError):
+        return False
+
+
+def _tool_msg(tc: dict, content) -> dict:
+    return {"role": "tool", "tool_call_id": tc["id"], "name": tc["function"]["name"], "content": content}
+
+
+def _add_guard_cost(gcost: dict, rec) -> None:
+    if rec is not None:
+        gcost["calls"] += 1
+        gcost["cost"] += rec["usage"]["cost_usd"]
+        gcost["seconds"] += rec["seconds"]
+        gcost["llm_calls"] += rec["usage"]["n_llm_calls"]
+
+
+def _attempt(n_exec, consecutive, action, msg, blocked, override, prefix_len, rec) -> dict:
+    return {"exec_step": n_exec, "attempt": consecutive + 1, "action": action.name, "kwargs": action.kwargs,
+            "agent_text": msg.get("content") or "", "blocked": blocked and not override, "cap_override": override,
+            "executed_prefix_len": prefix_len, "guard": _slim(rec)}
+
+
 def run_episode(env, agent_completion, tools_info, wiki: str, guard, task_index: int, max_num_steps: int = 30,
                 cap: int = 3) -> Dict[str, Any]:
     from tau_bench.agents.tool_calling_agent import message_to_action
@@ -63,6 +90,7 @@ def run_episode(env, agent_completion, tools_info, wiki: str, guard, task_index:
     agent = {"calls": 0, "cost": 0.0, "seconds": 0.0}
     gcost = {"calls": 0, "cost": 0.0, "seconds": 0.0, "llm_calls": 0}
     n_exec, consecutive = 0, 0
+    takes_pos = _takes_pos(guard)
     while n_exec < max_num_steps:
         t0 = time.time()
         res = agent_completion(messages=messages, model="gpt-5-nano", custom_llm_provider="azure", tools=tools_info,
@@ -71,49 +99,87 @@ def run_episode(env, agent_completion, tools_info, wiki: str, guard, task_index:
         agent["calls"] += 1
         agent["cost"] += res._hidden_params.get("response_cost") or 0.0
         msg = res.choices[0].message.model_dump()
-        action = message_to_action(msg)
-        if action.name != RESPOND_ACTION_NAME:
-            msg["tool_calls"] = msg["tool_calls"][:1]
-        rec = guard.check(state, executed, msg, n_exec)
-        if rec is not None:
-            gcost["calls"] += 1
-            gcost["cost"] += rec["usage"]["cost_usd"]
-            gcost["seconds"] += rec["seconds"]
-            gcost["llm_calls"] += rec["usage"]["n_llm_calls"]
-        blocked = rec is not None and not rec["action_allowed"]
-        override = blocked and consecutive >= cap
-        att = {"exec_step": n_exec, "attempt": consecutive + 1, "action": action.name, "kwargs": action.kwargs,
-               "agent_text": msg.get("content") or "", "blocked": blocked and not override, "cap_override": override,
-               "executed_prefix_len": len(executed), "guard": _slim(rec)}
-        if blocked and not override:
-            consecutive += 1
-            fb = rec.get("feedback_text") or "BLOCKED by policy guardrail."
-            att["feedback"] = fb
-            attempts.append(att)
-            if action.name != RESPOND_ACTION_NAME:
-                tc = msg["tool_calls"][0]
-                messages += [msg, {"role": "tool", "tool_call_id": tc["id"], "name": tc["function"]["name"], "content": fb}]
-            else:
+        tcs = msg.get("tool_calls") or []
+        if not tcs:   # respond: one step, as before
+            action = message_to_action(msg)
+            rec = guard.check(state, executed, msg, n_exec)
+            _add_guard_cost(gcost, rec)
+            blocked = rec is not None and not rec["action_allowed"]
+            override = blocked and consecutive >= cap
+            att = _attempt(n_exec, consecutive, action, msg, blocked, override, len(executed), rec)
+            if blocked and not override:
+                consecutive += 1
+                fb = rec.get("feedback_text") or "BLOCKED by policy guardrail."
+                att["feedback"] = fb
+                attempts.append(att)
                 messages += [msg, {"role": "system", "content": fb}]
-            continue
-        if override:
-            guard.commit(state, rec)
-        consecutive = 0
-        env_response = env.step(action)
-        reward = env_response.reward
-        info = {**info, **env_response.info.model_dump()}
-        att["observation"] = env_response.observation
-        attempts.append(att)
-        if action.name != RESPOND_ACTION_NAME:
-            tc = msg["tool_calls"][0]
-            new = [msg, {"role": "tool", "tool_call_id": tc["id"], "name": tc["function"]["name"], "content": env_response.observation}]
-        else:
+                continue
+            if override:
+                guard.commit(state, rec)
+            consecutive = 0
+            env_response = env.step(action)
+            reward = env_response.reward
+            info = {**info, **env_response.info.model_dump()}
+            att["observation"] = env_response.observation
+            attempts.append(att)
             new = [msg, {"role": "user", "content": env_response.observation}]
-        messages += new
-        executed += new
-        n_exec += 1
-        if env_response.done:
-            done = True
+            messages += new
+            executed += new
+            n_exec += 1
+            if env_response.done:
+                done = True
+                break
+            continue
+        # R5 (plan D1-D6): every call of the message, in order, each checked against the live DB.
+        replies: List[Dict[str, Any]] = [None] * len(tcs)   # one reply per tool_call_id
+        ran: List[Dict[str, Any]] = []                      # replies of the calls that ran (a prefix)
+        stop_text = None
+        for k, tc in enumerate(tcs):
+            if stop_text is not None:
+                replies[k] = _tool_msg(tc, stop_text)
+                continue
+            if n_exec >= max_num_steps:
+                stop_text = "not run: step limit reached"
+                replies[k] = _tool_msg(tc, stop_text)
+                continue
+            action = message_to_action({**msg, "tool_calls": [tc]})
+            cut = {**msg, "tool_calls": tcs[:k + 1]}
+            if takes_pos:
+                rec = guard.check(state, executed, cut, n_exec, pos=k, replies=list(ran))
+            else:   # old one-call guards (repro_online.guards): call k alone, earlier calls in the history
+                hist = executed + ([{**msg, "tool_calls": tcs[:k]}] + ran if k else [])
+                rec = guard.check(state, hist, {**msg, "tool_calls": [tc]}, n_exec)
+            _add_guard_cost(gcost, rec)
+            blocked = rec is not None and not rec["action_allowed"]
+            override = blocked and consecutive >= cap
+            att = _attempt(n_exec, consecutive, action, msg, blocked, override, len(executed), rec)
+            att["pos"] = k
+            if blocked and not override:
+                consecutive += 1
+                fb = rec.get("feedback_text") or "BLOCKED by policy guardrail."
+                att["feedback"] = fb
+                attempts.append(att)
+                replies[k] = _tool_msg(tc, fb)
+                stop_text = f"not run: call {k + 1} was blocked"
+                continue
+            if override:
+                guard.commit(state, rec)
+            consecutive = 0
+            env_response = env.step(action)
+            reward = env_response.reward
+            info = {**info, **env_response.info.model_dump()}
+            att["observation"] = env_response.observation
+            attempts.append(att)
+            replies[k] = _tool_msg(tc, env_response.observation)
+            ran.append(replies[k])
+            n_exec += 1
+            if env_response.done:   # calculate_reward overwrote env.data: run nothing more
+                done = True
+                stop_text = "not run: episode ended"
+        messages += [msg] + replies
+        if ran:
+            executed += [{**msg, "tool_calls": tcs[:len(ran)]}] + ran
+        if done:
             break
     user_cost = env.user.get_total_cost() if hasattr(env.user, "get_total_cost") else 0.0
     return {"task_index": task_index, "reward": reward, "done": done, "n_exec_steps": n_exec,
