@@ -132,7 +132,7 @@ Source: \texttt{retro\_part6.md}.
 {\small\begin{tabularx}{\linewidth}{@{}l l X@{}}\toprule
 fix & commit & what it does\\\midrule
 \texttt{block\_view.py --vs} & \texttt{47d822e} & Shows run 3 and run 4 side by side for a step. Brief lines added to \texttt{brief\_analysis\_p6.md}: exact call, file shape, stop on an engine bug.\\
-build checks env before clearing \texttt{compiled/} & \textbf{pending} & Not in the log yet. The C6 stand-in ran the build without \texttt{TAU\_BENCH\_DIR}. The build wiped \texttt{compiled/} first, then failed. Fix: load the env before the clear, plus a test.\\\bottomrule
+build checks env before clearing \texttt{compiled/} & \texttt{69e288d} & The C6 stand-in ran the build without \texttt{TAU\_BENCH\_DIR}. The build wiped \texttt{compiled/} first, then failed. Fix: exit 2 before the clear when \texttt{TAU\_BENCH\_DIR} is unset, plus a test.\\\bottomrule
 \end{tabularx}}
 
 \section*{9. Parked for you}
