@@ -26,8 +26,7 @@ def test_packs_whole_convs_and_leftovers(tmp_path):
     run = _mk(tmp_path, ["k1", "k2", "k3", "k4", "k5", "k6", "z1"], checks)
     g = tmp_path / "g"
     out = _run(run, g, "--batch", "4")
-    assert _groups(g) == [["k1", "k2", "k5"], ["k3", "k4"], ["k6"], ["z1"]] or \
-           _groups(g) == [["k1", "k2", "k5"], ["k3", "k4", "k6"], ["z1"]]
+    assert _groups(g) == [["k1", "k2", "k5"], ["k3", "k4", "k6"], ["z1"]]
     assert out.startswith("7 pending in ")
 
 def test_big_conv_alone_is_split(tmp_path):

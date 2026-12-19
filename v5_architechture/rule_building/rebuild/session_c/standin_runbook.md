@@ -79,6 +79,7 @@ $PY -m v5.replay --compiled $OUT/compiled --data data/partner_runs/luna_val/airl
 - Re-run the same replay command until pending is empty. Results: `$RUN/replay/{checks.jsonl,errors.jsonl,summary.json,replay.log}`.
 - `--backend fake --policy allow|block|unclear` is a no-LLM fallback (no agents), for a sanity run only.
 - Batch 8-10 keys per Haiku stand-in. A stand-in costs about 37k tokens fixed (retro part 5, not measured).
+- Grouping helper: `predicate_correctness/scripts/replay_round.py --run $RUN --groups-dir DIR [--batch 9]` splits pending keys into DIR/group<i>.txt (whole convs per group), one agent per group.
 - Analysis tools: `predicate_correctness/scripts/block_view.py` (blocks per replay dir) and `predicate_correctness/scripts/rule_map.py` (rule map between two builds).
 
 ## 5. Checks
