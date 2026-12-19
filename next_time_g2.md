@@ -17,7 +17,7 @@ Cost rules from the planning session (user OK, 2026-12-19): hand off at 120k lea
 ## When this session stopped, 3 agents were still running (their output lands in files)
 1. DONE: formula review-1 tests FORMULA-425..435 (15 tests, `test_formula_review1.py`) committed and merged into `v5-p2-g2`. They fail until step 2.
 2. helpers+build re-review (Opus): writes `review_helpers_2.md`, `review_build_2.md`.
-3. stage2 review 1 (Opus): writes `review_stage2_1.md`.
+3. DONE: stage2 review 1 = FIX, 10 fixes + 2 `check` additions in `review_stage2_1.md`. Main: stubs rebuilt each fixpoint round (stub vanishes with its respond rule); kind keys read only from `extra` (fail-open if G1 uses attributes, AR-G2-1); B18 only on atoms and `check` skips B54(a) type/nested-key checks. Next: blind tests for these, then Sonnet builder, then Opus re-review.
 
 ## Steps left
 1. (done) formula review-1 tests merged.
