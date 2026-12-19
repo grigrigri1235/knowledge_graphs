@@ -39,3 +39,4 @@ Worktree `/home/azureuser/code_projects/.claude/worktrees/session-c-p5`, branch 
 - LOG concretizer used 148k (over budget, same cause as other concretizers).
 - Still in flight: SHEET concretizer, P1 row fixer.
 - P1 rows fixed e6f8863 (14 of 14; p2/p7 gaps gone; tag-to-effect flow figure dropped as a duplicate of its table; p3/p4 end 25-28% short, not looked at). Only the SHEET concretizer is still in flight.
+- SHEET edit list done 7b2bd24 (2 groups, 27 edits). Both groups edit design_sheet.md: run S1, then S2, never at once. Old skip / events() / quote-check lines left as is (ruling r4), listed for U2. Nothing of part 8 is in flight now; the part 8 lead dispatches nothing more.
