@@ -38,9 +38,18 @@ Format: `## D-<module>-<n>` then test id, the claim, the spec/contract line, bui
 - Claim: `d0()` code item `fare_positive_now` reads `args['booking_id']`. The rule's action is `respond`, whose only arg is `text`. B36 drops the rule with `args read not on action`, so `dropped == []` cannot hold. Fix: the test should use a rule/item with no `args` read, or B36 should exempt `respond`.
 - Contract line: draft_checks B36 vs B22 (case FT-42).
 - Builder: G1 draft_checks builder. Code follows B36.
+- Ruling (Opus): test wrong; code stays. B36 is clear: a rule's reads must be args of its action. `respond` has only `text` (ontology B38). `d0()`'s `fare_positive_now` reads `args['booking_id']`, so B36 drops the rule. B22 has no exemption.
+  - New input: `raw = d0(code_items=[CI("fare_positive_now", "1 == 1", "boolean")]); raw["rules"] = [R("r1", "fare_positive_now", action="respond")]`. Expected stays: `out.dropped == []`, `"C2.r1" in rule_ids(out)`.
+  - Change the FT-42 row in `RB/cases/draft_checks.md` input to: "rule action `respond`, condition `fare_positive_now` redefined as `1 == 1` (no stub, no `args` read)".
+  - No user question. No guard outcome changes.
 
 ## D-draft_checks-2
 - Test: `test_draft_checks_c.py::test_CK_7_subtype_chain_no_false_cycle`.
 - Claim: the test sets subtype `test_item="cx"`, a code item. ontology B49 (code in `ontology.validate`) requires a `non_code` item, so the merge reports `test item 'cx' is not a non_code item` and the subtype is stubbed. The case also says "chain s1 -> cx -> agent_confirmed", which needs `cx` to be a valid test item. Fix: ontology B49 allows code items, or the test uses a non_code item.
 - Contract line: draft_checks B27 vs ontology B49 (not my module).
 - Builder: G1 draft_checks builder.
+- Ruling (Opus): test wrong; code stays. ontology B49 is clear: a subtype `test.item` names a `non_code` item. `cx` is a code item, so the problem is correct. draft_checks B27 lists edge sources only; it does not widen B49.
+  - The chain is kept through a test expression. B27 counts `names_used` of the subtype test expression as edges.
+  - New input: `d["code_items"].append(CI("cx", "agent_confirmed", "boolean")); d["subtypes"] = [ST0(name="s1", test_item=None, test_expr="cx")]`. Expected stays `assert_clean(out)`.
+  - Change the CK-7 row in `RB/cases/draft_checks.md` input to `ST0[name="s1", test_item=null, test_expr="cx"]` (chain s1 -> cx -> agent_confirmed via test expression).
+  - No user question. No guard outcome changes.

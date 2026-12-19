@@ -130,7 +130,7 @@ Chunk C2 owns sentences S3..S6. Rounds counting (reviewer ruling, B4/B5: `rounds
 | FT-39 | B22 | `code_items=[CI("c_bad","str(1) == 1","boolean")]`, rule action `respond`, condition `c_bad` | drop(rule r1, `respond rule names a stub`); `rules_reaching_stub == []`; stub c_bad stays | F7.16 |
 | FT-40 | B22 | CF with O_STUB, rule action `respond`, condition `old_stub` | drop(rule r1, `respond rule names a stub`) | F7.16 |
 | FT-41 | B22 | rule action `respond`, condition `c_wrap`; `c_wrap` expr `c_bad`; `c_bad` a stub | drop(rule r1, `respond rule names a stub`) (closure through `derived_from`) | F7.16 |
-| FT-42 | B22 | rule action `respond`, condition `fare_positive_now` (no stub) | kept; `dropped == []` | F7.16 |
+| FT-42 | B22 | rule action `respond`, condition `fare_positive_now` redefined as `1 == 1` (no stub, no `args` read) (changed per D-draft_checks-1 ruling) | kept; `dropped == []` | F7.16 |
 | FT-43 | B23 | code item expr `ghost_item == 1` | stub(code, `expression refused`) | F0.4, F2.25 |
 
 ### C. Check 1: O after merge and formula (B24-B29)
@@ -143,7 +143,7 @@ Chunk C2 owns sentences S3..S6. Rounds counting (reviewer ruling, B4/B5: `rounds
 | CK-4 | B26 | code item `derived_from=["wrong_name"]`, expr `fare_positive` boolean | clean; `outcome.draft` item `derived_from == ["fare_positive"]`; warning kind `derived_from_replaced` part = the item name; also in `applied.o` | F4.152, C4.1 |
 | CK-5 | B26 | code item `derived_from=["fare_positive"]`, expr `fare_positive` | no `derived_from_replaced` warning | F4.152 |
 | CK-6 | B27 | three items `ca`→`cb`→`cc`→`ca` (expr is the next name), `cd` expr `ca` | `ca`, `cb`, `cc` each stubbed `cycle`; `cd` not a `cycle` stub | F4.132 |
-| CK-7 | B27 | `code_items += CI("cx","agent_confirmed","boolean")`; `subtypes=[ST0[name="s1", test_item="cx"]]` (chain s1 -> cx -> agent_confirmed, no cycle) | clean (no false `cycle`) | F4.132 |
+| CK-7 | B27 | `code_items += CI("cx","agent_confirmed","boolean")`; `ST0[name="s1", test_item=null, test_expr="cx"]` (chain s1 -> cx -> agent_confirmed via test expression, no cycle) (changed per D-draft_checks-2 ruling) | clean (no false `cycle`) | F4.132 |
 | CK-8 | B28 | `Q0[ask="Does {flight.id} agree?"]` | stub(`placeholder in question`) | F7.9 |
 | CK-9 | B28 | `Q0[second="Is {flight_ids[0]} fine?"]` (placeholder in `second`) | stub(`placeholder in question`) | F7.9 |
 | CK-10 | B28 | `Q0[ask="Is the set {} empty?", definitions=["{1} is a count"]]` (not a placeholder pattern) | clean | F7.9 |
