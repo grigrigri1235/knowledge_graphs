@@ -13,10 +13,11 @@ Cost rules (user): hand off at 120k lead context. Reports at most 100 words. At 
 - C3.1 stand-in runbook: `RB/session_c/standin_runbook.md` (0e4da3d), not run yet.
 
 ## Running when written
-- Guard R4 builder (FX-GD part 2): guard logs `FactResult.inner`; removes the "fake O without tools" fallback in `Guard.load`. Check its commit with the lead grep. If no commit, rerun it fresh (prompt pattern: brief_fix.md Builder + the 4 R4 tests in `test_guard_sc_review.py`).
+None. Guard R4 (FX-GD part 2) landed; full run then: 4693 pass, 4 skip, 2 fail (both test bugs, see Open 1 and 1b).
 
 ## Open
 1. `test_fact_eval_sc_review.py::test_o14_1_inner_carries_nested_question_fact` fails (committed red). After R2+R6 a bare question name inside a code expr becomes the outer fact's own question part, so `inner` stays empty. Likely fix (test side): nested code fact `g` with a question part, used bare in `f` → `f.inner` holds `g` with `question` set, `allowed_unclear` False. Check the 4 guard R4 tests make the same assumption.
+1b. `test_guard_sc_review.py::test_R4_log_only_decision_unchanged`: test bug, calls `make_guard` twice with the same tmp_path (FileExistsError at test_guard_a.py:207). Use `tmp_path / "2"`.
 2. Full suite after the above: expect green. Last lead run before FX-FE/FX-GD2: 10 fail, 4656 pass (all since fixed or ruled).
 3. Owed: `RB/amendments.md` rows for lead rulings not yet in it (grep log.md "Lead"); `fix_batch.md` status rows for FX-E2E-015.
 4. Stand-in run (plan C3.2-C3.4) per runbook. Stage 1 PROMPT_VERSION is `s1-3`, so old cached answers miss. Verify the --tasks filter (may pick about 30 rows, not 10).
