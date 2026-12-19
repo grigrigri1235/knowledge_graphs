@@ -601,3 +601,19 @@ Other changes:
 - Added 204b, 406-420, 422, 424 (20 new rows). Main ones: empty-DB absence tests must block in every form (204b, 410). Positional `events('x')` follows the `tool=` rule (407, AR-G2-F1). `content_problems` uses `Scope.from_o(o)` (424) and skips `broken` records (418). Parser overflow never escapes (416).
 - New `## Fakes` and `## Slices` sections at the top. Writers import every fake from `g2_fakes.py`.
 Not pinned on purpose: kind for `.get`/`[...]` on a non-record None (411 asserts blocked only).
+
+## Review-1 additions (lead, 2026-12-19)
+Test file: `tests/v5/test_formula_review1.py`. "blocked" = `blocked=True, value=None`; kind pinned only where the contract names it.
+| id | input | expected | source |
+|---|---|---|---|
+| FORMULA-425 | `events('book', tool='cancel')` (both book and cancel are in `SC.actions`) | `check_expr` → P:`events_argument`. `evaluate` → blocked (kind not named; not `internal`). The reader gets no `events` call at all, so it never ran as `events('book')`. | B12, AR-G2-F1 |
+| FORMULA-426 | `5 not in args['l']`, `l=[nan]` | B:`non_finite` | T21, T39 |
+| FORMULA-427 | `5 in args['l']`, `l=[nan]` | B:`non_finite` | T21, T39 |
+| FORMULA-428 | `args['l'] == args['l']`, `l=[inf]`; also `l=(inf,)` | B:`non_finite` | T21, T39 |
+| FORMULA-429 | `args['d'] == {'a': nan}` with `d={'a': nan}`; also `d={'a': [nan]}` (nested twice) | B:`non_finite` | T21, T39 |
+| FORMULA-430 | `exists(args['x'])`, `x=nan`; `x=inf` | B:`non_finite` (T39: any function) | T39, T7 |
+| FORMULA-431 | code item built as an object with attribute `.expr = 'foo == 1'` (nothing in `extra`) | `content_problems` non-empty, one problem for that record, code `unknown_name`, field `expr` | AR-G2-1 |
+| FORMULA-432 | same, `.expr = '1 +'` | non-empty; record is the item; code `syntax` | AR-G2-1 |
+| FORMULA-433 | helper item with attribute `.params = ['a','b']` (nothing in `extra`) | `Scope.from_o(o).helpers['h1'] == 2`; a code item `h1(1, 2) == 1` has no problem | AR-G2-1 |
+| FORMULA-434 | `Scope.from_o` / `content_problems` on O with a helper whose `params` is the int `5` | no raise; `content_problems` non-empty (kind not named) | B46 |
+| FORMULA-435 | same, helper whose name is the list `['h']` | no raise; `content_problems` non-empty (kind not named) | B46 |
