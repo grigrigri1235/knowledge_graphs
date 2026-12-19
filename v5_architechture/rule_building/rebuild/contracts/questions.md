@@ -113,7 +113,7 @@ B37. `PaidCallRefused` from `backend.complete` is re-raised unchanged. Other exc
 B38. A backend error in call 2 after a valid call 1 still gives `error` (not the call 1 answer). (F6.80)
 B39. Questions in one check run one after another; `ask` keeps no state between calls except `cache`. (G6.27)
 B40. A condition about the conversation goes to the LLM as a yes/no question; the step is then allowed or blocked by the rule. `questions` only supplies the yes/no/unclear outcome. (F2.23)
-B41. `QResult.window_kind` = `windows.kind`; [S44] for an empty-window or set-answer result it is still copied. The question log entry gets constant `window_type: "generic_v5"` plus `window_kind`. [B-X32] (F6.15, G6.28)
+B41. `QResult.window_kind` = `windows.kind`; [S44] for an empty-window or set-answer result it is still copied. `ask` first calls `window.widen(windows, entry["quote_from"])`. `QResult.window_type` = `"wide_chat"` if `windows.wide=="chat"`, `"wide_agent"` if `"agent"`, else `"generic_v5"`; the log entry carries it plus `window_kind`. [B-X32] (F6.15, G6.28)
 B42. Order inside `ask`: set answer first, then no backend → `error`, then empty window. [B-X27]
 B43. A question item is answered `yes`, `no` or `unclear` by the backend. The request holds the question, the pending action and the window. [B-X33] (F6.6)
 B44. Call 2 uses a wider window, the `second` wording, or both, per the retry table. [B-X33] (F6.68)

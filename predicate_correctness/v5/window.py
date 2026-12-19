@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Literal
 
 if TYPE_CHECKING:
@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 SPAN = 8
 MIN_KEY_LEN = 4
 FALLBACK_USER_TURNS = 2
+WIDE_CHARS = 12000
 
 
 @dataclass(frozen=True)
@@ -43,6 +44,8 @@ class Windows:
     kind: Literal["mention", "fallback", "empty"]
     floor: int | None
     match_ids: tuple[str, ...]
+    pool: tuple[Msg, ...] = ()
+    wide: str | None = None
 
 
 class WindowError(Exception): ...
@@ -220,6 +223,33 @@ def _window(tl: list[Msg], idx: int, floor: int | None) -> Window:
     return Window(tuple(tl[lo:]), tl[lo].pos)
 
 
+def _extend(win: Window, pool: tuple[Msg, ...], agent_only: bool) -> Window:
+    """Add pool messages (newest first, within WIDE_CHARS) to `win`; base messages are kept and not counted."""
+    have = {m.pos for m in win.msgs}
+    added: list[Msg] = []
+    total = 0
+    for m in reversed(pool):
+        if m.pos in have or (agent_only and m.speaker != "agent"):
+            continue
+        if total + len(m.text) > WIDE_CHARS:
+            break
+        total += len(m.text)
+        added.append(m)
+    if not added:
+        return win
+    msgs = sorted([*win.msgs, *added], key=lambda m: m.pos)
+    return Window(tuple(msgs), msgs[0].pos)
+
+
+def widen(ws: Windows, quote_from: str) -> Windows:
+    """W1: for agent-quoted questions add earlier agent messages to both windows. Others unchanged."""
+    if quote_from != "agent" or not ws.pool or ws.wide is not None:
+        return ws
+    first = _extend(ws.first, ws.pool, True)
+    retry = _extend(ws.retry, ws.pool, True) if ws.retry is not None else None
+    return replace(ws, first=first, retry=retry, wide="agent")
+
+
 def windows(conv: Conversation, step: Step, pending: Pending, o: O, *,
             words: Collection[str] | None = None) -> Windows:
     """Window(s) for the pending `step` (a conversation `Step`). `words` replaces the system word list (tests)."""
@@ -257,7 +287,7 @@ def windows(conv: Conversation, step: Step, pending: Pending, o: O, *,
         retry = _window(tl, counted[0], floor)
         if retry.start == first.start:
             retry = None
-        return Windows(first, retry, "mention", floor, ids)
+        return Windows(first, retry, "mention", floor, ids, tuple(after) if kind != "reply" else ())
     msgs: list[Msg] = []
     last_agent = next((m for m in reversed(after) if m.speaker == "agent"), None)
     users = [m for m in after if m.speaker == "user"][-FALLBACK_USER_TURNS:]
@@ -265,6 +295,12 @@ def windows(conv: Conversation, step: Step, pending: Pending, o: O, *,
         msgs.append(last_agent)
     msgs.extend(users)
     msgs.sort(key=lambda m: m.pos)
+    pool = tuple(after) if kind != "reply" else ()
     if not msgs:
-        return Windows(Window((), None), None, "empty", floor, ids)
-    return Windows(Window(tuple(msgs), msgs[0].pos), None, "fallback", floor, ids)
+        return Windows(Window((), None), None, "empty", floor, ids, pool)
+    first = Window(tuple(msgs), msgs[0].pos)
+    record_free = (kind == "unknown" and tool.writes
+                   and not any(a.refers_to for a in tool.args))
+    if record_free and pool:
+        return Windows(_extend(first, pool, False), None, "fallback", floor, ids, pool, "chat")
+    return Windows(first, None, "fallback", floor, ids, pool)

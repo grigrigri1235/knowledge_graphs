@@ -28,6 +28,8 @@ class Windows:
     kind: Literal["mention", "fallback", "empty"]
     floor: int | None         # pos of the floor call, None = no floor
     match_ids: tuple[str, ...]   # after the key filter, in found order
+    pool: tuple[Msg, ...] = ()   # all user/agent msgs after the floor; () for a respond pending (never widened)
+    wide: str | None = None      # "chat" (W2) | "agent" (W1) | None
 
 class WindowError(Exception): ...
 
@@ -35,13 +37,16 @@ def windows(conv: Conversation, step: Step, pending: Pending, o: O, *,
             words: Collection[str] | None = None) -> Windows:
     """Window(s) for the pending `step` (a conversation `Step`). [L15] `words` replaces the system word list (tests)."""
 
+def widen(ws: Windows, quote_from: str) -> Windows:
+    """W1: for `agent` add agent msgs after the floor to first and retry (newest first, within WIDE_CHARS). Others, empty pool, or already wide: unchanged. A None retry stays None."""
+
 def has_id(text: str, id_: str) -> bool:
     """True when `id_` is a whole token in `text`, case ignored."""
 
 def key_ok(id_: str, words: Collection[str] | None) -> bool:
     """True when `id_` survives the key filter (length, letters-only, word list)."""
 ```
-Constants: `SPAN = 8`, `MIN_KEY_LEN = 4`, `FALLBACK_USER_TURNS = 2`. (F6.25) `[B-X48]`
+Constants: `SPAN = 8`, `MIN_KEY_LEN = 4`, `FALLBACK_USER_TURNS = 2`, `WIDE_CHARS = 12000`. (F6.25) `[B-X48]`
 
 Inputs from `conversation` [S45, S47]: `conv.talk_before(step.index)` gives `Talk` items (`role`, `text`, `index`) before the step; `window` converts each to `Msg(speaker=talk.role, text=talk.text, pos=talk.index)`. `conv.executed_before(step)` gives `Call` items with `name` (real name), `args`, `done` (success), `output`, `index`. `windows` takes the `Step`, not an index. It calls `conv.talk_before(step.index)` (the message index) and `conv.executed_before(step)`. [L15] `Talk.index` and `Call.index` share one index space. Executed calls include failed ones (`done` False); blocked calls are absent. An assistant message with text and calls: its text is a `Talk`, it makes no reply step [S46]. From `ontology`: `o.tool_by_real(name)` gives `kind` (read/write/respond), `effect` (create/update/None), `target_arg`, `target_type`, and args with `path`, `refers_to`, `owner`.
 
@@ -139,6 +144,8 @@ Inputs from `conversation` [S45, S47]: `conv.talk_before(step.index)` gives `Tal
 |---|---|
 | B49 | Fallback runs when no counted mention exists: no match ids, no message mentions one, or only agent messages with no user message after them mention one. `kind="fallback"`. (F6.57) |
 | B50 | The fallback window is the last agent message plus the last `FALLBACK_USER_TURNS`=2 user messages, in conversation order. One user turn = one user message. (F6.57, G6.25) |
+| B50w | Variant of B50 (W2): a write tool with no `refers_to` arg (today: transfer) can never anchor a window. Its fallback window gets every user/agent message after the floor, newest first, while added text stays within `WIDE_CHARS`; stops at the first that does not fit. Base B50 messages are kept and not counted. `kind="fallback"`, `wide="chat"`. |
+| B50x | `widen` (W1): same cap rule, agent messages only, base messages not counted, floor applies, no tool output. |
 | B51 | Fallback messages are chosen from `talk_before(step.index)` after the floor, not only from the 8-message span. Messages at or before the floor never enter any window. (U6, F6.38) `[1e:16]` |
 | B52 | Fewer than that exist: take what exists. No agent message: only the user messages. (G6.25) |
 | B53 | No messages at all (empty `talk_before`, or nothing after the floor): `first.msgs=()`, `kind="empty"`. `questions` then makes no LLM call. (F6.88, F6.89) |

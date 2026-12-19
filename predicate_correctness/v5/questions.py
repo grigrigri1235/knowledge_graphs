@@ -53,6 +53,7 @@ class QResult:
     quote: str | None
     window_kind: str
     detail: str
+    window_type: str = "generic_v5"
 
 
 _REQUIRED = ("id", "question", "quote_from", "key_args", "facts")
@@ -204,10 +205,13 @@ def ask(entry: Mapping, pending: Pending, windows: Windows, backend: Backend | N
         raise QuestionEntryError(f"bad set_answer {set_answer!r}")
     _check_entry(entry)
     qid = entry["id"]
+    from v5.window import widen
+    windows = widen(windows, entry["quote_from"])
     kind = windows.kind
+    wtype = {"chat": "wide_chat", "agent": "wide_agent"}.get(windows.wide, "generic_v5")
 
     def res(outcome, answer, branch, calls=(), quote=None, detail=""):
-        return QResult(qid, outcome, answer, branch, tuple(calls), quote, kind, detail)
+        return QResult(qid, outcome, answer, branch, tuple(calls), quote, kind, detail, wtype)
 
     if set_answer is not None:
         # B17 (G3-A1): block -> unclear_block, allow -> unclear_allow; no allow-entry condition

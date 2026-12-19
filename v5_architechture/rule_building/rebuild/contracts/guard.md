@@ -183,7 +183,7 @@ Written: none. The guard returns records. `replay` writes `checks.jsonl`. (G6.28
            "user_confirmed": {"value": true, "how": "combine"}},
  "questions": [{"qid": "K2", "branch": "ask", "outcome": "yes", "answer": "yes",
                 "calls": [{"wording": "Did the user confirm?", "window": "mention", "cached": false, "status": "yes"}],
-                "quote": "yes, go ahead", "window_kind": "mention", "window_type": "generic_v5"}],
+                "quote": "yes, go ahead", "window_kind": "mention", "window_type": "generic_v5"}],  # window_type also "wide_chat" | "wide_agent"
  "db": "rebuilt", "allows": [], "errors": [], "pending": [],
  "message": "BLOCKED by policy guardrail: rule 5 (S22, S23, S24)."}
 ```
