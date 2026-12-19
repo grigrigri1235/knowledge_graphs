@@ -210,11 +210,9 @@ def ask(entry: Mapping, pending: Pending, windows: Windows, backend: Backend | N
         return QResult(qid, outcome, answer, branch, tuple(calls), quote, kind, detail)
 
     if set_answer is not None:
-        # outcome pending G3-A1: block -> unclear_block, allow -> unclear_allow (needs allow entry)
-        if set_answer == "block":
-            return res("unclear_block", None, "set_answer", detail="set answer")
-        outcome, detail = _on_unclear({**entry, "on_unclear": "allow"})
-        return res(outcome, None, "set_answer", detail=detail or "set answer")
+        # B17 (G3-A1): block -> unclear_block, allow -> unclear_allow; no allow-entry condition
+        outcome = "unclear_block" if set_answer == "block" else "unclear_allow"
+        return res(outcome, None, "set_answer", detail="set answer")
     if backend is None:
         return res("error", None, "error", detail="no backend")
     if not windows.first.msgs and not _has_reply(pending):

@@ -296,8 +296,60 @@ class DbView:
             except ValueError:
                 continue
             self._scan(doc, types, found)
+            self._scan_added(doc, c, types, found)
         self._shown = found
         return found
+
+    @staticmethod
+    def _added_fits(d, types) -> list:
+        """Types whose id field stage0 added, that dict d fits (B20a)."""
+        keys = set(d)
+        if not keys:
+            return []
+        return [t for t, allowed in types
+                if allowed and t.id_field not in allowed and t.id_field not in keys and keys <= allowed]
+
+    def _scan_added(self, doc, c, types, found) -> None:
+        """B20a: shown records of types with an added id field (keyed map any depth; bare record top level)."""
+        def keyed(node):
+            if isinstance(node, dict):
+                for k, v in node.items():
+                    if isinstance(v, dict):
+                        hits = self._added_fits(v, types)
+                        if len(hits) == 1:
+                            t = hits[0]
+                            rec = copy.deepcopy(v)
+                            rec[t.id_field] = str(k)
+                            found[(t.name, str(k))] = rec
+                    keyed(v)
+            elif isinstance(node, list):
+                for v in node:
+                    keyed(v)
+        keyed(doc)
+        if not isinstance(doc, dict):
+            return
+        hits = self._added_fits(doc, types)
+        if len(hits) != 1:
+            if len(hits) > 1:
+                log.info("shown bare record fits %d types, skipped", len(hits))
+            return
+        t = hits[0]
+        tool = self._o.tool_by_real(c.name)
+        args = c.args if isinstance(c.args, dict) else {}
+        ids = []
+        if tool is not None:
+            for a in tool.args:
+                if a.refers_to != t.name or "[]" in a.path:
+                    continue
+                ok, v = _at_path(args, a.path)
+                if ok and isinstance(v, (str, int)) and not isinstance(v, bool):
+                    ids.append(str(v))
+        if len(ids) != 1:
+            log.info("shown bare record of %s: %d id args, not shown", t.name, len(ids))
+            return
+        rec = copy.deepcopy(doc)
+        rec[t.id_field] = ids[0]
+        found[(t.name, ids[0])] = rec
 
     def _scan(self, node, types, found) -> None:
         if isinstance(node, dict):
