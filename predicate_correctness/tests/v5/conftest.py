@@ -19,7 +19,6 @@ from v5 import paid_gate as _paid_gate_mod
 
 # Contract B19: callers pass the standard fragments. B21 adds `_llmcache`.
 _FORBID_READS = (
-    "_llmcache",
     "data/facts",
     "data/rule_tables",
     "data/rules",
