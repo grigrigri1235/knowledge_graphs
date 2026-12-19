@@ -46,8 +46,10 @@ class Backend(Protocol):
 
 
 def _canon(request: Mapping[str, Any]) -> str:
+    if not isinstance(request, Mapping):
+        raise BackendError("request is not a mapping")
     try:
-        return json.dumps(request, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        return json.dumps(request, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
     except (TypeError, ValueError) as e:
         raise BackendError(f"request not JSON-serialisable: {e}") from e
 
@@ -79,18 +81,23 @@ class FileBackend:
         try:
             if path.exists() and path.read_text(encoding="utf-8") == text:
                 return
-        except OSError:
+        except (OSError, UnicodeDecodeError):
             pass
-        fd, tmp = tempfile.mkstemp(dir=self.dir, prefix="." + key + ".", suffix=".tmp")
+        try:
+            fd, tmp = tempfile.mkstemp(dir=self.dir, prefix="." + key + ".", suffix=".tmp")
+        except OSError as e:
+            raise BackendError(f"cannot write request {path}: {e}") from e
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write(text)
             os.replace(tmp, path)
-        except BaseException:
+        except BaseException as e:
             try:
                 os.unlink(tmp)
             except OSError:
                 pass
+            if isinstance(e, OSError):
+                raise BackendError(f"cannot write request {path}: {e}") from e
             raise
 
     def _pend(self, key: str, h: str, request: Mapping[str, Any], req_path: Path) -> AnswerPending:
@@ -152,7 +159,7 @@ class FakeBackend:
             if isinstance(a, str):
                 return a
             if callable(a):
-                return a(request)
+                return self._str(a(request))
             i = self._pos.get(key, 0)
             if i >= len(a):
                 raise BackendError("exhausted")
@@ -161,7 +168,13 @@ class FakeBackend:
         d = self._default
         if d is None:
             raise BackendError(f"no fake answer for {key}")
-        return d(request) if callable(d) else d
+        return self._str(d(request)) if callable(d) else d
+
+    @staticmethod
+    def _str(v: Any) -> str:
+        if not isinstance(v, str):
+            raise BackendError(f"fake answer is not str: {type(v).__name__}")
+        return v
 
 
 class CannedDraftBackend:
