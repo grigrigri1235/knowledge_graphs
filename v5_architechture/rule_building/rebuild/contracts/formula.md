@@ -5,12 +5,14 @@ Files under `predicate_correctness/v5/formula/`: `check.py`, `evaluate.py`, `con
 
 Tag `[lead]` marks a line the spec is silent on. I chose the fail-closed reading. The lead should confirm those lines.
 "Blocked" means: the expression has no usable value, and the caller (`fact_eval`) must use the fact's blocking value. `evaluate` never raises.
-Public call rule (added 2026-12-19, part 4 retro): `evaluate` returns a bool or blocks. Any final non-bool value (number, string, date) blocks as `not_bool`. To test a number-valued function, compare it: `f(x) > 22.9`.
+Public call rule: `evaluate` returns a bool or blocks. Any final non-bool value (number, string, date) blocks as `not_bool`. To test a number-valued function, compare it: `f(x) > 22.9`.
+One exception: `evaluate(..., allow_value=True)` also returns a final int, float or text value (B17a). Only `fact_eval` passes it, for a code item read as a bare name.
 
 ## Interface
 
+### check.py
+
 ```python
-# check.py
 @dataclass(frozen=True)
 class Scope:                      # what a name may mean
     types: frozenset[str]         # O type names (first arg of db/db_all/shown/shown_all)
@@ -27,6 +29,7 @@ class Problem:
 
 FUNCTIONS: Mapping[str, FunctionSpec]            # name -> (min_args, max_args, keywords, note)
 REFUSED_OPERATORS: tuple[str, ...]               # "@ & | ^ << >> ~ unary +"
+ACCEPTED_FORMS: Mapping[str, tuple[str, ...]]    # label -> sample expressions that pass check_expr (B37, B37a)
 REFUSED_FORMS: Mapping[str, tuple[str, ...]]     # label -> >=2 sample expressions (NODE_SAMPLES)
 VALUES: tuple[str, ...] = ("args", "today")
 
@@ -34,14 +37,16 @@ def check_expr(expr: str, scope: Scope) -> list[Problem]: ...
     """Return every problem; an empty list means the expression is in the language."""
 def names_used(expr: str, scope: Scope) -> list[str]: ...
     """Sorted distinct O names the expression reads as bare values. Names outside `scope` are ignored. Raises FormulaSyntaxError on text that does not parse. [S16][S20]"""
-# rewrite_events_tools: deleted [A2-X36]
 def content_problems(o: "O") -> list["OProblem"]: ...
     """[S22] The `content_check` passed to `ontology.validate` by build, draft, draft_checks, stage2. Checks: see B45-B46. `OProblem.code` is the formula `Problem.kind`, or `helper_static`, or `derived_from`, or `bad_record`; `OProblem.field` is `expr`, `skip`, `test`, `python`, `derived_from`, `name` or `params` [L2][A2-X34]. Skips broken records. Calls `helpers.check_helper`."""
 class FormulaSyntaxError(ValueError): ...        # [S16] one parse error class
 def parse_expr(expr: str) -> "ast.Expression": ...
     """Parse only (mode 'eval'); raises FormulaSyntaxError [S16]. For field checks in draft_checks."""
+```
 
-# evaluate.py
+### evaluate.py
+
+```python
 class ReadUnknown(Exception): ...                # a Reader raises this: "I cannot answer"
 class Reader(Protocol):
     def db(self, kind: str, oid: object) -> dict | None: ...
@@ -61,15 +66,19 @@ class Env:
 
 @dataclass(frozen=True)
 class EvalResult:                                # [S18] renamed from Outcome (Outcome belongs to draft_checks)
-    value: bool | None                           # the bool when not blocked, else None
+    value: bool | int | float | str | None       # the bool when not blocked, else None; int, float or text only with allow_value=True (B17a)
     blocked: bool
     kind: str | None                             # one blocking kind from B-table 2, else None
     detail: str
 
-def evaluate(expr: str, env: Env) -> EvalResult: ...
-    """Check, then run. Never raises. Any fault gives blocked=True. No FormulaFault exists; fact_eval turns blocked=True into its own Fault(kind, ...). [S17]"""
+def evaluate(expr: str, env: Env, *, allow_value: bool = False) -> EvalResult: ...
+    """Check, then run. Never raises. Any fault gives blocked=True. No FormulaFault exists; fact_eval turns blocked=True into its own Fault(kind, ...). [S17]
+    allow_value=True: a final int, float or text value is returned, not blocked (B17a). Default False: bool only (B17)."""
+```
 
-# condition.py
+### condition.py
+
+```python
 Cond = Atom | Const | Not | And | Or            # frozen dataclasses
 def parse_condition(text: str) -> Cond: ...     # raises FormulaSyntaxError [S16]
 def atoms(tree: Cond) -> list[str]: ...         # distinct, first-appearance order, takes a tree [S20]
@@ -77,8 +86,11 @@ def eval_condition(tree: Cond, values: Mapping[str, "bool | Callable[[], bool]"]
 def polarity(tree: Cond) -> dict[str, Literal["pos","neg","both"]]: ... # an atom not in the tree is not a key [S20]
 def blocking_direction(pol: str) -> bool | None: ...   # "pos"->False, "neg"->True, "both"->None
 def rename_negated(text: str, atom: str, new: str) -> str: ...  # [L13] rename only occurrences of atom under an odd number of NOT
+```
 
-# language_spec.py
+### language_spec.py
+
+```python
 BEGIN_MARK: str; END_MARK: str
 PROMPT_CLAIMS: tuple[tuple[str, str, str | None], ...]  # (claim, expression, expected check kind or None)
 RUNTIME_CLAIMS: tuple[tuple[str, str, "Env fixture", "bool | blocking kind"], ...]  # (claim, expression, env fixture, expected value or blocking kind) [A2-X32]
@@ -107,6 +119,7 @@ def language_section() -> str: ...              # the prompt text, generated fro
 
 ### B. Evaluation: general rules
 - B17. `evaluate` returns `EvalResult(value=<bool>, blocked=False)` only when the final value is exactly True or False. Every other final value (None, 0, 1, text, list, a huge int) → blocked, kind `not_bool`. (F4.85, F4.90, F4.92)
+- B17a. `evaluate(expr, env, allow_value=True)` also returns `EvalResult(value=<v>, blocked=False)` when the final value's type is exactly int, float or str. A bool final value works as in B17. None, a list, a dict or any other type still blocks as `not_bool`. The value is not checked further: a NaN or inf that reaches a compare in the caller's expression blocks there (T21, T39). Only `fact_eval` passes `allow_value=True`: when an expression reads a code item as a bare name, it runs that item's `expr` this way (fact_eval B30, "code item name"). So an int-valued code item can be compared (`free_baggage_allowance > 2`). Every other caller uses the default, and B17 holds for them. [77c128e]
 - B18. `evaluate` never raises. Any exception from the run (including `OverflowError`, `RecursionError`, `MemoryError`, a helper error) → blocked. An unexpected exception → blocked, kind `internal`. (F4.92, F4.121)
 - B19. `evaluate` runs the checker first. A refused expression → blocked, kind `refused`, nothing is run. (F4.65)
 - B20. One blocking fault anywhere in the parts that are run blocks the whole expression. There are no partial values. [lead]
@@ -165,7 +178,9 @@ A bool is never a number for arithmetic and for `min` `max` `abs` `round`. It do
 | T36 | `(-8) ** 0.5 > 0` (complex result) | blocked | `complex_result` | F4.85 |
 | T37 | `10 ** 400 > 5` (big int, no float step) | True | | F4.92 `[lead]` |
 | T38 | final value `1`; `0`; `'x'`; `None`; `[True]`; `10 ** 400` | blocked | `not_bool` | F4.85, F4.92 |
+| T38a | `sum(t for t in [1, 2]) * 2` with `allow_value=True`; `1 + 1` with the default | 6 (int, not blocked); blocked | `not_bool` for the second | B17a [77c128e] |
 | T39 | a number operand or result that is NaN or ±inf, for any operator or function | blocked | `non_finite` | F4.91 |
+| T39a | a NaN or ±inf alone or at any depth of a list, tuple or dict, given as the key of `x.get(k)`, the id of `db`/`shown`, or the argument of `date` or `exists` | blocked, the read is not made | `non_finite` | T39 [647e154] |
 | T40 | `min(1, 2) == 1`; `max(0, 5) == 5`; `min([3, 1]) == 1`; `max(r['p'] for r in rows) > 0` | per value | | F4.75, F4.93, G4.3 |
 | T41 | `min(1, True)`; `max(None, 1)`; `min('a','b')`; `min([1,'a'])`; `min([True])` | blocked | `bad_argument` | F4.88 |
 | T42 | `min([])`; `max([])`; `max(r['p'] for r in [])` | blocked | `empty_sequence` | F4.88 |
@@ -173,7 +188,7 @@ A bool is never a number for arithmetic and for `min` `max` `abs` `round`. It do
 | T44 | `round(2.5) == 2`; `round(3.5) == 4`; `round(2.567, 2) == 2.57` (Python rounding, half to even) | True | | F4.75 |
 | T45 | `round('a')`; `round(True)`; `round(1.5, True)`; `round(1.5, 1.5)`; `round(1.5, None)` | blocked | `bad_argument` | F4.88 `[lead]` for digits |
 | T46 | `sum([True, True, False]) == 2` | True. Specified limit, keep. | | F4.89, F4.96, F7.36 |
-| T47 | `sum([]) == 0`; `sum([1.5, 2]) == 3.5`; `sum(r['n'] for r in rows)` | per value | | F4.75, G4.3 |
+| T47 | `sum([]) == 0`; `sum([1.5, 2]) == 3.5`; `sum(r['n'] for r in rows)` | per value. The total is Python's built-in `sum` over the checked elements (bools count 1 and 0, T46). | | F4.75, G4.3, SC-F2-3 [647e154] |
 | T48 | `sum([1, None])`; `sum(['a'])`; `sum(None)`; `sum(5)`; `sum([[1]])` | blocked | `bad_argument` | F4.75 `[lead]` |
 | T49 | `len([1]) == 1`; `len('ab') == 2`; `len(()) == 0` | True | | F4.75 |
 | T50 | `len(None)`; `len(5)`; `len(x)` (dict) | blocked | `bad_argument` | F4.75 `[lead]` (list, tuple, text only) |
@@ -193,6 +208,7 @@ A bool is never a number for arithmetic and for `min` `max` `abs` `round`. It do
 | # | input | result | kind | ids |
 |---|---|---|---|---|
 | T60 | helper called with an argument that is None (e.g. a missing record) | not run; blocked | `helper_none_arg` | F4.121, F9.5 |
+| T60a | helper called with an argument that is NaN or ±inf, alone or at any depth of a list, tuple or dict. The None check (T60, T61) runs first, so `h(None, nan)` gives `helper_none_arg` | not run; blocked | `non_finite` | T39 [647e154] |
 | T61 | helper called with a list argument that holds a None at any depth of the list | not run; blocked | `helper_none_arg` | F4.94 |
 | T62 | helper callable raises any exception | blocked | `type_error` [L3][B-X40] | F4.121, F4.129 |
 | T63 | helper returns NaN or ±inf, alone or at any depth inside a list or dict | blocked | `non_finite` | F4.123 |
@@ -206,6 +222,7 @@ A bool is never a number for arithmetic and for `min` `max` `abs` `round`. It do
 - B27. Precedence: `OR` < `AND` < `NOT`. `NOT` may repeat (`NOT NOT a`). `a OR b AND c` parses as `a OR (b AND c)`. Chains `a AND b AND c` and `a OR b OR c` are allowed and give one `And`/`Or` with all operands. (F4.27)
 - B28. `IMPLIES`, `ALWAYS`, `EVENTUALLY`, `NEXT`, `UNTIL` → `FormulaSyntaxError(kind="refused_operator")`. [S16] (F4.28)
 - B29. Other faults → `FormulaSyntaxError` [S16]: empty text (`empty`); unbalanced parentheses (`parens`); a missing or doubled operand (`syntax`); a lower-case `and`/`or`/`not`/`true`/`false` or any other upper-case word, or an atom not matching B26 (`bad_token`); text left after a complete condition (`syntax`). `[lead]` for the kind names. (F4.27)
+- B29a. Depth cap. A condition nested more than 50 levels deep → `FormulaSyntaxError(kind="syntax")`. Each `(` and each `NOT` adds one level. Expressions have no number cap. When the parser or the checker hits Python's recursion limit, `check_expr` gives one problem `syntax` ("expression nests too deep"), and `parse_expr` and `names_used` raise `FormulaSyntaxError(kind="syntax")`. So `evaluate` refuses such an expression before it runs (B19). [647e154]
 - B30. `atoms(tree)` returns distinct atom names in first-appearance order. `TRUE` and `FALSE` add none. (F4.27)
 - B31. `eval_condition(tree, values)`: `values` maps each atom to a bool or a zero-argument callable returning a bool. Evaluation goes left to right with short-circuit. A callable is called at most once and only when its atom is needed. A value (or callable result) that is not a bool → `TypeError`. A missing atom that is needed → `KeyError`. [A2-X29] fact_eval and guard may pass callables. The caller supplies blocking values for faulted facts. [S19]
 - B32. `polarity(tree)`: an atom's polarity is `pos` if every occurrence sits under an even number of `NOT`, `neg` if every occurrence sits under an odd number, `both` if it has both. An atom that occurs several times keeps one entry. `[lead]` (F5.39 context; G5.7)
@@ -216,7 +233,8 @@ A bool is never a number for arithmetic and for `min` `max` `abs` `round`. It do
 
 ### G. Prompt language section
 - B36. `language_section()` returns text from `BEGIN_MARK` line to `END_MARK` line, both included. The marks are fixed constant lines. `[lead]` for their text. (F4.98)
-- B37. The section is generated from the same tables the checker uses: FUNCTIONS (each with its note), the accepted forms, REFUSED_FORMS labels, REFUSED_OPERATORS, VALUES. No hand-written copy. A changed table changes the section. (F4.98)
+- B37. The section is generated from the same tables the checker uses: FUNCTIONS (each with its note), the `ACCEPTED_FORMS` labels (printed under "Allowed forms:"), REFUSED_FORMS labels, REFUSED_OPERATORS, VALUES. No hand-written copy. A changed table changes the section. (F4.98) [SC-F1-4]
+- B37a. `ACCEPTED_FORMS` maps a label to sample expressions. The labels cover B2 and B7: constants; names; list and tuple displays; `x['k']`, `x[0]`, `x[-1]`; `x.get`; calls of FUNCTIONS and O helpers; the compare operators; `and` `or` `not`; the arithmetic operators and unary minus; list comprehension; a generator as the only argument of `min` `max` `sum` `any` `all`. The compare and arithmetic labels are built from the same operator lists the checker accepts. Every sample passes `check_expr` on a scope with type `t`, name `limit` and helper `h1` (one parameter). A test checks this. [SC-F1-4, 647e154]
 - B38. A test fails when a FUNCTIONS name has no note line in the section. (F4.99)
 - B39. The "Not allowed" operator line is built from REFUSED_OPERATORS. (F4.100)
 - B40. `REFUSED_FORMS` has at least 2 samples per label. Every sample is refused by `check_expr` with the label's problem kind. (F4.100)

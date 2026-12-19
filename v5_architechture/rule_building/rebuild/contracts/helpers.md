@@ -67,7 +67,8 @@ Run time (`HelperSet`).
 | id | rule | source |
 |---|---|---|
 | B19 | `from_items`/`from_o` run `check_helper` on every helper. A helper with problems is kept in `names()` and `problems()`, and is not runnable: `call` on it raises `HelperError`. Building never raises | F4.121, F6.18 |
-| B20 | A helper that passes is compiled once per `HelperSet`. Its source runs once in a namespace whose builtins are exactly `ALLOWED_BUILTINS` + `ALLOWED_EXCEPTIONS` + an import hook that serves `datetime` and `math` only (any other module → ImportError → `HelperError`) | O:168, F6.20 |
+| B20 | A helper that passes is compiled once per `HelperSet`. Its source runs once in a namespace whose builtins are exactly `ALLOWED_BUILTINS` + `ALLOWED_EXCEPTIONS` + an import hook. While the source runs (load), the namespace `__name__` is the marker `"<v5 helper>"`. At load the hook serves `datetime` and `math` only, absolute imports only. Any other module or a relative import → ImportError. The helper then fails to load and is not runnable: `call` raises `HelperError` | O:168, F6.20, 52cabdf |
+| B20a | After load the marker changes to `"<v5 helper loaded>"`. From then on the hook serves only the runtime allowlist `_RUNTIME_STDLIB` = `datetime math time _strptime locale _locale calendar`. These are imports that stdlib code makes while a helper runs: `datetime.strptime` imports `_strptime`. Any other import at run time → ImportError → `HelperError` (B24). The helper's own code cannot import at run time, because B6 refuses an import inside the function | 8319260, c64230c |
 | B21 | `call(name, args)`: unknown name → `HelperError`. `len(args) != len(params)` → `HelperError`. Keywords do not exist | F4.50, F4.109 |
 | B22 | `call` runs the function on `copy.deepcopy(args)`. A helper that mutates its argument does not change the caller's object | F4.129, F6.18 |
 | B23 | If any top-level argument is `None` (a missing record), the function is not run → `HelperError`. A `None` nested inside a list or dict does not count here: formula T61 owns the list rule [A2-X38] | F4.121 |
@@ -93,7 +94,7 @@ None. The helper item shape inside `O.json` belongs to `ontology`. Keys read her
 
 | class | raised by | when |
 |---|---|---|
-| `HelperError(TypeError)` | `HelperSet.call` | B19, B20, B21, B23, B24, B25, B26 |
+| `HelperError(TypeError)` | `HelperSet.call` | B19, B20, B20a, B21, B23, B24, B25, B26 |
 | `KeyError` | `HelperSet.params` | unknown name |
 
 No exit codes. `check_helper` and the builders never raise.
