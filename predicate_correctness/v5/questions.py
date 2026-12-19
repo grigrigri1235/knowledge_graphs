@@ -68,6 +68,13 @@ def _check_entry(entry: Mapping) -> None:
     for k in _REQUIRED:
         if k not in entry:
             raise QuestionEntryError(f"entry lacks required key {k!r}")
+    for k in ("id", "question", "quote_from"):
+        if not isinstance(entry[k], str):
+            raise QuestionEntryError(f"{k!r} must be a string")
+    for k in ("key_args", "facts"):
+        v = entry[k]
+        if not isinstance(v, (list, tuple)) or not all(isinstance(x, str) for x in v):
+            raise QuestionEntryError(f"{k!r} must be a list of strings")
     if len(entry["key_args"]) > 2:
         raise QuestionEntryError("key_args longer than 2")
 
@@ -98,7 +105,7 @@ def render_request(entry: Mapping, pending: Pending, window: Window, wording: Li
         text = entry["question"]
     qf = entry["quote_from"]
     action = pending.action
-    for name in key_args:
+    for name in ([] if action == "respond" else key_args):
         if name in pending.args:
             v = pending.args[name]
             sv = v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, separators=(",", ":"))
@@ -120,6 +127,13 @@ def request_key(entry: Mapping, wording: Literal[1, 2], request: dict) -> str:
     return hashlib.sha256(s.encode("utf-8")).hexdigest()
 
 
+def _no_dupes(pairs: list) -> dict:
+    d = dict(pairs)
+    if len(d) != len(pairs):
+        raise ValueError("duplicate key")
+    return d
+
+
 def parse_answer(raw: str) -> tuple[Answer, str, str] | None:
     """Strict parse of the model reply to (answer, quote, missing); None = invalid."""
     if not isinstance(raw, str):
@@ -128,8 +142,8 @@ def parse_answer(raw: str) -> tuple[Answer, str, str] | None:
     if len(s) >= 6 and s.startswith("```") and s.endswith("```"):
         s = s[3:-3].strip()
     try:
-        obj = json.loads(s)
-    except ValueError:
+        obj = json.loads(s, object_pairs_hook=_no_dupes)
+    except (ValueError, RecursionError):
         return None
     if not isinstance(obj, dict) or not set(obj) <= {"answer", "quote", "missing"}:
         return None
