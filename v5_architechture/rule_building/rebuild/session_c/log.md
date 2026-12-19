@@ -32,3 +32,5 @@
 - 2026-12-19: O10 (stage2 facts/files) GAPS: 3 blockers, all 'build passes, guard cannot load' (fail closed): O10-1 subtype whose parent reads a question (facts.py:213-220; needs amendment: fact_eval wants question part last); O10-2 contract conflict stage2 B19 vs fact_eval B21 (question source with null id); O10-3 B38 stub not spread to code atoms. Needs an AR ruling first.
 - 2026-12-19: O8 (draft_checks 331-end + field_check) GAPS: 1 blocker O8-1 (subtype parent cycle: stubs keep edges, apply_draft raises, exit 2; __init__.py:394-401, :329), 3 should.
 - 2026-12-19: O6 (draft) GAPS: 0 blocker, 2 should (O6-1 = F3-1 deep nesting RecursionError, fix in formula condition.py:109; O6-2 broken subtype skips parent_unknown, caught later). Confirms O5-1 fix goes in prompt.py only.
+- 2026-12-19: paid_gate review tests: tests/v5/test_paid_gate_sc_review.py (PG-101..113, 16 items): 14 fail (expected, builder next), 2 pass (F5-4, F5-5: check why). No network call.
+- 2026-12-19: O14 (fact_eval) GAPS: 0 blocker, 1 should (O14-1 nested subtype unclear_allow flag/question result not passed to guard record; verdict right). Prior 5 fixes landed.

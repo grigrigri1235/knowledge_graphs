@@ -12,7 +12,7 @@ Cost rules (user): hand off at 120k lead context; reports at most 100 words; lau
 
 ## Running when this was written
 Resumed in the old session; their output lands in `session_c/reviews/<id>.md` or the named test file. Check the files, not the agents:
-paid_gate tests writer (`tests/v5/test_paid_gate_sc_review.py`, uncommitted until done), O6, O8, O10, O11b, O13, O14, O15.
+Done since: paid_gate tests (14/16 fail, builder next), O6, O8, O10, O14. Still running: O11b, O13, O15.
 Not started again: O11 helpers, O12 conversation+window. Start them fresh with the prompt pattern in `session_c/brief_review.md`.
 A review file missing or without a verdict line means that agent died: rerun it fresh.
 

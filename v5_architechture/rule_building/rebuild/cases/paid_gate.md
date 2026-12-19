@@ -173,3 +173,23 @@ Reviewed by the G3 case reviewer (Opus). Reviewer rulings are final. Notes that 
 7. `os.exec` variants share one audit event. PG-043 (`execv`) is enough.
 8. B24 is met by the set, not one case.
 9. Reviewer changes: harness safety rules 1-8; TEST-NET addresses and `.invalid` names; PG-031 now a true resolved-path case; PG-037 now a read (B21 states reads only); PG-063 now an instance built before install; PG-058 uses a package dir; added PG-091..100; re-split into 3 slices (33 / 32 / 35).
+
+## Slice D: session-C review findings F5, F6 (blind tests, `tests/v5/test_paid_gate_sc_review.py`)
+
+Source: `RB/session_c/reviews/F5.md`, `F6.md` (blind test column). F6-1 ruled SHOULD by the lead; still tested. Same child harness as slice C. Spawn probes use `sys.audit("subprocess.Popen", ...)` with fake args, so no spawn happens.
+
+| id | input | expected | facts |
+|---|---|---|---|
+| PG-101 | cwd = empty dir; `install(forbid_reads=["data/facts"])`; relative `open`, `Path.read_text`, `os.open` of `data/facts/a.json` inside `try/except OSError`; also with `data/facts/` existing but the file missing | `PaidCallRefused` (path `forbidden_read`) escapes; `count() >= 1` | F5-1, B18, F8.5, G8.3 |
+| PG-102 | fake `repro_runtime.calls` with `_inner()` calling `shared_llm()`, imported before `install()`; catch the refusal, call `traceback.format_exc()` | returns a string; `count() == 1` | F5-2, B22 |
+| PG-103 | (a) `sys.pycache_prefix` set, warm `.pyc` of `repro_core.llm`, then import it through a finder placed first in `meta_path`; (b) read a sourceless `repro_core/llm.pyc`; (c) `exec(open(<repro_core/llm.py>, "r+").read())` | all refused; body marker absent | F5-3, B11 |
+| PG-104 | `walkmod` (before install) holds `shared_llm` in a dict, a `functools.partial`, a default arg, and a `Judge()` instance; call each after install | each `PaidCallRefused`, path `tgr_judge` | F5-4, B12 |
+| PG-105 | fake `grpc`; `ch = grpc.insecure_channel("x")` before install; `ch.unary_unary()` after | `PaidCallRefused`, path `other` | F5-5, B11 |
+| PG-106 | fake `grpc` imported before install; `try: grpc.insecure_channel("z") except grpc.Channel: pass` | `PaidCallRefused` (no `TypeError`) | F5-6 |
+| PG-107 | start the multiprocessing forkserver, then `install()`, then start a forkserver `Process` | `PaidCallRefused`, path `subprocess` | F5-7, B22 |
+| PG-108 | `install(allow_subprocess=True)`; spawn events for `timeout 5 curl x`, `sudo -u bob curl x`, `nice -n 5 wget x`, `sh -c "bash -c 'curl x'"`, `sh -c "if true; then curl x; fi"`, `... do curl x ...`, `eval curl x`, `busybox wget x` | every one refused | F5-8 |
+| PG-109 | same flag; spawn events `sh -c 'python -c "x = 1; links = 2"'`, `git commit -m "fix; ssh key doc"`, `echo 'a \| nc b'`, `bash run.sh -c links` | none refused | F5-9 |
+| PG-110 | install; GC finalizer (threshold 1, cyclic garbage with `__del__`) calls `gethostbyname("localhost")` while the main loop does permitted `open()` calls (stand-in for a signal handler; no thread or timer) | zero pass-throughs; every finalizer lookup refused; `count() >= refusals` | F6-1, B3, B18 |
+| PG-111 | module named `llm_impl` stored at `sys.modules["repro_runtime.calls"]` before install; call its `shared_llm()` | `PaidCallRefused`, path `tgr_judge`, `count() == 1` | F6-2, B11, B12 |
+| PG-112 | `repro_core/` on `sys.path`; `import llm` before install; `llm.structured_llm()` after | `PaidCallRefused`, path `tgr_judge` | F6-3, B12 |
+| PG-113 | `forbid_reads` fragment `./data/facts` or `data//facts` then `open("data/facts/a.json")`; `data/facts/` then `os.listdir` and `os.scandir` of `data/facts` | `PaidCallRefused`, path `forbidden_read`, `count() == 1` | F6-4, B18 |
