@@ -298,3 +298,16 @@ def test_BLD_28_canned_default_drafts():
     cfg = _build().parse_args(["--domain", "airline", "--backend", "canned"])
     assert Path(cfg.drafts_dir).as_posix().endswith("tests/fixtures/v5_smoke/airline")
     assert cfg.smoke is False
+
+
+def test_missing_env_keeps_compiled(monkeypatch, tmp_path):
+    """Retro C6: a missing TAU_BENCH_DIR must exit non-zero and leave compiled/ untouched."""
+    monkeypatch.delenv("TAU_BENCH_DIR", raising=False)
+    out = tmp_path / "b"
+    (out / "compiled").mkdir(parents=True)
+    (out / "compiled" / "keep.txt").write_text("x")
+    (out / "build.log").write_text("")
+    cfg = _build().parse_args(["--domain", "airline", "--out", str(out)])
+    code = _build().run_build(cfg)
+    assert code != 0
+    assert (out / "compiled" / "keep.txt").read_text() == "x"

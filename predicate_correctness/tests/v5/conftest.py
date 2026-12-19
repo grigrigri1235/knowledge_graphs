@@ -12,6 +12,9 @@ terminal summary.
 """
 
 from __future__ import annotations
+import os
+
+import pytest
 
 import pytest
 
@@ -58,3 +61,10 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config) -> None:
     detail = ", ".join(f"{k}={v}" for k, v in sorted(by_path.items())) or "none"
     terminalreporter.write_sep("-", "v5 $0 guard")
     terminalreporter.write_line(f"refused paid/network calls: {_GATE.count()} (in log: {detail})")
+
+
+@pytest.fixture(autouse=True)
+def _tau_bench_dir_default(monkeypatch):
+    """build checks TAU_BENCH_DIR before clearing; fakes need it set. Tests may delenv it."""
+    if not os.environ.get("TAU_BENCH_DIR"):
+        monkeypatch.setenv("TAU_BENCH_DIR", "/home/azureuser/opt/tau-bench-59a200c/tau_bench/envs")

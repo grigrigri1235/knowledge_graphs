@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import shutil
 import sys
 import tempfile
@@ -279,6 +280,8 @@ def _execute(run: _Run, gate, start_count: int) -> None:
     cfg, s = run.cfg, run.s
     run.note("start", f"domain={cfg.domain}")
     run.note("backend", "canned" if cfg.smoke else cfg.backend)
+    if cfg.env_root is None and not os.environ.get("TAU_BENCH_DIR"):
+        raise _Stop(2, "env load: TAU_BENCH_DIR not set")  # before _clear: keep compiled/
     _clear(run)
     run.note("clear", str(run.out))
     if cfg.drafts_dir is not None and not (cfg.smoke or cfg.backend == "canned"):
