@@ -92,3 +92,4 @@
 - Lead ruling D-RP-B3 (2026-12-19): test_rp_025 and test_rp_088 pin the old relabel, which plan B (user approved) forbids. Tests wrong. Fix: place the file under <set>/library/none/. No folder-name heuristic in code. B3 code at f143803.
 - Lead ruling D-R5-130 (2026-12-19): test bug, call_step(0, 1) passed 1 as name. Lead fixed it (one line). A3 landed; full suite 4714 pass, 4 skip, 0 fail.
 - 2026-12-19 stand-in run done (build 25 rules exit 0; replay 168 checks, 15 blocks: 8 true, 6 false, 1 unclear; standin_results.md). Analysis agent used 140k (over 100k budget): next time split block analysis from rule listing. Runbook: TAU_BENCH_DIR line added by lead.
+- User ruling 2026-12-19 (A3 review item 3): no --first-call-only flag; old baselines not needed. Items 1, 2, 4 ruled minor by user, delegated to Fable (F1 bad args = block, F2 cap per message, footer counter reset).

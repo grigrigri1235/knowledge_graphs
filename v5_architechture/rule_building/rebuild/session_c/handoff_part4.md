@@ -16,7 +16,7 @@ Cost rules (user): hand off at 120k lead context. Agent reports at most 100 word
 From A3 review `RB/session_c/reviews/review_A3_multicall.md` (also in report decision box):
 1. Bad JSON args in call k>0 crash after earlier calls ran (episode.py:145). Lead pick: treat as block, later calls "not run". Test first.
 2. D3 cap per call never fires for [read, blocked write] messages (episode.py:167). Lead pick: count per message (any block +1, no block resets). Changes user-approved D3, so needs yes.
-3. Old guards now run all calls; old `refactor_baseline` runs were first-call-only. Lead pick: no flag, note it.
+3. RULED by user 2026-12-19: no flag, old baselines not needed.
 4. `test_zero_cost_guard.py::test_reset_counter_keeps_guard_on` leaves footer at "refused 1". Pick: reset counter in teardown (test writer).
 On yes: test writer (Sonnet) then builder, per brief_fix.md; then one full run via new_failures.sh.
 
