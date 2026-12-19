@@ -107,3 +107,13 @@ def test_B5a_earlier_same_message_call_counts_for_events():
     from v5.conversation import Step
     v = view([c1], step=Step(5, 1, "call", "pay", {}, None), o=o_(RESV))
     assert len(v.events()) == 1
+
+
+def test_O13_2_set_answer_allow_without_allow_entry():
+    from test_questions_b import FakeB, ask, entry, pend, ws
+    e = entry(on_unclear="block")
+    e.pop("allow", None)
+    b = FakeB()
+    r = ask(e, pend(), ws(), b, set_answer="allow")
+    assert (r.outcome, r.answer, r.detail, r.branch) == ("unclear_allow", None, "set answer", "set_answer")
+    assert b.calls == []
