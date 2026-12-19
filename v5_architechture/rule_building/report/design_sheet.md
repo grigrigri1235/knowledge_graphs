@@ -341,7 +341,8 @@ Known errors in PL that this sheet corrects: the window rule leaves out CW3 part
 6.3
 - A question item is answered yes or no by an LLM, on the window. Code picks the window by matching ids; the LLM does not pick it. Source: `window.py` docstring. [built]
 - The question shows the action name and only its key arguments (respond: the reply text). Other arguments are not sent. Source: DEC:214, `wiki/dec-key-args-only.md`. [built]
-- K2 was asked at check 11. Only the window's type is saved (`generic_v5`). If the report shows window text, label it rebuilt from the rule. Source: EX §7, CR Q23 check. [built]
+- K2 was asked at check 11 (run 2c, at 179957e). That run saved only the window's type (`generic_v5`). If the report shows that window text, label it rebuilt from the rule. Source: EX §7, CR Q23 check. [built]
+- At 69e288d each asked question is logged in `checks.jsonl` with the window of each call, `window_kind` (mention, fallback or empty) and `window_type`. `window_type` is `generic_v5`, `wide_chat` or `wide_agent`. Source: `contracts/questions.md` B41; `contracts/guard.md` CheckResult `questions`; commit 267c9c6. [built, 69e288d]
 - Empty window: no call, the answer is "no", logged as branch `empty_window`. Source: `runtime_v5.py` docstring, DEC 2-B5. [built]
 - With no answers hook, a question fact blocks. Source: DEC H2 (FU12). [built]
 
@@ -360,19 +361,26 @@ Known errors in PL that this sheet corrects: the window rule leaves out CW3 part
 - Step 4, start: the latest mention in the span, padded one message back. A user message that names the id counts by itself. An agent mention counts only with a user message after it. The window runs to now. PL leaves out the user-message rule. Source: CW2 user decision, CW3 (B), `window.py`. [built]
 - Agent messages after the last user message never set a start. Source: CW2 step 5, `window.py`. [built]
 - Step 5, retry window: from the earliest such mention, padded one back, only when it differs from the first window. Source: CW2 user decision, `window.py`. [built]
-- Step 6, fallback: no mention gives the last agent message and the last 2 user turns, with no retry window. Source: CW2 step 7, `window.py`. [built]
+- Step 6, fallback: no mention gives the fallback window, with no retry window. It has three cases. It takes its messages from all user and agent messages after the floor, not only the last 8. Source: CW2 step 7; `contracts/window.md` B50, B50w; commit 267c9c6. [built, 69e288d]
+- Base case: the last agent message and the last 2 user messages after the floor. `window_type` `generic_v5`. Source: `contracts/window.md` B50. [built, 69e288d]
+- Wide chat: no mention, and the pending call is a write with no argument that refers to a type (today: transfer). The window is the base messages plus earlier user and agent messages after the floor, newest first. `window_type` `wide_chat`. Source: `contracts/window.md` B50w; `ar_rulings_part4.md` R4 (W2); commits 267c9c6, 83b25f9 (P4-R2). [built, 69e288d]
+- Wide agent: the question quotes the agent. The first window and the retry window each get the agent messages after the floor added, newest first. This holds on mention and fallback windows. Never for a reply step, never on top of wide chat. `window_type` `wide_agent`. Source: `contracts/window.md` B50x; `contracts/questions.md` B41; `ar_rulings_part4.md` R4 (W1); commit 267c9c6. [built, 69e288d]
+- Both wide cases stop at the first message that does not fit under a cap of 12,000 characters of added text. The base messages are always kept and do not count toward the cap. Source: `contracts/window.md` constants (`WIDE_CHARS`), B50w, B50x. [built, 69e288d]
+- No window holds a tool call or a tool output, in any case. Tool output in question windows is deferred (user decision M1). Source: `contracts/window.md` B50; `ar_rulings_part4.md`:412-415 (M1). [built, 69e288d]
+- A mention window that is not widened is logged as `generic_v5`. A question that quotes the user, or either speaker, is never widened. Source: `contracts/questions.md` B41; `contracts/window.md` B50x. [built, 69e288d]
 - The question does not list earlier writes on the same id (CW3 part C is off unless planted tests show the judge accepting a broad "yes"). Source: CW3 user decision. [built]
 - "The window only over-blocks" holds only when "yes" allows. For a question where "no" allows, a later floor can cut a refusal out of the window. The `window.py` docstring line 32 is fixed to say so. Source: CV §4 item 8, RV §5. [decided, not built: CV §4 item 8, ticket W2-A item 3]
 
 6.6
 - A question names 0 to 2 key arguments (`MAX_KEY_ARGS = 2`), each a call argument or target id item of one action. 0 is allowed (C1.r6 has none), so the outline's "1-2" is not exact. Source: `draft.py`, `wiki/dec-key-args-only.md`. [built]
 - A bad `key_args` makes the item a stub. It is not defaulted to [], since one answer reused for all calls would fail open. Source: CD, DEC:234. [built]
+- A `key_args` entry that is not an item name (such as `order_id`) is looked up among the call arguments of the actions whose rules in this draft name the question. Exactly one match: the entry becomes that call-argument item, and code logs a `key_arg_resolved` warning. Else the entry stays, and the question-text check stubs the item. Source: `contracts/draft.md` B43b (AR-P4-R8); commit 34cbbc2. [built, 69e288d]
 - Call 1: first wording, first window. "yes" passes. Source: `runtime_v5.py` docstring. [built]
 - After "no": if a retry window exists, call 2 uses the first wording on it; else the answer is "no". Source: `runtime_v5.py` docstring. [built]
 - After an unresolved answer (unclear, quote failed, bad output): call 2 uses the `second` wording, on the retry window if one exists, else the same window. Source: `runtime_v5.py` docstring. [built]
 - Call 2 wins: yes passes, no gives no, unresolved goes to the question's `on_unclear` (block raises UseBlockingValue; allow gives the stored per-fact allow value and logs it). At most 2 calls. Source: `runtime_v5.py` docstring. [built]
 - After a "no" on call 1, any call 2 that is not a quoted "yes" gives "no", a failed quote check included. If call 1 is unclear, `on_unclear` applies as before. Source: CP Q4, P12-15. [decided, not built: CP Q4, P12-15, ticket W2-B item 3]
-- A "yes" counts only when its quote is in one message of `quote_speaker` inside the window (v4's whole-span check runs first). A wrong speaker is a failed quote, so unresolved. Speakers: user, agent, either. Source: `runtime_v5.py` docstring. [built]
+- A "yes" counts only when its quote is word for word inside one message of `quote_speaker`, in the window that call read. Code checks only that one message. No check over the whole window runs first. A wrong speaker is a failed quote, so unresolved. Speakers: user, agent, either. In a widened window the quote may come from an added message. Source: ruling U5; `contracts/questions.md` B21; `PC/v5/questions.py`:185-197 (`quote_ok`). [built, 69e288d]
 - Stand-in answers carry no quote and skip the quote check. Source: PL §7. [built]
 - An unknown `quote_speaker` fails the quote (today it widens to "either"). Source: P12-25. [decided, not built: P12-25, ticket W1-K]
 - The pending reply counts as an agent message for the quote (today a "yes" about a first reply can never pass: over-block). Source: P12-33, the only row hit today. [decided, not built: P12-33, ticket W1-K]
@@ -391,21 +399,22 @@ Known errors in PL that this sheet corrects: the window rule leaves out CW3 part
 
 Do not write "every failure takes the blocking value". It is false. Write the three lists below.
 
-7.1 What code guarantees at 179957e (each takes the blocking value, stops the build, or fails the run)
+7.1 What code guarantees (each takes the blocking value, stops the build, or fails the build; each line's tag says which commit it holds at)
 - A broken item or subtype becomes a stub. A rule that reads it is kept, so it blocks. Source: CD, DEC:231. [built]
 - At run time: a missing record, a missing field read with `x['k']`, `<` or arithmetic on None, division by zero, a non-boolean final value, a helper that raises, and a None record into a helper all give the blocking value. Source: PROMPT line 90, DEC B1. [built]
 - A tag other than exactly `read` makes a write. A tag that fails code's checks makes an unknown effect. Source: `tagger.py`, `stage0.py`. [built]
-- A backend or network error aborts the build or the Stage 1 run. Source: `tagger.py`, `stage1.py`. [built]
+- A backend or network error stops the build with exit 2. It never counts as a drop and never reaches the gates. Source: `contracts/build.md` B9; `PC/v5/build.py`:307, 338-344. [built, 69e288d]
+- A file answer that is missing, blank or stale stops the build with exit 3. The build is pending: it waits for the answer. It is not an abort. Source: `contracts/build.md` B8; `PC/v5/build.py`:305, 332-337. [built, 69e288d]
 - With no answers hook, a question fact blocks. A default or bad `on_unclear` is "block". Source: DEC H2, DEC:234. [built]
 - A question site with conflicting or unknown polarity gets no allow entry, so an unclear answer blocks. This holds on the `on_unclear` path only, not on the empty window. Source: DEC 2-B5, RV §5 (R12-1). [built]
 - With no env package offline, the DB is empty and reads that need a record block. Other load errors stop the run. Source: `tracker/guard/arms.py:99-124`. [built]
-- Stub rate above 10% fails the run (exit 5). Source: `scripts/v5_standin.py`. [built]
-- Any dropped rule, lost sentence, status not "complete", or 0 rules fails the run (exit 6). Source: CR Q13a-b. [decided, not built: CR Q13, ticket W2-D]
+- Stub rate above the limit (default 10%) fails the build (exit 5). Source: `contracts/build.md` B17; `PC/v5/build.py`:264-266. [built, 69e288d]
+- Any dropped rule, lost chunk, Stage 1 status not "complete", or 0 rules fails the build (exit 6). Source: CR Q13a-b; `contracts/build.md` B13; `PC/v5/build.py`:254-263. [built, 69e288d]
 - Definitions: blocking value = the value that makes the guard stop the step; stub = the placeholder a failed definition becomes, which always takes it. Source: CF box. [built]
 
-7.1 What does not take the blocking value at 179957e
+7.1 What does not take the blocking value (each line's tag says which commit it holds at)
 - A dropped rule: its action is no longer checked by that rule. Source: PL §4, DEC D2. [built]
-- A lost chunk: its sentences give no rules; status "incomplete", sentences listed; exit 0 today. Source: P12-2, DEC:236. [built]
+- A lost chunk: its sentences give no rules; status "incomplete", sentences listed under `lost_sentences`. The build exits 6, so a person sees it. Source: P12-2, DEC:236; `contracts/build.md` B13, B16; `PC/v5/build.py`:256-257. [built, 69e288d]
 - A rule never written: nothing sees it. Source: CR "Actions: report" 7.4. [built]
 - A wording fault: warning, part kept. A field fault: fixed default, logged. Source: CD. [built]
 - An empty window answers "no". This blocks only when "yes" allows. Source: `runtime_v5.py`, P12-1. [built]
@@ -425,7 +434,7 @@ Do not write "every failure takes the blocking value". It is false. Write the th
 - P12-16: a helper that catches its own error and returns a default. [prompt only]
 - P12-76: `<` on two texts, or `sum` over bools. Needs a domain that stores numbers as text. [prompt only]
 - P12-77: `date(x) == today`; always False. [prompt only]
-- Plus: a dropped rule leaves its action unchecked. The drop gate makes a person see it. Source: CV list 3 "Not in this list". [decided, not built: CR Q13a exit 6]
+- Plus: a dropped rule leaves its action unchecked. The drop gate (exit 6) makes a person see it. Source: CV list 3 "Not in this list"; `contracts/build.md` B13. [built, 69e288d]
 - Not decided yet: W2-F items 1-2 (new build checks for P12-9 and P12-10) are held for the user; W1-E item 2 (P12-6 code half) is not agreed. Source: CV §5 items 3-5.
 
 7.2 (short table; check each row)
@@ -434,24 +443,25 @@ Do not write "every failure takes the blocking value". It is false. Write the th
 - Unknown tool effect -> not "the strictest window". It gets the same-tool floor with any arguments and every id argument as a key; there is no target row, so facts on it take the blocking value. Source: CE Q2, DEC H2. [built]
 - Error at run time -> blocking value, for the expression faults in 7.1. Not for an empty window, a NaN compare (P12-18), or a non-boolean value under `not`/`and` (P12-17). Source: DEC B1, P12-17, P12-18. [built]
 - Broken rule -> dropped and listed. Source: CD, DEC D2. [built]
-- ... and the run fails. Source: CR Q13a. [decided, not built: CR Q13a exit 6, ticket W2-D]
+- ... and the build fails (exit 6). Source: CR Q13a; `contracts/build.md` B13. [built, 69e288d]
 
 7.3 (full table: 8 rows, as PL §4, corrected)
 - Row 1. Wording fault (such as `second` not shorter) -> warning, part kept. Source: CD, DEC:230. [built]
 - Row 2. Field fault -> fixed default, logged in `warnings.jsonl`: speaker "user", on_unclear "block", a name already in O -> the draft's copy is dropped, a name twice in the draft -> the first is kept. Source: DEC:234. [built]
 - Row 3. Bad `key_args` -> the item becomes a stub. Source: DEC:234. [built]
 - Row 4. Broken item or subtype (failed checker, failed field check, `{placeholder}` in question text) -> stub. Source: DEC:234-236, DEC B5. [built]
+- Row 4a. Stage 2 can also make a stub. Causes and reason texts: the fact reaches a Stage 1 stub (`reaches broken <name>`); its skip reaches a question item (`skip reads a question`); one part reaches two or more question items, or two parts each reach one (`reaches several questions`); a field or subtype cannot be tied to exactly one record of the rule's call (`unbound name`); a condition name is not an O item or subtype (`unknown name`); a cleared skip kept a value equal to the blocking value (`kept skip value is blocking`); the fact reaches a Stage 2 stub (`reaches stub <name>`). Source: `contracts/stage2.md` B18, B19, B32-B39; `PC/v5/stage2/__init__.py`:81-120; commit a3d7f59. [built, 69e288d]
 - Row 5. Rule that reads a stub -> kept; it fails closed. Source: CD. [built]
 - Row 6. Respond rule that reads a stub -> dropped and listed, because a stub would block every reply. Source: CD, DEC:236. [built]
 - Row 7. Broken rule, helper or exception -> dropped and listed. Items that call a dropped helper become stubs. A dropped exception leaves the parent in force. A part already a stub that still fails is dropped. A bad name (not lower case, a tool name) drops the part with no stub. Source: CD, DEC:234-236, DEC B3. [built]
 - Row 8. Problem tied to no part -> chunk lost: status "incomplete", its sentences listed as `lost_sentences`. Source: CD, DEC:236. [built]
-- Row 8, design: the run then fails (exit 6). CD's "run continues" is replaced. Source: CR Q13b. [decided, not built: CR Q13b, ticket W2-D]
+- Row 8, design: the build then fails (exit 6). CD's "run continues" is replaced. Source: CR Q13b; `contracts/build.md` B16. [built, 69e288d]
 - Extra Stage 2 row: respond rule whose fact Stage 2 stubs -> dropped and listed. Source: CP Q2(c). [decided, not built: CP Q2(c), ticket W2-D item 3]
 - Prune keeps a stub whose fault outlives it (today round 2 drops it and round 3 drops the rule that needs it). Source: P12-4. [decided, not built: P12-4, ticket W1-F]
 
 7.4
-- A dropped rule leaves its action unchecked by that rule. So every drop is listed and fails the run. Source: CR Q13a, PL §4. [decided, not built: CR Q13a exit 6]
-- At 179957e drops are listed in summary.json but the run exits 0. Source: `scripts/v5_standin.py`, P12-37. [built]
+- A dropped rule leaves its action unchecked by that rule. So every drop is listed and fails the build (exit 6). Source: CR Q13a, PL §4; `contracts/build.md` B13; `PC/v5/build.py`:254-255. [built, 69e288d]
+- The old rule (drops listed, run continues) is gone. Source: P12-37; `contracts/build.md` B16. [built, 69e288d]
 - A rule never written raises no drop. Source: CR. [built]
 - "The one open door" is true only as "the one open door code can see". The seven holes of CV list 3 are open doors code cannot see. Section 7 must name them (full version) or at least say they exist (short). Source: CV list 3.
 
@@ -462,16 +472,17 @@ Do not write "every failure takes the blocking value". It is false. Write the th
 - Allow polarity: an allow answer returns the value opposite to the fact's blocking value, from the stored allow map. Conflicting or unknown polarity blocks on the `on_unclear` path. Any error raises the blocking value. Source: PL §7 box, DEC 2-B5. [built]
 
 7.6
-- Stub rate = stubbed items / (items + subtypes the drafts added), in percent, rounded to 0.1 before the compare. Source: `scripts/v5_standin.py` `run`. [built]
-- Above `--max-stub-rate` (default 10) the driver exits 5 and prints `STUB RATE x% above limit y%`. The files are still written; summary.json has `failed: true`. Exactly 10% passes (the test is `>`). Source: `scripts/v5_standin.py`. [built]
-- The gate must not round before the compare (today 21 of 209 = 10.05% shows 10.0 and passes), and `--max-stub-rate nan` must not turn the gate off. Source: P12-48. [decided, not built: P12-48, ticket W1-N]
-- `failed` must be true when the exit code is 1 (today exit 1 with validator problems says `failed: false`). Source: P12-36. [decided, not built: P12-36, ticket W1-N]
+- Exit codes of the build: 0 no gate fires (only then the build writes `compiled/build_ok.json`, as its last step); 1 `stage2.check` or `ontology.validate` finds a problem; 2 the build stops early (bad arguments, `TAU_BENCH_DIR` not set, an env that fails to load, an out folder that is not a build folder, a bad tags file, a backend or network error, a refused paid call, an internal error); 3 a file answer is missing, blank or stale (pending); 5 stub rate above the limit; 6 a dropped rule, a lost chunk, Stage 1 status not "complete", or 0 rules. Exits 2 and 3 never reach the gates, so they never combine with 1, 5 or 6. Source: `contracts/build.md` exit table, B1, B8-B13; `PC/v5/build.py`:250-345; report `sec_7.tex` block 7.6. [built, 69e288d]
+- Stub rate = stubbed items / (items + subtypes the drafts added), in percent. The gate compares the exact value, never a rounded one. Source: P12-48; `contracts/build.md` B17; `PC/v5/build.py`:229, 264. [built, 69e288d]
+- Above `--max-stub-rate` (default 10) the build exits 5 and prints `STUB RATE x% above limit y%`. The files are still written; summary.json has `failed: true`. Exactly 10% passes (the test is `>`). Source: `contracts/build.md` B17; `PC/v5/build.py`:264, 422. [built, 69e288d]
+- A `--max-stub-rate` that is not a finite number (`nan`, `inf`, `abc`), or is negative, is refused at argument parsing with exit 2. It never turns the gate off. Source: P12-48; `contracts/build.md` B19; `PC/v5/build.py`:433. [built, 69e288d]
+- `failed` is true for exit 1, 2, 5 and 6. `pending` is true for exit 3 only. Source: P12-36; `contracts/build.md` B22; `PC/v5/build.py`:398-399. [built, 69e288d]
 - No test covers the case at exactly the limit. Source: P12-72. [decided, not built: P12-72, ticket W2-D]
 - The driver also reports `rules_reaching_stub`, the share of rules that reach a stub. Source: `scripts/v5_standin.py`. [built]
 - `summary.json` lists every dropped rule (id, action, sentences, reason, problems). Ids are printed in the summary line, plus one `DROPPED RULE` line each. Source: DEC G4, `scripts/v5_standin.py`. [built]
-- Exit 6 on any dropped rule, any lost sentence, a rule-drop count above 0, status not "complete", or 0 rules. Files are still written. Source: CR Q13a-b, "Actions: code". [decided, not built: CR Q13d, ticket W2-D]
-- `failed` matches the exit code. summary.json lists `exit_code` and every reason. 6 wins over 5, 5 over 1. Source: CR "Actions: code". [decided, not built: CR Q13d, ticket W2-D]
-- Old summary.json and compiled/ are deleted at run start. Source: CR "Actions: code" (F2). [decided, not built: CR Q13d, ticket W2-D]
+- Exit 6 on any dropped rule, any lost chunk, Stage 1 status not "complete", or 0 rules. Files are still written. Source: CR Q13a-b; `contracts/build.md` B13; `PC/v5/build.py`:254-263. [built, 69e288d]
+- summary.json lists `exit_code` and the reason of every fired gate. 6 wins over 5, 5 over 1. Source: `contracts/build.md` B22; `PC/v5/build.py`:262-270. [built, 69e288d]
+- Old summary.json and every file under compiled/ are deleted at build start. Three exit-2 cases are found before that delete and write no file: bad arguments, `TAU_BENCH_DIR` not set, an out folder that is not a build folder. So the old files stay, an old pass included. Source: `contracts/build.md` B3, B11a; `PC/v5/build.py`:109-115, 283-285. [built, 69e288d]
 - On-purpose respond drops count, under their own reason. Source: CR Q13c. [decided, not built: CR Q13c, ticket W2-D]
 - If a real model drops often: a per-rule accept list signed by a person, never a count limit. Source: CR. [decided, not built: CR Q13]
 - Uncited sentences: per chunk, the sentence ids no kept rule cites. They only warn. Code cannot tell a descriptive sentence from a missed rule; a person sorts them. Source: DEC G4, CR "Actions: code" (F4). [built]
@@ -480,16 +491,45 @@ Do not write "every failure takes the blocking value". It is false. Write the th
 
 ## 8. What has run
 
-8.1
-- Claude Sonnet 5.5 played the extraction model (gpt-5.3-codex). A fake backend answered the run-time questions. No real model has run the pipeline. Source: `report/notes.md`, PL §9, DEC:510. [built]
-- No numbers from the stand-in runs. Source: `report/notes.md`.
+8.1 (status; copy numbers from `RB/session_c/final_report.tex` only)
+- v5 is built from the spec, not from older code. The code is the package `predicate_correctness/v5/` at commit 69e288d. Source: `final_report.tex`:23-24; `git log -- predicate_correctness/v5` (F8). [built, 69e288d]
+- The test suite gives 4782 passed, 4 skipped and 0 failed. Source: `final_report.tex`:28, 72. [built, 69e288d]
+- Every run used stand-in answers, not the paid models. Claude Sonnet stood in for the build model (gpt-5.3-codex). Claude Haiku answered the run-time questions. Source: `final_report.tex`:24, 89. [built, 69e288d]
+- The paid gate counted 0 refused calls. So the cost so far is $0. Source: `final_report.tex`:24, 73. [built, 69e288d]
+- No paid model has run the pipeline. A paid run needs a new explicit OK from the user. Source: `final_report.tex`:34, 157. [built, 69e288d]
 
-8.2 (say when each check fails, never that it passes; full version only; no numbers. Source: CR Q25)
-- Unit tests over the v5 modules (`tests/test_extract_*.py`, `test_v5_*.py`, `test_language_spec.py`, `test_formula_b1.py`, `test_arm_v5.py`). Source: `predicate_correctness/tests/` listing. [built]
-- Proof gates fail if any v4 result row changes (G1 rows against a baseline hash). Source: DEC D-check, CR "Actions: report" 8.2. [built]
-- A made-up domain runs end to end with a tripwire on every v4 file read; the test fails on any read. Source: DEC 2-B6. [built]
-- The smoke run fails on any problem or unexpected drop (exit 1). Source: `scripts/v5_smoke.py`. [built]
-- A new test suite is built beside the old one from the full report. Old tests that mutation testing shows add nothing are pruned later. Source: DEC:518-519. [decided, not built: DEC:518 (Q27), DEC:519 (Q28)]
+8.2 (the stand-in runs: airline policy rows 0 to 14, 15 saved chats; each stand-in answered once; replay runs the guard offline over the saved chats, which ran with no guard)
+- Run 1 (prompt s1-4): build exit 3, answer pending at C3, 0 rules, no replay. Source: `final_report.tex`:89-101. [built, 69e288d]
+- Run 2 (prompt s1-5): build exit 5, stub rate 21.7% above 10%, 24 rules, 5 stubs (all bad `key_args`), no replay. Source: `final_report.tex`:89-101. [built, 69e288d]
+- Run 3 (prompt s1-5): build exit 0, 22 rules, 0 stubs, replay 0 errors, 2 false blocks, 0 wrong allows. Source: `final_report.tex`:89-101. [built, 69e288d]
+- Run 4 (prompt s1-6): build exit 0, 25 rules, 0 stubs, replay 0 errors, 2 false blocks, 1 wrong allow (29#5). Source: `final_report.tex`:89-101. [built, 69e288d]
+- Fix after run 4: case 19#7 s26 (`book_reservation`) was a false block from a formula bug. The integer helper `free_baggage_allowance` was refused as not a boolean (77c128e). Replay ran again (a0705d1), with no new build: 1 false block, 1 wrong allow. Source: `final_report.tex`:110-133. [built, 69e288d]
+- Each replay made 168 checks. Recovery after a block is not measured, because the saved chats ran with no guard. Source: `final_report.tex`:89-101. [built, 69e288d]
+- Writer note: the full run table (part 3 included) and the verdict table are in report `sec_8.tex` block 8.3. Copy from there; do not restate here.
+
+8.3 (the checks; say when each check fails, never that it passes)
+- Unit tests: each piece of code on small fixed inputs, under `predicate_correctness/tests/v5/`. One fails when a piece gives a result other than the one the test expects. Source: `tests/v5` at 69e288d. [built, 69e288d]
+- End-to-end tests: slice A (a made-up library domain, Stage 0 to the guard), slices B and C (airline and retail with ready-made drafts), slice D (allow and block with the real fact evaluation, questions and formula code). Only the LLM is faked, at the backend. A case fails when its result differs from its case file. Source: `tests/v5/test_e2e_a.py`, `test_e2e_bc.py`, `test_e2e_d.py`. [built, 69e288d]
+- $0 gate: every test run installs the paid gate first. It refuses network use, paid API clients, LLM disk caches and reads of v4 per-domain files. Its own tests make each bad call on purpose; one fails when such a call is not refused. The run summary prints the refusal count, which must be 0. Source: `tests/v5/conftest.py`, `test_zero_cost_guard.py`, `test_paid_gate_*.py`. [built, 69e288d]
+- Stand-in runs: a full airline build with stand-in answers, then offline replay. Not a pass or fail check. Only these runs say anything about rule quality, and they cover one domain with one answer per chunk. Source: `final_report.tex`:89-133. [built, 69e288d]
+- The v4 proof gates and v4 validators of the earlier draft are void, because v4 is deleted. No smoke script exists (`PC/scripts/` has no `v5_smoke.py`). Source: ruling r3; `edits_R1.md` sources. [built, 69e288d]
+
+8.4 (known limits; the report names each one)
+- Two-action sentences (S47). S47 says a cancel is not allowed, and a transfer is needed if a segment was flown. Stage 1 does not reliably split such a sentence into one rule per action. Run 3 (s1-5) had 2 false transfer blocks: 26#4 and 26#13. In run 4 (s1-6) the S47 branch fires, but its fact reads any shown record, so 29#5 got a wrong allow. User decision M2 = a: left as is, prompt s1-6 stays, no code change. Source: `final_report.tex`:137-150; `ar_rulings_part4.md`:412-415 (M2 a). [prompt only]
+- Run-to-run variance (ruling R10). One Stage 1 answer per chunk moves about 3 of 25 rules between runs (part 3 against run 3). A paid build is also one shot per chunk, so this is a risk. Source: `final_report.tex`:135, 143; ruling R10. [built, 69e288d]
+- Part 3 had 25 rules and run 3 had 22. That drop is sampling variance, not a fix effect: runs 2 and 3 used the same prompt and still differ. Run 4 had 25 rules, but it used a new prompt (s1-6), so the run 3 to run 4 change is not variance alone. Source: `final_report.tex`:135-143. [built, 69e288d]
+- Case 4#8 s18: a false block, open. The confirm question shows no call arguments. Ruling: note only. Source: `final_report.tex`:137-150. [built, 69e288d]
+- M1 deferred: tool output stays out of every question window. The user's reason: a tool result is a fact, and facts read records. Source: `ar_rulings_part4.md`:412-415 (M1). [built, 69e288d]
+- Not known: whether the test conftest (69e288d, which sets `TAU_BENCH_DIR`) hides env bugs.
+- Not known: the run 4 status of the part 3 rule gaps (cancel confirm, S43, compensation, S33 and S34).
+
+8.5 (open items; notes, not facts of the code)
+- O6-2: a broken subtype skips `parent_unknown`. No fix was found. The log says it is caught later. Whether it is caught is not known. Source: `final_report.tex`:152-158.
+- Coverage gate (R7, R10): no build warning or gate on lost rule coverage against a baseline. It needs a design. A gate would be a design change, so it is the user's call. Source: `final_report.tex`:152-158.
+- Tool list in scope questions: render the O tool list into scope questions. The part 4 rulings name this the real fix. Not done. Source: `ar_rulings_part4.md`:410.
+- Paid run: needs a new explicit OK from the user. Nothing paid has run. Source: `final_report.tex`:157.
+- Still open from the old 8.2: a new test suite beside the old one, old tests pruned by mutation testing. Source: DEC:518-519. [decided, not built: DEC:518 (Q27), DEC:519 (Q28)]
+
 
 ## 9. Against v4
 
@@ -498,21 +538,22 @@ Do not write "every failure takes the blocking value". It is false. Write the th
 
 9.2
 - The rule form `action IMPLIES condition` is unchanged. Source: PL §2. [built]
-- "The guard engine is unchanged" is not exact. v5 edited v4's expression engine (`tracker/facts/fact_eval.py`, `tracker/facts/expr.py`): a non-boolean value gives the blocking value, `% // **` and `min max abs round exists` are new, a None record into a scoped helper blocks. Proof gates showed no v4 row change. Source: DEC B1 (line 455), B5 (line 475), PL §5. [built]
-- More v4-file edits are decided (W1-D, W1-P); proof gates run after them. Source: CV §4 item 6. [decided, not built: CV §4 item 6, tickets W1-D, W1-P]
+- "The guard engine is unchanged" is not exact. v5 edited v4's expression engine (`tracker/facts/fact_eval.py`, `tracker/facts/expr.py`): a non-boolean value gives the blocking value, `% // **` and `min max abs round exists` are new, a None record into a scoped helper blocks. Source: DEC B1 (line 455), B5 (line 475), PL §5. [built]
+- More v4-file edits are decided (W1-D, W1-P). Source: CV §4 item 6. [decided, not built: CV §4 item 6, tickets W1-D, W1-P]
+- The v4 proof gates are void, because v4 is deleted. Source: ruling r3. [built, 69e288d]
 - A fair v4 comparison needs a v4 rerun on the live DB. Not done. Source: PL §2. [built]
 
 ## Outline blocks the sources contradict
 
-- 0.2 "anything broken blocks": false. Drops let the action through (exit 6 decided, not built), and seven model-written holes stay open (CV list 3).
+- 0.2 "anything broken blocks": false. Drops let the action through (the build then exits 6), and seven model-written holes stay open (CV list 3).
 - 2.4 "one airline policy sentence": C3.r5 cites three sentences, S22-S24 (EX §1).
 - 4.8 "no imports": `datetime` and `math` are allowed.
 - 6.7 "if that fails, the DB is empty and every DB read blocks": only a missing env package gives the empty DB; other load errors stop the run; reads that test absence are not checked.
 - 4.9 "every field named exists in O": the field check skips several shapes (DEC B5); P12-7 and P12-8 fixes are decided, P12-9 is held.
 - 6.6 "1-2 key arguments": the code allows 0 to 2, and the example C1.r6 has 0.
 - 7.1 "every failure takes the blocking value": false (see 7.1 lists).
-- 7.2 "unknown tool effect -> the strictest window": inexact; and "error at run time -> blocking value" has exceptions (empty window, P12-17, P12-18). "The run fails" is decided, not built.
+- 7.2 "unknown tool effect -> the strictest window": inexact; and "error at run time -> blocking value" has exceptions (empty window, P12-17, P12-18). "The run fails" is built: the build exits 6 (`contracts/build.md` B13).
 - 7.4 "the one open door": true only as "the one open door code can see"; CV list 3 has seven more.
 - 7.5 "the unknown-effect window" as a safeguard: it over-blocks only when "yes" allows.
 - 9.2 "the guard engine stays the same": v4's expression engine was edited (DEC B1, B5).
-- Term gaps: "fail open", "skip" and "lost chunk" have no defining block; "floor" is defined only in the full version (6.4).
+- Term gaps: closed. The report glossary (`full/terms.tex`, block 10.1) defines "fail open", "skip", "lost chunk" and "floor" (ruling r12).
