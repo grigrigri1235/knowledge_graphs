@@ -178,15 +178,14 @@ def _o14(monkeypatch):
     o = lib_o()
     o.items = [i for i in o.items if i.name != "user_confirmed"]
     o.items.append(non_code("user_confirmed", ("S7",), on_unclear="allow"))
-    o.subtypes.append(subtype("is_x", "member", item="user_confirmed"))
-    o.items.append(code("f", "is_x", ("S5", "S9")))
+    o.items.append(code("f", "member__tenure > 5 and user_confirmed", ("S5", "S9")))
     return o
 
 
 def test_o14_1_inner_carries_nested_question_fact(monkeypatch):
-    # is_x is a question fact; f's expr reads it as a bare fact name.
+    # user_confirmed is a question fact (own B20 allow); f's expr reads it as a bare fact name.
     o = _o14(monkeypatch)
-    c = compile_lib([R("f"), rule("C2.r2", "renew_loan", "is_x", ["S9"])], o=o)
+    c = compile_lib([R("f"), rule("C2.r2", "renew_loan", "user_confirmed", ["S9"])], o=o)
     qid = next(iter(c.questions["questions"]))
     book = FactBook(c, o, FakeHelpers())
     monkeypatch.setattr("v5.fact_eval.ask", lambda *a, **k: qres("unclear_allow", qid), raising=False)
@@ -195,10 +194,12 @@ def test_o14_1_inner_carries_nested_question_fact(monkeypatch):
                       windows=lambda: object(), backend="b", set_answers={})
     res = book.evaluate(["f"], ctx)
     assert list(res) == ["f"]
-    assert res["f"].allowed_unclear is False
+    # outer value follows R6: code fact never gets allow
+    assert res["f"].allowed_unclear is False and res["f"].fault.kind == "unclear"
     inner = res["f"].inner
-    assert [i.name for i in inner] == ["is_x"]
+    assert [i.name for i in inner] == ["user_confirmed"]
     assert inner[0].allowed_unclear is True
+    assert inner[0].question is not None
     assert inner[0].question.outcome == "unclear_allow"
 
 
