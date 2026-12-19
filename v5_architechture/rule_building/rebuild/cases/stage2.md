@@ -56,9 +56,9 @@ Imports: `from v5.ontology import O, Type, Field, Subtype, Tool, Arg, Item, OPro
 |---|---|---|---|---|
 | STG2-1 | LIB, rules [C2.r1] | `rule_set.rules[0].logic == "renew_loan IMPLIES (under_renewal_limit)"`; `condition` same as input | B1, F5.3, F9.7 | |
 | STG2-2 | condition `under_renewal_limit  AND   no_fines` (odd spacing) | logic keeps the spacing word for word: `renew_loan IMPLIES (under_renewal_limit  AND   no_fines)` | B1, F5.3 | |
-| STG2-3 | condition `under_renewal_limit AND no_fines` | facts keys `{under_renewal_limit, no_fines}`; each one boolean fact; `TRUE`/`FALSE` are not keys | B2, F5.4 | |
-| STG2-4 | condition `TRUE` | allowed; facts `{}`; one rule kept; logic `renew_loan IMPLIES (TRUE)` | B2 | |
-| STG2-5 | condition `FALSE` | rule kept, no facts, no drop, no stub (guard blocks it) | B2, G5.18 | |
+| STG2-3 | condition `under_renewal_limit AND no_fines` | facts keys `{under_renewal_limit, no_fines}`; each one boolean fact; `TRUE`/`FALSE` are not keys | B2, F5.4 | | (changed per ruling, 2026-12-19) |
+| STG2-4 | condition `TRUE` | allowed; facts `{}`; one rule kept; logic `renew_loan IMPLIES (TRUE)` | B2 | | (changed per ruling, 2026-12-19) |
+| STG2-5 | condition `FALSE` | rule kept, no facts, no drop, no stub (guard blocks it) | B2, G5.18 | | (changed per ruling, 2026-12-19) |
 | STG2-6 | three rules in chunk order C1, C1, C2 | ids `"1","2","3"` as str (`type(id) is str`); `rule_ids == {"1":"C1.r1","2":"C1.r2","3":"C2.r1"}` | B3, B4, F5.5, F5.7 | |
 | STG2-7 | rules C1.r1, C1.r2 (dropped for unknown action), C2.r1 | ids `"1"`, `"2"`: no gap; C2.r1 gets `"2"` | B3, F5.5 | |
 | STG2-8 | rule list in a given input order (C2.r1 first, then C1.r1) | numbering follows input order, not sorted by chunk id | B3 | |
@@ -83,7 +83,7 @@ Imports: `from v5.ontology import O, Type, Field, Subtype, Tool, Arg, Item, OPro
 | STG2-27 | plain rule, no `exception_of` | stays plain, `folded == []` | B11, F5.14, F4.107 | |
 | STG2-28 | parent S5, exception S9 | parent `sentences == ["S5","S9"]` | B12 | |
 | STG2-29 | parent cites [S9, S5], exception cites [S5, S2]; second variant parent [S10], exception [S9] | `sentences == ["S2","S5","S9"]`; variant `["S9","S10"]` (numeric order, not string order) | B12 | |
-| STG2-30 | folded rule | the staff_member fact has `rules == [id of the parent]`; the parent id is in `rules` of every fact the exception used (`no_fines` too in STG2-23) | B12, G5.6 | |
+| STG2-30 | folded rule | the staff_member fact has `rules == [id of the parent]`; the parent id is in `rules` of every fact the exception used (`no_fines` too in STG2-23) | B12, G5.6 | | (changed per ruling, 2026-12-19) |
 | STG2-31 | exception_of names a rule id that is not in the list | exception dropped `broken exception` | B9, F5.15 | |
 | STG2-32 | exception listed before its parent in input | dropped `broken exception` (parent must be earlier) | B9 | |
 | STG2-33 | exception_of points at another exception | dropped `broken exception` (parent is itself an exception) | B9 | |
@@ -100,7 +100,7 @@ Imports: `from v5.ontology import O, Type, Field, Subtype, Tool, Arg, Item, OPro
 | STG2-44 | S5 cited by a plain rule dropped for `unknown action` and by nobody else | S5 `no_rule`, `reason == "rule dropped: unknown action"`, `rule_ids == []`, `model_rule_ids == ["<dropped id>"]` | B13 | |
 | STG2-45 | S5 cited by a kept rule and a dropped rule | `rule`, `reason ""` (reason only when every citing rule dropped) | B13 | |
 | STG2-46 | S6 cited by a rule and by an exception of another rule | `rule` wins over `exception` | B13 | |
-| STG2-47 | `rules=[]` | no rules, `circuits == {}`, `rule_ids == {}`, all sentences `no_rule` with `reason ""`, `facts == {}`, `questions == {}`, no drops | B3, B13 | |
+| STG2-47 | `rules=[]` | no rules, `circuits == {}`, `rule_ids == {}`, all sentences `no_rule` with `reason ""`, `facts == {}`, `questions == {}`, no drops | B3, B13 | | (changed per ruling, 2026-12-19) |
 | STG2-48 | rules passed as a non-list (e.g. `None`) or list of dicts | raises `Stage2Error` | Errors table | |
 | STG2-49 | same input twice | `compile` is deterministic: the two `Compiled` have equal `rule_set`, `facts`, `questions`, `rule_table` | B41, B3 | |
 | STG2-50 | `compile` does not mutate `o` | `o` equals a deep copy taken before | B55, Compiled.o | |
@@ -223,7 +223,7 @@ Imports: `from v5.ontology import O, Type, Field, Subtype, Tool, Arg, Item, OPro
 |---|---|---|---|---|
 | STG2-144 | two non_code items used by kept rules, O order `user_asked_renew`, `user_confirmed` (rules in reverse order of use) | ids `K1` = `user_asked_renew`, `K2` = `user_confirmed` (O item order, not rule order) | B44, F5.19, G5.2 | |
 | STG2-145 | a stub non_code item between two good ones | ids stay gapless `K1`, `K2` | B44, B34 | |
-| STG2-146 | a non_code item reached only through the closure of a kept rule's code item | gets a question entry | B44 | |
+| STG2-146 | a non_code item reached only through the closure of a kept rule's code item | gets a question entry | B44 | | (changed per ruling, 2026-12-19) |
 | STG2-147 | question entry keys | exactly `id, item, facts, question, second, quote_from, key_args, on_unclear, skip, skip_value, allow, text_sha256`; `id == key` | B45, Files | |
 | STG2-148 | entry values | `question` = O item's question text unchanged; `second`, `quote_from`, `key_args`, `on_unclear`, `skip` copied from O | B45, F5.30, F5.41 | |
 | STG2-149 | item with skip, skip_value true | entry `skip_value true` | B45 | |
@@ -285,7 +285,7 @@ Imports: `from v5.ontology import O, Type, Field, Subtype, Tool, Arg, Item, OPro
 | STG2-205 | `patch_o_io`; `rule_set.json` top level is a list | `CompiledFormatError` | B53 | |
 | STG2-206 | `patch_o_io`; well-shaped files with a cross-file problem (a fact's `rules` edited) | no error: `load` does not run `check` | B53 | |
 | STG2-207 | `patch_o_io`; `O.json` missing and `facts.json` bad | `CompiledFormatError`; `problems[0]` mentions `O.json` | B53 | |
-| STG2-208 | `load` of a missing dir | `CompiledFormatError` | B53 | |
+| STG2-208 | `load` of a missing dir | `CompiledFormatError` | B53 | | (changed per ruling, 2026-12-19) |
 | STG2-209 | O with a duplicate item name and a read tool with `writes=True`; `patch_g1` makes `v5.ontology.validate` raise | `compile` returns, `check` does not raise and has no problem about O | B55 | |
 | STG2-210 | `compile` return type | `Compiled` with all nine fields; `Drop`/`Stub` frozen (assign raises `FrozenInstanceError`); `REASONS` tuple has the five contract strings | Interface | |
 | STG2-217 | real `ontology.save` + `ontology.load` (no `patch_o_io`): `load(out)` after `write(c, out)` | `load(out).o.to_dict() == c.o.to_dict()`; other fields as STG2-202 | B51, B53 | XG |

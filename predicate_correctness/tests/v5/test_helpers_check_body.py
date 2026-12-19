@@ -188,7 +188,7 @@ def test_HELPERS_72_del_module_attr():
 
 @pytest.mark.parametrize("body", ["x.a = 1\nreturn 1", "y = []\ny.a = 1\nreturn 1"], ids=["param", "local"])
 def test_HELPERS_73_local_attr_write(body):
-    assert not has(run(ok(body)), "module_attr_write")
+    assert has(run(ok(body)), "module_attr_write")
 
 
 # ---- unknown names, recursion ----

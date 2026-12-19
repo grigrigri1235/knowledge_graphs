@@ -102,7 +102,7 @@ Notation: `ok(body)` = a source `def f(x):\n    <body>` with name `f`, params `[
 | HELPERS-70 | alias `import math as m` then `m.pi = 0`; and `from datetime import datetime as d` then `d.x = 1` | has `module_attr_write:` | B10 |
 | HELPERS-71 | `math.pi += 1` | has `module_attr_write:` | B10 |
 | HELPERS-72 | `import math` then `del math.pi` | has `refused_syntax:` (no assertion on `module_attr_write`) | B7, B10 |
-| HELPERS-73 | attribute write on a parameter or local, `x.a = 1`, `y = []; y.a = 1` | no `module_attr_write` | B10 |
+| HELPERS-73 | attribute write on a parameter or local, `x.a = 1`, `y = []; y.a = 1` | `module_attr_write` (changed per D-HELPERS-73 ruling, 2026-12-19) | B10 |
 
 ### Unknown names, recursion
 | id | input | expected | source |

@@ -46,15 +46,15 @@ def test_STG2_2():
 
 def test_STG2_3():
     c = compile_lib([R1("under_renewal_limit AND no_fines")])
-    assert set(c.facts) == {"under_renewal_limit", "no_fines"}
-    for f in c.facts.values():
+    assert set(c.facts["facts"]) == {"under_renewal_limit", "no_fines"}
+    for f in c.facts["facts"].values():
         assert f["parts"]["a"] is not None
-    assert "TRUE" not in c.facts and "FALSE" not in c.facts
+    assert "TRUE" not in c.facts["facts"] and "FALSE" not in c.facts["facts"]
 
 
 def test_STG2_4():
     c = compile_lib([R1("TRUE")])
-    assert c.facts == {}
+    assert c.facts["facts"] == {}
     assert len(c.rule_set["rules"]) == 1
     assert c.rule_set["rules"][0]["logic"] == "renew_loan IMPLIES (TRUE)"
 
@@ -62,7 +62,7 @@ def test_STG2_4():
 def test_STG2_5():
     c = compile_lib([R1("FALSE")])
     assert len(c.rule_set["rules"]) == 1
-    assert c.facts == {} and c.drops == [] and c.stubs == []
+    assert c.facts["facts"] == {} and c.drops == [] and c.stubs == []
 
 
 def test_STG2_6():
@@ -232,8 +232,8 @@ def test_STG2_29():
 
 def test_STG2_30():
     c = compile_lib([R1(), EXC(cond="no_fines")])
-    assert c.facts["staff_member"]["rules"] == ["1"]
-    assert c.facts["no_fines"]["rules"] == ["1"]
+    assert c.facts["facts"]["staff_member"]["rules"] == ["1"]
+    assert c.facts["facts"]["no_fines"]["rules"] == ["1"]
 
 
 def test_STG2_31():
@@ -351,7 +351,7 @@ def test_STG2_47():
     assert all(d["disposition"] == "no_rule" and d["reason"] == ""
                for d in c.rule_set["dispositions"])
     assert len(c.rule_set["dispositions"]) == 10
-    assert c.facts == {} and c.questions == {} and c.drops == []
+    assert c.facts["facts"] == {} and c.questions["questions"] == {} and c.drops == []
 
 
 @pytest.mark.parametrize("bad", [None, [{"id": "C1.r1"}]], ids=["none", "dicts"])

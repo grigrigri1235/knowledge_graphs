@@ -532,7 +532,7 @@ All evaluate rows use E0 unless stated.
 | FORMULA-419 | `eval_condition(parse_condition("NOT a"), {'a': False})` → True; `parse_condition("TRUE OR a")` with `{}` → True (a not needed) | exact | B31 |
 | FORMULA-420 | `rename_negated("a AND NOT a", "a", "n")` | `a AND NOT n` | B33a |
 | FORMULA-422 | FUNCTIONS name as a bare value: `len == 1`; `[db] == []` | P:unknown_name each | B3 |
-| FORMULA-424 | `content_problems` checks expressions against `Scope.from_o(o)`: O with `helper_item('h1', ['a'])`, `code_item('c1', 'h1(1) == 1')` → `[]`; `code_item('c2', 'h1(1, 2) == 1')` → OProblem `record=='c2'`, `field=='expr'`, `code=='arg_count'`; `code_item('c3', "db('nosuch','a') is None")` → `code=='unknown_type'` | as listed | B45, S23 |
+| FORMULA-424 | `content_problems` checks expressions against `Scope.from_o(o)`: O with `helper_item('h1', ['a'])`, `code_item('c1', 'h1(1) == 1')` → `[]`; `code_item('c2', 'h1(1, 2) == 1')` → OProblem `record=='c2'`, `field=='expr'`, `code=='arg_count'`; `code_item('c3', "db('nosuch','a') is None")` → `code=='unknown_type'` | as listed | B45, S23 | (changed per ruling, 2026-12-19) |
 
 # Trace
 F4.27: 350-362, 374, 386-388

@@ -3,7 +3,7 @@
 Fake convention (FK): tests monkeypatch the stage functions on their own modules (`v5.envload.load_domain`, `v5.tagger.get_tags`, `v5.stage0.build_o`, `v5.splitter.split`, `v5.stage1.run_stage1`, `v5.stage2.compile/check/write`, `v5.paid_gate.install`) and build must call them as `module.func(...)` (not `from x import f`). Contract lists these calls as seams but gives no injection parameter; this is the assumed seam. Fake results are built from G1/G3/G2 dataclasses (`Stage1Result`, `Compiled`, `TagResult`, `DomainInputs`). Default fake world: 1 chunk C1 with sentences S1,S2; 2 kept rules citing S1,S2; no drops; stage2.check -> []. "OK world" = that. Every case also asserts summary.json == result.summary and key order of B32 unless stated.
 
 Reviewer additions to FK:
-- Also fake `v5.ontology.validate` (returns [] in the OK world), and patch `v5.ontology.O.save` (writes a small JSON file) and `v5.ontology.O.unknown_effect_tools` (returns []) on the class. These are G1 bodies.
+- Also fake `v5.ontology.validate` (returns [] in the OK world), and patch module function `v5.ontology.save(o, path)` (writes a small JSON file) and `v5.ontology.O.unknown_effect_tools` (returns []) on the class. These are G1 bodies.
 - Fake `v5.paid_gate.install` returns a fake gate whose `count()` returns 0 unless the case says otherwise. Fake `v5.backends.FileBackend`, `CannedDraftBackend` and `RealBackend` with small recorder classes.
 - Every OK-world run uses an empty `out` dir (or one holding `build.log`); see B3.
 - `rules` in the summary is derived from `Compiled.rule_set` (S35). The fake `Compiled.rule_set` must hold as many kept rules as the case says (shape per `RB/contracts/stage2.md` Files, `rule_set.json`). Uncited sentences come from `rule_set["dispositions"]` rows `{sentence, disposition, rule_ids, reason, model_rule_ids}`.
@@ -53,7 +53,7 @@ Reviewer additions to FK:
 | BLD-33 | out holds an unrelated file `notes.txt` and no build.log | exit 2, reasons == [`out dir is not a build dir`], `failed` true, `result.summary` has all 19 keys, notes.txt content unchanged, load_domain fake not called, no `compiled/` created. Whether summary.json is written into that dir is not asserted (AR-G2-B1) | B3, A1-X15 | |
 | BLD-34 | out does not exist | created, build runs | CLI --out | |
 | BLD-35 | Failed run (exit 6) into a folder that had an old pass (build.log, summary.json with exit 0, compiled/build_ok.json) | no `build_ok.json` after | B3, F7.79, B31 | |
-| BLD-36 | `tags_path` valid JSON object, fake get_tags records calls | get_tags not called; build_o receives the file's tag entries (the dict, or an object holding it) | CLI --tags, G3.12 | |
+| BLD-36 | `tags_path` valid JSON object `{"get_x": {"tag": "read"}}`, fake get_tags records calls and returns `w.tag_result` | get_tags called once with `table ==` the parsed dict; build_o 2nd arg `is` the returned TagResult; exit 0 (changed per D-G2-1 ruling, 2026-12-19) | CLI --tags, G3.12 | |
 | BLD-37 | `tags_path` missing | exit 2, reason `bad tags file`, get_tags and build_o not called, summary written, stage1_status null | A1-X17 | |
 | BLD-38 | `tags_path` bad JSON; and JSON list (2 params) | same as BLD-37 | A1-X17 | |
 | BLD-39 | tags_path points to a file that does not exist yet; fake install() creates it with a valid table | exit 0, no `bad tags file` (so the read came after install) | B5, A1-X17 | |
@@ -119,8 +119,8 @@ Reviewer additions to FK:
 | BLD-97 | stop before the end, 3 params: Stage1Aborted at C1, Stage1Pending at C1, stage2.compile raises Stage2Error | stage2.check fake not called; reasons == exactly the one stop reason (`aborted at C1` / `pending at C1` / `internal error: Stage2Error`); no gate reason | B12, F7.67 | |
 | BLD-98 | exit 1, 5, 6 each | `compiled/` files still written (fake write ran), no build_ok.json | B12, F7.67, B31 | |
 | BLD-99 | drops: 5 dropped rules | still exit 6 (no count limit), no accept-list option in parse_args (`--accept` is an unknown flag) | B36, F7.81 | |
-| BLD-100 | Stage1Result.rules_reaching_stub 25.0, 4 kept rules, no Stage 2 stubs or drops | summary rules_reaching_stub 25.0; exit 0 (report only). Case with Stage 2 drops or stubs not pinned (AR-G2-B4) | B24, F7.83 | |
-| BLD-101 | 0 kept rules (rule_set empty), Stage1Result.rules_reaching_stub 0.0 | summary rules_reaching_stub 0.0; exit 6 only for `no rules` | B24 | |
+| BLD-100 | 4 kept rules C1.r1..r4; rules_reaching_stub list: (a) [C1.r1] (b) [C1.r1, C9.r9] (c) [C1.x1] with rules[1].folded=[C1.x1] | each: summary rules_reaching_stub 25.0 (float); exit 0 (changed per D-G2-3 ruling, 2026-12-19) | B24, F7.83 | |
+| BLD-101 | rule_set with 0 rules; rules_reaching_stub list [] or [C1.r1] | summary 0.0 (float, no ZeroDivisionError); exit 6 with `no rules` (changed per D-G2-3 ruling, 2026-12-19) | B24 | |
 | BLD-102 | chunk C1 has S1,S2,S3; dispositions: S1 `rule`, S2 and S3 `no_rule` | uncited_sentences {"C1":["S2","S3"]}; exit 0 | B25, F7.84 | |
 | BLD-103 | dispositions: S1 `exception`, S2 `no_rule` (C1 has S1,S2) | uncited_sentences {"C1":["S2"]} | B25, F7.85 | |
 | BLD-104 | C2 lost (lost_sentences {"C2":["S3"]}); dispositions S3 `no_rule`, S1 `rule` | "C2" not a key of uncited_sentences; lost_sentences {"C2":["S3"]} | B25 | |
@@ -152,7 +152,7 @@ F3.78 BLD-108 · F3.79 BLD-108 · F4.162 BLD-30 · F5.37 BLD-88,BLD-124 · F7.18
 ## Review
 
 Reviewer (Opus), 2026-12-19. Final call on this list.
-- FK: added fakes for `ontology.validate`, `O.save`, `O.unknown_effect_tools`, the gate and the backend classes (all G1/G3 bodies). Added: stdout is checked through `main`, since `main` prints the report lines. Added: `rules` comes from `Compiled.rule_set`; unbindable = Stub reason starts `unbound name`.
+- FK: added fakes for `ontology.validate`, `ontology.save(o, path)`, `O.unknown_effect_tools`, the gate and the backend classes (all G1/G3 bodies). Added: stdout is checked through `main`, since `main` prints the report lines. Added: `rules` comes from `Compiled.rule_set`; unbindable = Stub reason starts `unbound name`.
 - Fixed a wrong expectation: BLD-31 had no `build.log`, so B3 would exit 2. Added `build.log`. BLD-35 now names the old-pass files.
 - BLD-33: pinned reasons, all summary keys in `result.summary`, notes.txt unchanged, no stage run. Left summary.json-on-disk open (AR-G2-B1).
 - BLD-46: split. Direct PaidCallRefused → `paid call refused`. New BLD-61: BackendError with that cause → `aborted at tagger` required (AR-G2-B2).

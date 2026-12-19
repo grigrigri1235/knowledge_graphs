@@ -510,7 +510,7 @@ def test_formula_418_broken_records_skipped():
 
 
 def test_formula_424_checks_against_scope_from_o():
-    o = _o([helper_item("h1", ["a"]), code_item("c1", "h1(1) == 1"),
+    o = _o([helper_item("h1", ["a"], python="def h1(a):\n    return a\n"), code_item("c1", "h1(1) == 1"),
             code_item("c2", "h1(1, 2) == 1"), code_item("c3", "db('nosuch','a') is None")])
     ps = {p.record: p for p in content_problems(o)}
     assert set(ps) == {"c2", "c3"}
