@@ -238,7 +238,8 @@ class _Run:
 
         def put(k, act, reason):
             cur = fates.get(k)
-            if cur is None or (act == "drop" and cur[0] == "stub"):
+            if cur is None or (act == "drop" and cur[0] == "stub") or (
+                    act == "drop" and reason == "no usable name" and cur[1] != reason):
                 fates[k] = (act, reason)
 
         # (1) field rules
@@ -577,9 +578,62 @@ class _Run:
             self.apply_drop("rules", i, faults[i][0], faults[i][1])
         return bool(faults)
 
+    # ---------------------------------------------------------- prepass
+    def prepass(self) -> None:
+        """Bad names, null parents, parent cycles and wrong-typed fields, before any merge."""
+        d = self.d
+        fates: dict[tuple[str, int], tuple[str, str]] = {}
+        for key in ("code_items", "question_items", "helper_items", "subtypes"):
+            for i, p in enumerate(d[key]):
+                if not isinstance(p.get("name"), str):
+                    fates[(key, i)] = ("drop", "no usable name")
+        for i, p in enumerate(d["subtypes"]):
+            if (("subtypes", i) not in fates and not isinstance(p.get("parent"), str)):
+                fates[("subtypes", i)] = ("drop", "stub still broken in structure")
+        par = {s.name: s.parent for s in self.o.subtypes}
+        for i, p in enumerate(d["subtypes"]):
+            if ("subtypes", i) not in fates:
+                par[p["name"]] = p["parent"]
+        for i, p in enumerate(d["subtypes"]):
+            if ("subtypes", i) in fates:
+                continue
+            seen, n = set(), p["name"]
+            while isinstance(n, str) and n in par:
+                n = par[n]
+                if n == p["name"]:
+                    fates[("subtypes", i)] = ("drop", "stub still broken in structure")
+                    break
+                if n in seen:
+                    break
+                seen.add(n)
+        for key in ("code_items", "question_items", "subtypes"):
+            texts, lists = _draft._KINDS[key][2], _draft._KINDS[key][3]
+            for i, p in enumerate(d[key]):
+                if (key, i) in fates:
+                    continue
+                bad = []
+                for k in texts:
+                    if p.get(k) is not None and not isinstance(p.get(k), str):
+                        bad.append(k)
+                        p[k] = None
+                for k in lists:
+                    v = p.get(k)
+                    if v is not None and not (isinstance(v, list) and all(isinstance(x, str) for x in v)):
+                        bad.append(k)
+                        p[k] = []
+                if bad:
+                    fates[(key, i)] = ("stub", "wrong type: " + ", ".join(bad))
+        for (key, i), (act, reason) in sorted(fates.items()):
+            if act == "stub":
+                self.apply_stub(key, i, reason)
+        for (key, i), (act, reason) in sorted(fates.items(), key=lambda kv: (kv[0][0], -kv[0][1])):
+            if act == "drop":
+                self.apply_drop(key, i, reason)
+
     # ---------------------------------------------------------- main
     def run(self) -> Outcome | None:
         d = self.d
+        self.prepass()
         parts = sum(len(d[k]) for k in _PKIND)
         cap = 3 * parts + 1
         rnd = 0
@@ -622,6 +676,8 @@ def check_and_fix(raw: dict, o: "O", rules: list["Rule"], chunk: "Chunk") -> Out
         dr = _draft.from_dict(stripped)
     except _draft.DraftFormatError as e:
         return _lost(str(e) or "bad draft shape")
+    if dr.no_rule_reason is not None and not isinstance(dr.no_rule_reason, str):
+        return _lost("no_rule_reason must be text or null")
     if not _txt(dr.chunk_id):
         return _lost("chunk_id is missing")
     if not dr.rules and not _txt(dr.no_rule_reason):
@@ -635,7 +691,5 @@ def check_and_fix(raw: dict, o: "O", rules: list["Rule"], chunk: "Chunk") -> Out
         return pt.split(":", 1)[1] if ":" in pt else pt
     run.warnings = [CheckWarning(w.kind, _wpart(w), w.detail) for w in ws]
     run.d = nd.to_dict()
-    if dr.chunk_id != chunk.id:
-        run.warnings.append(CheckWarning("chunk_id_replaced", chunk.id, f"draft chunk_id {dr.chunk_id!r} replaced"))
     run.d["chunk_id"] = chunk.id
     return run.run()

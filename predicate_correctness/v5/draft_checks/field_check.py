@@ -215,7 +215,8 @@ class _Checker:
         for g in node.generators:
             it = self.ev(g.iter, inner)
             v = self.element(it)
-            if v is None and it is _UNK:
+            if (v is None and it is _UNK) or (v is not None and isinstance(it, _Node)):
+                # O does not say whether a [] path is a list or a map keyed by data: log it
                 self.log("unknown_loop", g.iter)
             self.bind(g.target, v, inner)
             for c in g.ifs:
@@ -245,7 +246,7 @@ def _parse(expr: str) -> ast.Expression | None:
 
 def field_check(expr: str, o: "O", *, item_types: Mapping[str, RecType] | None = None) -> FieldResult:
     """Check every literal key read after db/db_all/shown/shown_all against O's field paths."""
-    src = expr.strip()
+    src = expr
     tree = _parse(expr)
     if tree is None:
         return FieldResult([], [])
@@ -262,7 +263,7 @@ def item_record_type(expr: str, o: "O", *, item_types: Mapping[str, RecType] | N
     tree = _parse(expr)
     if tree is None:
         return None
-    c = _Checker(o, item_types, expr.strip())
+    c = _Checker(o, item_types, expr)
     try:
         v = c.ev(tree.body, {})
     except RecursionError:
