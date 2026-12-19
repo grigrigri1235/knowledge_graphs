@@ -1,0 +1,23 @@
+# Session C fix brief (test writers and builders, 2026-12-19)
+
+Root `/home/azureuser/code_projects`, branch `v5-extract`, main checkout. RB = `v5_architechture/rule_building/rebuild/`.
+Read first: `RB/briefs/phase2_common.md` sections 1, 2, 4. Then your row in `RB/session_c/fix_batch.md`.
+Other agents work in the same checkout at the same time. Commit only named paths (never `git add -A`, never `git commit -a`). If `.git/index.lock` exists, wait 10 s and retry.
+Run Python only as `~/.venvs/v5/bin/python`. Pytest: `cd predicate_correctness && ~/.venvs/v5/bin/python -m pytest tests/v5/<file> -q`.
+Report at most 100 words. Stay under 100k tokens.
+
+## Test writer
+- Read `~/.claude/skills/tdd/SKILL.md` first.
+- Read: the review files of your row, the module contract `RB/contracts/<module>.md`, rulings in `RB/session_c/ar_rulings_*.md` that name your module. Never read code bodies under `predicate_correctness/v5/`. Signatures you need are in the contract.
+- One test per BLOCKER and SHOULD, named `test_<findingid>_<short>` (e.g. `test_O7_1_...`). Use the review's blind test case. Test through the public interface.
+- Each test must fail on the current code for a behavior reason, not an import error. If one passes now, keep it and say so in the report.
+- If the review case looks wrong against the contract, follow the contract and say so in the report.
+- Write `predicate_correctness/tests/v5/test_<name>_sc_review.py`. Commit only that file: `Session C tests FX-xx`.
+
+## Builder
+- If your row is an e2e or seam failure, read `~/.claude/skills/diagnosing-bugs/SKILL.md` first.
+- Read: the review files of your row, the test file, the module contract. Code is wrong by default.
+- Edit only the code files of your row. Never edit anything under `predicate_correctness/tests/`.
+- A test you think is wrong: append a row to `RB/session_c/disputes.md` and move on.
+- Done: your test file passes, and `tests/v5` passes except failures in other rows' files (another agent may be mid-edit; list them, do not fix them).
+- Commit only your code files: `Session C fix FX-xx: <one line>`.
