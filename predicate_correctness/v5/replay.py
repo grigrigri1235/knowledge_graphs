@@ -194,7 +194,7 @@ def replay(convs: list[SavedConv], guard: "Guard", *, out_dir: str,
     if gate is None:
         gate = paid_gate.install(forbid_reads=_FORBID_READS)
     if gate_start is None:
-        gate_start = 0  # direct callers pass the gate's count at their own start
+        gate_start = _gate_count(gate)  # only refusals during this replay count
 
     rows: list[dict] = []
     err_rows: list[dict] = []
