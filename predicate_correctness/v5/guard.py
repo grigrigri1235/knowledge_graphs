@@ -27,6 +27,8 @@ if TYPE_CHECKING:
 _PREFIX = "BLOCKED by policy guardrail:"
 _MSG_UNKNOWN_TOOL = _PREFIX + " unknown tool {tool}."      # notes LEAD-2
 _MSG_GUARD_ERROR = _PREFIX + " guard error."               # notes LEAD-2
+_MSG_SEVERAL_CALLS = _PREFIX + (" several tool calls in one message. Send one tool call per "
+                                "message.")                # B24, AR-C2-R5
 _PENDING_TEXT = "Guard answer pending: this step cannot be decided until the answer arrives."
 _WINDOW_TYPE = "generic_v5"                                # notes LEAD-3
 _HOWS = ("combine", "skip", "blocking_value", "allow", "pending")
@@ -281,6 +283,19 @@ class Guard:
             for action in raw_circ:
                 if action not in known:
                     problems.append(f"circuit {action!r}: not an O action name")
+        # F4-3: a circuit key must also be a tool of compiled.o, else the real tool's
+        # calls never select it and get `no_rule` allows. A fake O without `tools`
+        # (tests) is not checked here; a real Ontology always has the list.
+        o_tools = getattr(getattr(compiled, "o", None), "tools", None)
+        if o_tools is not None:
+            try:
+                o_names = {getattr(t, "name", None) for t in o_tools}
+            except TypeError:
+                problems.append("compiled O: tools is not a list")
+            else:
+                for action in raw_circ:
+                    if action not in o_names:
+                        problems.append(f"circuit {action!r}: not a tool of O.json")
         # A rule whose action has no circuit key, or whose circuit leaves it out, is a
         # problem (GD-015 ruling).
         for rid, rule in rules.items():
@@ -327,7 +342,9 @@ class Guard:
             rec.tool = "respond"
         elif step.kind == "call":
             tool = self._compiled.o.tool_by_real(step.name)   # once per check (F3.31)
-            if tool is None:                                   # [1e:14]
+            # [1e:14]; AR-C2-R1: the tool of kind `respond` is the reply action, not a
+            # callable tool, so a call named `respond` that resolves to it is a miss.
+            if tool is None or getattr(tool, "kind", None) == "respond":
                 rec.done = rec.build("block", "unknown_tool",
                                      _MSG_UNKNOWN_TOOL.format(tool=step.name))
                 return None
@@ -347,7 +364,9 @@ class Guard:
 
         if step.kind == "reply":
             text = step.args.get("text") if isinstance(step.args, Mapping) else None
-            return window.Pending(action="respond", args={}, reply_text=text)
+            # F4-4: the O reply tool has the arg `text` (B5), so Pending.args holds it.
+            args = {"text": text} if isinstance(text, str) else {}
+            return window.Pending(action="respond", args=args, reply_text=text)
         call = getattr(step, "call", None)
         raw = call.args if call is not None else step.args
         if raw is None:   # B31, B-X22
@@ -505,7 +524,7 @@ class EpisodeGuard:
         return {"records": []}
 
     def check(self, state: dict, executed: list[dict], msg: dict, index: int) -> dict:
-        """Check every step of `msg` in order; rec dict (B24, B24a, B25)."""
+        """Check the step(s) of `msg`; at most one call step (B24, B24a, B25)."""
         try:
             messages = list(executed) + [msg]
             make = self._make if self._make is not None else conversation.parse
@@ -514,6 +533,8 @@ class EpisodeGuard:
             steps = [s for s in conv.steps if s.index == at]
             if not steps:
                 rec = self._error_record(index, "no_steps")   # LEAD-6
+            elif sum(1 for s in steps if s.kind == "call") >= 2:   # B24, AR-C2-R5
+                rec = self._error_record(index, "several_calls", _MSG_SEVERAL_CALLS)
             else:
                 recs = [self._guard.check(conv, s, {}) for s in steps]
                 rec = next((r for r in recs if r.decision != "allow"), recs[-1])  # LEAD-5
@@ -535,12 +556,13 @@ class EpisodeGuard:
         return {"blocked": blocked, "feedback_text": feedback,
                 "decision": rec.decision, "record": record}
 
-    def _error_record(self, index: int, text: str) -> CheckRecord:
+    def _error_record(self, index: int, text: str,
+                      message: str = _MSG_GUARD_ERROR) -> CheckRecord:
         ss = getattr(self._guard, "_state_source", None)
         return CheckRecord(step=index, tool="", action=None, decision="block",
                            reason="guard_error", rules=[], failing_rules=[], facts={},
                            questions=[], db=getattr(ss, "label", None), allows=[],
-                           errors=[text], pending=[], message=_MSG_GUARD_ERROR)
+                           errors=[text], pending=[], message=message)
 
     def commit(self, state: dict, rec: dict) -> None:
         """Call ran: advance state (B26). Only the record is stored."""
