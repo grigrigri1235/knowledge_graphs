@@ -12,4 +12,7 @@ The current plan is `rule_building/rebuild_plan.md`. The spec is `rule_building/
 - [pref-short-chat](pref-short-chat.md): short chat.
 - [pref-writing-style](pref-writing-style.md): plain writing.
 
+## History
+- [rebuild-session-a](rebuild-session-a.md): step 0, phase 1 progress, the Managed Identity finding, budget lessons (2026-12-19).
+
 Links inside these pages to deleted pages are dead on purpose. Read them at `v5-old` only if needed.

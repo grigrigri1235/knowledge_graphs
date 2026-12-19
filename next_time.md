@@ -1,4 +1,4 @@
-# Next time: start here (end of v5 session 4, 2026-12-19)
+# Next time: start here (end of v5 session A, 2026-12-19)
 
 Older versions: `git log -- next_time.md`.
 
@@ -6,43 +6,51 @@ Older versions: `git log -- next_time.md`.
 v5 turns a written policy (airline, retail) into rules that a guard checks before each agent step. Code builds an object map from the database and tool schemas. An LLM tags tools and writes rules, one policy chunk at a time. Code compiles the rules.
 We only build code. No real-model runs. Every test and run is $0.
 
-## State
-- Branch `v5-extract`. The plan commit is the latest.
-- Session 4 made one decision: **rebuild v5 from the spec**. The user approved the plan.
-  - Agent copy: `v5_architechture/rule_building/rebuild_plan.md`. Read it whole. It is the instruction set.
-  - User copy: `rebuild_plan.pdf` (5 pages).
-- The current code is to be deleted in step 0 (v4 and v5 both). The 92 p12 findings are now a list of traps, not a fix list.
-- Session-3 docs are still uncommitted. Step 0 commits them.
-- W0-A (paid gate, branch `w0a-paid-gate`) is not merged. It is pushed in step 0 and rebuilt in phase 2.
+## State (branch `v5-extract`, not pushed after bd10199)
+- The plan is `v5_architechture/rule_building/rebuild_plan.md`. Read it whole. This session owns it now (the planning session stopped editing it).
+- Step 0 is done. Old code is at tag `v5-old`.
+- Phase 1 work lives in `v5_architechture/rule_building/rebuild/` (call it RB). Done:
+  - 1a/1a': `facts/sec_*.md` (564 facts), `v4_inventory_a.md`, `v4_inventory_b.md`.
+  - 1b: `module_map.md` (21 modules; Opus builders: `paid_gate`, `formula`, `guard`), `gaps_resolved.md` (section A = user items), `contracts/<module>.md` v0 after the seam merge (`seam_decisions.md` S1-S54), merged `contracts.md` (generated; edit the per-module files).
+  - 1c: `traps.md` (92 findings: 74 covered, 8 void, 10 not covered).
+  - 1f part: `predicate_correctness/tests/v5/conftest.py` $0 guard + `test_zero_cost_guard.py` (17 pass). `trace.md` + `tools/trace.py` (24 facts still MISSING, listed in `editor_open.md`).
+- 1d council: partly in. `council/A1_fable.md`, `council/A2_opus.md`, `council/B_fable.md` are written. `A1_opus`, `A2_fable`, `B_opus` were still running at handoff. If their files exist, commit them. If not, skip them; do not rerun.
+  - Known blockers: A1-F1 (guard loads a failed build; fix: `build_ok.json` marker), A1-F2 (Stage 2 drops miss gate 6), A2-O1 (`events(tool=)` real vs O names; scope + state filter), A2-O2 (draft_checks round cap too low), B-F1 (multi-call or zero-step message not ruled).
+- Not done: 1d merge + fixes, 1e user batch, 1f skeleton + final commit.
 
-## Next: Session A of the plan (step 0 + phase 1, contracts)
-The user starts it by typing:
+## Next: finish Session A (one short session)
+1. Merge council files into `RB/council/fixes.md`. Rule: Fable wins a disagreement. One Opus medium agent does the merge, reading only the `council/*.md` files and `editor_open.md`. It also rules on B-F5, B-F8, B-F15 that B_fable left "not checked".
+2. Sonnet editors apply `fixes.md` to the contracts, one per drafter group (same groups as `briefs/editor.md` used). Then rerun `tools/trace.py` and regenerate `contracts.md`.
+3. 1e: one numbered user batch as `.tex` to PDF: `gaps_resolved.md` section A (U1-U10, X.1-X.12), council user items, plus: restore `lessons/question_style.md` from `v5-old` as a Stage 1 prompt asset (S54); install pytest into which env (none has it; the test used `PYTHONPATH=/tmp/v5_pytest_pkgs`). Each item with a recommendation.
+4. After the answers: apply them, freeze contracts v1 (later changes go in `amendments.md`), skeleton by 3-4 Sonnet low agents (`predicate_correctness/v5/`, bodies `raise NotImplementedError`, `pyproject.toml` package `v5`), check `pytest` collects `tests/v5/`, commit.
 
+Suggested first message:
 ```
-/chief-of-staff Run Session A of v5_architechture/rule_building/rebuild_plan.md: step 0 (save, tag v5-old, push, delete) then phase 1 (spec readers + v4 inventory -> module map and contracts -> traps + Fable/Opus council -> one user question batch -> freeze, skeleton, $0 conftest). Follow the plan's model rules and walls. End with the handoff steps.
+/chief-of-staff Finish Session A of v5_architechture/rule_building/rebuild_plan.md from next_time.md: merge council files into fixes.md, apply fixes, user batch PDF, then freeze + skeleton. One reviewer per step, keep subagents under 100k, keep the lead's context small. End with the handoff steps.
 ```
 
-Then Session B (phase 2, 2-3 sessions) and Session C (phase 3). Each one gets its first message from the `next_time.md` that the session before it writes.
+## Lessons from session A
+- Subagent slices were too big. 9 agents passed 100k tokens. Keep each reader to about 600 contract lines plus its facts.
+- The 6-agent council cost about 850k tokens. The user asked if this was overkill. Recommended from now on: one reviewer per slice (Fable for subtle, Opus otherwise). Not confirmed by the user yet; ask in the 1e batch.
+- The lead's context hit 223k. The user wants less. Read reports, not files. Log reports in RB files (`seam_log.md`, `editor_open.md`) instead of in chat.
 
 ## The user's rules
-- Use many subagents in parallel. Easy or short tasks go to Sonnet 5.5 at low effort. Hard tasks go to Opus 5.5. Subtle tasks go to Fable. Details are in the plan.
-- The council is Fable xhigh + Opus 5.5 xhigh. Fable wins ties.
+- Use many subagents in parallel. Sonnet writes, Opus and Fable judge (commit 4838d33). Details in the plan.
 - Design questions go to the user, batched, numbered, each with a recommendation. The user does not review the contracts.
 - A hole caused by what the model writes is fixed in the Stage 1 prompt only.
 - Anything the user reads: `.tex` to PDF. Check the rendered pages first.
 - Chat is short and plain.
-- Commits are local, with named paths. Never `git add -A`. Push only in step 0 (the user approved that), otherwise ask.
-- Never write to `predicate_correctness/output/` except a new run folder. Committing the folder is fine.
+- Commits are local, with named paths. Never `git add -A`. Ask before pushing.
+- Never write to `predicate_correctness/output/` except a new run folder.
+- No agent imports or runs `vendor/`, `third_party/` or `v5-old` code outside pytest with the conftest guard.
 
 ## Key paths
-Under `v5_architechture/rule_building/` unless noted.
-
 | Path | What |
 |---|---|
-| `rebuild_plan.md` | The plan. Start here. |
-| `report/report_full.tex`, `report/full/sec_*.tex` | The spec. |
-| `report/design_sheet.md` | Spec facts with status tags. |
-| `specs/*_format.md` | File formats. |
-| `review/p12_review.md` | 92 traps (design agents only, never test agents). |
-| `decisions.md` | Decision log. Grep "session 4". |
-| `../wiki/pref-*.md` | User preferences. |
+| `v5_architechture/rule_building/rebuild_plan.md` | The plan. |
+| `v5_architechture/rule_building/report/report_full.tex`, `report/full/sec_*.tex` | The spec. |
+| `RB/briefs/` | Agent briefs (common, design lead, drafter, editor, council). |
+| `RB/contracts/`, `RB/contracts.md` | Contracts v0. |
+| `RB/council/` | Council findings. |
+| `v5_architechture/rule_building/decisions.md` | Decision log, "Session A". |
+| `v5_architechture/wiki/index.md` | Wiki (prefs + history). |

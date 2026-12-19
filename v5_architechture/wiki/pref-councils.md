@@ -18,3 +18,4 @@ Category: User preferences. Related: [window councils](council-window.md), [drop
 
 ## Session 4 change (2026-12-19)
 - For the v5 rebuild, the user set the council to Fable xhigh and Opus 5.5 xhigh only. When they disagree, Fable wins. This SUPERSEDES the Fable/Sonnet/Opus council for that work. Source: `rule_building/rebuild_plan.md`.
+- On 2026-12-19 (session A) the user asked if the 6-agent council (Fable + Opus per slice) was overkill. The lead agreed and proposed one reviewer per slice (Fable for subtle, Opus otherwise). Not confirmed by the user yet.
