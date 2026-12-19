@@ -184,3 +184,28 @@ def test_install_is_idempotent(paid_gate):
     from v5 import paid_gate as mod
 
     assert mod.install() is paid_gate
+
+
+def test_deliberate_fixture_keeps_earlier_leak(paid_gate, request):
+    """A refusal recorded before a deliberate-refusal test must stay in the footer count."""
+    from v5 import paid_gate as mod
+
+    fixture_fn = request._fixturemanager.getfixturedefs("drop_deliberate_refusals", request.node)[-1].func
+
+    with pytest.raises(PaidCallRefused):
+        mod.refuse("fake earlier leak")
+    with_leak = paid_gate.refused()
+    assert with_leak[-1].detail == "fake earlier leak"
+
+    # Run one deliberate-refusal test body under its own copy of the fixture.
+    inner = fixture_fn()
+    next(inner)
+    paid_gate.reset_counter()
+    with pytest.raises(PaidCallRefused):
+        mod.refuse("deliberate")
+    with pytest.raises(StopIteration):
+        next(inner)
+
+    # The earlier leak is back, the deliberate refusal is gone.
+    assert paid_gate.refused() == with_leak
+    # The module-wide fixture on this test then drops the fake leak itself.

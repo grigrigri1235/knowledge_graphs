@@ -37,15 +37,22 @@ def paid_gate():
 
 @pytest.fixture
 def drop_deliberate_refusals():
-    """For tests that trigger a refusal on purpose: clear the counter afterwards.
+    """For tests that trigger a refusal on purpose: drop only that test's refusals.
 
-    Keeps deliberate refusals out of the terminal footer, so a footer above 0
-    means a refusal nobody asked for.
+    The refusal list is put back to what it was before the test. So deliberate
+    refusals stay out of the terminal footer, and a refusal recorded by an
+    earlier test (a real leak) stays in. A footer above 0 means a refusal
+    nobody asked for.
+
+    `Gate` has no public way to put refusals back, so this writes the private
+    list under the gate's own lock.
     """
+    earlier = _GATE.refused()
     try:
         yield
     finally:
-        _GATE.reset_counter()
+        with _GATE._lock:
+            _GATE._refusals[:] = earlier
 
 
 def pytest_terminal_summary(terminalreporter, exitstatus, config) -> None:
