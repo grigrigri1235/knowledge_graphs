@@ -23,3 +23,8 @@ Format: `## AR-<module>-<n>`: contract line, the change, the reason, what it blo
 
 ## AR-stage1-2 (2026-12-19, Opus case reviewer, Q11)
 - stage1 Result: add one line "`dropped_rules` ids are global rule ids". Cases pin global ids (reviewer reading of the Result comment). Blocks: nothing.
+
+## AR-draft-1 (2026-12-19, Opus case reviewer, Q1)
+- draft B19: `atom_case` cannot be reached. formula B26/B29 send any upper-case word or bad atom to `bad_token`, so the parse fails first and draft reports `condition_parse` (B18).
+- Proposed: "draft B19: remove `atom_case`, or say an atom that is not lower case is reported as `condition_parse` (formula B29 `bad_token`)."
+- Blocks: nothing (no case written for `atom_case`). No block/allow, cost or run-shape effect.
