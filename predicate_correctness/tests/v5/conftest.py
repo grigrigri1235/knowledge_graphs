@@ -35,6 +35,19 @@ def paid_gate():
     return _GATE
 
 
+@pytest.fixture
+def drop_deliberate_refusals():
+    """For tests that trigger a refusal on purpose: clear the counter afterwards.
+
+    Keeps deliberate refusals out of the terminal footer, so a footer above 0
+    means a refusal nobody asked for.
+    """
+    try:
+        yield
+    finally:
+        _GATE.reset_counter()
+
+
 def pytest_terminal_summary(terminalreporter, exitstatus, config) -> None:
     by_path: dict[str, int] = {}
     for r in _GATE.refused():

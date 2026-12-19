@@ -273,12 +273,14 @@ def test_BAK_107_constructs_with_args():
     RealBackend("a", 1, model="m", api_key="k", budget=5, approved=True)
 
 
+@pytest.mark.usefixtures("drop_deliberate_refusals")
 def test_BAK_108_complete_refuses(paid_gate):
     paid_gate.reset_counter()
     with pytest.raises(PaidCallRefused):
         RealBackend().complete("k", REQ_A)
 
 
+@pytest.mark.usefixtures("drop_deliberate_refusals")
 def test_BAK_109_refusal_recorded(paid_gate):
     paid_gate.reset_counter()
     with pytest.raises(PaidCallRefused) as ei:
@@ -288,6 +290,7 @@ def test_BAK_109_refusal_recorded(paid_gate):
     assert paid_gate.refused()[-1].path == "other"
 
 
+@pytest.mark.usefixtures("drop_deliberate_refusals")
 def test_BAK_110_two_calls_two_refusals(paid_gate):
     paid_gate.reset_counter()
     b = RealBackend()
@@ -297,12 +300,14 @@ def test_BAK_110_two_calls_two_refusals(paid_gate):
     assert paid_gate.count() == 2
 
 
+@pytest.mark.usefixtures("drop_deliberate_refusals")
 def test_BAK_111_args_ignored():
     b = RealBackend("x", model="m", approved=True, budget=100)
     with pytest.raises(PaidCallRefused):
         b.complete("k", REQ_A)
 
 
+@pytest.mark.usefixtures("drop_deliberate_refusals")
 def test_BAK_113_paid_refused_not_backend_error():
     assert not issubclass(PaidCallRefused, BackendError)
     with pytest.raises(PaidCallRefused):
@@ -318,6 +323,7 @@ def test_BAK_114_no_paid_path_names():
         assert not hasattr(backends, name), name
 
 
+@pytest.mark.usefixtures("drop_deliberate_refusals")
 def test_BAK_115_only_other_refusal(paid_gate):
     paid_gate.reset_counter()
     with pytest.raises(PaidCallRefused):

@@ -9,7 +9,7 @@ from g2_build_fakes import make_cfg, real_env_root
 
 
 # ===== slice A XG block =====
-def test_BLD_22_real_backend_real_gate(tmp_path, monkeypatch):
+def test_BLD_22_real_backend_real_gate(tmp_path, monkeypatch, drop_deliberate_refusals):
     from v5 import build
 
     def no_connect(*a, **k):

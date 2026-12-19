@@ -18,6 +18,9 @@ import pytest
 
 from v5.paid_gate import PaidCallRefused
 
+# Every refusal in this file is on purpose. Keep them out of the footer.
+pytestmark = pytest.mark.usefixtures("drop_deliberate_refusals")
+
 
 def _last(gate):
     return gate.refused()[-1]
