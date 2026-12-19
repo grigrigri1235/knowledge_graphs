@@ -34,3 +34,4 @@
 - 2026-12-19: O6 (draft) GAPS: 0 blocker, 2 should (O6-1 = F3-1 deep nesting RecursionError, fix in formula condition.py:109; O6-2 broken subtype skips parent_unknown, caught later). Confirms O5-1 fix goes in prompt.py only.
 - 2026-12-19: paid_gate review tests: tests/v5/test_paid_gate_sc_review.py (PG-101..113, 16 items): 14 fail (expected, builder next), 2 pass (F5-4, F5-5: check why). No network call.
 - 2026-12-19: O14 (fact_eval) GAPS: 0 blocker, 1 should (O14-1 nested subtype unclear_allow flag/question result not passed to guard record; verdict right). Prior 5 fixes landed.
+- 2026-12-19: O11b (build) CLEAN: 0 blocker, 0 should, 3 nits. review_build_2 fix landed; --tags passes table= correctly.
