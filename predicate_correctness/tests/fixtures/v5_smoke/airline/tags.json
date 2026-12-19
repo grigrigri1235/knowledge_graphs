@@ -1,0 +1,102 @@
+{
+ "tools": [
+  {
+   "tool": "book_reservation",
+   "tag": "create",
+   "target_arg": null,
+   "target_type": "reservation",
+   "reason": "smoke fixture"
+  },
+  {
+   "tool": "calculate",
+   "tag": "read",
+   "target_arg": null,
+   "target_type": null,
+   "reason": "smoke fixture"
+  },
+  {
+   "tool": "cancel_reservation",
+   "tag": "update",
+   "target_arg": "reservation_id",
+   "target_type": "reservation",
+   "reason": "smoke fixture"
+  },
+  {
+   "tool": "get_reservation_details",
+   "tag": "read",
+   "target_arg": null,
+   "target_type": null,
+   "reason": "smoke fixture"
+  },
+  {
+   "tool": "get_user_details",
+   "tag": "read",
+   "target_arg": null,
+   "target_type": null,
+   "reason": "smoke fixture"
+  },
+  {
+   "tool": "list_all_airports",
+   "tag": "read",
+   "target_arg": null,
+   "target_type": null,
+   "reason": "smoke fixture"
+  },
+  {
+   "tool": "search_direct_flight",
+   "tag": "read",
+   "target_arg": null,
+   "target_type": null,
+   "reason": "smoke fixture"
+  },
+  {
+   "tool": "search_onestop_flight",
+   "tag": "read",
+   "target_arg": null,
+   "target_type": null,
+   "reason": "smoke fixture"
+  },
+  {
+   "tool": "send_certificate",
+   "tag": "update",
+   "target_arg": "user_id",
+   "target_type": "user",
+   "reason": "smoke fixture"
+  },
+  {
+   "tool": "think",
+   "tag": "read",
+   "target_arg": null,
+   "target_type": null,
+   "reason": "smoke fixture"
+  },
+  {
+   "tool": "transfer_to_human_agents",
+   "tag": "read",
+   "target_arg": null,
+   "target_type": null,
+   "reason": "smoke fixture"
+  },
+  {
+   "tool": "update_reservation_baggages",
+   "tag": "update",
+   "target_arg": "reservation_id",
+   "target_type": "reservation",
+   "reason": "smoke fixture"
+  },
+  {
+   "tool": "update_reservation_flights",
+   "tag": "update",
+   "target_arg": "reservation_id",
+   "target_type": "reservation",
+   "reason": "smoke fixture"
+  },
+  {
+   "tool": "update_reservation_passengers",
+   "tag": "update",
+   "target_arg": "reservation_id",
+   "target_type": "reservation",
+   "reason": "smoke fixture"
+  }
+ ]
+}

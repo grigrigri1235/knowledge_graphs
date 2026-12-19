@@ -1,0 +1,110 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{../../style/v5doc}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\begin{document}
+\doctitle{Session C plan}{2026-12-19. Source: next\_time.md, next\_time\_g1/g2/g3.md, phase2\_common.md. State at \code{a15856a}: 4441 pass, 4 fail.}
+
+\dochead{Flow}
+\begin{center}
+\begin{tikzpicture}[node distance=5mm,
+ st/.style={draw=v5blue,fill=v5blue!6,rounded corners,align=center,minimum height=1.1cm,text width=2.7cm,font=\small},
+ ar/.style={-{Stealth},thick,color=v5blue}]
+\node[st] (s0) at (0,0) {0. Fix 4 build tests};
+\node[st] (s1) at (3.3,0) {1. Merge files, rule ARs};
+\node[st] (s2) at (7.2,1.6) {2. End-to-end lane};
+\node[st] (s3) at (7.2,-1.6) {3. Phase 3 review, stand-in};
+\node[st] (s4) at (10.9,0) {4. Report};
+\draw[ar] (s0)--(s1);
+\draw[ar] (s1.east)--++(3mm,0)|-(s2.west);
+\draw[ar] (s1.east)--++(3mm,0)|-(s3.west);
+\draw[ar] (s2.east)--++(3mm,0)|-(s4.north west);
+\draw[ar] (s3.east)--++(3mm,0)|-(s4.south west);
+\node[font=\small,color=v5amber] at (7.2,0) {run in parallel};
+\end{tikzpicture}
+\end{center}
+
+All files go to \code{RB/session\_c/}. Agent reports: at most 100 words. Lead hands off at 120k context. RB = \code{v5\_architechture/rule\_building/rebuild/}.
+
+\dochead{Step 0. Four failing build tests}
+BLD\_22, 58, 59, 121. A Sonnet medium test writer reads the build contract, the tests and the pytest output. It does not read code bodies.
+\begin{itemize}
+\item Setup bug (env\_root, canned answers): fix the test on a tests branch.
+\item Test is right: dispute in \code{disputes.md}. A Sonnet builder fixes \code{build.py}. The lead greps that the builder commit has no \code{tests/}.
+\end{itemize}
+Done when the full suite is green.
+
+\dochead{Step 1. Merge per-group files and rule ARs}
+One parallel batch.
+\begin{itemize}
+\item C1.1 Sonnet low: trace into \code{RB/trace.md}. Lists facts with no case.
+\item C1.2 Sonnet low: disputes into \code{RB/disputes.md} (all ruled, table only).
+\item C1.3 Opus medium: rule the G1 ARs.
+\item C1.4 Opus medium: rule G2 CONTRACT-FIX, AR-G2-1, formula B45 and LOW item; G3 A1, A7, B5, replay \code{step}, \code{Arg.path}, module\_map drift.
+\item Rulers write \code{ar\_rulings\_g1.md} and \code{\_g23.md}. Each item: ruling, contract edit, code/test change, user-batch yes/no.
+\item C1.5 Sonnet low: apply contract edits to \code{RB/amendments.md} and \code{RB/contracts/}.
+\item C1.6 Per code change: Sonnet blind test writer, then Sonnet builder.
+\end{itemize}
+\begin{v5box}
+\textbf{User batch.} G3 Q4 passes the rule: in one message with two calls, does call 2 see call 1's DB effect? Any ruler item marked yes joins it. One numbered batch, each item with a recommendation.
+\end{v5box}
+
+\dochead{Step 2. End-to-end lane (Stage 0 to guard)}
+\begin{itemize}
+\item C2.1 Sonnet medium case designer: \code{RB/cases/e2e.md}. Three groups: made-up domain, airline canned draft, retail canned draft. Plus guard polarity cases with real fact\_eval, questions and formula (block and allow both seen).
+\item C2.2 Opus medium case reviewer. Final call.
+\item C2.3 Sonnet test writers, 3 slices (made-up, airline, retail + polarity): \code{tests/v5/test\_e2e\_*.py}. Fakes only at LLM backends.
+\item C2.4 Failing tests: Sonnet builder (code is wrong by default). Disputes: one Opus arbiter, batched.
+\end{itemize}
+
+\dochead{Step 3. Phase 3}
+Runs parallel with step 2 where files do not overlap. A reviewer reads the spec (\code{report\_full.pdf}), contract, facts and one code slice. A blocker gap gets a case, a blind test and a fix. One review per slice, no re-review. Batches of about 7, about 21 reviewers.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\hd{id} & \hd{slice} & \hd{reviewer}\\
+\midrule
+F1--F3 & formula: check+language\_spec, evaluate, condition & Fable high\\
+F4 & guard.py & Fable high\\
+F5 & paid\_gate fixes (\code{09789a7} diff) & Fable high\\
+F6 & rest of paid\_gate.py & Fable high\\
+O1--O2 & Stage 0: envload+backends+tagger; stage0 & Opus medium\\
+O3--O4 & ontology (two halves) & Opus medium\\
+O5 & Stage 1: splitter + stage1 & Opus medium\\
+O6--O8 & draft; draft\_checks (two halves) & Opus medium\\
+O9--O11 & Stage 2: stage2 (two halves); helpers + build & Opus medium\\
+O12--O14 & runtime: conversation+window; state+questions; fact\_eval & Opus medium\\
+O15 & replay & Opus medium\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Stand-in run}, after reviews are fixed:
+\begin{itemize}
+\item C3.1 Sonnet medium recon: how build and replay get LLM answers. Pick about 10 airline conversations from \code{partner\_runs}. Write \code{standin\_runbook.md}.
+\item C3.2 Sonnet medium agents play gpt-5.3-codex (tagger and Stage 1 answers). One build of the airline rules.
+\item C3.3 Haiku agents play gpt-6-luna (run-time questions), about 1 per conversation, in parallel.
+\item C3.4 Replay. Output in \code{predicate\_correctness/output/v5\_rebuild\_standin/}. No paid API call.
+\end{itemize}
+
+\dochead{Step 4. Report}
+C4.1 Sonnet writes \code{report.tex} and the PDF: tables and a pipeline figure. C4.2 Opus reviews tex and rendered PNG pages, one fix round. The lead checks the pages.
+
+\dochead{Agent roles}
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\hd{role} & \hd{model} & \hd{used in}\\
+\midrule
+Test writer, builder, mergers, recon & Sonnet low/medium & steps 0--3\\
+Rulers, case reviewer, arbiter, O reviewers & Opus medium & steps 1--4\\
+Spec-gap reviewers F1--F6 & Fable high & step 3\\
+Stand-in answer agents (run-time) & Haiku & step 3\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\dochead{Housekeeping and cost}
+Remove the six phase-2 worktrees after a check for uncommitted work (8.4G free). Add wiki page \code{rebuild-session-c.md}, update \code{next\_time.md}, commit locally with named paths. Cost guess: about 45 agents, 3--4M tokens. Biggest parts: 21 reviewers and the stand-in answer agents.
+\end{document}

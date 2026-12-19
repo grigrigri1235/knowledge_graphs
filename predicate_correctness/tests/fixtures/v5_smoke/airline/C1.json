@@ -1,0 +1,8 @@
+{"no_rule_reason": null,
+ "rules": [{"id": "r1", "action": "cancel_reservation", "condition": "user_confirms_cancel",
+            "sentences": ["S1"], "description": null, "exception_of": null, "exception_subtype": null}],
+ "code_items": [],
+ "question_items": [{"name": "user_confirms_cancel", "speaker": "user",
+                     "ask": "Did the user confirm the cancellation?", "yes_forms": ["yes"], "no": ["no"],
+                     "default": "no", "second": "Confirmed?", "sentences": ["S1"]}],
+ "subtypes": [], "helper_items": []}
