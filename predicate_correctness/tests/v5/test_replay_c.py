@@ -170,7 +170,7 @@ def test_rp_081_main_happy_path(env):
     inputs, o, live = env.source_args[0]
     assert inputs is env.inputs and o is env.o and live is None
     assert len(env.load_args) == 1
-    assert str(env.load_args[0]["dir"]) == str(env.compiled)
+    assert str(env.load_args[0]["dir"]) == str(env.compiled.parent)
     assert env.load_args[0]["state_source"] is env.sentinel
     for name in ("checks.jsonl", "errors.jsonl", "summary.json", "replay.log"):
         assert (env.out / name).exists()
@@ -286,7 +286,7 @@ def test_rp_095_missing_data(env, tmp_path):
 
 
 def test_rp_096_paid_call_refused(env):
-    env.guard.raises = paid_gate.PaidCallRefused("socket")
+    env.guard.raises = paid_gate.PaidCallRefused("fake")
     assert run(env.argv()) == 2
     p = env.out / "errors.jsonl"
     assert not p.exists() or p.read_text().strip() == ""
