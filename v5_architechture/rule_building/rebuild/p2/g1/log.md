@@ -37,3 +37,4 @@
 - 2026-12-19 ontology built f1178e1: 363/364, D-ontology-1 open (ONT-190 expects only 'tool', code also gives 'reference' per B53).
 - 2026-12-19 D-ontology-1 ruled by Fable: test wrong (B53 reference correct). ONT-190 input changed.
 - 2026-12-19 ontology 364/364 after ONT-190 fix. FLAKE seen: for about a minute every ontology test file stopped at session start with conftest 'forbidden_read open _llmcache', then passed on rerun with no change. Likely caused by a concurrent process (the stage0 builder was running pytest in W). Cause not found. For Session C: look at the conftest _llmcache tripwire for false hits.
+- 2026-12-19 ontology review r1: FIX, 2 must (non-text kind raises TypeError in from_dict/validate_dict; content_check not wrapped so validate can raise), 4 should. AR-ontology-3 (B8 round trip on invalid O), AR-ontology-4 (subtype_test name) filed.

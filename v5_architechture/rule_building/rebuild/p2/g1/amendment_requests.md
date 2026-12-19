@@ -34,3 +34,12 @@ Format: `## AR-<module>-<n>`: contract line, the change, the reason, what it blo
 - Options: (a) keep: such a domain cannot build (exit 2, clear message); (b) exempt the generic `respond` from the B16 original-name check; (c) rename the domain tool's original-name check scope.
 - Lead recommends (b): B16 exists to stop two real tools mapping to one name; the generic `respond` has no real name.
 - Blocks: ST0-152 only. Airline and retail have no tool named `respond` (not checked against tool lists by the lead; reviewer said so only for the fixture). Run shape for an odd domain only: listed in user_questions.md.
+
+## AR-ontology-3 (2026-12-19, Opus code reviewer, ontology r1)
+- B8 (save/load round trip) breaks for an invalid O. `save` drops keys per B43 and AR-ontology-1 (`broken` on helper/layer-0 items; effect/target_* on read tools). So the problem that `validate` reported is gone after reload.
+- Risk: an invalid O saved and reloaded passes validate (fail-open), only if some caller saves an O that failed validate.
+- Proposed: B8 holds for a valid O only; add "callers save an O only after `validate` returns no problem" (build/stage0 side), or make `save` refuse an O with problems.
+- Blocks: nothing in G1 tests.
+
+## AR-ontology-4 (2026-12-19, wording)
+- B59: name the subtype-test edge kind `subtype_test` (the builder's choice; the contract names no kind). Blocks nothing.
