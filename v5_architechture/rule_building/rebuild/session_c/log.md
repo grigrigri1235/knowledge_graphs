@@ -110,3 +110,4 @@
 - 2026-12-19 run 2 build exit 5: stub rate 21.7% (5 stubs, all "bad key_args: <bare arg> is not a call_arg or target_id item of O"). Regression from the new key_args lesson (part 3 had key_args []). Fable R8 diagnosing + ruling. Run 2 answers kept as is (answer-once).
 - 2026-12-19 R8 built 34cbbc2 (bare key_args resolved via rule action, draft B43b). K8-6 test bug (validate args) sent back to T. Run 2 dir renamed output/v5_rebuild_standin_p4_run2. Run 3 in output/v5_rebuild_standin_p4/: tagger + C1 reused (hash match), C2-C6 fresh.
 - 2026-12-19 run 3 C5: hours_since again; S47 again on cancel rule, no transfer exception (2 of 2). Handoff written handoff_part5.md (lead context near 120k).
+- 2026-12-19 run 3 build exit 0, 22 rules, 0 stubs. Handing off to a new coordinator session for replay, analysis, report.

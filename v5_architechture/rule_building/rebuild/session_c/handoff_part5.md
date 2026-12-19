@@ -18,7 +18,7 @@ You are the coordinator (chief-of-staff). All work goes to subagents. Hand off a
 - Code landed, suite green (last full run 4760+ pass, 0 new failures): `hours_since` built-in (P4-A), subtype-free exception for record-free actions (P4-B), window widen W2 / agent-quoted widen (P4-C, P4-R2 83b25f9), prompt s1-5 (P4-D, P4-D2), bare key_args resolved via rule action (P4-R8 34cbbc2), build exit 2 prints reason.
 - Review `reviews/review_part4_fixes.md`: RV4-1..3 fixed. NITs not done.
 - Env fixes from retro (e3e94b8): brief_fix contract-quote rule, formula call-rule line, runbook fresh-dir line. Wiki `agent-environment-fixes.md` updated.
-- Stand-in runs: run 1 aborted (`PC/output/v5_rebuild_standin_p4_abort1`, C1 dropped S8). Run 2 exit 5 on key_args stubs (`..._p4_run2`). Run 3 in progress in `PC/output/v5_rebuild_standin_p4/airline_build`: tagger + C1 reused by hash, C2-C5 answered, C6 stand-in was running at handoff.
+- Stand-in runs: run 1 aborted (`PC/output/v5_rebuild_standin_p4_abort1`, C1 dropped S8). Run 2 exit 5 on key_args stubs (`..._p4_run2`). Run 3 in progress in `PC/output/v5_rebuild_standin_p4/airline_build`: tagger + C1 reused by hash, C2-C6 answered. Build exit 0, 22 rules, stub rate 0 (`summary.json`). Compiled output ready for replay.
 
 ## Findings so far (put in the report)
 - Fix 1 took: C5 writes `hours_since(created_at) <= 24` as DB code (runs 2 and 3).
@@ -27,7 +27,7 @@ You are the coordinator (chief-of-staff). All work goes to subagents. Hand off a
 - M1 (major, parked for user): tool output in the judge's window. Fable pick: defer.
 
 ## Next
-1. Check C6 result: build exit must be 0 (`summary.json`). If 1/5/6: report, diagnose (Sonnet + diagnosing-bugs), no stand-in rewrite. A code fix means a new run.
+1. Build done (exit 0). If replay finds a code bug: diagnose (Sonnet + diagnosing-bugs), test first, no stand-in rewrite. A code fix that changes Stage 1 requests means a new build run.
 2. Replay per runbook §3-4 into `PC/output/v5_rebuild_standin_p4/`, Haiku stand-ins per `RB/session_c/standin_brief_p4.md` "Replay stand-in" (fan out ~1 Haiku per conversation, at most 8 at once). Use the same 15 rows as part 3.
 3. Analysis, split in 2-3 agents (part 3's single analyst hit 140k): blocks vs part 3 table (`standin_results.md` §1; guards in `ar_rulings_part4.md` R5 "Only an LLM build can check"), new blocks among old allows, rule listing diff. Note row 4 cause correction (recon fix 2 §0).
 4. Report `RB/session_c/report_part4.{tex,pdf}` (copy style of `report_part3.tex`): fixes, run results vs part 3, the S47 gap, parked majors (M1, S47 design if it is major). Then wiki page `rebuild-session-c.md` part 4 entry, log, and end with the handoff skill.
