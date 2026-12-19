@@ -26,6 +26,30 @@ For each chunk, the model sees the chunk, O so far, and the rules made from earl
 Code applies each answer to O before the next chunk.
 So O grows chunk by chunk.
 A later chunk can reuse what an earlier one added.
+The figure shows the loop.
+
+% figure: the chunk loop (stage1.md; draft.md B35; draft_checks.md B3-B6)
+\begin{figure}[H]
+\begin{center}
+\begin{tikzpicture}[every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}}]
+\node[data] (ch) at (0,0) {chunk $C_i$ of the policy};
+\node[data] (ctx) at (4.6,1.9) {O so far and the rules of earlier chunks};
+\node[llm] (m) at (4.6,0) {Stage~1 model call, one per chunk};
+\node[data] (d) at (9.2,0) {draft};
+\node[code] (fx) at (9.2,-2.2) {fix-ups: derived-from lists, key arguments};
+\node[code] (rd) at (4.6,-2.2) {check round: stub or drop the failed parts};
+\node[code] (ap) at (0,-2.2) {apply the draft to O};
+\draw[arr] (ch)--(m);
+\draw[arr] (ctx)--(m);
+\draw[arr] (m)--(d);
+\draw[arr] (d)--(fx);
+\draw[arr] (fx)--(rd);
+\draw[arr] (rd)--node[above,font=\scriptsize]{no fault}(ap);
+\draw[arr] (rd.south east) .. controls +(0.9,-1.1) and +(-0.9,-1.1) .. node[below,font=\scriptsize]{a fault: run another round}(rd.south west);
+\draw[arr] (ap)--node[left,font=\scriptsize,align=right]{next chunk,\\ larger O}(ch);
+\end{tikzpicture}
+\end{center}
+\end{figure}
 
 % block 4.2 [S]
 The model's answer for one chunk is a \emph{draft}.
@@ -49,11 +73,15 @@ Its reason: a question costs a model call at every check.
 The answer can also be wrong.
 
 A question item can carry a \emph{skip}.
-A skip is a code expression on the question item.
-When it is true, the item takes a set value, its \emph{skip value}.
+When the skip is true, the item takes a set value, its \emph{skip value}.
 No question is asked then.
-% prompt as run (Skip rules section), not on the sheet
-The prompt asks the model to use a skip only for a case that code can decide.
+% prompt s1-6 P2 and P10 (skip lines); code: draft_checks.md B24, B33, B39; stage2.md B18
+The prompt asks for a skip that is one boolean name of O.
+Code accepts more: any expression that passes the formula checker and the field check.
+The prompt also asks that a skip never reach a question item, directly or through a code item.
+Code checks this one.
+Stage~2 makes such an item a stub (section~5).
+The prompt asks for a skip value of true only where the policy waives the question.
 
 A subtype's test is a code expression or a question item.
 A \emph{helper} is a small Python function the model writes.
@@ -85,7 +113,7 @@ Rule &
 \code{sentences}.
 \code{condition}: names, \code{AND}, \code{OR}, \code{NOT}, parentheses, \code{TRUE}, \code{FALSE}. Each name is a boolean O name. \code{IMPLIES}, \code{ALWAYS}, \code{EVENTUALLY}, \code{NEXT} and \code{UNTIL} are refused. &
 \code{description}.
-\code{exception\_of} and \code{exception\_subtype}: both set or both null (see Exceptions, below). \\
+\code{exception\_of} and \code{exception\_subtype}: both set or both null. One case differs: on a record-free action, \code{exception\_subtype} is null (see Exceptions, below). \\
 Code item &
 \code{name}, \code{expr}, \code{sentences}.
 \code{value\_type}: one of string, integer, number, boolean, object, list, any. An item named in a condition is boolean.
@@ -135,7 +163,7 @@ This is a small language with a fixed list of names, functions and forms.
 It is not Python.
 Reason: code can check every expression before anything runs.
 The language has comparisons, \code{and}, \code{or}, \code{not}, arithmetic, and a few functions.
-The functions read database records, the versions shown to the user, and earlier tool calls.
+The functions read database records, the versions shown to the user, earlier tool calls, and the hours since a stored time.
 \code{db(type, id)} reads one record of that type.
 \code{args} holds the pending call's arguments.
 
@@ -265,8 +293,10 @@ Dict \code{\{\}}. Set. Set and dict comprehensions. \code{lambda}. \code{:=}. f-
 \code{db\_all} & 1 & All records of that type, as a list. The type is a text constant. \\
 \code{shown} & 2 & Like \code{db}, but the version the user was shown before this step, or None. \\
 \code{shown\_all} & 1 & Like \code{db\_all}, for the versions shown to the user. \\
-\code{events} & 0 to 1, keywords \code{tool} and \code{ok} & Earlier executed tool calls, as a list of dicts, filtered by tool name and by success (True or False). \\
-\code{date} & 1 & A \code{\textquotesingle{}YYYY-MM-DD\textquotesingle{}} or \code{\textquotesingle{}YYYY-MM-DD HH:MM:SS\textquotesingle{}} text as a date-time, or None when it does not parse. A date alone gives midnight. \\
+\code{events} & 0 to 1, keywords \code{tool} and \code{ok} & Earlier executed tool calls, as a list of dicts, filtered by tool name and by success (True or False). The tool name is a text constant that names an O action. \\
+\code{date} & 1 & A \code{\textquotesingle{}YYYY-MM-DD\textquotesingle{}} or \code{\textquotesingle{}YYYY-MM-DD HH:MM:SS\textquotesingle{}} text as a date-time, or None when it does not parse. A date alone gives midnight. The stored form with a \code{T} gives None. \\
+% ar_rulings_part4 R1; formula.md B5, T58a, T58b
+\code{hours\_since} & 1 & The hours from a stored time to \code{today}, as a number. It is negative when the time is after \code{today}. The text is \code{YYYY-MM-DD}, \code{YYYY-MM-DD HH:MM:SS} or \code{YYYY-MM-DDTHH:MM:SS}. A time window is written \code{hours\_since(x) <= 24}. \\
 \code{len} & 1 & The length of a list or a text. \\
 \code{sum} & 1 & The sum of a list of numbers. \\
 \code{any}, \code{all} & 1 & True when one element, or every element, of a list is true. \\
@@ -276,6 +306,12 @@ Dict \code{\{\}}. Set. Set and dict comprehensions. \code{lambda}. \code{:=}. f-
 \code{exists} & 1 & True when the value is not None. \\
 \bottomrule
 \end{xltabular}
+
+% commit 77c128e (code item value as a bare name), commit f5dea36 (argument items); fact_eval.md B30
+A bare O name in an expression reads that item's value.
+Read this way, a code item's value may be a number or a text, not only True or False.
+A call-argument or target-id name reads that argument of the pending call.
+A name in a rule's condition is different: its value must be True or False.
 
 At run time, an expression can still fail.
 The table gives each case.
@@ -299,6 +335,7 @@ a field is missing and is read as \code{x.get(\textquotesingle{}k\textquotesingl
 \code{<}, \code{<=}, \code{>} or \code{>=} compares two texts & a letter-by-letter compare: \code{\textquotesingle{}1000\textquotesingle{} <= \textquotesingle{}90\textquotesingle{}} is True (section~7, row~6) \\
 an arithmetic operand is None or not a number (text, list, dict or a bool); unary minus on a non-number & the blocking value \\
 division, \code{\%} or \code{//} by zero; \code{0 ** -1}; float overflow; a complex result & the blocking value \\
+\code{hours\_since} gets a value that is not text in one of its forms, or \code{today} is None & the blocking value \\
 a number is not finite (NaN or infinity), as an operand or a result & the blocking value \\
 a number is too big for a float, as in \code{10 ** 400 / 3}, or a huge whole number is the final value & the blocking value, never an error out of the guard \\
 \code{min}, \code{max}, \code{abs} or \code{round} gets a non-number (a bool is not a number here) & the blocking value \\
@@ -308,11 +345,6 @@ a number is too big for a float, as in \code{10 ** 400 / 3}, or a huge whole num
 \code{**} has a huge exponent & no size limit. So \code{10 ** 10 ** 8} can freeze the guard. \\
 \bottomrule
 \end{xltabular}
-
-The prompt asks the model to read a field as \code{x[\textquotesingle{}k\textquotesingle{}]}.
-It asks for \code{.get}, \code{exists} or \code{is None} only when the policy sentence speaks about absence.
-Reason: a direct read of a missing value already blocks.
-So the model needs no extra code for it.
 
 % block 4.6 [F]
 The prompt's section on the language is never written by hand.
@@ -326,12 +358,18 @@ Some sentences loosen an earlier rule for one kind of object (``members of kind 
 The model writes such a sentence as an \emph{exception rule}.
 \code{exception\_of} names the parent rule: a local id earlier in this draft, or the global id of an earlier rule.
 \code{exception\_subtype} names the subtype the exception is for.
+% ar_rulings_part4 R2; draft.md B21
+It is null only on a \emph{record-free} action: a tool of O with no argument that refers to a type.
+\code{respond} counts as record-free.
+Reason: such an action names no record, so a subtype could never match one.
 % not on sheet: the next three checks are read from the draft format spec and the draft checker (built)
 Code checks four things.
 The parent exists.
 The parent is not itself an exception, so there are no chains.
 The parent has the same action.
-The subtype exists in O or in this draft.
+The subtype exists in O or in this draft, or it is null and the action is record-free.
+An exception that fails a check is dropped.
+Its parent stays in force.
 
 Stage~2 writes each exception into its parent rule (section~5).
 
@@ -350,45 +388,69 @@ Shape & Exactly one function, named like the item. Its arguments are exactly \co
 Imports & Only \code{datetime} and \code{math}, at the top. A \code{from} import cannot name a refused name, a refused attribute or a module: \code{from datetime import sys as s} is refused. \\
 Outside world & No file or network access. No clock and no randomness: the time comes in as an argument. \\
 Refused syntax & A class definition; \code{global}; \code{lambda}; a nested function definition; \code{nonlocal}; \code{while} (only \code{for} loops); \code{with}; \code{async for}, \code{async def}, \code{async with}; \code{await}; \code{yield}, \code{yield from}; decorators; annotations. In a \code{match} statement, the attribute names in a pattern are checked like any other attribute. \\
-Refused names & \code{\_\_import\_\_} \code{breakpoint} \code{builtins} \code{compile} \code{delattr} \code{dir} \code{eval} \code{exec} \code{exit} \code{getattr} \code{globals} \code{help} \code{id} \code{importlib} \code{input} \code{locals} \code{memoryview} \code{object} \code{open} \code{os} \code{print} \code{quit} \code{setattr} \code{subprocess} \code{super} \code{sys} \code{type} \code{vars}. \\
-% not on sheet: .os .sys .subprocess are in the helper checker's deny list, not in the prompt's list
-Refused attributes & Any that starts with \code{\_}, \code{co\_}, \code{f\_}, \code{gi\_}, \code{cr\_}, \code{ag\_} or \code{tb\_}. And \code{.choice} \code{.choices} \code{.ctime} \code{.format} \code{.format\_map} \code{.func\_closure} \code{.func\_code} \code{.func\_globals} \code{.getrandbits} \code{.gmtime} \code{.localtime} \code{.monotonic} \code{.mro} \code{.now} \code{.os} \code{.perf\_counter} \code{.process\_time} \code{.randint} \code{.random} \code{.randrange} \code{.shuffle} \code{.sleep} \code{.strftime\_now} \code{.subprocess} \code{.sys} \code{.time} \code{.time\_ns} \code{.today} \code{.uniform} \code{.urandom} \code{.utcnow} \code{.with\_traceback}. Assigning to or deleting an attribute is refused, such as \code{math.pi = 0} or \code{datetime.datetime = datetime.date}. \\
-Builtins & Only \code{abs} \code{all} \code{any} \code{bool} \code{dict} \code{divmod} \code{enumerate} \code{filter} \code{float} \code{int} \code{isinstance} \code{len} \code{list} \code{map} \code{max} \code{min} \code{range} \code{reversed} \code{round} \code{set} \code{sorted} \code{str} \code{sum} \code{tuple} \code{zip}, and the error classes \code{Exception} \code{ValueError} \code{TypeError} \code{KeyError} \code{IndexError} \code{AttributeError} \code{OverflowError} \code{ZeroDivisionError}. \\
+Names and attributes & A fixed list of names is refused, such as \code{eval}, \code{open} and \code{sys}. So is a fixed list of attributes, such as \code{.now} and \code{.random}. Any attribute that starts with \code{\_}, \code{co\_}, \code{f\_}, \code{gi\_}, \code{cr\_}, \code{ag\_} or \code{tb\_} is refused. Assigning to or deleting an attribute is refused, such as \code{math.pi = 0}. The reference box at the end of this section gives the full lists. \\
+Builtins & Only a fixed list, such as \code{len}, \code{range} and \code{sorted}, and eight error classes. The reference box gives the list. \\
 Size & At most 80 lines, 4000 characters and 600 syntax nodes. Every line break counts as a line end, a lone \code{\textbackslash r} included. \\
 Numbers & No cap. Big literals, large \code{range()} bounds and \code{**} are allowed. So a huge loop can freeze the guard. No time limit is set. \\
 \bottomrule
 \end{xltabular}
 
 At run time, a helper that raises an error gives the blocking value.
-\code{raise} and \code{try} are both allowed (section~7, row~5).
+The helper checker allows \code{raise} and \code{try}.
+The prompt asks the model not to catch errors in a helper (table below).
+Code cannot catch a helper that does (section~7, row~5).
 A helper that gets a missing record (None) as an argument is not run.
 The call gives the blocking value.
 A None inside a list argument gives the blocking value too.
 A helper returns a plain value: a number, a text, True or False, None, or a list or dict of those.
 A NaN or an infinite number anywhere in that value gives the blocking value.
-The prompt asks the model not to change a helper's arguments.
-% scope "for a helper used as a test" added; the sheet line says only "every path returns True or False"
-It also asks that every path of a helper return True or False, for a helper used as a test.
 
 % block 4.9 [F]
+% sources: draft.md B35, B42, B43b (AR-P4-R8); draft_checks.md B3-B5, B10-B11, B16-B22, B24-B40
 \textbf{Checks on each draft.}
 Code checks every draft before it applies it.
-The field rules of the draft table come first.
-Then four checks look at what the parts mean.
-After a pass of all these checks, code stubs or drops the parts that failed (section~7).
-It then runs the checks again.
-One pass is a \emph{round}.
+First it makes two fix-ups.
+Then it runs the checks in \emph{rounds}.
+One round runs every check of the table on the draft as it stands.
+Code then stubs or drops the parts that failed (section~7).
+It runs a new round on the result.
 Code stops when a round finds no fault.
+So the result does not depend on the order of the checks.
 
-\textbf{1. O after the merge.}
-Code merges the draft into a copy of O.
-It runs O's own checks on the result.
+\begin{xltabular}{\linewidth}{@{}L{3.0cm}Y L{4.4cm}@{}}
+\toprule
+\hd{Check} & \hd{What it reads} & \hd{On failure} \\
+\midrule
+\endhead
+\multicolumn{3}{@{}l}{\emph{Fix-ups, once, before the rounds}} \\
+Derived-from list & A code item's expression. Code writes the list of O names it reads. & No failure. A model list that differs gives a warning. \\
+Key argument by argument name & A \code{key\_args} entry that is not an item name, such as \code{order\_id}. Code looks for it among the call arguments of the actions whose rules in this draft name the question. & Exactly one match: the entry becomes that call-argument item. Code logs a \code{key\_arg\_resolved} warning. Else the entry stays, and the question-text check stubs the item. \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Checks, in every round}} \\
+Field rules & Each part's fields, as in the draft table above. & Item or subtype: stub. Rule or helper: dropped. \\
+O after the merge & The draft merged into a copy of O: expressions, skip names, subtype parents, test items, reserved names, and cycles between items. & Stub. A bad skip goes to the skip check. \\
+Field check & Every literal key read from a database record, in code expressions, skips and subtype tests. & Stub. A bad skip goes to the skip check. \\
+Question text & A \code{\{placeholder\}} in the question or its second wording. The key arguments: at most 2, no repeats, call-argument or target-id items of one tool. & Stub. \\
+Skips & The skip, checked as a code expression, field check included. & Stub, or the skip is cleared (below). \\
+Helpers & Each helper's source, by the Helpers table above. & Helper dropped. Items that call it become stubs in the next round. \\
+Rule check & The action is an O tool or \code{respond}. The condition parses. Each name is a boolean O name. An exception passes the four checks of Exceptions, above. & Rule dropped. A dropped exception leaves its parent in force. \\
+Arguments per rule & Every \code{args[\textquotesingle{}k\textquotesingle{}]} read that the rule reaches. & Rule dropped. \\
+Binding & Every call-argument and target-id item that the rule reaches. & Rule dropped. \\
+Reply rule & A rule on \code{respond} that reaches a stub. & Rule dropped. Reason: a stub would block every reply. \\
+\bottomrule
+\end{xltabular}
+
+A rule that reads a stub is kept, so it blocks its action.
+In each round, code applies the stubs before the rule drops.
+The build summary lists every dropped rule (section~7).
+
+\textbf{O after the merge.}
 Only the problems the draft adds count.
-These cover expressions, the names in skips, subtype parents, test items, cycles between items, and names the formula language reserves.
-Code finds cycles from the names each expression uses, as well as from the stored derived-from lists.
+Code finds cycles from the names each expression uses.
+It also uses the stored derived-from lists.
 So two items whose expressions name each other form a cycle, whatever their lists say.
 
-\textbf{2. Field check.}
+\textbf{Field check.}
 Every literal key read from a database record must be a field of that record's O type at that path.
 This covers reads after \code{db}, \code{db\_all}, \code{shown} and \code{shown\_all}, with \code{x[\textquotesingle{}k\textquotesingle{}]}, \code{x.get(\textquotesingle{}k\textquotesingle{})} or an index, nested fields included.
 A loop variable over typed records keeps their type.
@@ -397,8 +459,6 @@ So is a code item that holds a row: code types it by walking its expression once
 On a map keyed by data, such as a flight's dates, a literal key is a data key: \code{dates[\textquotesingle{}2024-05-01\textquotesingle{}]} passes.
 On such a map, a literal key that is a field of the map's elements is a problem.
 For example, \code{db(\textquotesingle{}flight\textquotesingle{}, F)[\textquotesingle{}dates\textquotesingle{}].get(\textquotesingle{}status\textquotesingle{})} leaves out the date level, so it fails.
-The check runs on code expressions, skips and subtype tests.
-When it fails, the item becomes a stub.
 
 The field check does not cover five shapes.
 Two hold a record of unknown type: a record passed into a helper, and a loop over a list of unknown type.
@@ -408,10 +468,9 @@ The other three are not logged: values read from \code{args}, the inside of a fi
 So every field the check can type exists in O.
 Nothing is claimed for the rest.
 The prompt tells the model that field names are checked only in the shapes the check covers.
-
 No check covers the keys of argument elements, such as \code{qty} in each element of \code{args[\textquotesingle{}lines\textquotesingle{}]} (section~7, row~3).
 
-\textbf{3. Arguments per rule.}
+\textbf{Arguments per rule and binding.}
 A rule can read only arguments its own action has.
 Code collects every \code{args[\textquotesingle{}k\textquotesingle{}]} read that the rule reaches: through the items in its condition, their skips, and subtype tests.
 % not on sheet: decisions log D2 (stubs skipped)
@@ -419,17 +478,11 @@ A read inside an item that is already a stub does not count.
 A read is valid for a rule on action A only when A has an argument \code{k}, under its O name or its real name.
 A nested path counts by itself or by its top segment: \code{lines} for \code{lines[].qty}.
 % not on sheet: binding check, rule 9 of the draft format spec (built)
-The same holds for call-argument and target-id items the rule reaches, also through a question's key arguments and through subtype parents.
+The same holds for call-argument and target-id items the rule reaches.
+This includes a question's key arguments and subtype parents.
 Each must belong to the rule's action.
-When a read fails this, code drops the rule.
-The build summary lists it (section~7).
-Code applies stubs first, then this drop.
-It checks the rules again in the next round.
-So the result does not depend on the order of the checks.
-The prompt asks the model to use an item that reads \code{args[\textquotesingle{}k\textquotesingle{}]} only for actions that have an argument \code{k}.
 
-\textbf{4. Skips.}
-Code checks a skip as it checks a code expression, field check included.
+\textbf{Skips.}
 A skip is bad when it names something that does not exist, uses a function outside the language, does not parse, or fails the field check.
 Then code compares the skip value with the item's blocking value.
 When the two are equal, or the blocking value is not known, the whole item becomes a stub.
@@ -438,17 +491,55 @@ Otherwise code clears the skip.
 The question is then asked at every check.
 The blocking value here counts every use of the item, also as the test of an exception subtype.
 A cleared skip value stays on the item.
-Once Stage 2 has the blocking values over all rules, any item whose final blocking value equals that kept value becomes a stub.
+Stage~2 later knows the blocking values over all rules.
+Any item whose final blocking value equals that kept value then becomes a stub.
 So a rule in a later chunk cannot make a cleared skip fail open.
 
-\textbf{Two more jobs of code on a draft.}
-First, derived-from lists (section~3).
+\textbf{Derived-from lists.}
+Code writes each list from the expression (section~3).
 A read of \code{args[\textquotesingle{}k\textquotesingle{}]} adds no call-argument item to the list.
 A question's key arguments are not listed either.
 For the baggage item the list is empty: its expression names only \code{args}, \code{db} and a helper.
-When the model's own list differs from code's, code logs a warning.
-Second, inside \code{events()}, code rewrites an O tool name to the tool's real name.
-No check catches a wrong tool name there, such as a typo (section~7, row~4).
+
+\textbf{Tool names in events.}
+% formula/check.py:326-334; prompt s1-6 P8; stage2.md B20 deleted (A2-X52); state.py events rows keep the O action name
+Inside \code{events()}, the tool name must be a text constant that names an O action.
+The formula checker refuses any other name.
+So a name that is not an O action makes the item a stub.
+A name that is an O action but the wrong one is not caught.
+The list is then about the wrong tool (section~7, row~4).
+The guard stores each executed call under its O action name, so the name needs no rewrite.
+
+% block 4.9b [F]: the prompt's rules next to what code checks
+% sources: prompt s1-6 (PC/v5/stage1/prompt.py) blocks P2, P6, P7, P8, P9, P10; hole list P11 = section 7 rows 1-7; ruling r10
+\textbf{What the prompt asks, and what code checks.}
+The prompt holds rules that code does not enforce, or enforces only in part.
+The table lists them.
+Where code allows what the prompt forbids, the row says both.
+Section~7 gives the faults that still get past every check.
+
+\begin{xltabular}{\linewidth}{@{}Y L{5.8cm}@{}}
+\toprule
+\hd{The prompt asks} & \hd{Code} \\
+\midrule
+\endhead
+Word every question so that yes allows the action. Never write \code{NOT} before a question item in a rule. & Does not refuse it. Such a rule can let a step through (section~7, row~1). \\
+Never write \code{not q} inside a code item, for a question item \code{q}. & Does not refuse it (section~7, row~1). \\
+A skip is one boolean name of O. & Accepts any expression that passes the formula checker and the field check. \\
+A skip never reaches a question item, directly or through a code item. & Checks it. Stage~2 makes the item a stub (section~5). \\
+For ``the tool was called'', use the log-event item of O. & Does not check the choice. \\
+A tool name inside \code{events()} is an O action name. & Checks it. Another name makes the item a stub. A wrong O action name is not caught (section~7, row~4). \\
+An item that reads \code{args[\textquotesingle{}k\textquotesingle{}]} serves only actions with an argument \code{k}. & Checks it. A rule that breaks it is dropped. \\
+Read a field as \code{x[\textquotesingle{}k\textquotesingle{}]}. Use \code{.get}, \code{exists} or \code{is None} only when the policy sentence speaks about absence. Reason: a direct read of a missing value already blocks. & A \code{.get} with a wrong key is not caught (section~7, row~3). \\
+Convert texts to numbers before \code{<}. Keep in mind that a bool counts 1 or 0 in \code{sum}. & Does not refuse either. A text compare goes letter by letter (section~7, row~6). \\
+Do not write \code{date(x) == today}. \code{date()} gives midnight and \code{today} has a clock time, so it is always False. & Does not refuse it (section~7, row~7). \\
+Read a stored time with a \code{T} through \code{hours\_since}, not \code{date()}. Write a time window as code, \code{hours\_since(x) <= N}. Do not ask it. & Does not check the choice. \code{date()} gives None for the \code{T} form. \\
+Do not write \code{args and args[\textquotesingle{}k\textquotesingle{}] > 5}. & Gives the blocking value at run time, because \code{args} is not True or False. \\
+Inside a helper, do not catch errors. A raised error already blocks. A caught error hides the fault. & The helper checker allows \code{try}. Code cannot catch a helper that hides its error (section~7, row~5). \\
+Do not change a helper's arguments later. Every path of a helper used as a test returns True or False. & Does not check the paths. A test value that is not True or False gives the blocking value. \\
+Make \code{second} differ from \code{ask} and be shorter than the whole question. & Stage~2 logs a wording warning. The question stays. \\
+\bottomrule
+\end{xltabular}
 
 % block 4.10 [S]
 Stage~1 makes no second call for a chunk.
@@ -464,3 +555,19 @@ When the answers come from files in place of a model (section~8), an empty or bl
 So the build stops with status ``pending at'' the chunk, as it does for a missing answer.
 When the answers come from a model, an empty answer, a refusal, or a backend reply not marked ``completed'' is a backend error.
 An abort writes ``aborted'' to the build summary and raises the error again.
+
+% block 4.11 [F]: reference lists of the helper checker (ruling r6: no appendix file; lists moved from the Helpers table)
+\begin{v5box}
+\small
+\textbf{Reference: the helper checker's word lists.}
+
+\smallskip
+\textbf{Refused names.} \code{\_\_import\_\_} \code{breakpoint} \code{builtins} \code{compile} \code{delattr} \code{dir} \code{eval} \code{exec} \code{exit} \code{getattr} \code{globals} \code{help} \code{id} \code{importlib} \code{input} \code{locals} \code{memoryview} \code{object} \code{open} \code{os} \code{print} \code{quit} \code{setattr} \code{subprocess} \code{super} \code{sys} \code{type} \code{vars}.
+
+\smallskip
+% not on sheet: .os .sys .subprocess are in the helper checker's deny list, not in the prompt's list
+\textbf{Refused attributes.} Any that starts with \code{\_}, \code{co\_}, \code{f\_}, \code{gi\_}, \code{cr\_}, \code{ag\_} or \code{tb\_}. And \code{.choice} \code{.choices} \code{.ctime} \code{.format} \code{.format\_map} \code{.func\_closure} \code{.func\_code} \code{.func\_globals} \code{.getrandbits} \code{.gmtime} \code{.localtime} \code{.monotonic} \code{.mro} \code{.now} \code{.os} \code{.perf\_counter} \code{.process\_time} \code{.randint} \code{.random} \code{.randrange} \code{.shuffle} \code{.sleep} \code{.strftime\_now} \code{.subprocess} \code{.sys} \code{.time} \code{.time\_ns} \code{.today} \code{.uniform} \code{.urandom} \code{.utcnow} \code{.with\_traceback}. Assigning to or deleting an attribute is refused, such as \code{math.pi = 0} or \code{datetime.datetime = datetime.date}.
+
+\smallskip
+\textbf{Allowed builtins.} \code{abs} \code{all} \code{any} \code{bool} \code{dict} \code{divmod} \code{enumerate} \code{filter} \code{float} \code{int} \code{isinstance} \code{len} \code{list} \code{map} \code{max} \code{min} \code{range} \code{reversed} \code{round} \code{set} \code{sorted} \code{str} \code{sum} \code{tuple} \code{zip}, and the error classes \code{Exception} \code{ValueError} \code{TypeError} \code{KeyError} \code{IndexError} \code{AttributeError} \code{OverflowError} \code{ZeroDivisionError}.
+\end{v5box}
