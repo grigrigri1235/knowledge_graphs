@@ -73,6 +73,7 @@ class _Run:
         self.log: list[str] = []
         self.warnings: list[dict] = []
         self.stdout: list[str] = []
+        self.cleared = False
 
     def note(self, event: str, detail: str = "") -> None:
         self.log.append(f"build: {event}: {detail}")
@@ -108,6 +109,7 @@ def _clear(run: _Run) -> None:
         entries = list(out.iterdir())
         if entries and not (out / "build.log").exists():
             raise _Stop(2, "out dir is not a build dir")
+    run.cleared = True
     out.mkdir(parents=True, exist_ok=True)
     for n in _BUILD_FILES:
         p = out / n
@@ -192,7 +194,14 @@ def _rate(run: _Run, s1) -> None:
 
 def _save_o(run: _Run, o) -> None:
     run.out.mkdir(parents=True, exist_ok=True)
-    o.save(run.out / "O.json")
+    ontology.save(o, run.out / "O.json")
+
+
+def _kind(o, name):
+    try:
+        return o.kind(name)
+    except Exception:
+        return None
 
 
 def _finish_stage2(run: _Run, s1, chunks, c, problems) -> None:
@@ -209,13 +218,16 @@ def _finish_stage2(run: _Run, s1, chunks, c, problems) -> None:
             "reason": d.reason, "problems": []})
     for st in c.stubs:
         s["stubs"].append({"stage": 2, "chunk": None,
-                           "kind": None,
+                           "kind": _kind(c.o, st.name),
                            "name": st.name, "reason": st.reason})
     names = {r["name"] for r in s["stubs"] if r["stage"] == 1}
     names |= {st.name for st in c.stubs if st.counts_in_rate}
     s["stub_rate"] = (len(names) / s1.added_parts * 100.0) if s1.added_parts else 0.0
     kset = set(kept)
-    s["rules_reaching_stub"] = float(s1.rules_reaching_stub) if kept else 0.0
+    reach = set(s1.rules_reaching_stub or [])
+    rules_l = c.rule_set.get("rules", [])
+    hit = sum(1 for e in rules_l if e.get("rule_id") in reach or reach & set(e.get("folded", [])))
+    s["rules_reaching_stub"] = (hit / len(rules_l) * 100.0) if rules_l else 0.0
     cid = {sid: ch.id for ch in chunks for sid in ch.sentence_ids}
     lost = set(s["lost_sentences"])
     unc: dict[str, list[str]] = {}
@@ -226,7 +238,7 @@ def _finish_stage2(run: _Run, s1, chunks, c, problems) -> None:
                 unc.setdefault(ch, []).append(row["sentence"])
     s["uncited_sentences"] = unc
     extra = [f"stub: {st.name}: {st.reason}" for st in c.stubs
-             if st.reason.startswith("unbound name") and not any(st.name in p for p in problems)]
+             if st.reason.startswith("unbound name")]
     s["problems"] = list(problems) + extra
     run.add_warnings("stage2", c.warnings)
 
@@ -280,7 +292,7 @@ def _execute(run: _Run, gate, start_count: int) -> None:
     tag_b, s1_b = _make_backends(run, None)
     try:
         if table is not None:
-            tags = tagger.TagResult(source="table", tags=table, log=[])
+            tags = tagger.get_tags(cfg.domain, inputs.tool_schemas, table=table, backend=None)
         else:
             tags = tagger.get_tags(cfg.domain, inputs.tool_schemas, table=None, backend=tag_b)
     except (backends.AnswerPending, backends.StaleAnswer):
@@ -381,9 +393,10 @@ def run_build(cfg: BuildConfig) -> BuildResult:
     try:
         _report(run)
         run.note("end", f"exit={code} refused={refused}")
-        run.write_logs()
-        run.write_summary()
-        if code == 0:
+        if run.cleared:
+            run.write_logs()
+            run.write_summary()
+        if code == 0 and run.cleared:
             comp = run.out / "compiled"
             comp.mkdir(parents=True, exist_ok=True)
             (comp / "build_ok.json").write_text(json.dumps({"exit_code": 0}), encoding="utf-8")
@@ -420,7 +433,7 @@ class _Parser(argparse.ArgumentParser):
 
 def parse_args(argv: Sequence[str]) -> BuildConfig:
     """Parse and check flags; raise BuildArgError on any bad value."""
-    p = _Parser(prog="python -m v5.build", description="Build the v5 rule files for one domain ($0).")
+    p = _Parser(prog="python -m v5.build", allow_abbrev=False, description="Build the v5 rule files for one domain ($0).")
     p.add_argument("--domain", required=True)
     p.add_argument("--out")
     p.add_argument("--policy")
