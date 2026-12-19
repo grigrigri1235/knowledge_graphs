@@ -84,7 +84,9 @@ def _check(src: Any, name: Any, params: Any) -> list[str]:
     aliases: set[str] = set()
     seen_func = False
     for st in body:
-        if isinstance(st, ast.FunctionDef):
+        if isinstance(st, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if isinstance(st, ast.AsyncFunctionDef):
+                add(_pos(st), "refused_syntax", "async def")
             funcs.append(st)
             seen_func = True
         elif isinstance(st, (ast.Import, ast.ImportFrom)):
@@ -102,7 +104,7 @@ def _check(src: Any, name: Any, params: Any) -> list[str]:
                 for a in st.names:
                     if a.name == "*":
                         add(_pos(st), "import", "star import")
-                    elif _bad_name(a.name) or _bad_attr(a.name) or a.name in ALLOWED_MODULES or a.name in ("sys", "os"):
+                    elif _bad_name(a.name) or _bad_attr(a.name) or a.name in ("sys", "os"):
                         add(_pos(st), "import", f"name {a.name!r} not allowed")
                     else:
                         aliases.add(a.asname or a.name)
@@ -123,7 +125,7 @@ def _check(src: Any, name: Any, params: Any) -> list[str]:
         add(_pos(fn), "params", "only plain arguments allowed")
     allargs = a.posonlyargs + a.args + a.kwonlyargs + [x for x in (a.vararg, a.kwarg) if x]
     if any(x.annotation for x in allargs):
-        add(_pos(fn), "refused_syntax", "annotation")
+        add(_pos(fn), "params", "annotation")
     if fn.returns:
         add(_pos(fn), "refused_syntax", "annotation")
     if fn.decorator_list:
