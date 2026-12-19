@@ -30,3 +30,10 @@ Not applied as of 2026-12-19: persistent spec text copy with a section index (re
 Source: `rule_building/rebuild/session_c/retro_part6.md` (`v5-extract-p5@9998c4a`).
 - 2026-12-19: `block_view --vs` and new analysis brief lines, `v5-extract-p5@47d822e`.
 - 2026-12-19: `build.py` exits 2 before clearing `compiled/` when `TAU_BENCH_DIR` is unset, `v5-extract-p5@69e288d`. A conftest autouse fixture sets `TAU_BENCH_DIR` for tests.
+
+## Part 9 retro (2026-12-19)
+Source: `rule_building/rebuild/session_c/retro_part9.md` (`v5-extract-p5@16461e1`).
+- 2026-12-19: `PC/scripts/contract_drift.sh` and `SA/drift_base.txt` (= `c8041cd`) give a wave 6 drift check. Run at `v5-extract-p5@79d0029`: exit 0.
+- 2026-12-19: concretizer brief rules, `v5-extract-p5@54b0850`: one per file group, cap of 25 check calls, write as you go, stop at 80k tokens.
+- 2026-12-19: implementer brief rules, same commit: use Edit over `sed -i`; run `git diff --stat` after any sed.
+- 2026-12-19: lead rule: commit by path, never `-a` or `-A` in a shared worktree. Cause: lead `git commit -a` made `c5b113e`, which took a fixer's unfinished edits. A hook (U1) is not set up; waits on the user.

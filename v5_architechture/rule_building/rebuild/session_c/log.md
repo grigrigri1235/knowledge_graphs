@@ -131,3 +131,10 @@
 - Parked for user: M1, M2 (Fable pick b); merge v5-extract-p5 -> v5-extract (ff-only); push.
 - 2026-12-19 user decisions: M1 defer (tool result is a fact; facts read records). M2 a, leave it; prompt s1-6 stays. Known limit: two-action sentences (S47) not reliably split per action (26#4, 26#13 in run 3; 29#5 in run 4). See ar_rulings_part4.md.
 - 2026-12-19 phase 3 final report: notes 85274f4 (gaps), e1fc510 (build); draft 27331b1; Opus review b606fb8 (14 fixes). Sent to user. Index slip fixed 63313e5.
+
+## 2026-12-19 part 9
+- Spec fix LOG: L1 36ed6ae (7 edits), L2 0a12854 (13 edits). SHEET: S1 ce17edc (22), S2 c8041cd (23), 0 skipped. P1 rows e6f8863; P3 rows landed in c5b113e (lead's `commit -a`).
+- Wave 6: drift_base.txt = c8041cd, contract_drift.sh exit 0, 79d0029.
+- Recompile 6ff2a31: 39 pages, 0 errors, 1 overfull fixed, 6 medium fixed, 9 low (1 fixed, 8 open).
+- Retro 16461e1; brief fixes 54b0850.
+- Waiting on user: U1 (hook; Fable says no), U2 (recheck sheet tags; Fable says defer; candidates in edits_SHEET.md "Not changed here").

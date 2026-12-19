@@ -55,3 +55,11 @@ Sources: `git log 7d63336..HEAD`, `RB/session_c/replay_fix_diff.md`, `retro_part
 - Notes piles: `session_c/final_notes_gaps.md` (`v5-extract-p5@85274f4`): 17 blockers found, 17 fixed; 61 shoulds, 58 fixed, 2 ruled not a bug, 1 open (O6-2). `session_c/final_notes_build.md` (`@e1fc510`): suite 4782 pass, 4 skip, 0 fail, $0.
 - Report `session_c/final_report.pdf`: draft `@27331b1`, Opus review 14 fixes `@b606fb8` (`session_c/review_final_report.md`). Condition 2 stated as "met by count only": one review per module, no second review of fixes.
 - Lesson: an agent told to add a line to `index.md` appended it to every history line. Fixed `@63313e5`. Give index edits as the exact line.
+## Part 9: spec fix (2026-12-19)
+- 2026-12-19: LOG edits landed: L1 `v5-extract-p5@36ed6ae` (7 edits), L2 `@0a12854` (13 edits). SHEET edits landed: S1 `@ce17edc` (22), S2 `@c8041cd` (23). 0 skipped.
+- 2026-12-19: P1 review rows `@e6f8863`. P3 rows landed inside `@c5b113e`, a lead `commit -a` that also took a fixer's unfinished edits. The message is wrong for them. See [agent-environment-fixes](agent-environment-fixes.md).
+- 2026-12-19: wave 6 `@79d0029`. `drift_base.txt` is `c8041cd`. `contract_drift.sh` exit 0.
+- 2026-12-19: recompile of `report_full` `@6ff2a31`. 39 pages, 0 errors. 1 overfull fixed, 6 medium fixed. 9 low: 1 fixed, 8 open (`SA/review_recompile.md`, `SA/report_pages.md`).
+- 2026-12-19: retro `@16461e1` (`RB/session_c/retro_part9.md`). Brief fixes `@54b0850`.
+- Still waiting on user as of 2026-12-19: U1 (git hook against drifting commits; Fable says no). U2 (recheck sheet status tags; Fable says defer; candidates in `edits_SHEET.md` "Not changed here").
+- Supersedes nothing in the older parts.
