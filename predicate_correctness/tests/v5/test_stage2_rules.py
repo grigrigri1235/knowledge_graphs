@@ -270,6 +270,7 @@ def test_STG2_36():
     assert reasons(c) == {"C2.r5": "broken exception"}
 
 
+# ar_rulings_part4 R2: still holds, renew_loan is record-bound; only record-free actions may fold a subtype-free exception.
 def test_STG2_37():
     c = compile_lib([R1(), EXC(sub=None)])
     assert reasons(c) == {"C2.r5": "broken exception"}

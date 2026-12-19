@@ -144,6 +144,7 @@ def test_DRF_93_condition_no_rewrite():
     assert apply(d).rules[3].condition == c
 
 
+# ar_rulings_part4 R2: still holds for a record-bound action (renew_loan has a refers_to arg); record-free actions may omit the subtype.
 def test_DRF_94_exception_pair_subtype_null():
     d = dok()
     d["rules"][1]["exception_subtype"] = None
