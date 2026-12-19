@@ -47,3 +47,4 @@
 - 2026-12-19 ST0-152 and ONT-356 tests added (UQ-G1-1). Their builder fix (ontology B16 exemption) is still to do. PAUSE ordered by the planning session (usage at 40%): no new agents. 4 builders in flight (draft_checks field_check + __init__, stage1 prompt + __init__).
 - 2026-12-19 stage1 __init__ built 3ae551f (waits on prompt.py + formula). D-S1-1 open: tests build AnswerPending('k')/StaleAnswer('k') with one arg; backends.py needs two. Arbiter after pause.
 - 2026-12-19 stage1 prompt built 8cb8040. PROMPT_VERSION s1-1. With a faked language_section in a /tmp copy of the tests: S1-80..132 43/43 and U rows S1-140..153 pass. P10 is condensed from question_style.md: check against S1-125/127 once formula lands.
+- 2026-12-19 field_check built 103bb4d: 46/46. Parses with stdlib ast.parse(mode='eval'), not a formula parser. The reviewer must check this against the draft_checks/formula contracts (the language may differ from Python).
