@@ -32,3 +32,15 @@ Format: `## D-<module>-<n>` then test id, the claim, the spec/contract line, bui
 - Ruling (Opus): test wrong. `contracts/backends.md` Interface fixes two fields on each exception, no default: `AnswerPending: key, request_path: Path`; `StaleAnswer: key, answer_path: Path`. The B6/B7/B27 prose `AnswerPending(key)` is shorthand, not a one-argument constructor. So code stays as is.
   - Fix the tests at lines 307, 319, 328, 334, 382 (add `from pathlib import Path`): `AnswerPending("stage1_C2", Path("stage1_C2.request.json"))`, `StaleAnswer("stage1_C1", Path("stage1_C1.answer.json"))`, same pattern per key.
   - No user question. No guard outcome changes.
+
+## D-draft_checks-1
+- Test: `test_draft_checks_b.py::test_FT_42_respond_rule_no_stub_kept`.
+- Claim: `d0()` code item `fare_positive_now` reads `args['booking_id']`. The rule's action is `respond`, whose only arg is `text`. B36 drops the rule with `args read not on action`, so `dropped == []` cannot hold. Fix: the test should use a rule/item with no `args` read, or B36 should exempt `respond`.
+- Contract line: draft_checks B36 vs B22 (case FT-42).
+- Builder: G1 draft_checks builder. Code follows B36.
+
+## D-draft_checks-2
+- Test: `test_draft_checks_c.py::test_CK_7_subtype_chain_no_false_cycle`.
+- Claim: the test sets subtype `test_item="cx"`, a code item. ontology B49 (code in `ontology.validate`) requires a `non_code` item, so the merge reports `test item 'cx' is not a non_code item` and the subtype is stubbed. The case also says "chain s1 -> cx -> agent_confirmed", which needs `cx` to be a valid test item. Fix: ontology B49 allows code items, or the test uses a non_code item.
+- Contract line: draft_checks B27 vs ontology B49 (not my module).
+- Builder: G1 draft_checks builder.

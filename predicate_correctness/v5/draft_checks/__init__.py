@@ -118,6 +118,16 @@ def _locate(d: dict, part: str, kind: str) -> list[tuple[str, int]]:
     return hits
 
 
+def _scrub(d: dict, name) -> None:
+    """Remove a dropped part's name from the derived_from of the others."""
+    if not isinstance(name, str):
+        return
+    for k in ("code_items", "question_items", "subtypes"):
+        for p in d.get(k, []):
+            if isinstance(p.get("derived_from"), list) and name in p["derived_from"]:
+                p["derived_from"] = [n for n in p["derived_from"] if n != name]
+
+
 def _safe_form(path: str) -> str:
     return "__".join(_names.safe_name(s.replace("[]", "")) for s in path.split(".") if s.replace("[]", ""))
 
@@ -173,7 +183,9 @@ class _Run:
                     t[key][i]["broken"], t[key][i]["broken_reason"] = True, reason
                     t[key][i]["derived_from"] = []
                 elif act == "drop" and reason == "no usable name":
+                    gone = t[key][i].get("name")
                     del t[key][i]
+                    _scrub(t, gone)
         try:
             return _draft.merge(_draft.from_dict(t), self.o, self.rules, self.cid).o
         except (ontology.OntologyFormatError, _draft.DraftError) as e:
@@ -215,6 +227,8 @@ class _Run:
         self.dropped.append(rec)
         self.warnings.append(CheckWarning("part_dropped", wpart, reason))
         del self.d[key][i]
+        if key != "rules":
+            _scrub(self.d, name)
 
     # ---------------------------------------------------------- phase A
     def phase_a(self) -> bool:
@@ -317,6 +331,10 @@ class _Run:
         for pr in newp:
             if pr.code == "cycle" or pr.record is None:
                 continue
+            for i, p in enumerate(d["subtypes"]):
+                if (p.get("name") == pr.record and pr.field == "parent" and free("subtypes", i)
+                        and _isstub("subtypes", p)):
+                    put(("subtypes", i), "drop", "stub still broken in structure")
             for key in ("code_items", "question_items", "subtypes"):
                 for i, p in enumerate(d[key]):
                     if p.get("name") == pr.record and free(key, i) and not _isstub(key, p):
@@ -613,7 +631,12 @@ def check_and_fix(raw: dict, o: "O", rules: list["Rule"], chunk: "Chunk") -> Out
         return _lost("no rules and no no_rule_reason")
     nd, ws = _draft.normalize_draft(dr, o, rules, chunk.id)
     run = _Run(raw, o, rules, chunk)
-    run.warnings = [CheckWarning(w.kind, w.part, w.detail) for w in ws]
+    def _wpart(w) -> str:
+        pt = w.part
+        if pt.startswith("rule:"):
+            return f"{chunk.id}.{pt[5:]}"
+        return pt.split(":", 1)[1] if ":" in pt else pt
+    run.warnings = [CheckWarning(w.kind, _wpart(w), w.detail) for w in ws]
     run.d = nd.to_dict()
     run.d["chunk_id"] = chunk.id
     return run.run()
