@@ -83,3 +83,11 @@
 - 2026-12-19: FX-FE built 3b82584 (fact_eval.py): R6 fail open closed (expr runs, every unclear/error/no-backend → blocking value, code/subtype never allow), R4 inner, R12 dedupe. Suite 4690 pass. Lead rules D-FE-O14: test wrong (after R6 a subtype never allows); rewrite with a nested question (non_code) fact. Launched test fixer + guard R4 builder.
 - 2026-12-19: O14 inner test rewrite committed but FAILS: compiler turns bare question name inside code expr into the outer fact's own question part (R2), so inner is empty. Likely after R2+R6 inner only holds nested CODE facts (never allowed_unclear). Open: rewrite test as nested code fact g with a question part used bare in f → f.inner[g].question set, allowed_unclear False. Lead near 120k: handoff.
 - 2026-12-19: FX-GD part 2 built (guard _log_nested over inner; tools fallback removed). Suite 4693 pass, 2 fail (both test bugs: O14 inner setup; R4 test reuses tmp_path).
+
+## 2026-12-19 part 3
+- Red tests fixed (9f0d33c), suite 4695 pass, 4 skip, 0 fail. Bookkeeping rows (amendments, fix_batch) committed.
+- Recon: recon_multicall.md, recon_standin_tasks.md. Retro: retro_part3.md.
+- User approved plan_multicall (8c63c0d). D1: calls after a blocked call do not run, each gets a "not run" reply (user: "skip yes"). D2-D6 as lead picked.
+- Lead convention C4 (from retro): rulers get 2-3 rulings each; rows over about 60k expected work split in halves.
+- Lead ruling D-RP-B3 (2026-12-19): test_rp_025 and test_rp_088 pin the old relabel, which plan B (user approved) forbids. Tests wrong. Fix: place the file under <set>/library/none/. No folder-name heuristic in code. B3 code at f143803.
+- Lead ruling D-R5-130 (2026-12-19): test bug, call_step(0, 1) passed 1 as name. Lead fixed it (one line). A3 landed; full suite 4714 pass, 4 skip, 0 fail.

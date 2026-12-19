@@ -129,7 +129,7 @@ def test_R5_second_call_check_sees_effect_of_first(monkeypatch, tmp_path):
 
 def test_R5_episode_two_calls_in_one_message_each_checked_by_pos(monkeypatch):
     g = FakeGuard()
-    s0, s1 = call_step(0, 0), call_step(0, 1)
+    s0, s1 = call_step(0, "a", pos=0), call_step(0, "b", pos=1)
     eg, _, _, _ = make_episode(g, [s0, s1], monkeypatch=monkeypatch)
     st = eg.new_episode()
     r0 = eg.check(st, [], MSG, 0, pos=0)
