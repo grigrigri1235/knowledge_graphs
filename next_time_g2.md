@@ -19,7 +19,11 @@ Cost rules from the planning session (user OK, 2026-12-19): hand off at 120k lea
 2. DONE: helpers review 2 = ACCEPT (16 escape probes clean). build review 2 = FIX, 1 item (`review_build_2.md`): since 8280212 a crash in split/Stage 1, or a Stage 1 stop with no `partial`, leaves no `O.json` (B9, B12). Fix: keep the latest O on the run, save once at the end when the out dir was cleared (BLD-14 stays one save). Add a blind test first.
 3. DONE: stage2 review 1 = FIX, 10 fixes + 2 `check` additions in `review_stage2_1.md`. Main: stubs rebuilt each fixpoint round (stub vanishes with its respond rule); kind keys read only from `extra` (fail-open if G1 uses attributes, AR-G2-1); B18 only on atoms and `check` skips B54(a) type/nested-key checks. Next: blind tests for these, then Sonnet builder, then Opus re-review.
 
-## Steps left
+## Update 2026-12-19 (later)
+- formula + helpers merged into v5-extract at 39c5c34. G1 told.
+- On hold until the user resumes groups: stage2 fix round (tests `test_stage2_review1.py`, 56 failing), build fix (tests `test_build_review2.py`, 5 failing), formula LOW item (`review_formula_2.md`). Next: one Sonnet builder per module, then a re-review (Opus low for stage2 and build, Fable high for formula), then merge stage2 + build with named paths.
+
+## Steps left (older list)
 1. (done) formula review-1 tests merged.
 2. Opus medium builder fixes formula items 1-4 until `tests/v5/test_formula_*.py` pass. Fable high re-review of the formula diff.
 3. If stage2 review 1 says FIX: blind test writer for untested items first (Sonnet low), then Sonnet builder, then Opus low re-review. Same for any FIX in review 2 of helpers/build.
