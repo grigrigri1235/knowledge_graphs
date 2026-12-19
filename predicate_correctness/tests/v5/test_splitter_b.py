@@ -112,8 +112,8 @@ def test_SPL_51_two_continuations():
 
 
 def test_SPL_52_continuation_then_cut():
-    chunks = split("# T\n- A.\nB.")
-    assert _texts(chunks) == ["A.", "B."]
+    chunks = split("# T\n- Item one.\nNext.")
+    assert _texts(chunks) == ["Item one.", "Next."]
     _check_ids(chunks)
 
 
