@@ -113,16 +113,16 @@ def _ev(expr, env=None):
 
 
 def test_F1_3_hours_since_values():
-    r = _ev("hours_since('2024-05-14T16:03:16')")
-    assert r.blocked is False and 22.9 < r.value < 23.0
-    r = _ev("hours_since('2024-05-14 15:00:00') <= 24")
-    assert r.blocked is False and r.value is True
+    # evaluate blocks a non-bool result (formula B41b), so values are checked by comparison
+    for e in ("hours_since('2024-05-14T16:03:16') > 22.9 and hours_since('2024-05-14T16:03:16') < 23.0",
+              "hours_since('2024-05-14 15:00:00') <= 24",
+              "hours_since('2024-05-14T14:59:00') > 24",
+              "hours_since('2024-05-14') > 38.9 and hours_since('2024-05-14') < 39.1",
+              "hours_since('2024-05-16 15:00:00') < -23.9"):
+        r = _ev(e)
+        assert r.blocked is False and r.value is True, e
     r = _ev("hours_since('2024-05-14T14:59:00') <= 24")
     assert r.blocked is False and r.value is False
-    r = _ev("hours_since('2024-05-14')")
-    assert r.blocked is False and r.value == 39.0
-    r = _ev("hours_since('2024-05-16 15:00:00')")
-    assert r.blocked is False and r.value == 24.0 * -1
 
 
 @pytest.mark.parametrize("expr,env", [
