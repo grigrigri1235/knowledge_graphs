@@ -50,3 +50,31 @@ def test_build_exit2_prints_reason(tmp_path):
     assert p.returncode == 2, (p.returncode, p.stderr)
     assert "not a build dir" in p.stderr, p.stderr
     assert sorted(x.name for x in out.iterdir()) == ["stray.txt"]
+
+
+def _sysp():
+    from test_stage1_c import sysp
+    return sysp()
+
+
+def test_P7_1_no_parent_writes_rule():
+    s = _sysp()
+    assert "Never drop it because it has no parent" in s
+    assert "is needed or allowed in some case" not in s
+
+
+def test_P7_2_exception_subtype_null_for_record_free():
+    s = _sysp()
+    assert "unless its action names no record" in s
+    assert "(a subtype of O) together" not in s
+
+
+def test_P7_3_hours_since_in_p7_and_p10():
+    assert _sysp().count("hours_since(x) <= N") == 2
+
+
+def test_P7_4_r3_pins_hold():
+    s = _sysp()
+    for ph in ("names no record", "shown_all('type')", "no tool of O can carry out",
+               "only arguments are free text"):
+        assert ph in s, ph
