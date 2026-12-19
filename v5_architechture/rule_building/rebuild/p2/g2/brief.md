@@ -30,3 +30,18 @@ Facts live in `RB/facts/sec_*.md` (F3.x in sec_3, F0/F1/F2/F8/F9 in sec_misc, an
 - Tests: `predicate_correctness/tests/v5/test_<module>_<slice>.py` in the tests worktree.
 - Disputes, questions, amendment requests: `RB/p2/g2/*.md` in the group worktree (append only).
 - Agents do not commit and do not `git add`. The lead commits.
+
+## Seam rule for build (lead, 2026-12-19)
+- `run_build(cfg)` has no injection point. So `build.py` calls every other v5 module through a module attribute: `from v5 import stage0` then `stage0.build_o(...)`. Never `from v5.stage0 import build_o`.
+- Tests fake a stage by `monkeypatch.setattr("v5.<module>.<func>", fake)`. That is not `XG`.
+
+## Seam rule for helpers.from_o (lead, 2026-12-19)
+- `O` in the skeleton is not a dataclass, and its methods are G1 code. So tests never build a real `O` for helpers.
+- Tests pass a fake: `SimpleNamespace(items=[SimpleNamespace(kind="helper", name=..., params=[...], python="...", docstring="..."), ...])`. Contract helpers "Uses" row: records expose `kind`, `name`, `params`, `python`.
+- The builder reads those attributes. It falls back to `item.extra[...]` when the attribute is missing (the skeleton `ontology.Item` keeps kind keys in `extra`). Tests for the `extra` path may use the real `v5.ontology.Item` dataclass (not XG).
+
+## Seam rule for all G2 modules (lead, 2026-12-19; widens the build rule)
+- Every G2 module calls other-group module functions through a module attribute (`from v5 import ontology` then `ontology.wording_warnings(o)`). Tests monkeypatch `v5.<module>.<func>`.
+- Tests may build a test-only `FakeO(O)` subclass that fills in the G1 methods (`tool`, `item`, `subtype`, `kind`, ...) from plain lists, plus a stand-in `Chunk`. This is a seam fake, not `XG`.
+- Shared fakes live in one file: `predicate_correctness/tests/v5/g2_fakes.py`. Test files import from it. They do not define their own `FakeO`.
+- `XG` is for cases that need real G1/G3 behavior (e.g. real `O.save` + `ontology.load` round trips).
