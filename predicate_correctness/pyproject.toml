@@ -3,12 +3,16 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tracker"
+name = "v5"
 version = "0.0.0"
-description = "Predicate-correctness tracker (guard, facts, scoring) for tau-bench"
+description = "v5 rule builder and guard for tau-bench (contracts v1)"
 requires-python = ">=3.12"
 dependencies = []
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["tracker*"]
+include = ["v5*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/v5"]
+pythonpath = ["."]

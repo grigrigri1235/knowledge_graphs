@@ -20,3 +20,10 @@
 - guard/replay/window: 17 tags (items 11-14, 16, 17, 19). replay `--policy allow|block|unclear`, default allow.
 - Stage 1-2 (draft, draft_checks, formula, helpers, stage1): 14 tags (items 4, 6, 7, 8, 10, 18). stage1 P10 names `specs/question_style.md` (lead restored it from v5-old).
 - Item 23: lead made `~/.venvs/v5` (Python 3.12.15, pytest 9.2.0). `tests/v5`: 16 pass, 1 skip (azure.identity not installed in venv: no paid path to test).
+
+# Step 1f skeleton log (2026-12-19)
+- stage1/stage2/build: 9 modules import OK. stage2 submodules (rules, facts, questions_file, rule_table, files) docstring-only: contract names no per-file split (builder decides). stage1 `PROMPT_VERSION = "0"` placeholder; P10 question_style constant not written.
+- run time (conversation, state, window, questions, fact_eval, guard, replay): 7 files, all import OK. Gaps for builders: `CheckRecord.to_json` key order not coded (guard Files section); `EpisodeGuard(make_conversation=None)` default (contract says `...`); NotImplementedError B numbers partly approximate.
+- formula/helpers/draft/draft_checks: all import OK. Empty/placeholder: `FUNCTIONS`, `REFUSED_FORMS` (formula B37-B40), `BEGIN_MARK`/`END_MARK`, `PROMPT_CLAIMS`, `RUNTIME_CLAIMS`. `Cond` node field names guessed.
+- build start (paid_gate, envload, splitter, backends, tagger, stage0, ontology): all import OK. `Item` kind-specific keys in one `extra` dict (builder must check vs `specs/O_format.md`). Type/Tool/Arg/Item field order guessed. `TAGGER_SYSTEM` has only B13/B14 sentences.
+- Skeleton rule for phase 2: placeholders and guessed names are not contract. Builders follow the contract and replace them.
