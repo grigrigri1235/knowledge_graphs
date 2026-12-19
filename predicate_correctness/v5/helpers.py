@@ -212,7 +212,7 @@ _HELPER_NS_NAME = "<v5 helper>"
 
 def _import_hook(name, globals=None, locals=None, fromlist=(), level=0):
     if globals is not None and globals.get("__name__") != _HELPER_NS_NAME:
-        return __import__(name, globals, locals, fromlist, level)  # stdlib's own internal import
+        return __import__(name, globals, locals, fromlist, level)  # after load: only stdlib C code can import (source imports are refused statically)
     if level or name not in ALLOWED_MODULES:
         raise ImportError(f"import of {name!r} not allowed")
     return __import__(name, None, None, fromlist, 0)
@@ -291,6 +291,7 @@ class HelperSet:
             try:
                 ns: dict = {"__builtins__": _builtins_ns(), "__name__": _HELPER_NS_NAME}
                 exec(compile(src, f"<helper {name}>", "exec"), ns)
+                ns["__name__"] = "<v5 helper loaded>"
                 self._funcs[name] = ns[name]
             except Exception as e:
                 self._problems[name] = [f"function: cannot load: {type(e).__name__}: {e}"]
