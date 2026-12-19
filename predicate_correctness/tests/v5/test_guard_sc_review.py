@@ -67,7 +67,7 @@ def test_F4_3_circuit_key_not_an_o_tool_fails_load(monkeypatch, tmp_path):
     rules = default_rules() + [rule("4", "ghost IMPLIES (p)", ["S2"])]
     circuits = {"book": ["2", "10"], "respond": ["3"], "ghost": ["4"]}
     e = make_guard(monkeypatch, tmp_path, rules=rules, circuits=circuits, load_it=False)
-    e.o.tools = [SimpleNamespace(name=n) for n in ("book", "lookup", "respond")]
+    e.o.tools = [SimpleNamespace(name=n, kind="read", original=None) for n in ("book", "lookup", "respond")]
     with pytest.raises(GuardLoadError) as ei:
         Guard.load(str(e.dir), backend=e.backend, state_source=e.state)
     assert any("ghost" in p for p in ei.value.problems)

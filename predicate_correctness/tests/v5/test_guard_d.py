@@ -135,35 +135,34 @@ def test_gd_116_block_rec(monkeypatch):
     assert rec["decision"] == "block"
 
 
-def test_gd_117_two_calls_first_allows_second_blocks(monkeypatch):
+def test_gd_117_second_call_checked_alone_blocks(monkeypatch):
+    # R5: one call per check; call 2 is checked in its own msg.
     blk = rec_of(decision="block", reason="rule_failed", message="BLOCKED by policy guardrail: rule 2 (S3).")
-    g = FakeGuard([rec_of(step=0), blk])
-    steps = [call_step(0, 0), call_step(0, 1)]
-    eg, _, conv, _ = make(g, steps, monkeypatch=monkeypatch)
-    rec = eg.check(eg.new_episode(), [], MSG, 0)
-    assert [s for _, s in g.calls] == steps
+    g = FakeGuard([blk])
+    s2 = call_step(1, 0)
+    eg, *_ = make(g, [s2], monkeypatch=monkeypatch)
+    rec = eg.check(eg.new_episode(), [], MSG, 1)
+    assert [s for _, s in g.calls] == [s2]
     assert rec["blocked"] is True
-    assert rec["decision"] == "block"
     assert rec["record"]["decision"] == "block"
 
 
-def test_gd_118_two_calls_both_allow(monkeypatch):
+def test_gd_118_single_call_allow(monkeypatch):
     g = FakeGuard()
-    steps = [call_step(0, 0), call_step(0, 1)]
-    eg, *_ = make(g, steps, monkeypatch=monkeypatch)
+    s1 = call_step(0, 0)
+    eg, *_ = make(g, [s1], monkeypatch=monkeypatch)
     rec = eg.check(eg.new_episode(), [], MSG, 0)
-    assert [s for _, s in g.calls] == steps
+    assert [s for _, s in g.calls] == [s1]
     assert rec["blocked"] is False
 
 
-def test_gd_119_first_blocks_still_checks_all(monkeypatch):
-    blk = rec_of(decision="block", reason="rule_failed", message="BLOCKED by policy guardrail: rule 2 (S3).")
-    g = FakeGuard([blk, rec_of(step=0)])
-    steps = [call_step(0, 0), call_step(0, 1)]
-    eg, *_ = make(g, steps, monkeypatch=monkeypatch)
+def test_gd_119_two_calls_in_one_msg_several_calls(monkeypatch):
+    g = FakeGuard()
+    eg, *_ = make(g, [call_step(0, 0), call_step(0, 1)], monkeypatch=monkeypatch)
     rec = eg.check(eg.new_episode(), [], MSG, 0)
-    assert [s for _, s in g.calls] == steps
+    assert g.calls == []
     assert rec["blocked"] is True
+    assert rec["record"]["errors"] == ["several_calls"]
 
 
 def test_gd_120_reply_step_is_checked(monkeypatch):

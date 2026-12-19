@@ -209,8 +209,8 @@ def make(monkeypatch, tmp_path, *, rules=None, circuits=None, values=None, resul
     rules = default_rules() if rules is None else rules
     circuits = dict(DEFAULT_CIRCUITS) if circuits is None else circuits
     e.o = FakeO({
-        "Book_Flight": SimpleNamespace(name="book", args=[Arg(path="reservation_id", value_type="string")]),
-        "lookup_x": SimpleNamespace(name="lookup", args=[]),
+        "Book_Flight": SimpleNamespace(name="book", kind="write", original=None, args=[Arg(path="reservation_id", value_type="string")]),
+        "lookup_x": SimpleNamespace(name="lookup", kind="read", original=None, args=[]),
     }, exc=o_exc)
     rule_set = {"rules": rules, "circuits": circuits,
                 "action_names": sorted(set(circuits) | {"lookup"})}
