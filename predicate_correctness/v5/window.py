@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping
 import os
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -59,13 +60,12 @@ def _load_system_words() -> frozenset[str] | None:
         return _system_words
     _system_loaded = True
     for path in _WORD_FILES:
-        if os.path.exists(path):
-            try:
-                with open(path, encoding="utf-8", errors="ignore") as f:
-                    _system_words = frozenset(w.strip().lower() for w in f if w.strip())
-            except OSError:
-                _system_words = None
+        try:
+            with open(path, encoding="utf-8", errors="ignore") as f:
+                _system_words = frozenset(w.strip().lower() for w in f if w.strip())
             break
+        except OSError:
+            continue
     return _system_words
 
 
@@ -73,7 +73,8 @@ def key_ok(id_: str, words: Collection[str] | None) -> bool:
     """True when `id_` survives the key filter (length, letters-only, word list)."""
     if len(id_) < MIN_KEY_LEN:
         return False
-    if id_.isalpha() and not id_.isupper():
+    special = any(c.isdigit() or c in "_-" for c in id_)
+    if not special and not id_.isupper():
         return False
     wl = _load_system_words() if words is None else words
     if wl is not None and id_.lower() in wl:
@@ -85,18 +86,12 @@ def has_id(text: str, id_: str) -> bool:
     """True when `id_` is a whole token in `text`, case ignored."""
     if not id_ or not isinstance(text, str):
         return False
-    t, k = text.lower(), id_.lower()
-    n = len(k)
-    start = 0
-    while True:
-        j = t.find(k, start)
-        if j < 0:
-            return False
-        before = t[j - 1] if j > 0 else ""
-        after = t[j + n] if j + n < len(t) else ""
+    for m in re.finditer(re.escape(id_), text, re.IGNORECASE):
+        before = text[m.start() - 1] if m.start() > 0 else ""
+        after = text[m.end()] if m.end() < len(text) else ""
         if not _word_char(before) and not _word_char(after):
             return True
-        start = j + 1
+    return False
 
 
 def _word_char(c: str) -> bool:
