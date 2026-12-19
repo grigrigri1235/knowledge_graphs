@@ -12,7 +12,9 @@ MSG = {"role": "assistant", "content": None, "tool_calls": []}
 
 
 def add_tool(e, real, name, kind, original=None):
-    e.o._tools[real] = SimpleNamespace(name=name, kind=kind, original=original, args=[])
+    t = SimpleNamespace(name=name, kind=kind, original=original, args=[])
+    e.o._tools[real] = t
+    e.o.tools.append(t)
 
 
 # ---------------- F4-2 / R1: a call named `respond` is a call to no domain tool
