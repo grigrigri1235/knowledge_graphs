@@ -152,8 +152,12 @@ def test_BLD_14_call_order(monkeypatch, tmp_path):
     w, cfg = ok_world(monkeypatch, tmp_path)
     assert run(cfg).exit_code == 0
     seq = [c for c in w.calls if c != "validate"]
-    assert seq == ["install", "load_domain", "get_tags", "build_o", "split", "run_stage1",
-                   "compile", "check", "write"]
+    # changed per D-G2-2 ruling, 2026-12-19: fake ontology.save records "save".
+    # Contract B1 / files table fix no slot for save: only after build_o, before the compiled/ write.
+    assert seq.count("save") == 1
+    assert seq.index("build_o") < seq.index("save") < seq.index("write")
+    assert [c for c in seq if c != "save"] == ["install", "load_domain", "get_tags", "build_o", "split",
+                                               "run_stage1", "compile", "check", "write"]
     out = Path(cfg.out_dir)
     assert (out / "compiled" / "build_ok.json").stat().st_mtime_ns >= (out / "summary.json").stat().st_mtime_ns
 
