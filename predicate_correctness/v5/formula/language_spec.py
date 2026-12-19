@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from v5.formula.check import FUNCTIONS, REFUSED_FORMS, REFUSED_OPERATORS, VALUES, Scope
+from v5.formula.check import ACCEPTED_FORMS, FUNCTIONS, REFUSED_FORMS, REFUSED_OPERATORS, VALUES, Scope
 from v5.formula.evaluate import Env, ReadUnknown  # noqa: F401
 
 BEGIN_MARK: str = "<<<EXPRESSION LANGUAGE>>>"  # [lead] B36: mark text
@@ -90,6 +90,7 @@ PROMPT_CLAIMS: tuple[tuple[str, str, str | None], ...] = (
     (_C_DBTYPE, "db('user', args['u']) is None", None),
     (_C_DBTYPE, "db(args['t'], 1) is None", "type_not_constant"),
     (_C_DBTYPE, "db('plane', 1) is None", "unknown_type"),
+    (_C_POW, "2 ** 3 == 8", None),  # [B42] small power only (B25)
 )
 
 RUNTIME_CLAIMS: tuple[tuple[str, str, Any, "bool | str"], ...] = (
@@ -107,20 +108,6 @@ RUNTIME_CLAIMS: tuple[tuple[str, str, Any, "bool | str"], ...] = (
     (_C_HELPER_NONE, "is_gold(args.get('m'))", _env(args={}), "helper_none_arg"),
     (_C_GUARD, "args and args['k'] > 5", _env(args={}), "not_bool"),          # B41b, AR-G2-2 ruling: not_bool
     (_C_GUARD, "args and args['k'] > 5", _env(args={"other": 1}), "not_bool"),  # AR-G2-2 ruling: dict under and (T54) gives not_bool
-)
-
-_ACCEPTED_FORMS: tuple[str, ...] = (
-    "constants: text, int, float, True, False, None",
-    "names: args, today, O item names, loop variables",
-    "list and tuple displays: [a, b], (a, b)",
-    "x['k'], x[0], x[-1]",
-    "x.get('k') and x.get('k', default)",
-    "calls of the functions below and of O helpers",
-    "compare: == != < <= > >= in, not in, is, is not",
-    "logic: and, or, not",
-    "arithmetic: + - * / % // ** and unary minus",
-    "list comprehension: [e for v in xs if c]",
-    "a generator as the only argument of min, max, sum, any, all: sum(r['n'] for r in rows)",
 )
 
 
@@ -142,7 +129,7 @@ def language_section() -> str:
     lines.append("Values: " + ", ".join(VALUES) + ". args is the pending call's arguments. today is the policy time, or None.")
     lines.append("")
     lines.append("Allowed forms:")
-    lines.extend(f"- {f}" for f in _ACCEPTED_FORMS)
+    lines.extend(f"- {f}" for f in ACCEPTED_FORMS)  # [B37] same table the tests check
     lines.append("")
     lines.append("Functions:")
     for name, spec in FUNCTIONS.items():

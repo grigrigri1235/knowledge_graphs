@@ -86,6 +86,14 @@ def _deep_finite(v: object, what: str) -> None:
                 stack.extend(x)
 
 
+def _safe_repr(v: object) -> str:
+    """[F2-5] repr for a detail text; never raises (a huge int has no repr)."""
+    try:
+        return repr(v)
+    except Exception:  # noqa: BLE001
+        return f"of type {type(v).__name__}"
+
+
 def _need_bool(v: object, what: str) -> bool:
     if type(v) is not bool:
         raise _Block("not_bool", f"{what} is {type(v).__name__}, not True/False")
@@ -218,12 +226,12 @@ class _Run:
                     return obj[key]
             except TypeError:
                 raise _Block("bad_index", f"bad key type {type(key).__name__}") from None
-            raise _Block("missing_field", f"missing field {key!r}")
+            raise _Block("missing_field", f"missing field {_safe_repr(key)}")
         if isinstance(obj, (list, tuple, str)):
             if type(key) is not int:
                 raise _Block("bad_index", f"index of type {type(key).__name__}")
             if not -len(obj) <= key < len(obj):
-                raise _Block("bad_index", f"index {key} out of range")
+                raise _Block("bad_index", "index out of range")
             return obj[key]
         raise _Block("bad_operand", f"subscript of {type(obj).__name__}")
 
@@ -370,6 +378,8 @@ class _Run:
                 raise _Block("missing_record", ".get on a missing record")
             if not isinstance(obj, dict):
                 raise _Block("bad_operand", f".get on {type(obj).__name__}")
+            if a:
+                _deep_finite(a[0], ".get key")  # [T39]
             try:
                 return obj.get(*a)
             except TypeError:
@@ -380,6 +390,8 @@ class _Run:
         a = [self.ev(x, loc) for x in node.args]
         kw = {k.arg: self.ev(k.value, loc) for k in node.keywords}
         r = self.env.reader
+        if fname in ("db", "shown") and len(a) == 2:
+            _deep_finite(a[1], f"{fname} id")  # [T39]
         if fname == "db":
             return self.read(r.db, a[0], a[1])
         if fname == "db_all":
@@ -392,6 +404,7 @@ class _Run:
             tool = a[0] if a else kw.get("tool")
             return self.read(r.events, tool=tool, ok=kw.get("ok"))
         if fname == "date":
+            _deep_finite(a[0], "date argument")  # [T39]
             return _date(a[0])
         if fname == "exists":
             _deep_finite(a[0], "exists argument")
@@ -406,9 +419,7 @@ class _Run:
                 if not isinstance(x, (int, float)):
                     raise _Block("bad_argument", f"sum of {type(x).__name__}")
                 _finite(x, "sum element")
-            total = 0
-            for x in xs:
-                total = total + int(x) if isinstance(x, bool) else total + x
+            total = sum(xs)  # [T44][T47] Python's sum (compensated float adding); bools count 1/0
             _finite(total, "sum")
             return total
         if fname in ("any", "all"):
@@ -442,6 +453,8 @@ class _Run:
     def helper(self, fname: str, a: list) -> object:
         if any(_has_none(x) for x in a):
             raise _Block("helper_none_arg", f"None passed to helper {fname}")
+        for x in a:
+            _deep_finite(x, "helper argument")  # [T39] a NaN or inf into a helper blocks; helper not run
         fn = self.env.helpers.get(fname) if self.env.helpers is not None else None
         if fn is None:
             raise _Block("type_error", f"helper {fname} is not available")

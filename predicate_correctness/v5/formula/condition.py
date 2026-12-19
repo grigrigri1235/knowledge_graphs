@@ -40,6 +40,7 @@ Cond = Union[Atom, Const, Not, And, Or]
 _REFUSED_WORDS = frozenset({"IMPLIES", "ALWAYS", "EVENTUALLY", "NEXT", "UNTIL"})
 _KEYWORDS = frozenset({"AND", "OR", "NOT", "TRUE", "FALSE"})
 _ATOM_RE = re.compile(r"[a-z][a-z0-9_]*\Z")
+_MAX_DEPTH = 50  # [F3-1] nesting cap: each "(" and each NOT adds one level
 _TOKEN_RE = re.compile(r"\s+|\(|\)|[A-Za-z0-9_]+|.", re.S)
 
 
@@ -76,6 +77,13 @@ class _Parser:
         self.toks = toks
         self.i = 0
         self.atom_spots: list[tuple[str, int, int, int]] = []   # name, start, end, NOT depth
+        self.depth = 0   # current nesting: open parentheses plus NOTs
+        self.tree: "Cond | None" = None
+
+    def enter(self) -> None:
+        self.depth += 1
+        if self.depth > _MAX_DEPTH:
+            raise FormulaSyntaxError(f"condition nested too deep (over {_MAX_DEPTH} levels)", "syntax")
 
     def peek(self) -> str | None:
         return self.toks[self.i][0] if self.i < len(self.toks) else None
@@ -108,7 +116,10 @@ class _Parser:
     def not_expr(self, nd: int) -> Cond:
         if self.peek() == "NOT":
             self.take()
-            return Not(self.not_expr(nd + 1))
+            self.enter()
+            inner = self.not_expr(nd + 1)
+            self.depth -= 1
+            return Not(inner)
         return self.primary(nd)
 
     def primary(self, nd: int) -> Cond:
@@ -117,10 +128,12 @@ class _Parser:
             raise FormulaSyntaxError("missing operand at the end", "syntax")
         if t == "(":
             self.take()
+            self.enter()
             inner = self.or_expr(nd)
             if self.peek() != ")":
                 raise FormulaSyntaxError("expected ')'", "syntax")
             self.take()
+            self.depth -= 1
             return inner
         if t == "TRUE":
             self.take()
@@ -135,19 +148,35 @@ class _Parser:
         return Atom(name)
 
 
+def _parse(text: str) -> _Parser:
+    p = _Parser(_tokens(text))
+    try:
+        p.tree = p.parse()
+    except RecursionError:
+        raise FormulaSyntaxError("condition nested too deep", "syntax") from None
+    return p
+
+
 def parse_condition(text: str) -> Cond:
     """Raises FormulaSyntaxError [S16]."""
-    return _Parser(_tokens(text)).parse()
+    return _parse(text).tree
 
 
 def _walk(tree: Cond, depth: int, out: list[tuple[str, int]]) -> None:
-    if isinstance(tree, Atom):
-        out.append((tree.name, depth))
-    elif isinstance(tree, Not):
-        _walk(tree.operand, depth + 1, out)
-    elif isinstance(tree, (And, Or)):
-        for op in tree.operands:
-            _walk(op, depth, out)
+    """Iterative, so no RecursionError. Skips bad parts of a hand-built tree: operands that
+    are not a tuple or list, an Atom whose name is not text [F3-2]."""
+    stack: list[tuple[object, int]] = [(tree, depth)]
+    while stack:
+        node, d = stack.pop()
+        if isinstance(node, Atom):
+            if isinstance(node.name, str):
+                out.append((node.name, d))
+        elif isinstance(node, Not):
+            stack.append((node.operand, d + 1))
+        elif isinstance(node, (And, Or)):
+            ops = node.operands
+            if isinstance(ops, (tuple, list)):
+                stack.extend((op, d) for op in reversed(ops))
 
 
 def atoms(tree: Cond) -> list[str]:
@@ -222,8 +251,7 @@ def blocking_direction(pol: str) -> bool | None:
 
 def rename_negated(text: str, atom: str, new: str) -> str:
     """[L13] rename only occurrences of atom under an odd number of NOT."""
-    p = _Parser(_tokens(text))
-    p.parse()
+    p = _parse(text)
     out = text
     for name, start, end, depth in sorted(p.atom_spots, key=lambda s: -s[1]):
         if name == atom and depth % 2 == 1:

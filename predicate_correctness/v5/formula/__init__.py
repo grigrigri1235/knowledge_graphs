@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from v5.formula.check import (
-    FUNCTIONS, REFUSED_FORMS, REFUSED_OPERATORS, VALUES, FormulaSyntaxError, FunctionSpec,
+    ACCEPTED_FORMS, FUNCTIONS, REFUSED_FORMS, REFUSED_OPERATORS, VALUES, FormulaSyntaxError, FunctionSpec,
     Problem, Scope, check_expr, content_problems, names_used, parse_expr,
 )
 from v5.formula.condition import (

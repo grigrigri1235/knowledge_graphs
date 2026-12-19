@@ -47,8 +47,9 @@ class Scope:
             else:
                 names.add(name)
         for st in o.subtypes or []:
-            if isinstance(st.name, str):
-                names.add(st.name)  # [B45] non-text name: skipped, never raises
+            st_name = getattr(st, "name", None)
+            if isinstance(st_name, str):
+                names.add(st_name)  # [B45] non-text name or broken record: skipped, never raises
         actions = frozenset(_action_name(a) for a in o.actions())
         return cls(types=types, names=frozenset(names), helpers=dict(helpers), actions=actions)
 
@@ -115,8 +116,35 @@ _DB_FUNCS = ("db", "db_all", "shown", "shown_all")
 _GEN_FUNCS = ("min", "max", "sum", "any", "all")
 _OK_BINOPS = (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Mod, ast.FloorDiv, ast.Pow)
 _OK_CMPOPS = (ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.In, ast.NotIn, ast.Is, ast.IsNot)
+_CMP_TEXT = {ast.Eq: "==", ast.NotEq: "!=", ast.Lt: "<", ast.LtE: "<=", ast.Gt: ">", ast.GtE: ">=",
+             ast.In: "in", ast.NotIn: "not in", ast.Is: "is", ast.IsNot: "is not"}
+_BIN_TEXT = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/", ast.Mod: "%",
+             ast.FloorDiv: "//", ast.Pow: "**"}
 _OP_TEXT = {ast.MatMult: "@", ast.BitAnd: "&", ast.BitOr: "|", ast.BitXor: "^",
             ast.LShift: "<<", ast.RShift: ">>", ast.Invert: "~", ast.UAdd: "unary +"}
+
+# [B37] accepted forms: label -> samples. Every sample passes check_expr on a scope with
+# type 't', name 'limit' and helper 'h1' (1 param). language_spec prints the labels.
+ACCEPTED_FORMS: Mapping[str, tuple[str, ...]] = {
+    "constants: text, int, float, True, False, None": (
+        "'a' == 'a'", "1 == 1.0", "True is not None", "False is False"),
+    "names: args, today, O names (items and subtypes), loop variables": (
+        "args['k'] == 1", "today is None", "limit > 1", "[x for x in args['l']] == []"),
+    "list and tuple displays: [a, b], (a, b)": ("[1, 2] == args['l']", "(1, 2) == args['t']"),
+    "x['k'], x[0], x[-1]": ("args['k'] == 1", "args['l'][0] == 1", "args['l'][-1] == 1"),
+    "x.get('k') and x.get('k', default)": ("args.get('k') is None", "args.get('k', 0) == 0"),
+    "calls of the functions below and of O helpers": (
+        "len(args['l']) > 0", "h1(args['k'])", "db('t', args['id']) is None"),
+    "compare: " + " ".join(_CMP_TEXT[o] for o in _OK_CMPOPS if not _CMP_TEXT[o][0].isalpha())
+    + " " + ", ".join(_CMP_TEXT[o] for o in _OK_CMPOPS if _CMP_TEXT[o][0].isalpha()): tuple(
+        f"args['a'] {_CMP_TEXT[o]} args['b']" for o in _OK_CMPOPS),
+    "logic: and, or, not": ("args['a'] and not args['b'] or args['c']", "not args['a']"),
+    "arithmetic: " + " ".join(_BIN_TEXT[o] for o in _OK_BINOPS) + " and unary minus": tuple(
+        f"args['a'] {_BIN_TEXT[o]} args['b'] == 1" for o in _OK_BINOPS) + ("-limit < 0",),
+    "list comprehension: [e for v in xs if c]": ("[e for e in args['l'] if e] == []",),
+    "a generator as the only argument of min, max, sum, any, all: sum(r['n'] for r in rows)": (
+        "sum(r['n'] for r in args['rows']) > 0", "any(x for x in args['l'])"),
+}
 
 
 def parse_expr(expr: str) -> "ast.Expression":
@@ -275,6 +303,11 @@ class _Checker:
             self.add("unknown_function", f"unknown function {fname}")
             self.args(pos, kws, loop, gen_ok=False)
             return
+        if fname in FUNCTIONS and fname in self.scope.helpers:
+            # [B5][B6] a helper may not share a function name: refuse, never pick one silently
+            self.add("unknown_function", f"helper {fname} has the name of a formula function")
+            self.args(pos, kws, loop, gen_ok=False)
+            return
         if fname in FUNCTIONS:
             spec = FUNCTIONS[fname]
             n = len(pos)
@@ -345,7 +378,7 @@ def names_used(expr: str, scope: Scope) -> list[str]:
 
     def walk(node: ast.AST, loop: frozenset[str]) -> None:
         if isinstance(node, ast.Name):
-            if node.id not in loop and node.id in scope.names:
+            if node.id not in loop and node.id not in VALUES and node.id in scope.names:
                 found.add(node.id)
             return
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
@@ -430,6 +463,10 @@ def content_problems(o: "O") -> list["OProblem"]:
             if isinstance(skip, str):
                 expr_checks(name, "skip", skip)
         elif kind == "helper":
+            if name in FUNCTIONS:
+                out.append(OProblem(name, "name", "bad_record",
+                                    f"helper name {name} is a formula function name"))
+                continue
             src = item_key(it, "python")
             params = item_key(it, "params")
             if params is None:
@@ -442,13 +479,14 @@ def content_problems(o: "O") -> list["OProblem"]:
             for msg in check_helper(src, name, list(params)):
                 out.append(OProblem(name, "python", "helper_static", str(msg)))
     for st in o.subtypes or []:
-        if not isinstance(st.name, str):
-            out.append(OProblem(str(st.name), "name", "bad_record", "subtype name is not text"))
+        st_name = getattr(st, "name", None)
+        if not isinstance(st_name, str):
+            out.append(OProblem(str(st_name), "name", "bad_record", "subtype name is not text"))
             continue  # [B45]
         if getattr(st, "broken", False) is True:
             continue
-        test = st.test if isinstance(st.test, dict) else {}
-        expr = test.get("expr")
+        test = getattr(st, "test", None)
+        expr = test.get("expr") if isinstance(test, dict) else None
         if isinstance(expr, str):
-            expr_checks(st.name, "test", expr)
+            expr_checks(st_name, "test", expr)
     return out
