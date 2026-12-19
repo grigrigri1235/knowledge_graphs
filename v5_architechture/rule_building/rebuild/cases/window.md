@@ -213,6 +213,20 @@ Fallback cases use pending update with `booking_id` missing (no match ids) unles
 | WN-189 | invariant, checked by a helper on every `windows()` result in slices D and E | non-empty `first` ⇒ `first.start == first.msgs[0].pos`; empty ⇒ `start is None`; same for `retry` | Window doc |
 | WN-190 | invariant (same helper) | `pos` strictly rises in `first.msgs` and `retry.msgs`; `kind=="empty"` iff `first.msgs==()`; `retry` is None unless kind is mention | B54, B48 |
 
+## Slice F: code review 1 rulings (8 cases)
+Fixtures: as in the fixtures section, plus `create_ticket` (create, `target_arg="parent_id"` refers_to ticket, `customer_id` refers_to customer) and `update_misc` (update, `target_arg=None`, `ref_id` refers_to thing). Rulings: `p2/g3/notes/lead_rulings.md` "window (code review 1)".
+
+| case id | input | expected | fact id(s) |
+|---|---|---|---|
+| WN-193 | `has_id("İBK7731", "BK7731")` | False (the dotted capital I is a letter before the id) | F6.51, B19 |
+| WN-194 | pending `UpdateBooking(booking_id="BK7731")`; executed `UpdateBooking(booking_id="BK7731")` done at 2; `UpdateBooking(booking_id="ZZ9999")` done at 4 | `floor=2` (same target wins over the later other-target same-tool call) | F6.26, B22 |
+| WN-195 | same pending; executed `GhostTool(booking_id="BK7731")` done at 2 (real name not in O) | `floor=None` | F6.32, B21 |
+| WN-196 | pending read `GetBooking(booking_id="BK7731")`; executed `UpdateBooking(booking_id="BK7731")` done at 2, same call done=False at 4 | `floor=2` (failed call never sets the floor) | F6.29, F6.31, B20, B27 |
+| WN-197 | pending `create_ticket(parent_id="PARENT77", customer_id="CUST4411")` | `match_ids=("CUST4411",)` (the `target_arg` value is not a match id) | F6.43, B15 |
+| WN-198 | pending update `booking_id="John Smith"`; again `"mia.li@shop.com"` | `match_ids=()` both (letters only, even with spaces or dots) | F6.48, B10 |
+| WN-199 | pending `update_misc(ref_id="THING77")`; executed `update_misc` done at 2 and at 4 | `match_ids=()`, `floor=4` | F6.34, B16, B23 |
+| WN-200 | `words=None`; first system word-list file unreadable, second readable and holding `abcdef`; pending update `booking_id="ABCDEF"`; seam: monkeypatch file access (open / Path / os.path), no contract seam | `match_ids=()` (second file used) | B13, L-b |
+
 ## Trace rows
 F6.8, F6.9, F6.24 -> WN-177, WN-178, WN-179
 F6.25 -> WN-001
@@ -259,3 +273,6 @@ Context: F6.38 -> WN-160; F6.39 -> WN-109, WN-113 (blocked); G6.19..G6.25 -> WN-
 3. Calls whose real name is not in O. **R:** known ids (WN-081) settled by B15: none. Floor (WN-109, WN-113): AMENDMENT A1 in notes; both blocked.
 4. Floor boundary. **R:** settled by B31/B42 and L15. A Talk with the same index as the floor call (same message) has `pos == floor`, so it is cut. WN-132, WN-145, WN-166, WN-191 test it.
 5. WN-143 rewritten as the adjacent-mention case.
+
+## Slice F trace rows
+F6.43 -> WN-197; F6.48 -> WN-198; F6.26 -> WN-194; F6.29 -> WN-196; F6.34 -> WN-199; F6.51 -> WN-193.
