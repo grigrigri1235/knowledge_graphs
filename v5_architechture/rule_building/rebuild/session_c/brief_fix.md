@@ -24,7 +24,9 @@ Report at most 100 words. Stay under 100k tokens.
 - Run: `cd /home/azureuser/code_projects/predicate_correctness && ~/.venvs/v5/bin/python -m pytest tests/v5/<file> -q`. Only `~/.venvs/v5` has pytest. Never stub it.
 - If your row is an e2e or seam failure, read `~/.claude/skills/diagnosing-bugs/SKILL.md` first.
 - Read: the review files of your row, the test file, the module contract. Code is wrong by default.
-- Edit only the code files of your row. Never edit anything under `predicate_correctness/tests/`.
+- Edit only the code files of your row, plus its contract file and its `RB/amendments.md` row (next rule). Never edit anything under `predicate_correctness/tests/`.
+- A behavior change carries its contract edit (`RB/contracts/<module>.md`) and its `RB/amendments.md` row in the same commit. The text comes from the ruling or plan row. No ruling: stop and ask the lead. A commit that only brings code to the contract says `No-contract: <reason>` in its message.
 - A test you think is wrong: append a row to `RB/session_c/disputes.md` and move on.
 - Done: your test file passes. Run `predicate_correctness/scripts/new_failures.sh`. Done when it shows no new failure outside your row's files. Never debug a failure on `tests/v5/known_failures.txt` or in another row's file.
-- Commit only your code files: `Session C fix FX-xx: <one line>`.
+- Commit only your code files, contract file and amendments row: `Session C fix FX-xx: <one line>`.
+- Before the report, run `predicate_correctness/scripts/contract_drift.sh`. It lists code commits with no contract edit. A `MISSING` line for your own commit goes in your report. Ignore lines for other commits.
