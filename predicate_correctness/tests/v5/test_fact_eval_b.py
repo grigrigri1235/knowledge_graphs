@@ -461,23 +461,33 @@ def _qres(outcome):
 
 
 def test_fe_049_fault_none_on_non_fault_paths(rt):
+    import copy
     qfact, qs = _question_fixture(rt)
-    sfact, _ = _question_fixture(rt, skip=True)
-    facts = {"plain": plain("P"), "skipf": sfact, "allowf": qfact, "pendf": qfact}
-    qs["K1"]["allow"] = {"allowf": True, "pendf": True, "skipf": True}
+    sfact, sqs = _question_fixture(rt, skip=True)
+    pfact = copy.deepcopy(qfact)
+    pfact["parts"]["a"]["question"] = "K2"
+    sfact["parts"]["a"]["question"] = "K3"
+    k1 = qs["K1"]
+    k1.update(skip=None, facts=["allowf"], allow={"allowf": True})
+    k2 = copy.deepcopy(k1)
+    k2.update(id="K2", facts=["pendf"], allow={"pendf": True})
+    k3 = sqs["K1"]
+    k3.update(id="K3", facts=["skipf"], skip="SKIP", skip_value=False, allow={"skipf": True})
+    questions = {"K1": k1, "K2": k2, "K3": k3}
+    facts = {"plain": plain("P"), "skipf": sfact, "allowf": qfact, "pendf": pfact}
     scripts = {"P": lambda e: True, "SKIP": lambda e: True}
-    book = build(rt, facts, scripts, qs)
-    state = {"n": 0}
+    book = build(rt, facts, scripts, questions)
 
     def ask(entry):
-        state["n"] += 1
-        if state["n"] == 1:
+        if entry["id"] == "K1":
             return _qres("unclear_allow")
+        assert entry["id"] == "K2"
         e = AnswerPending("k")
         e.key = "k"
         raise e
     rt.ask_script = ask
-    c = ctx(windows=lambda: SimpleNamespace())
+    c = EvalContext(db=FakeDb(), pending=Pending("act", {}, None),
+                    windows=lambda: SimpleNamespace(), backend=object())
     out = book.evaluate(["plain", "skipf", "allowf", "pendf"], c)
     assert [out[n].how for n in ("plain", "skipf", "allowf", "pendf")] == \
         ["combine", "skip", "allow", "pending"]

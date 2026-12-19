@@ -30,3 +30,9 @@ A1 (unknown-tool call: every arg counts as type-referring) adopted provisionally
 - ST-122: a replayed tool mutates its `args` dict → the next `at()` still reuses the cache (key unchanged) and the conversation's `Call.args` is unchanged.
 - ST-123: `run_tool` raises on the second of two new calls → `StateError`; the next `at()` restarts from `fresh_db()` and a still-latest view of another conversation keeps its own data.
 - ST-124 (perf, optional): count deep copies or use a DB object that records `__deepcopy__` calls. Extending the same conversation step by step makes no copy of the shared DB (after fix 1).
+
+## questions (user Q3 yes)
+- Add to cases/questions.md "## Slice F": QS-192 reply wrapped in a ```json fence (opening fence with the `json` info string) is parsed like a bare ``` fence. QS-193 a ```python fence stays invalid.
+
+## fact_eval FE-049 (arbiter)
+- Fix only test_fe_049 as the ruling under FE-049 in the g3 worktree `RB/p2/g3/disputes.md` says (path: /home/azureuser/wt/v5-p2-g3/v5_architechture/rule_building/rebuild/p2/g3/disputes.md, FE-049 section only).

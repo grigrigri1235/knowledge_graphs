@@ -198,6 +198,13 @@ Conventions. Tests use their own `FakeB` (a class with `complete(key, request)`,
 | QS-189 | window_kind copied on set_answer result and on error (no backend) | equals windows.kind | G6.28 |
 | QS-190 | detail "" on yes/no outcomes | "" | F6.75 |
 
+## Slice F: fence info string (QS-192, QS-193)
+
+| id | input | expected | facts |
+|---|---|---|---|
+| QS-192 | parse_answer: reply wrapped in a ```json fence (opening fence with `json` info string) | parsed like a bare ``` fence | F6.82, G6.8 |
+| QS-193 | parse_answer: reply wrapped in a ```python fence | None (invalid) | F6.82, G6.8 |
+
 ## Trace rows
 F6.6 -> QS-062..064, 101..102, 126, 173 · F6.7 -> QS-166..168, 173, 174 · F6.15 -> QS-043, 044 · F6.61 -> QS-107, 113, 114 · F6.62 -> QS-115..117 · F6.63 -> QS-103, 113 · F6.64 -> QS-107, 108, 111, 112 · F6.66 -> QS-017, 018 · F6.67 -> QS-019 · F6.68 -> QS-106, 172 · F6.69 -> QS-007, 012, 013, 016 · F6.70 -> QS-001, 002 · F6.71 -> QS-001..003 · F6.72 -> QS-004..008 · F6.73 -> QS-009..013 · F6.74 -> QS-014..016 · F6.75 -> QS-034, 035, 065, 190 · F6.76 -> QS-006, 015, 023 · F6.77 -> QS-011, 024 · F6.78 -> QS-025, 026 · F6.79 -> QS-030..033 · F6.80 -> QS-027, 029, 054..058, 061 · F6.82 -> QS-008, 140..153, 169..171 · F6.83 -> QS-154..156 · F6.84 -> QS-157, 158 · F6.85 -> QS-159..163 · F6.86 -> QS-164, 165 · F6.88 -> QS-036..038, 040..042 · F6.89 -> QS-039, 040 · F6.90 -> QS-188 · F6.91 -> QS-045..050 · F6.92 -> QS-051 · F7.38 -> QS-052, 053 · F7.39 -> QS-023 · F7.40 -> QS-029, 030, 187 · F7.41 -> QS-025, 026, 038 · F7.42 -> QS-027, 028 · F7.43 -> QS-188 · F2.23 -> QS-185, 186 · G6.8 -> QS-127..139, 151, 166 · G6.9 -> QS-059, 060 · G6.10 -> QS-103, 118..120 · G6.11 -> QS-121..125, 175..184 · G6.12 -> QS-130, 131, 137, 138 · G6.26 -> QS-042, 115 · G6.27 -> QS-066 · G6.28 -> QS-044, 189 · G6.33 -> QS-020..022 · B-X29 -> QS-109, 110 · B-X31 -> QS-058 · Reviewer adds: F6.73 -> QS-067, 068, 070 · F6.74 -> QS-069 · F6.69 -> QS-067..069, 075 · F6.77 -> QS-070, 074 · F6.78 -> QS-072 · F7.40 -> QS-072, 073 · F7.42 -> QS-073 · G6.33 -> QS-071 · G6.8 -> QS-075 · F7.38 -> QS-076 · F6.85 -> QS-077 · F6.89 -> QS-077 · B-X31 -> QS-078 · G6.9 -> QS-079 · F6.82 -> QS-191
 
