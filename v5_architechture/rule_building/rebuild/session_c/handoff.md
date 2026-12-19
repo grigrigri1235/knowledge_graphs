@@ -10,9 +10,11 @@ Cost rules (user): hand off at 120k lead context; reports at most 100 words; lau
 - Step 2: e2e cases `RB/cases/e2e.md` (51), kit `tests/v5/e2e_kit.py`. Slice A 16/17 (E2E-016 fails, code likely wrong). Slice D 19/19 (check for loose asserts). Slice B+C 9/15: call-arg code facts give unbound_name (023 027 028 029 032); key_args not keyed by Arg.path (030).
 - Step 3 reviews done: O1 O2 O3 O4 O5 O7 O9 F1 F2 F3 F4 F5 F6 (files `session_c/reviews/`). Findings summary per review in log.md.
 
-## Running or stopped when this was written
-Resumed after the limit: paid_gate tests writer (F5/F6 → `test_paid_gate_sc_review.py`), e2e B+C writer, O13, O14. F1, F2 done.
-Stopped at the limit, NOT yet resumed (a new session cannot resume them; start fresh reviews with the same prompt pattern, see `session_c/brief_review.md`): O6 draft, O8 draft_checks 331-end + field_check, O10 stage2 facts/files/rules, O11 helpers, O11b build, O12 conversation+window, O15 replay (F4-1 already known).
+## Running when this was written
+Resumed in the old session; their output lands in `session_c/reviews/<id>.md` or the named test file. Check the files, not the agents:
+paid_gate tests writer (`tests/v5/test_paid_gate_sc_review.py`, uncommitted until done), O6, O8, O10, O11b, O13, O14, O15.
+Not started again: O11 helpers, O12 conversation+window. Start them fresh with the prompt pattern in `session_c/brief_review.md`.
+A review file missing or without a verdict line means that agent died: rerun it fresh.
 
 ## Next steps
 1. Finish the reviews above.
