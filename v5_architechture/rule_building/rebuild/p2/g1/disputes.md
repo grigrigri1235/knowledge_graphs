@@ -24,3 +24,8 @@ Format: `## D-<module>-<n>` then test id, the claim, the spec/contract line, bui
   - New input: keep both args and append a third: `d = base(); tool(d, "change_booking")["args"].append({"path": "new_fare", "value_type": "number", "owner": False})`. Expected stays `ps and codes(ps) == {"tool"}`. Every item still points at a real arg, so only B42 fires.
   - Change the test `test_ONT_190_duplicate_arg_path` and the ONT-190 row in `RB/cases/ontology.md` (input: "BASE with a third arg `{path: new_fare, value_type: number, owner: False}` appended to `change_booking`").
   - No user question. The contract is clear and no guard outcome changes.
+
+## D-S1-1
+- test: tests/v5/test_stage1_b.py S1-62/63/64 area (lines 307, 319, 328, 334, 382)
+- claim: `AnswerPending("k")` / `StaleAnswer("k")` raise TypeError: `backends.py` requires `request_path` / `answer_path` as a 2nd positional arg. Test fixtures are wrong (or backends needs defaults).
+- contract line: stage1 B16 (only names the exceptions, not their constructors).
