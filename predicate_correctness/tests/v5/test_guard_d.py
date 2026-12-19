@@ -139,9 +139,9 @@ def test_gd_117_second_call_checked_alone_blocks(monkeypatch):
     # R5: one call per check; call 2 is checked in its own msg.
     blk = rec_of(decision="block", reason="rule_failed", message="BLOCKED by policy guardrail: rule 2 (S3).")
     g = FakeGuard([blk])
-    s2 = call_step(1, 0)
+    s2 = call_step(0, 0)
     eg, *_ = make(g, [s2], monkeypatch=monkeypatch)
-    rec = eg.check(eg.new_episode(), [], MSG, 1)
+    rec = eg.check(eg.new_episode(), [], MSG, 0)
     assert [s for _, s in g.calls] == [s2]
     assert rec["blocked"] is True
     assert rec["record"]["decision"] == "block"
