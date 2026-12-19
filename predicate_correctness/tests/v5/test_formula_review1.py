@@ -33,7 +33,6 @@ def test_formula_425_events_positional_and_tool():
     ("427", "5 in args['l']", {"l": [NAN]}),
     ("428a", "args['l'] == args['l']", {"l": [INF]}),
     ("428b", "args['l'] == args['l']", {"l": (INF,)}),
-    ("429a", "args['d'] == {'a': 1}", {"d": {"a": NAN}}),
     ("429b", "args['d'] == args['d']", {"d": {"a": [NAN]}}),
     ("430a", "exists(args['x'])", {"x": NAN}),
     ("430b", "exists(args['x'])", {"x": INF}),

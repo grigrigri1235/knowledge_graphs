@@ -610,7 +610,7 @@ Test file: `tests/v5/test_formula_review1.py`. "blocked" = `blocked=True, value=
 | FORMULA-426 | `5 not in args['l']`, `l=[nan]` | B:`non_finite` | T21, T39 |
 | FORMULA-427 | `5 in args['l']`, `l=[nan]` | B:`non_finite` | T21, T39 |
 | FORMULA-428 | `args['l'] == args['l']`, `l=[inf]`; also `l=(inf,)` | B:`non_finite` | T21, T39 |
-| FORMULA-429 | `args['d'] == {'a': nan}` with `d={'a': nan}`; also `d={'a': [nan]}` (nested twice) | B:`non_finite` | T21, T39 |
+| FORMULA-429 | `args['d'] == {'a': nan}` with `d={'a': nan}`; also `d={'a': [nan]}` (nested twice) | B:`non_finite` | T21, T39 | (429a dropped per lead ruling D-FORMULA-429a, 2026-12-19: a dict display is refused by B9, so that form never runs)
 | FORMULA-430 | `exists(args['x'])`, `x=nan`; `x=inf` | B:`non_finite` (T39: any function) | T39, T7 |
 | FORMULA-431 | code item built as an object with attribute `.expr = 'foo == 1'` (nothing in `extra`) | `content_problems` non-empty, one problem for that record, code `unknown_name`, field `expr` | AR-G2-1 |
 | FORMULA-432 | same, `.expr = '1 +'` | non-empty; record is the item; code `syntax` | AR-G2-1 |
