@@ -1,0 +1,82 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs,tabularx,xcolor,tcolorbox,tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\tcbuselibrary{skins}
+\newtcolorbox{infobox}[1]{colback=blue!4,colframe=blue!50!black,title=#1,fonttitle=\bfseries}
+\newtcolorbox{ask}[1]{colback=orange!6,colframe=orange!70!black,title=#1,fonttitle=\bfseries}
+\title{Session C part 3: plan}
+\date{2026-12-19 \quad Status: waiting for your approval}
+\begin{document}\maketitle
+
+\begin{infobox}{Where we are}
+Suite green at \texttt{9f0d33c}: 4695 pass, 4 skip, 0 fail. Retro done. Recon done for the loop and the stand-in run. No code changed yet.
+\end{infobox}
+
+\section*{A. Live loop runs every call (ruling R5)}
+Today \texttt{episode.py:75-76} drops calls 2+. The new loop handles each call in turn.
+
+\begin{center}\begin{tikzpicture}[node distance=6mm and 7mm, every node/.style={font=\small},
+ b/.style={draw,rounded corners,fill=blue!6,minimum height=8mm,align=center},
+ d/.style={draw,diamond,aspect=2.2,fill=orange!10,align=center,inner sep=1pt}, ->/.style={-{Stealth}}]
+\node[b] (m) {assistant message\\calls $0..N-1$};
+\node[b,right=of m] (g) {guard checks call $k$\\vs live DB + earlier replies};
+\node[d,right=of g] (ok) {allowed?};
+\node[b,above right=4mm and 10mm of ok] (s) {\texttt{env.step}\\reply to both lists};
+\node[b,below right=4mm and 10mm of ok] (x) {feedback reply\\later calls: ``not run''};
+\node[d,right=8mm of s] (dn) {done?};
+\draw[->] (m)--(g); \draw[->] (g)--(ok);
+\draw[->] (ok) |- node[pos=.3,left]{yes} (s);
+\draw[->] (ok) |- node[pos=.3,left]{no} (x);
+\draw[->] (s)--(dn);
+\draw[->] (dn) -- ++(0,1.1) -| node[pos=.25,above]{no: $k{+}1$} (g);
+\node[b,below=6mm of dn] (end) {stop; rest\\``not run''};
+\draw[->] (dn)--node[right]{yes}(end);
+\end{tikzpicture}\end{center}
+
+\begin{ask}{{Design calls: my pick, you may change any}}
+\begin{tabularx}{\linewidth}{@{}l X X X@{}}\toprule
+id & question & pick & reason\\\midrule
+D1 & calls after a blocked one & not run, reply ``not run: call $k$ was blocked'' & later calls may depend on it; ran calls stay a prefix, so offline (index, pos) still match\\
+D2 & \texttt{max\_num\_steps} counts & calls, as today & tau-bench meaning unchanged\\
+D3 & \texttt{cap}, \texttt{consecutive} & per call & with D1 same as per message\\
+D4 & calls after \texttt{done} mid-list & not run, reply in log & reward step overwrote the data\\
+D5 & \texttt{executed} holds & message cut to calls that ran + replies & guard history = what ran\\
+D6 & \texttt{several\_calls} block & removed & replaced by per-call check\\\bottomrule
+\end{tabularx}
+\end{ask}
+Every \texttt{tool\_call\_id} gets exactly one reply. The OpenAI API rejects a missing one.
+
+\begin{tabularx}{\linewidth}{@{}l l X@{}}\toprule
+ticket & who & what\\\midrule
+A1 & Sonnet test writer & blind tests, real guard + live DB, fake env. Core: two writes, call 1 changes DB, call 2 checked after and blocked; control: call 2 alone passes. Plus ids, block stops, done stops, prefix, step count. Rewrite 2 tests that pin \texttt{several\_calls}.\\
+A2 & Sonnet & contracts B24, B5a, B28 text; amendments row\\
+A3 & builder, after A1 & loop, \texttt{EpisodeGuard.check(pos=)}, adapter to the keys episode.py reads\\\bottomrule
+\end{tabularx}
+
+\section*{B. Stand-in run prep}
+\begin{tabularx}{\linewidth}{@{}l X@{}}\toprule
+B1 & runbook: \texttt{--data .../luna\_val/airline --limit 15} (15 rows, all 10 tasks, not 39); fix row/task id mixup; fix \texttt{compiled/} line\\
+B2+B3 & test then fix: \texttt{replay --domain} relabels any loaded row today (\texttt{replay.py:107}). New: fail on mismatch.\\\bottomrule
+\end{tabularx}
+
+\section*{C. Retro fixes}
+\begin{tabularx}{\linewidth}{@{}l X l@{}}\toprule
+id & fix & gain\\\midrule
+C1 & pytest line in every brief section; prompts say ``read the whole brief'' & 2 of 4 failures\\
+C2 & \texttt{known\_failures.txt} + script that shows only new failures & FX-PG lost 23k on an old failure\\
+C3 & hook blocking pytest outside the venv (\textbf{settings change}) & hard stop, not a hint\\
+C4 & rulers get 2--3 rulings; split big rows & ruler 1 hit 108k\\
+-- & skip: spec as text with index & cost high\\\bottomrule
+\end{tabularx}
+
+\section*{D. Loose end}
+One test opened a socket in the full run (the \$0 guard blocked it). A small agent finds which one. Report only.
+
+\section*{Waves (at most 8 agents)}
+\begin{enumerate}
+\item A1, A2, B1, B2, C1, C2, D (7 agents).
+\item A3, B3, once their tests are red.
+\item Lead: full suite, stand-in run C3.2--C3.4, report, wiki, handoff.
+\end{enumerate}
+\end{document}
