@@ -14,7 +14,8 @@ We only build code. No real-model runs. Every test and run is $0.
   - 1b: `module_map.md` (21 modules; Opus builders: `paid_gate`, `formula`, `guard`), `gaps_resolved.md` (section A = user items), `contracts/<module>.md` v0 after the seam merge (`seam_decisions.md` S1-S54), merged `contracts.md` (generated; edit the per-module files).
   - 1c: `traps.md` (92 findings: 74 covered, 8 void, 10 not covered).
   - 1f part: `predicate_correctness/tests/v5/conftest.py` $0 guard + `test_zero_cost_guard.py` (17 pass). `trace.md` + `tools/trace.py` (24 facts still MISSING, listed in `editor_open.md`).
-- 1d council: 5 of 6 in and committed (`A1_fable`, `A1_opus`, `A2_opus`, `B_fable`, `B_opus`). `A2_fable` was still running at handoff. If `council/A2_fable.md` exists, commit it. If not, skip it; do not rerun.
+- 1d council: all 6 files in and committed (`A1_fable`, `A1_opus`, `A2_fable`, `A2_opus`, `B_fable`, `B_opus`). Fable wins disagreements.
+- A2 Fable blockers: A2-F1 (atom used plain and under NOT in one rule gets no twin; fail open), A2-F2 (all-dropped chunk gets three different results), A2-F3 (= A2-O1; Fable fix: drop the `events(tool=)` rewrite, needs amendment A3).
   - Known blockers: A1-F1 (guard loads a failed build; fix: `build_ok.json` marker), A1-F2 (Stage 2 drops miss gate 6), A2-O1 (`events(tool=)` real vs O names; scope + state filter), A2-O2 (draft_checks round cap too low), B-F1 (multi-call or zero-step message not ruled).
 - Extra blockers from the late files: B-O1 (bare item names have no run-time binding rule; a missing record must give `missing_record`, never None), A1-O2 (child processes escape the paid gate; `sitecustomize` bootstrap).
 - Not done: 1d merge + fixes, 1e user batch, 1f skeleton + final commit.
