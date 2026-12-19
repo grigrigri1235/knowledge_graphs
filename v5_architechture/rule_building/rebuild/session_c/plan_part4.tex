@@ -1,0 +1,79 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{booktabs,tabularx,xcolor,tcolorbox,tikz,array}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\tcbuselibrary{skins}
+\newtcolorbox{infobox}[1]{colback=blue!4,colframe=blue!50!black,title=#1,fonttitle=\bfseries}
+\newtcolorbox{ask}[1]{colback=orange!6,colframe=orange!70!black,title=#1,fonttitle=\bfseries}
+\newtcolorbox{warnbox}[1]{colback=red!4,colframe=red!50!black,title=#1,fonttitle=\bfseries}
+\sloppy\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}
+\title{\vspace{-1.5cm}Session C part 4: plan}
+\date{2026-12-19 \quad Branch \texttt{v5-extract}}
+\begin{document}\maketitle\small
+\begin{infobox}{Short version}
+Three fixes remove the 6 false blocks from the stand-in run. The 8 correct blocks must stay. Tests come first, then four builders in parallel, then the full suite, then a $0 rerun. One major item (M1) waits for you.
+\end{infobox}
+
+\section*{1. The three fixes}
+\begin{tabularx}{\linewidth}{@{}l X@{}}\toprule
+fix & mechanism\\\midrule
+1 & New function \texttt{hours\_since(x)}. It gives hours from a stored time to \texttt{today}. Bad input is blocked. \texttt{date()} does not change. One prompt line says a time window is code.\\
+2 & An exception may have no subtype, only for an action that names no record (transfer). Stage 2 writes \texttt{(parent) OR (exception)}. The scope question gets a general lesson. A record-free write gets a wide window, capped at 12,000 chars.\\
+3 & New \texttt{window.widen}. For an agent-quoted question it adds all later agent messages, newest first, same cap.\\\bottomrule
+\end{tabularx}
+
+Test files (blind, no model, no network): \texttt{test\_p4\_fix1\_cancel\_24h.py}, \texttt{test\_p4\_fix2\_transfer\_branch.py}, \texttt{test\_p4\_fix3\_agent\_window.py}.
+
+\section*{2. The 6 false blocks}
+\begin{tabularx}{\linewidth}{@{}l l l X l@{}}\toprule
+conv & call & rule & cause & fix\\\midrule
+36\#3 & transfer & 5 & scope question blurs ``no tool'' and ``policy forbids'' & 2 (prompt)\\
+26\#4 & transfer & 5 & S47 branch missing; window too short & 2 (exception, window)\\
+26\#13 & transfer & 5 & same as 26\#4 & 2 (exception, window)\\
+19\#7 & book & 13 & insurance offer outside 3-message window & 3\\
+8\#9 & cancel & 21 & 24 h fact asked, not computed & 1\\
+8\#12 & cancel & 21 & same; agent quote fails \texttt{quote\_from=user} & 1\\\bottomrule
+\end{tabularx}
+
+\section*{3. Blocks that must stay}
+\begin{tabularx}{\linewidth}{@{}l l X l@{}}\toprule
+conv & call & why it is right & test\\\midrule
+6\#0, 6\#10 st.\,24 & transfer & change done; cabin glitch only & stand-in\\
+4\#1, 4\#8 & transfer & bags still in scope & stand-in\\
+29\#5 & transfer & user insists on a forbidden cancel & F2-2\\
+8\#9 st.\,48 & transfer & refund question is in scope & stand-in\\
+19\#11 & transfer & route change forbidden (rule 5) & stand-in\\
+8\#12 st.\,24 & book & agent never offered insurance & F3-2\\\bottomrule
+\end{tabularx}
+Risk: the \texttt{summary} argument is the agent's own claim and may push the scope answer to yes.
+
+\section*{4. Work order}
+\begin{center}\resizebox{\linewidth}{!}{\begin{tikzpicture}[every node/.style={font=\footnotesize},
+ t/.style={draw,rounded corners,fill=green!8,minimum height=7mm,align=center},
+ b/.style={draw,rounded corners,fill=blue!6,minimum height=7mm,align=center},
+ s/.style={draw,rounded corners,fill=orange!10,minimum height=7mm,align=center},
+ ->/.style={-{Stealth}}]
+\node[t] (t1) at (0,1.1) {T1 fix 1 tests};
+\node[t] (t2) at (0,0) {T2 fix 2 tests};
+\node[t] (t3) at (0,-1.1) {T3 fix 3 tests};
+\node[b] (a) at (4,1.65) {A hours\_since};
+\node[b] (bb) at (4,0.55) {B exception};
+\node[b] (c) at (4,-0.55) {C window};
+\node[b] (d) at (4,-1.65) {D prompt};
+\node[s] (f) at (7.6,0) {full suite\\\texttt{new\_failures.sh}};
+\node[s] (e) at (11,0) {E stand-in\\rerun, \$0};
+\node[s] (r) at (14,0) {report};
+\foreach \x in {t1,t2,t3} \foreach \y in {a,bb,c,d} {}
+\draw[->] (1.6,0)--(2.9,0) node[midway,above]{\scriptsize all done};
+\foreach \y in {a,bb,c,d} \draw[->] (2.9,0)--(\y.west);
+\foreach \y in {a,bb,c,d} \draw[->] (\y.east)--(f.west);
+\draw[->] (f)--(e); \draw[->] (e)--(r);
+\end{tikzpicture}}\end{center}
+
+\section*{5. Open item}
+\begin{ask}{M1: tool output in the judge's window (needs your call)}
+You listed ``tool output'' as part of fix 2. Fable's pick is \textbf{defer}.
+Why: it reverses design F6.40 and window B3, and it adds tokens to every paid question call. No false block needs it once the three fixes are in. The 24 h fact now comes from the DB in code. The S47 fact now comes from shown records in code. It can be added later with no rework.
+You said ``just go'', so work went ahead on everything else, including the minor rulings: N1 (subtype-free exception only for a record-free action) and N2 (12,000-char cap on added window text).
+\end{ask}
+\end{document}
