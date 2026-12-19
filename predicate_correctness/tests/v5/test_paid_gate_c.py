@@ -467,7 +467,7 @@ def test_pg_089_seqs_survive_later_install(tmp_path):
         "attempt(lambda: refuse('a'))\n"
         "import socket\n"
         "attempt(lambda: socket.create_connection(('192.0.2.1', 9), timeout=1))\n"
-        "inst(forbid_reads=['z'])\n"
+        "inst(forbid_reads=['zq_no_such_fragment_9f3a7c1e'])\n"
         "R['seqs'] = [r.seq for r in g.refused()]\n"
     )
     out = run(tmp_path, body)
