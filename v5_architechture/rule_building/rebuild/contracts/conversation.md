@@ -1,0 +1,108 @@
+# conversation
+
+Parses a saved or live tau-bench chat (OpenAI-style messages) into talk, executed calls with outputs, and steps. Owns the one "done" test.
+Files: `predicate_correctness/v5/conversation.py`. Stdlib only.
+
+## Interface
+
+```python
+class ConversationError(Exception): ...
+
+@dataclass(frozen=True)
+class Talk:                    # one text message of the user or the agent
+    index: int                 # position in the messages list
+    role: str                  # "user" | "agent"
+    text: str
+
+@dataclass(frozen=True)
+class Call:                    # one tool call and its output
+    index: int                 # index of the assistant message that made it
+    pos: int                   # position inside that message's tool_calls
+    call_id: str | None
+    name: str                  # real tool name, as written
+    args: dict | None          # None when arguments are not a JSON object
+    args_error: str | None     # None, or why args is None
+    output: object | None      # tool message content; None = no output yet
+    executed: bool             # an output exists
+    done: bool                 # executed and is_done(output)
+
+@dataclass(frozen=True)
+class Step:                    # one thing the agent did
+    index: int
+    kind: str                  # "call" | "reply"
+    name: str                  # tool name, or "respond" for a reply
+    args: dict | None          # reply: {"text": content}
+    call: Call | None          # set when kind == "call"
+
+class Conversation:
+    messages: list[dict]
+    steps: list[Step]                          # in message order
+    def talk_before(self, i: int) -> list[Talk]: ...
+    def executed_before(self, i: int) -> list[Call]: ...
+
+def parse(messages: list[dict]) -> Conversation: ...
+def is_done(output: object) -> bool: ...
+```
+
+- `parse`: build the view once; no state kept between calls.
+- `talk_before(i)`: user and agent text of messages with index `< i`, in order.
+- `executed_before(i)`: calls made by messages with index `< i` that have an output, in order.
+- `is_done`: the single "call succeeded" test.
+
+## Behavior
+
+| # | Rule | Source |
+|---|---|---|
+| B1 | `is_done(output)`: a text output is done unless it starts with `"Error"` or `"Unknown action"`. Test is `str.startswith`, case-sensitive, no strip. `is_done("Error: user not found")` False; `is_done("error: x")` True; `is_done(" Error")` True; `is_done("Unknown action foo")` False; `is_done("{}")` True. | F6.33 |
+| B2 | A non-text output (dict, list, number, None as a present content) is done. `is_done(None)` True. | F6.33 |
+| B3 | `Call.done` = `executed and is_done(output)`. A call with no output is `executed=False, done=False`. | F6.33 |
+| B4 | Messages are OpenAI chat dicts: `role` in `system`, `user`, `assistant`, `tool`; assistant `tool_calls` is a list or `null`; each call `{id, type:"function", function:{name, arguments}}`; tool message `{role, tool_call_id, name, content}`. The first message may be `system` (the policy). | G6.15, tau data |
+| B5 | An assistant message with `tool_calls` gives one `Call` per entry, in order, `pos` 0.. . It gives one `Step(kind="call")` per call. Real data has one call per message; several are handled the same way. | G6.15 |
+| B6 | An assistant message with no `tool_calls` (null or `[]`) and text gives one `Step(kind="reply", name="respond", args={"text": content}, call=None)`. | F3.27, G6.15 |
+| B7 | `function.arguments` is a JSON string. Parsed to a dict → `args`. Invalid JSON, or JSON that is not an object → `args=None`, `args_error` = short reason. The call is still listed. Empty string `""` → `args={}`. | lead (spec silent) |
+| B8 | A tool message is matched to the call whose `id` equals its `tool_call_id`. The message `content` is that call's `output`, unchanged. A tool message with no matching call is ignored. A call whose id has two tool messages takes the first. | G6.15 |
+| B9 | If a call has `id` null or missing, the next unmatched tool message after its assistant message is its output. | lead |
+| B10 | Talk: each `user` message with text → `Talk(role="user")`. Each `assistant` message with text (also when it has `tool_calls`) → `Talk(role="agent")`. `system` and `tool` messages are never talk. Empty-string text is not talk. | G6.25, G6.15 |
+| B11 | A user turn is one user message. Consecutive user messages stay separate `Talk` items. | G6.15 |
+| B12 | `talk_before(i)` returns items with `index < i`; `i` may be `len(messages)` (online: check on the full history) and returns all. `i <= 0` returns `[]`. Order = message order. | G6.25 |
+| B13 | `executed_before(i)` returns calls with `index < i` and `executed=True`, in order, including failed ones (`done=False`). The caller picks `done` or not. A call whose output message sits after `i` but whose assistant message is before `i`: still returned (the output is part of that call). | F6.94, G6.17 |
+| B14 | Message `content` that is not `str` and not `None` (list of parts, number) on a user or assistant message → treated as `""`. `None` → `""`. | lead (spec silent) |
+| B15 | A message that is not a dict, has no `role`, or has a `role` outside the four → `ConversationError`. `tool_calls` that is neither list nor null → `ConversationError`. A call entry without `function.name` → `ConversationError`. | lead |
+| B16 | `parse([])` gives an empty `Conversation`. | lead |
+| B17 | `parse` does not change the input list or its dicts. Two `parse` calls on equal input give equal results. | lead |
+| B18 | The run's `executed` list in saved episodes is a copy of the messages of the executed part. `parse` takes the `messages` list (or `executed`) the caller hands it; it never reads other episode keys. | tau data |
+
+## Files
+
+None read or written. Input shape (from `data/partner_runs/*/*/*/episodes.jsonl`, key `messages`):
+
+```json
+[{"role":"system","content":"# Airline Agent Policy\n..."},
+ {"role":"user","content":"I need to change my upcoming flight."},
+ {"role":"assistant","content":"Please give your user ID.","tool_calls":null},
+ {"role":"assistant","content":null,"tool_calls":[{"id":"call_dJ..","type":"function","function":{"name":"get_user_details","arguments":"{\"user_id\":\"aarav_garcia_1177\"}"}}]},
+ {"role":"tool","tool_call_id":"call_dJ..","name":"get_user_details","content":"{\"name\": {...}}"}]
+```
+Seen in 9 sampled files: roles `system`/`user`/`assistant`/`tool`; 1 call per message; tool outputs are all text; 49 start with `Error`, e.g. `Error: not enough seats on flight HAT290`. Message keys: `content, name, role, tool_call_id, tool_calls`.
+
+## Errors and exit codes
+
+| Error | Raised when | Exit |
+|---|---|---|
+| `ConversationError` | B15 | none here; `replay` records an error row, `Guard.check` fails the check. |
+
+## Not in scope
+
+| Item | Module |
+|---|---|
+| The window rule (last agent + last 2 user messages, floor, token match) | `window` |
+| Replaying calls, rebuilt DB, events, shown objects, label | `state` |
+| Mapping the real name to the O action | `guard` |
+| Loading saved episode files, `select` | `replay` |
+| Text normalization | `window`, `questions` |
+
+## Seam requests
+
+none. Note for `state`/`window`: `Step.index` of the pending step is the `i` they pass; online history excludes the pending message, so `i = len(messages)`.
+
+covers: F6.33
