@@ -13,7 +13,7 @@ Cost rules (user): hand off at 120k lead context. Reports at most 100 words. At 
 - C3.1 stand-in runbook: `RB/session_c/standin_runbook.md` (0e4da3d), not run yet.
 
 ## Running when written
-None. Guard R4 (FX-GD part 2) landed; full run then: 4693 pass, 4 skip, 2 fail (both test bugs, see Open 1 and 1b).
+None. Guard R4 (FX-GD part 2) landed in f3fd904 (lead committed it; builder left it uncommitted); full run then: 4693 pass, 4 skip, 2 fail (both test bugs, see Open 1 and 1b).
 
 ## Open
 1. `test_fact_eval_sc_review.py::test_o14_1_inner_carries_nested_question_fact` fails (committed red). After R2+R6 a bare question name inside a code expr becomes the outer fact's own question part, so `inner` stays empty. Likely fix (test side): nested code fact `g` with a question part, used bare in `f` → `f.inner` holds `g` with `question` set, `allowed_unclear` False. Check the 4 guard R4 tests make the same assumption.
