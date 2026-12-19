@@ -152,3 +152,76 @@ No builder edits a test file from R5. A red R5 test that the builder thinks is w
 - Time zones: naive compare, as `today` works now.
 - "Next in line" items in `standin_results.md` §5 (confirm for cancel, tighter `fare_allows_cancel`): out of part 4.
 - `standin_results.md` row 4 cause text is wrong on the window (recon fix 2 §0). Fix the note when the rerun results are written.
+
+## R7. Prompt wording after review (round 2)
+
+Scope: text of `PC/v5/stage1/prompt.py` after RV4-2, RV4-3 and the C1 S8 drop (`note_p4_c1_s8.md`). All items are **minor**. No major item. Nothing here is committed or built yet.
+
+New fact on the S8 drop (checked in both stored C1 requests): "Rules from earlier chunks" is `[]` in C1, and no other C1 sentence is about that action. So the s1-4 line told the model "allowed in some case = exception, not a new rule", and no parent could exist. The sentence then had nowhere to go. Still n=1, so variance is not ruled out. The old line also never said what to do when no parent exists. That gap is fixed below either way.
+
+| # | what | class | file (owner) |
+|---|---|---|---|
+| 7a | P3 "together" line (RV4-2) | minor | `prompt.py` `_P3`, `contracts/stage1.md` P3 row (D) |
+| 7b | P3 exception line, reworded as a 3-way choice (S8 drop) | minor | same |
+| 7c | `hours_since` line in P10 rule 1 (RV4-3). Add it: R1 already ordered it. | minor | `prompt.py` `_P10`, `specs/question_style.md` line 9, `stage1.md` P10 row (D) |
+| 7d | `PROMPT_VERSION` `s1-4` → `s1-5` | minor | `prompt.py`, `stage1.md` version, F1-7 pin |
+
+### 7a. old → new (`_P3`, line 50)
+Old:
+```
+An exception rule sets `exception_of` (the id of the parent rule) and `exception_subtype` (a subtype of O) together.
+```
+New:
+```
+An exception rule sets `exception_of` (the id of the parent rule). It also sets `exception_subtype` (a subtype of O), unless its action names no record; then `exception_subtype` is null. A rule that is not an exception sets both to null.
+```
+Line 55 ("For an action that names no record (...)") stays as it is. It holds the definition and the pin phrase.
+`stage1.md` P3 row: replace "`exception_of` and `exception_subtype` set together" with "`exception_of` set; `exception_subtype` set too, unless the action names no record (then null); a non-exception rule has both null".
+
+### 7b. old → new (`_P3`, line 54)
+Old:
+```
+A sentence that says an action is needed or allowed in some case, when an earlier rule already limits that action, is an exception of that rule (its global id), not a new rule. A new rule would only narrow.
+```
+New (4 lines, same place):
+```
+For a sentence that says when an action is allowed or needed, first look for a rule on the same action, in "Rules from earlier chunks" and in this chunk.
+- No such rule: write a rule. This holds for a sentence that states the only case for an action ("only when", "if and only if"). Never drop it because it has no parent.
+- Such a rule exists, and the sentence adds one more allowed case to it: write an exception of that rule (its id), not a new rule. A second rule on the same action would only narrow.
+- Such a rule exists, and the sentence limits the action further: write a new rule.
+```
+Why this shape: the choice now hangs on one thing the model can look up (is there a rule on the same action), not on how the sentence reads.
+One change from the brief: the parent may also be a rule of this chunk, not only of an earlier chunk. Line 52 already allows a local parent (`r1`). Limiting exceptions to earlier chunks would turn a same-chunk "but also allowed when" sentence into a second rule, and a second rule narrows. The S8 case is still covered: no rule on that action exists anywhere, so bullet 1 applies.
+`stage1.md` P3 row: replace the [P4-D] sentence "A sentence that says an action is needed or allowed, when an earlier rule limits it, is an exception ..." with the three cases above in short form.
+
+### 7c. old → new (`_P10` rule 1, line 99; the same edit in `question_style.md` line 9)
+Old:
+```
+1. **If code can know it, do not ask.** Ids, amounts, dates, statuses, kinds and ownership come from O. Put them in `skip` or in the rule, not in the question.
+```
+New:
+```
+1. **If code can know it, do not ask.** Ids, amounts, dates, statuses, kinds and ownership come from O. Put them in `skip` or in the rule, not in the question. A time window (within N hours of a stored time) is code too: `hours_since(x) <= N`.
+```
+The "Why:" line under it does not change. The P7 lines (71-72) stay.
+
+### 7d. Version: bump to `s1-5`
+Reason: a run with the s1-4 text is on disk (`output/v5_rebuild_standin_p4_abort1`, version line inside each stored request), and `note_p4_c1_s8.md` names "s1-4" as the text that dropped S8. Two texts under one label would make that record unreadable. The code comment also says "bumped on every prompt edit".
+Cost: one pin. `tests/v5/test_p4_fix1_cancel_24h.py:159` changes to `PROMPT_VERSION == "s1-5"`. This is a ruler-approved edit of an R5 blind test (R3's "one bump" is replaced by this line). No other test or contract pins `s1-4`.
+
+### Phrase pins for the test writer (system prompt, `sysp()` from `test_stage1_c.py`)
+| id | assert | guards |
+|---|---|---|
+| P7-1 | present: `Never drop it because it has no parent` ; absent: `is needed or allowed in some case` | S8 drop |
+| P7-2 | present: `unless its action names no record` ; absent: `(a subtype of O) together` | RV4-2 |
+| P7-3 | `sysp().count("hours_since(x) <= N") == 2` | RV4-3 (P7 and P10 rule 1) |
+| P7-4 | the R3 pins still hold: `names no record`, `shown_all('type')`, `no tool of O can carry out`, `only arguments are free text` | no loss |
+Also check that `question_style.md` section "1. Rules" line 1 holds `hours_since(x) <= N` (kept equal to `_P10`, R3).
+
+### What only the $0 stand-in rerun can show
+- C1 writes a rule on the record-free hand-off action that cites S8, with `exception_of` null.
+- C5 still writes the S47 sentence as an exception of that C1 rule, with a null subtype.
+- This rewording is round 1 of the 2 allowed in R5. If S8 drops again, one more rewording is allowed. After that, stop and report.
+
+### Open, not built
+- A build warning for a chunk sentence that no part cites. It would have caught the silent drop. Many sentences rightly give no rule, so it needs a design first. Minor follow-up.
