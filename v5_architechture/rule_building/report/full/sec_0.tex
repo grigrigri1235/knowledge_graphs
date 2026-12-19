@@ -1,5 +1,5 @@
 % block 0.1 [S]
-\doctitle{v5: building an agent guard's rules from the policy, with no hand work per domain}{18 December 2026. Full version. Status: this report describes the decided design. Some of the decided design is not yet in the code at commit \code{179957e}. The pipeline is built for gpt-5.3-codex. That model has not run it yet.}
+\doctitle{v5: building an agent guard's rules from the policy, with no hand work per domain}{19 December 2026. Full version. Status: v5 is built from this spec and tested at commit \code{69e288d}. 4782 tests pass. Stand-ins answered in four airline runs, and runs 3 and 4 went end to end. Paid calls: 0. The pipeline is built for gpt-5.3-codex. That model has not run it yet.}
 
 % block 0.2 [S]
 \begin{v5box}
@@ -8,4 +8,5 @@ The model writes those rules only in the terms of a map that code built first fr
 When code finds a broken test inside a rule, it blocks the steps that need that test.
 When the fault is larger, such as a broken rule, the guard uses none of the rules.
 Seven faults in LLM output still get past every code check (section 7).
+Section 8 says what has run and names the known limits.
 \end{v5box}

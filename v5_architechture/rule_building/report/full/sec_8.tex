@@ -1,25 +1,152 @@
 \dochead{8. What has run}
 
-% block 8.1 [S]
-In the test on the airline policy, Claude Sonnet 5.5 stood in for gpt-5.3-codex.
-It wrote the answers of the tagger and Stage~1 into files.
-A \emph{fake backend}, code with set answers, answered the run-time questions.
+% block 8.1 [S] source: RB/session_c/final_report.tex:23-24, 70-74, 89; git log (69e288d = last commit under PC/v5). Issues SA-03, SA-14.
+v5 is built from this spec, not from older code.
+The code is at commit \code{69e288d}.
+It is the package \code{predicate\_correctness/\allowbreak v5/}.
+The test suite gives 4782 passed, 4 skipped and 0 failed.
+Every run used stand-in answers, not the paid models.
+A \emph{stand-in} is a Claude subagent that writes a model's answers into files.
+Claude Sonnet stood in for the build model.
+Claude Haiku answered the run-time questions.
+The paid gate counted 0 refused calls, so the cost so far is \$0.
+A paid run needs a new explicit OK from the user.
 
-% block 8.2 [F]
-Four kinds of check test the code.
-None of them measures rule quality.
+% block 8.2 [S] source: final_report.tex:25-31. Issue SA-03.
+The rebuild had three done conditions.
 
-% not-in-sheet: no-v4-data row, 'even one that the code catches' and the three live checks (decisions.md build log 2-B6)
-% not-in-sheet: smoke row, which drops count (scripts/v5_smoke.py docstring and its drop filter: every drop record except 'no rule here'; stubs are drop records)
+\begin{tabularx}{\linewidth}{@{}L{0.5cm}Y L{2.7cm}@{}}
+\toprule
+\hd{\#} & \hd{Condition and evidence} & \hd{Status} \\
+\midrule
+1 & The test suite passes at \$0. 4782 passed, 4 skipped, 0 failed. & met \\
+2 & A spec-gap review finds 0 blocker gaps. It found 17 blockers. All 17 were fixed. The plan asked for a second review of the fixes. None ran, by the user's cost rule. & met by count only \\
+3 & One airline stand-in run goes end to end. Runs 3 and 4: build exit 0, replay 0 errors. & met \\
+\bottomrule
+\end{tabularx}
+
+% block 8.3 [S] source: final_report.tex:89-101, 110-133. Issue SA-03.
+\textbf{The stand-in runs.}
+Setup: the airline policy, rows 0 to 14, 15 saved chats.
+Each stand-in answered once.
+Replay runs the guard offline over the saved chats.
+Those chats ran with no guard, so recovery after a block is not measured.
+A \emph{false block} is a block the policy does not call for.
+A \emph{wrong allow} is a step the policy forbids and the guard allows.
+
+\begin{xltabular}{\linewidth}{@{}L{1.8cm}L{1.3cm}Y C{1.2cm}C{1.2cm}C{1.5cm}C{1.4cm}C{1.4cm}@{}}
+\toprule
+\hd{Run} & \hd{Prompt} & \hd{Build exit} & \hd{Rules} & \hd{Stubs} & \hd{Replay errors} & \hd{False blocks} & \hd{Wrong allows} \\
+\midrule
+\endhead
+part 3 & s1-3 & not known & 25 & 0 & 0 & 6 & 1 \\
+1 & s1-4 & 3: answer pending at C3 & 0 & 0 & no replay & -- & -- \\
+2 & s1-5 & 5: stub rate 21.7\%, above 10\% & 24 & 5 & no replay & -- & -- \\
+3 & s1-5 & 0 & 22 & 0 & 0 & 2 & 0 \\
+4 & s1-6 & 0 & 25 & 0 & 0 & 2 & 1 \\
+4 after fix & s1-6 & no new build & 25 & 0 & 0 & 1 & 1 \\
+\bottomrule
+\end{xltabular}
+
+Each replay made 168 checks.
+Every block also got a verdict against the policy: true, false or unclear.
+
+\begin{tabularx}{\linewidth}{@{}L{2.2cm}*{5}{>{\centering\arraybackslash}X}@{}}
+\toprule
+\hd{Run} & \hd{Allow} & \hd{Block} & \hd{True blocks} & \hd{False blocks} & \hd{Unclear blocks} \\
+\midrule
+part 3 & 153 & 15 & 8 & 6 & 1 \\
+3 & 156 & 12 & 9 & 2 & 1 \\
+4 & 157 & 11 & 8 & 2 & 1 \\
+4 after fix & 158 & 10 & 8 & 1 & 1 \\
+\bottomrule
+\end{tabularx}
+
+Run 1 stopped after the C2 answer.
+The C3 request was written but never answered.
+So the build exited 3, with 0 rules.
+Run 2 stubbed 5 items, all for bad \code{key\_args}.
+Its stub rate was above the 10\% limit, so the build exited 5.
+
+The fix after run 4: case 19\#7 s26 (\code{book\_reservation}) was a false block from a formula bug.
+The integer helper \code{free\_baggage\_allowance} was refused as not a boolean (\code{77c128e}).
+The runtime was fixed, and replay ran again (\code{a0705d1}).
+One check changed, from block to allow.
+There was no new build.
+
+The wrong allows: part 3 had 21\#2, a transfer, likely a Haiku error.
+Run 4 had 29\#5, a transfer, before and after the fix (see the limits below).
+
+% block 8.4 [F] source: tests/v5 at 69e288d (unit files, test_e2e_a/bc/d.py, conftest.py, test_zero_cost_guard.py, test_paid_gate_*.py); ruling r3. Issues SA-03, SA-46.
+\textbf{The checks.}
+Four kinds of check exist at commit \code{69e288d}.
+Only the stand-in runs say anything about rule quality.
+They cover one domain, with one answer per chunk.
+
 \begin{xltabular}{\linewidth}{@{}L{2.5cm}>{\hsize=1.2\hsize}Y>{\hsize=0.8\hsize}Y@{}}
 \toprule
 \hd{Check} & \hd{What it runs} & \hd{It fails when} \\
 \midrule
 \endhead
-Unit tests & Each piece of code on small fixed inputs: the splitter, the tagger, Stage~0, the draft checks, the helper checks, Stage~1, Stage~2, the window rule, the question flow, the formula language, the guard, and the prompt's language section against the formula checker's tables. & A piece of code gives a result other than the one the test expects. \\
-Proof gates & v4's checks on saved conversations, against a stored baseline. They run after each change to a v4 file. & Any v4 result row differs from the baseline. \\
-No-v4-data test & A made-up library domain, from Stage~0 to the guard, online and offline. A check makes every read of a v4 per-domain file or hand-made table raise an error. & Any such read happens, even one that the code catches. It also fails unless a plain read is allowed, a bad write is blocked, and the question goes through the window rule. \\
-Smoke test & Ready-made drafts for the airline and retail policies, through Stage~0, Stage~1 and Stage~2, then the validators carried over from v4. No model call and no guard. & Any validator problem, or any drop or stub. It exits with code~1. A chunk with no ready-made draft gets a ``no rule here'' draft. That is not a drop. \\
+Unit tests & Each piece of code on small fixed inputs: the splitter, the tagger, Stage~0, the draft checks, the helper checks, Stage~1, Stage~2, the window rule, the question flow, the formula language, fact evaluation, the guard, replay, and the prompt's language section against the formula checker's tables. & A piece of code gives a result other than the one the test expects. \\
+End-to-end tests & Slice A: a made-up library domain, from Stage~0 to the guard. Slices B and C: the airline and retail domains with ready-made drafts. Slice D: allow and block with the real fact evaluation, questions and formula code. Only the LLM is faked, at the backend. & A case gives a result other than the one its case file expects. \\
+\$0 gate & Every test run installs the paid gate first. It refuses network use, paid API clients, LLM disk caches and reads of v4 per-domain files. Its own tests make each bad call on purpose. & A bad call made on purpose is not refused. The run summary prints the refusal count. It must be 0. \\
+Stand-in runs & A full airline build with stand-in answers, then offline replay of 15 saved chats. & Not a pass or fail check. It gives the counts in the tables above. \\
 \bottomrule
 \end{xltabular}
 
+The v4 proof gates and v4 validators of the earlier draft are void, because v4 is deleted.
+
+% block 8.5 [S] source: final_report.tex:137-150; ar_rulings_part4.md:412-415 (M1, M2 a). Issues SA-04, SA-05.
+\textbf{Known limits.}
+
+\begin{v5warn}
+\textbf{Two-action sentences (S47).} Rule building is still not perfect.
+S47 says a cancel is not allowed, and a transfer is needed if a segment was flown.
+Stage~1 does not reliably split such a sentence into one rule per action.
+Run 3 (prompt s1-5) had 2 false transfer blocks: 26\#4 and 26\#13.
+In run 4 (prompt s1-6) the S47 branch fires.
+But its fact reads \emph{any} shown record.
+So 29\#5 got a wrong allow.
+\textbf{User decision M2 = a:} left as is.
+Prompt s1-6 stays.
+No code change.
+\end{v5warn}
+
+\begin{v5box}
+\textbf{Run-to-run variance (ruling R10).}
+One Stage~1 answer per chunk moves about 3 of 25 rules between runs (part 3 against run 3).
+A paid build is also one shot per chunk, so this is a risk.
+Part 3 had 25 rules and run 3 had 22.
+That drop is sampling variance, not a fix effect.
+The reason: runs 2 and 3 used the same prompt and still differ.
+Run 4 had 25 rules, but it used a new prompt (s1-6).
+So the run 3 to run 4 change is not variance alone.
+
+\smallskip
+\textbf{Case 4\#8 s18: false block, open.}
+The confirm question shows no call arguments.
+Ruling: note only.
+
+\smallskip
+\textbf{M1 deferred.}
+Tool output stays out of every question window.
+The user's reason: a tool result is a fact, and facts read records.
+\end{v5box}
+
+Not known: whether the test conftest (\code{69e288d}, which sets \code{TAU\_BENCH\_DIR}) hides env bugs.
+Not known: the run 4 status of the part 3 rule gaps (cancel confirm, S43, compensation, S33 and S34).
+
+% block 8.6 [S] source: final_report.tex:152-158; ar_rulings_part4.md:410 (tool list). Fix-plan ruling U3.
+\textbf{Open items.}
+
+\begin{tabularx}{\linewidth}{@{}L{3.6cm}Y@{}}
+\toprule
+\hd{Item} & \hd{What is needed} \\
+\midrule
+O6-2 & A broken subtype skips \code{parent\_unknown}. No fix was found. The log says it is caught later. Whether it is caught is not known. \\
+Coverage gate (R7, R10) & No build warning or gate on lost rule coverage against a baseline. It needs a design. A gate would be a design change, so it is the user's call. \\
+Tool list in scope questions & Render the O tool list into scope questions. The part 4 rulings name this the real fix. Not done. \\
+Paid run & A new explicit OK from the user. Nothing paid has run. \\
+\bottomrule
+\end{tabularx}
