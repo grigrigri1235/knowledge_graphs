@@ -10,4 +10,5 @@ Worktree `/home/azureuser/code_projects/.claude/worktrees/session-c-p5`, branch 
    - Per group: done check (grep strings that must / must not appear; for tex: compiles).
    - Any amendment rows a contract edit needs: list them in a section "for LOG" (LOG owns `RB/amendments.md`).
 4. Commit only that file (`git add <file> && git commit -m "Spec fix: edits <PKG>"`). Never `git add -A`.
+5. Budget (retro_part9.md, 2026-12-19). One concretizer per file group, not per package: the lead names your group. Check against code or git only where the fix says to, at most 25 such calls. Write the edits file as you go, one append per group, so a stop loses nothing. Stop at 80k and report what is left.
 Under 100k tokens. Final report at most 50 words: groups count, edits count, anything you could not settle, commit sha.
