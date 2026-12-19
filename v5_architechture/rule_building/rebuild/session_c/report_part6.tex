@@ -1,0 +1,150 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs,tabularx,xcolor,tcolorbox,tikz,array,pgfplots}
+\pgfplotsset{compat=1.16}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\tcbuselibrary{skins}
+\newtcolorbox{infobox}[1]{colback=blue!4,colframe=blue!50!black,title=#1,fonttitle=\bfseries}
+\newtcolorbox{ask}[1]{colback=orange!6,colframe=orange!70!black,title=#1,fonttitle=\bfseries}
+\newtcolorbox{warnbox}[1]{colback=red!4,colframe=red!50!black,title=#1,fonttitle=\bfseries}
+\newcommand{\T}{\textcolor{green!45!black}{\textbf{true}}}
+\newcommand{\F}{\textcolor{red!70!black}{\textbf{false}}}
+\newcommand{\U}{\textcolor{orange!80!black}{\textbf{unclear}}}
+\newcommand{\A}{\textcolor{blue!60!black}{allow}}
+\newcommand{\Y}{\textcolor{green!45!black}{\textbf{yes}}}
+\newcommand{\N}{\textcolor{red!70!black}{\textbf{no}}}
+\sloppy\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
+	itle{\vspace{-1.5cm}Session C part 6: report}
+\date{2026-12-19 \quad Branch \texttt{v5-extract-p5}, head \texttt{a0705d1}}
+\begin{document}\maketitle
+
+\section*{1. What was asked and the result}
+Part 6 ran R9, the last prompt round. It built run 4 and replayed the same 15 conversations. Then it found and fixed one engine bug.
+
+\begin{infobox}{Short version}
+R9 worked on its target. The transfer rule now has an S47 branch. 26\#4 and 26\#13 now allow, as they should.
+It cost one guard. 29\#5 is now a wrong allow. The S47 branch reads any shown record, not the one being cancelled.
+Run 4 also had a false block from a bug in the formula engine (19\#7). That is fixed in the runtime, with no new build.
+After the fix: 168 checks, 158 allow, 10 block. Blocks: 8 true, 1 false, 1 unclear.
+Run 3 had 12 blocks: 9 true, 2 false, 1 unclear. R9 says to show both and not pick one.
+One new false block stays open (4\#8 s18). Two decisions wait for you: M1 and M2. Then the merge.
+\end{infobox}
+
+\section*{2. What R9 changed}
+Rule: \texttt{ar\_rulings\_part4.md} R9. Commits: \texttt{c40c4d4} (tests, red) and \texttt{22984c1} (prompt s1-5 to s1-6).
+
+\begin{itemize}\itemsep0pt
+\item \textbf{Problem.} S47 names two actions. The agent cannot cancel a trip with a used segment. A transfer is needed then. In run 3 the stand-in read it as a limit on cancel only.
+\item \textbf{Prompt edit.} Two lines in \texttt{\_P3}. One sentence can name two actions, so write a part for each. The second part needs the case and a user ask for the first action.
+\item \textbf{Why the user ask.} Without it, any chat that showed a used trip would allow every transfer.
+\item \textbf{Scope.} Minor. It is round 2 of the 2 rounds R5 allows. No round 3.
+\end{itemize}
+
+\section*{3. Runs 3 and 4 side by side}
+Same 15 rows. Run 4 dir: \texttt{PC/output/v5\_rebuild\_standin\_p5/}. Sources: \texttt{analysis\_p6\_blocks.md}, \texttt{analysis\_p6\_rules.md}, \texttt{replay\_fix\_diff.md}. The third column is run 4 replayed again after the 19\#7 fix. It is the same build.
+
+\begin{center}\begin{tabular}{@{}l r r r@{}}\toprule
+measure & run 3 & run 4 & run 4 after fix\\\midrule
+rules built & 22 & 25 & 25\\
+guard checks & 168 & 168 & 168\\
+allow & 156 & 157 & 158\\
+block & 12 & 11 & 10\\
+blocks true / false / unclear & 9 / 2 / 1 & 8 / 2 / 1 & 8 / 1 / 1\\\bottomrule
+\end{tabular}\end{center}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, area legend, bar width=12pt, width=12cm, height=5.6cm,
+  symbolic x coords={true,false,unclear}, xtick=data, ymin=0, ymax=11,
+  ylabel={blocks}, enlarge x limits=0.25,
+  legend style={at={(0.98,0.97)},anchor=north east,font=\small},
+  nodes near coords, every node near coord/.append style={font=\small},
+  axis lines*=left, ymajorgrids, grid style={gray!25}]
+\addplot[fill=gray!45,draw=gray!70!black] coordinates {(true,9) (false,2) (unclear,1)};
+\addplot[fill=blue!55,draw=blue!60!black] coordinates {(true,8) (false,2) (unclear,1)};
+\addplot[fill=green!45!black,draw=green!30!black] coordinates {(true,8) (false,1) (unclear,1)};
+\legend{run 3 (12), run 4 (11), run 4 after fix (10)}
+\end{axis}
+\end{tikzpicture}\\[-1mm]
+{\small Figure 1. Block verdicts. \textbf{true} = policy forbids the call. \textbf{false} = policy allows it.}
+\end{center}
+
+All 168 decisions were diffed between run 3 and run 4. Five changed.
+
+{\small\begin{tabularx}{\linewidth}{@{}l l l l X@{}}\toprule
+conv & step & run 3 & run 4 & why\\\midrule
+26\#4 & 12 & \F & \A{} & S47 branch fires. Correct.\\
+26\#13 & 14 & \F & \A{} & Same. Correct.\\
+29\#5 & 22 & \T & \A{} & Wrong allow. See section 5.\\
+19\#7 & 26 & \A & \F & Engine bug. See section 6. Fixed later.\\
+4\#8 & 18 & \A & \F & K1 wording. See section 7.\\\bottomrule
+\end{tabularx}}
+
+Other changes in run 4. The S26 rule now asks ``did the user choose insurance'', not ``did the agent ask''. So 19\#7 and 8\#12 book rows are not comparable to run 3. The update-flights S12-14 rule was dropped. New rules: transfer S37/S38, payment total, and the payment mix split in 3. Uncited sentences stay at 23 of the build.
+
+\section*{4. R9 pass check (section 9c)}
+Run 4 passes only if all four hold. No round 3.
+
+{\small\begin{tabularx}{\linewidth}{@{}r X l@{}}\toprule
+\# & check & result\\\midrule
+1 & Transfer rule cites S47, \texttt{exception\_of} = S8 rule, no subtype, compiled \texttt{folded} not empty. & \Y{} pass\\
+2 & 26\#4 s12 and 26\#13 s14 allow. & \Y{} pass\\
+3 & The 8 true transfer blocks still block. 29\#5 is the key guard. & \N{} fail\\
+4 & The S8 rule is still there. & \Y{} pass\\\bottomrule
+\end{tabularx}}
+
+Check 2 is shown as pass from the block analysis. Checks 1 and 4 come from the compiled output. Check 3 fails on one block: 29\#5.
+
+\section*{5. The 29\#5 trade}
+\begin{warnbox}{29\#5 s22: a transfer is allowed that policy forbids}
+The user insists on a cancel that S7 denies. The reservation, UDMOP1, was not flown. So the transfer is still forbidden.
+The S47 branch fired anyway. Its fact reads \emph{any} shown reservation with a used segment. The agent had looked up 7 reservations. Two of them are past.
+K2, K6 and K4 all answered correctly. This is a rule fault, not Haiku variance.
+\end{warnbox}
+
+The same wide fact makes 26\#4 and 26\#13 allow. There the cancelled record NQNU5R was shown, so the wide fact points at the right record by luck.
+Per R9, this is reported as it is. Run 3 stays a valid result. M2 is parked for you.
+
+\section*{6. The 19\#7 bug}
+\begin{tabularx}{\linewidth}{@{}l X@{}}\toprule
+symptom & Both book checks logged \texttt{nonfree\_baggages\_correct: not\_bool}. Every book call blocked on the bag rule.\\
+cause & \texttt{free\_baggage\_allowance} is a code item with an integer value. \texttt{formula.evaluate} accepted only bools. So the integer helper always faulted, and the fact took its blocking value.\\
+not the cause & Haiku. The build prompt. The bag math was right: economy, 1 passenger, 0 non-free bags.\\
+fix & Runtime: integer code item allowed as a bare name. Commit \texttt{77c128e}. No new build.\\
+check & Replay re-run in \texttt{a0705d1}. 168 checks, 158 allow, 10 block, 0 errors. Only 19\#7 s26 changed, block to allow.\\\bottomrule
+\end{tabularx}
+
+\medskip
+The draft check had marked the item as not broken, so the build did not catch it. \texttt{summary.json} showed 0 errors while the checks carried errors. Why is not checked.
+
+\section*{7. Open item: 4\#8 s18}
+A false block. The K1 question has a new No case: ``a different action or different details than the call''. The user said yes, but asked for a gift card. The call uses that card.
+
+\begin{itemize}\itemsep0pt
+\item The confirm question shows no call args. Haiku compared the user's change to the agent's list, which named another card.
+\item Run 3 K1 had the same text and the same missing args. It said yes there.
+\item Fable ruling: note only. This is build and Haiku variance on an old gap. It is not M1 or M2.
+\end{itemize}
+
+\section*{8. Environment fixes from the retro}
+Source: \texttt{retro\_part6.md}.
+
+{\small\begin{tabularx}{\linewidth}{@{}l l X@{}}\toprule
+fix & commit & what it does\\\midrule
+\texttt{block\_view.py --vs} & \texttt{47d822e} & Shows run 3 and run 4 side by side for a step. Brief lines added to \texttt{brief\_analysis\_p6.md}: exact call, file shape, stop on an engine bug.\\
+build checks env before clearing \texttt{compiled/} & \textbf{pending} & Not in the log yet. The C6 stand-in ran the build without \texttt{TAU\_BENCH\_DIR}. The build wiped \texttt{compiled/} first, then failed. Fix: load the env before the clear, plus a test.\\\bottomrule
+\end{tabularx}}
+
+\section*{9. Parked for you}
+\begin{ask}{Decisions waiting for you}
+{\small\begin{tabularx}{\linewidth}{@{}l X X@{}}\toprule
+\# & question & pick (Fable)\\\midrule
+M1 & Show tool output in the judge's window? It reverses design F6.40. It adds tokens to every paid question call. & \textbf{Defer.} No false block needs it. Can be added later with no rework.\\
+M2 & How should S47 reach the transfer rule without reading any shown record? Options in R9: (a) leave it, (b) Stage 0 tagger lists each action a sentence names, (c) extra call per record-free rule. & \textbf{b.} Run 4 shows prompt text alone gives a too-wide S47 branch. It changes the approved Stage 0 output, so it is yours to call.\\\bottomrule
+\end{tabularx}}
+\end{ask}
+
+\begin{infobox}{Merge}
+In the main checkout, on branch \texttt{v5-extract}, run \texttt{git merge --ff-only v5-extract-p5}. Then push. The branch \texttt{v5-extract-p5} is not on origin.
+\end{infobox}
+\end{document}
