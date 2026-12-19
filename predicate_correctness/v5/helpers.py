@@ -4,10 +4,12 @@ from __future__ import annotations
 import ast
 import builtins
 import copy
+import datetime as _dt
 import math
 from math import isfinite as _isfinite
 from typing import Any, Iterable, Mapping, Sequence
 
+_ALLOWED_MOD_OBJS = {"datetime": _dt, "math": math}
 MAX_LINES: int = 80
 MAX_CHARS: int = 4000
 MAX_NODES: int = 600
@@ -112,6 +114,8 @@ def _check(src: Any, name: Any, params: Any) -> list[str]:
                     elif a.asname and _bad_name(a.asname):
                         add(_pos(st), "refused_name", a.asname)
                     else:
+                        if st.module in ALLOWED_MODULES and not st.level and not hasattr(_ALLOWED_MOD_OBJS[st.module], a.name):
+                            add(_pos(st), "import", f"name {a.name!r} not in module {st.module!r}")
                         aliases.add(a.asname or a.name)
         else:
             add(_pos(st), "top_level", type(st).__name__)
@@ -203,7 +207,12 @@ class HelperError(TypeError):
         self.kind = kind
 
 
+_HELPER_NS_NAME = "<v5 helper>"
+
+
 def _import_hook(name, globals=None, locals=None, fromlist=(), level=0):
+    if globals is not None and globals.get("__name__") != _HELPER_NS_NAME:
+        return __import__(name, globals, locals, fromlist, level)  # stdlib's own internal import
     if level or name not in ALLOWED_MODULES:
         raise ImportError(f"import of {name!r} not allowed")
     return __import__(name, None, None, fromlist, 0)
@@ -280,7 +289,7 @@ class HelperSet:
                 continue
             self._problems.pop(name, None)
             try:
-                ns: dict = {"__builtins__": _builtins_ns()}
+                ns: dict = {"__builtins__": _builtins_ns(), "__name__": _HELPER_NS_NAME}
                 exec(compile(src, f"<helper {name}>", "exec"), ns)
                 self._funcs[name] = ns[name]
             except Exception as e:
