@@ -1,6 +1,7 @@
 """draft: lenient read, shape/field problems, apply to O, render question. Contract: draft B1-B56."""
 from __future__ import annotations
 
+import ast
 import copy
 import re
 from dataclasses import dataclass
@@ -557,6 +558,38 @@ def normalize_draft(draft: Draft, o: "O", rules: list[Rule] | None, chunk_id: st
         elif ou not in ("block", "allow"):
             p["on_unclear"] = "block"
             warn("question_items", i, "bad_on_unclear", f"on_unclear {ou!r} replaced by 'block'")
+    # B43b [AR-P4-R8]: a bare key_args name resolves through the action of a rule that uses the question
+    for i, p in enumerate(lists["question_items"]):
+        ka = p.get("key_args")
+        qn = p.get("name")
+        if _is_broken("question_items", p) or not isinstance(ka, list) or not isinstance(qn, str):
+            continue
+        actions: list[str] | None = None
+        for j, a in enumerate(ka):
+            if not isinstance(a, str):
+                continue
+            it = o.item(a)
+            if it is not None and it.kind in ("call_arg", "target_id"):
+                continue
+            if actions is None:
+                actions = []
+                for r in lists["rules"]:
+                    cond, act = r.get("condition"), r.get("action")
+                    if not isinstance(cond, str) or not isinstance(act, str):
+                        continue
+                    try:
+                        tree = formula.parse_expr(cond)
+                    except Exception:
+                        continue
+                    if any(isinstance(n, ast.Name) and n.id == qn for n in ast.walk(tree)):
+                        actions.append(act)
+            hits = [x for x in o.items if x.kind == "call_arg" and getattr(x, "tool", None) in actions
+                    and getattr(x, "path", None) == a]
+            if len(hits) == 1:
+                if ka is p.get("key_args"):
+                    p["key_args"] = ka = list(ka)
+                ka[j] = hits[0].name
+                warn("question_items", i, "key_arg_resolved", f"{a} -> {hits[0].name}")
     # B42
     todo = [(i, p) for i, p in enumerate(lists["code_items"])
             if not _is_broken("code_items", p) and isinstance(p.get("expr"), str)]
