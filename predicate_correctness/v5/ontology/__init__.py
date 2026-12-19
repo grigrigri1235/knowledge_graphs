@@ -570,7 +570,7 @@ def _names_checks(o: O, out: list[OProblem]) -> None:
         tseen.add(t.name)
     for t in o.tools:
         for u in o.tools:
-            if u is not t and u.original is not None and t.name == u.original:
+            if u is not t and u.original is not None and t.name == u.original and u.original != "respond":
                 out.append(_P(t.name, "name", "namespace",
                               f"tool name {t.name!r} equals the original name of tool {u.name!r}"))
 
