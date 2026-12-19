@@ -128,6 +128,16 @@ Notation. `U(t)` = `{"role":"user","content":t}`. `A(t)` = `{"role":"assistant",
 | CV-110 | `AC("c1","f",{"a":1})` (arguments already a dict, LEAD-3) | `args=={"a":1}`, `args_error is None`, call listed | B7, LEAD-3 |
 | CV-111 | call with `function.arguments` null, and a call with no `arguments` key | `args is None`, `args_error=="arguments not a JSON string"`, call still listed | B7, LEAD-3 |
 
+## Slice D: code review 1 additions
+
+| case id | input | expected | fact |
+|---|---|---|---|
+| CV-112 | `AC("c1","f",{})`-style call with id `c1`, `T("c1","o1")`, a second call with id `c1`, `T("c1","o2")` | first call output `o1`, second `o2`, both executed (FIFO per id) | B8 |
+| CV-113 | call whose `id` is an int (`7`) | `ConversationError` | B8, B15 |
+| CV-114 | `arguments="["*100000` | no exception; `args is None`; `args_error` set; call listed | B7 |
+| CV-115 | tool message with no `tool_call_id` key, no null-id call pending, an id'd call unmatched | `ConversationError` | B8, B9 |
+| CV-116 | `arguments` is a dict; edit `Call.args` | input message dict unchanged (parse deep-copies) | B7, B17 |
+
 ## Trace rows
 
 | fact | cases |
