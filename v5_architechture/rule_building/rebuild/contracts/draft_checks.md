@@ -81,7 +81,7 @@ def item_record_type(expr: str, o: O, *, item_types: Mapping[str, RecType] | Non
 
 ## Behavior
 
-Words used below: a **part** is a rule, code item, question item, subtype or helper of this draft. A **stub** is a part with runner keys `broken: true` and non-empty `broken_reason` (O_format "Broken records"). A **drop** removes the part from the draft. A part's **closure** is the names reached from it: for a rule its condition atoms and its exception subtype; then `derived_from`, `key_args`, skip names, subtype test items and parents.
+Words used below: a **part** is a rule, code item, question item, subtype or helper of this draft. A **stub** is a part with runner keys `broken: true` and non-empty `broken_reason` (O_format "Broken records"). A **drop** removes the part from the draft. A part's **closure** is the names reached from it: for a rule its condition atoms and its exception subtype (none when the subtype is null; ar_rulings_part4 R2); then `derived_from`, `key_args`, skip names, subtype test items and parents.
 
 ### Rounds
 
@@ -153,7 +153,7 @@ Words used below: a **part** is a rule, code item, question item, subtype or hel
 | B39 | A skip is bad when it names something not in O, uses a function outside the language, does not parse, or fails the field check. A bad skip never loosens a rule. | F4.148, F7.51 |
 | B40 | For a bad skip, find the item's blocking value. If `skip_value` equals it, or the blocking value is not known → the whole item becomes a stub `bad skip`. Otherwise the skip is cleared: `skip` null, `derived_from` recomputed, the question is asked every check, a `skip_cleared` warning is written. | F4.149, F7.52 |
 | B41 | [S10] The kept value stays in `skip_value`; `skip` becomes null. An item with `skip: null` and `skip_value` not null is valid and means "cleared skip". There is no runner key `cleared_skip_value`. `stage2` reads `skip_value` after it has blocking values over all rules. | F4.151 (context, owned by stage2), F7.53, S10 |
-| B42 | [S20] Polarity comes from `formula.polarity(tree)` (`dict` atom → `pos`/`neg`/`both`; an atom not in the tree is not a key). The blocking value of an item is computed from the rules alive at the round start: the earlier rules of `rules` plus this draft's rules, after the exception rewrite `(parent) OR (subtype AND (exc))`. An item that is an atom is `False` when it only appears positive, `True` when it only appears negated. Mixed use, no use, or any use outside condition atoms (inside another item's expression, skip, key_args) → not known. An exception subtype's test item counts: it takes the polarity of the subtype atom. | F4.108, F4.149, F4.150 |
+| B42 | [S20] Polarity comes from `formula.polarity(tree)` (`dict` atom → `pos`/`neg`/`both`; an atom not in the tree is not a key). The blocking value of an item is computed from the rules alive at the round start: the earlier rules of `rules` plus this draft's rules, after the exception rewrite `(parent) OR (subtype AND (exc))`, or `(parent) OR (exc)` for a null subtype. An item that is an atom is `False` when it only appears positive, `True` when it only appears negated. Mixed use, no use, or any use outside condition atoms (inside another item's expression, skip, key_args) → not known. An exception subtype's test item counts: it takes the polarity of the subtype atom. | F4.108, F4.149, F4.150 |
 
 ### Holes that stay
 

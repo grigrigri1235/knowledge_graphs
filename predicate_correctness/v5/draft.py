@@ -246,6 +246,12 @@ def _norm_ws(s: str) -> str:
 
 # ------------------------------------------------------------------ validate
 
+def record_free(o, action) -> bool:
+    """True when `action` is a tool of O with no argument that has `refers_to` (B21, ar_rulings_part4 R2)."""
+    t = o.tool(action) if isinstance(action, str) else None
+    return t is not None and not any(getattr(a, "refers_to", None) for a in t.args)
+
+
 def validate_draft(obj: Any, o: "O", chunk: "Chunk | None", rules: list[Rule] | None) -> list[DraftProblem]:
     """Field problems of a raw draft: draft-format rules 1-6 and 8 only [S30]; [] when fine; never raises; rules=None skips cross-chunk checks."""
     try:
@@ -393,8 +399,10 @@ def _field_problems(obj: dict, o: "O", chunk: "Chunk | None", rules: list[Rule] 
                     elif st == "not_boolean":
                         add(pid, "atom_not_boolean", f"{a} is not boolean")
         eo, es = r.get("exception_of"), r.get("exception_subtype")
-        if (eo is None) != (es is None):
+        if eo is None and es is not None:
             add(pid, "exception_pair", "exception_of and exception_subtype must be set together")
+        elif eo is not None and es is None and not record_free(o, action):
+            add(pid, "exception_pair", "exception_subtype may be null only for an action that names no record")
         if eo is not None:
             found: bool | None = False
             parent_exc = parent_action = None

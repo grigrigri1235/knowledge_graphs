@@ -16,6 +16,12 @@ class Ent:
     folded_sentences: list[str] = field(default_factory=list)
 
 
+def _record_free(o, action) -> bool:
+    """B9: a tool of O with no argument that has `refers_to`."""
+    t = next((t for t in o.tools if t.name == action), None)
+    return t is not None and not any(getattr(a, "refers_to", None) for a in t.args)
+
+
 def prepare(o, rules, chunks):
     """Returns (ents of plain kept rules, drops [(rule, reason)], exc_parent {exc id: parent id})."""
     sent_ids = {s.id for c in chunks for s in c.sentences}
@@ -43,7 +49,8 @@ def prepare(o, rules, chunks):
         p = by_id.get(r.exception_of)
         ok = (p is not None and p.id not in dropped and order[p.id] < order[r.id]
               and p.exception_of is None and p.action == r.action
-              and r.exception_subtype in subtypes)
+              and (r.exception_subtype in subtypes
+                   if r.exception_subtype is not None else _record_free(o, r.action)))
         if not ok:
             drop(r, "broken exception")
         else:
@@ -55,7 +62,10 @@ def prepare(o, rules, chunks):
             continue
         e = Ent(r, r.condition, sort_sentences(r.sentences), sort_sentences(r.sentences))
         for x in valid_exc.get(r.id, []):
-            e.cond = f"({e.cond}) OR ({x.exception_subtype} AND ({x.condition}))"
+            if x.exception_subtype is None:
+                e.cond = f"({e.cond}) OR ({x.condition})"
+            else:
+                e.cond = f"({e.cond}) OR ({x.exception_subtype} AND ({x.condition}))"
             e.folded.append(x.id)
             e.folded_sentences += list(x.sentences)
             e.sentences = sort_sentences(e.sentences + list(x.sentences))

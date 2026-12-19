@@ -424,7 +424,7 @@ class _Run:
         texts = []
         for r in self.rules:
             texts.append(r.condition)
-            if r.exception_of:
+            if r.exception_of and r.exception_subtype:
                 texts.append(f"{r.exception_subtype} AND ({r.condition})")
         for r in self.d["rules"]:
             c = r.get("condition")
