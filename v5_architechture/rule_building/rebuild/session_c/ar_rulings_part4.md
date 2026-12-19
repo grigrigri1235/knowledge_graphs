@@ -323,3 +323,88 @@ The builder does not touch `prompt.py`, `PROMPT_VERSION`, `validate_draft`, `dra
 - Use through a code item: a question that a rule reaches only through a code item is not resolved. It stays a stub as today. None of the 5 cases.
 - Judge text: `render_question` prints the stored name, so the judge reads "The arguments that matter: transfer_to_human_agents__summary." above an action line that says `summary=...`. Old design (B31). Likely harmless. Printing the path is a minor follow-up.
 - Next time the prompt is edited for another reason, add to P10 rule 9: "Write the argument name as the tool lists it, for example `new_slot`." Not worth a version bump alone.
+
+## R9. S47 still not on the transfer rule (2026-12-19, after run 3). Minor: one last prompt round.
+
+Class: **minor**. It is round 2 of the 2 rewording rounds R5 already allows (R7 was round 1). Same fix the user approved (fix 2a), no design change, $0. A code or stage change to force it would be major; see M2 below. Nothing here is built.
+
+Cause, checked in the stored C5 requests and answers of runs 2 and 3 (both s1-5):
+- The request does show `C1.r5` (action `transfer_to_human_agents`, S8) under "Rules from earlier chunks". So the parent was visible.
+- Both answers cite S46+S47 on one cancel rule (`cancel_no_segment_flown`), `exception_of: null`. No part on the transfer action.
+- S47 speaks about two actions in one sentence: the first cannot be done, the second is needed. The chunk heading is about the first. The R7b lines start from "a sentence that says when an action is allowed or needed". The model read S47 as a limit on the first action and stopped. No prompt line says one sentence can need parts on two actions.
+- Limit: n=2, one stand-in model. Not proof for the paid builder.
+
+### 9a. Prompt edit (`_P3`, after the three R7b bullets, before the "names no record" line)
+Add:
+```
+One sentence can speak about two actions: the agent cannot do one action in some case, and another action is needed or allowed in that case. Then write a part for each action. Go through the three cases above once for each action the sentence names. Citing the sentence on a rule of the first action does not cover the second action.
+The part for the second action has this condition: the case the sentence states, and the user asks for the first action. A fact about a record the second call does not name reads the records shown so far.
+```
+Why the second line: R2 already ordered "used segment shown AND user asks to cancel". Without the user part, any chat that showed a used trip allows every transfer, and the 8 true blocks on rule 5 are at risk.
+No airline words. `stage1.md` P3 row gets the same two lines in short form.
+
+### 9b. Version and pins
+- `PROMPT_VERSION` `s1-5` → `s1-6`. `test_p4_fix1_cancel_24h.py:159` pin changes to `s1-6` (ruler-approved edit, as in R7d).
+- Test writer first (red), then one builder (owner D files only: `prompt.py`, `stage1.md`).
+
+| id | assert |
+|---|---|
+| P9-1 | present: `once for each action the sentence names` |
+| P9-2 | present: `does not cover the second action` |
+| P9-3 | P7-1..P7-4 still hold |
+F2-1 already covers the fold in code. No new code test.
+
+### 9c. Run 4 (part 6)
+- Fresh dir `PC/output/v5_rebuild_standin_p5/`. Tagger reused by hash. C1-C6 are all answered again (the system prompt changed), once each, no retry. Replay the same 15 rows with Haiku stand-ins.
+- Pass means all of:
+
+| # | check |
+|---|---|
+| 1 | A rule on the transfer action cites S47, `exception_of` = the S8 rule, `exception_subtype: null`. Compiled rule 5 has a non-empty `folded`. |
+| 2 | 26#4 s12 and 26#13 s14 allow. |
+| 3 | The 8 true transfer blocks still block: 6#0, 4#1, 21#2, 29#5, 4#8, 8#9 s48, 6#10 s24, 19#11. 29#5 is the key guard (no used segment shown). |
+| 4 | S8 rule still present. |
+- Report runs 3 and 4 side by side. Do not pick the better one.
+- No round 3. If check 1 or 4 fails: stop rewording, keep run 3 as the result, park M2. If check 1 passes and check 3 loses a block: report the trade as it is, park M2 too.
+
+### M2 (major, parked only if run 4 fails). Options for the user
+| opt | what | cost | risk |
+|---|---|---|---|
+| a | Leave it. Fix 2a code stays, unused. | $0, no work | 2 of 12 blocks stay false (26#4, 26#13). The guard blocks a transfer the policy asks for. |
+| b | Stage 0 tagger lists, per sentence, each action it speaks about. Stage 1 sees the list. Build warns when a listed action gets no part. | Changes the approved Stage 0 output. Small token add on tagger and Stage 1 paid calls. About 3 builders. | The tagger can miss the second action too. A warning does not fix, it only shows. |
+| c | Exception sweep: after Stage 1, one extra call per rule on a record-free action asks which sentences add an allowed case. | New stage step. 1-2 extra paid calls per build. About 4 builders. | New mechanism to test. Can add wrong exceptions, and an exception only allows more. |
+Pick if asked: **b**. It also gives the uncited-sentence signal R7 left open, and R10 needs the same signal.
+
+## R10. Run 3 has 22 rules, part 3 had 25 (2026-12-19). Minor: variance, note it, no fix.
+
+Class: **minor**. Not a regression from the part 4 code. Evidence (stage1 answers of all runs):
+
+| rule | part 3 (s1-3) | run 2 (s1-5) | run 3 (s1-5) |
+|---|---|---|---|
+| S17 passenger details, book | yes | no | no |
+| S22-25 fee, update baggages | yes | yes | no |
+| S41 cancel reason | yes | yes | no |
+| S38 cited on the S37 rule | yes | yes | no |
+
+- Runs 2 and 3 have the same prompt text. Two of the three rules are in run 2 and not in run 3. So that is sampling, not the prompt.
+- S17 is missing in both s1-5 runs. Cause not known (n=2 vs n=1). It was a code check that each passenger has name and birth date. The tool schema asks for those fields anyway.
+- No code dropped anything: `dropped_rules` and `lost_sentences` are empty. The stand-in did not write them.
+- None of the three changed a decision in rows 0-14. Part 3: rule 20 (S41) fired 2 times, 0 blocks. The 5 changed decisions in run 3 are all explained by fixes 1-3.
+
+What it means for the report: one Stage 1 answer per chunk gives a rule set that moves by about 3 rules of 25 between runs. A paid build is also one shot per chunk. Say this plainly as a risk. Do not present 25 → 22 as an effect of the fixes.
+
+Part 6 adds one check, analysis only, no code:
+- **Coverage diff.** For run 4, list each (action, sentences) rule that part 3, run 2 or run 3 has and run 4 lacks, and each sentence cited before and uncited now. Put the 4-run table in the report.
+- **Must-have list** (rules that decided a row in 0-14): S3 confirm on the 4 write tools, S8 transfer, S26 insurance ask, S42-44 cancel conditions, S46 no used segment. If run 4 lacks one, do not re-roll the stand-in (answer-once rule; re-rolling is picking). Finish the replay and mark the rows that rule decided as "not comparable".
+- Not built: a build warning or gate on lost coverage against a baseline. Same open item as R7. It needs a design, and a gate would be a design change. Follow-up for the user (see M2 option b).
+
+## R11. 36#3 allow rests on one Haiku reading (2026-12-19). Minor: no action, report it.
+
+Class: **minor**.
+- The allow is right by the K2 text, not only by luck. No tool of O adds insurance to an existing reservation (the field exists only on the booking tool). So "no tool of O can carry out" holds.
+- It is still not stable: one answer, and the nearby tool field can pull a small model to no.
+- No second Haiku run on the same request. Stand-ins answer once, and a probe is beyond the ask.
+- Run 4 re-answers C1, so K2 gets new text and 36#3 gets a new Haiku answer. That is the second sample. Part 6 records both outcomes in the report.
+- If 36#3 blocks in run 4: count it as a false block, cause "K2 scope reading". No extra prompt round (R9 uses the last one).
+- Report wording for run 3: "allow, correct by policy, not stable (n=1)".
+- Open, unchanged from R3: render the O tool list into scope questions. That is the real fix. Not part 4.
