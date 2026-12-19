@@ -49,3 +49,5 @@ Scope: every BLOCKER and SHOULD in the listed reviews. NITs are skipped. Items m
 | FX-E2E | e2e A/BC | f5dea36: 6/7 pass, 016 disputed | clean |
 | FX-PG | PG-101..113 | efcf007: 15/16, pg_106 disputed | clean |
 | FX-FE | c596fa8 + df031b7 | 3b82584: 13/14, O14 test disputed | clean |
+| FX-E2E-015 | E2E-015 (order dependence) | bc56db8 pass (replay.py: gate_start default) | clean |
+| FX-GD part 2 | a26a303, be0ab61, 545b962 | f3fd904 pass (guard logs FactResult.inner R4, tools fallback removed) | clean |
