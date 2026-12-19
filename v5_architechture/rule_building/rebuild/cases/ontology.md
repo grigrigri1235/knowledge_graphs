@@ -447,6 +447,7 @@ BASE_IN = {
 | ONT-353 | OProblem | `p = OProblem("booking", "fare", "type", "bad")`; `p.code = "x"` | raises `dataclasses.FrozenInstanceError` | S11 |
 | ONT-354 | OProblem | `str(OProblem("booking", None, "type", "bad"))` and `str(OProblem(None, None, "shape", "bad"))` | each ends with `"bad"` and does not contain `"None"`; the first contains `"booking"` (exact form waits on Q7) | A1-X26 |
 | ONT-355 | B54 | BASE with `on_unclear` removed from `user_approved_fare_increase`; `from_dict(...).to_dict()` | that item has `"on_unclear": "block"` (a missing one reads as `block`) | F3.1 |
+| ONT-356 | B16 | BASE with tool `open_booking` renamed `respond_tool` with `original: "respond"`; the generic tool `respond` (kind respond) stays | `V` has no `namespace` problem (generic `respond` is exempt; ruled by UQ-G1-1) | F3.33 |
 
 ## Trace
 F3.1 -> ONT-27, ONT-28, ONT-29, ONT-30, ONT-31, ONT-154, ONT-157, ONT-158 (+64 more), ONT-355

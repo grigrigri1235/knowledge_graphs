@@ -287,7 +287,7 @@ Added by review:
 
 | id | behavior | input | expected | fact |
 |---|---|---|---|---|
-| ST0-152 | B10/B23 domain tool named `respond` (BLOCKED by Q13) | schemas `[sch("respond", {"text": S()})]`, `none_tags()` | domain tool named `respond_tool`, `original "respond"`; generic tool `respond` last; exactly one tool of kind respond. Do not write this test until Q13 is ruled: ontology B16 flags a tool `name` equal to another tool's `original`, so this O fails `validate` and B3 says `Stage0Error` | F3.33 F3.26 G3.18 |
+| ST0-152 | B10/B23 domain tool named `respond` (ruled by UQ-G1-1) | schemas `[sch("respond", {"text": S()})]`, `none_tags()` | domain tool named `respond_tool`, `original "respond"`; generic tool `respond` last; exactly one tool of kind respond. the generic `respond` is exempt from ontology B16's name-equals-original check, so `validate` passes and the build goes on (ruled by UQ-G1-1) | F3.33 F3.26 G3.18 |
 | ST0-153 | B13 item name taken by a type | tables in order `x` = `{"x1": {"xid": "x1", "y": 1}}`, `x__y` = `{"k1": {"kid": "k1"}}`; `none_tags()` | type names `x`, `x__y`; db_field for `x.y` is named `x__y_2` (`type "x"`, `path "y"`); `ontology.validate(o, content_check=None) == []` | F3.91 |
 | ST0-154 | B21 ticket fixture used by ST0-139..144 | tables `tickets` = `{"t1": {"ticket_id":"t1","user_id":"u1","org_id":"g1"}}`, `users` = `{"u1": {"user_id":"u1"}}`, `orgs` = `{"g1": {"org_id":"g1"}}` | types `ticket`, `user`, `org`; `ticket.foreign_keys == {"user_id":"user","org_id":"org"}`. This is the exact fixture for ST0-139..144 | F3.19 F3.60 |
 
@@ -373,7 +373,7 @@ F3.79 -> ST0-27, ST0-137 (also touched)
 F3.8 -> ST0-25 (also touched)
 F3.90 -> ST0-74 (also touched)
 F3.91 -> ST0-75, ST0-77, ST0-153 (also touched)
-F3.19 (review) -> ST0-154; F3.60 (review) -> ST0-154; F3.33, F3.26, G3.18 (review) -> ST0-152 (blocked)
+F3.19 (review) -> ST0-154; F3.60 (review) -> ST0-154; F3.33, F3.26, G3.18 (review) -> ST0-152 (ruled by UQ-G1-1)
 G3.1 -> ST0-79, ST0-145, ST0-149, ST0-150 (also touched)
 G3.10 -> ST0-42, ST0-45, ST0-46 (also touched)
 G3.11 -> ST0-37, ST0-44, ST0-74 (also touched)
