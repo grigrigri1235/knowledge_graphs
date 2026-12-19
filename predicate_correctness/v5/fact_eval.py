@@ -207,6 +207,26 @@ class _Names(Mapping):
     def _raise_unknown():
         raise formula.ReadUnknown("empty_db")
 
+    def _arg_value(self, name: str, kind: str, extra: Mapping, part: str | None) -> Any:
+        """call_arg `{tool}__{path}` → `args[path]`; target_id `{tool}__target` → `args[target_arg]`.
+
+        Pending.args is keyed by O arg path (AR-G3). Another tool's arg, an absent arg or a tool
+        with no target arg → fault `unbound_name` (row 11)."""
+        pend = self._ctx.pending
+        if extra.get("tool") != pend.action:
+            raise _fault("unbound_name", part, f"{name}: not an arg of {pend.action}")
+        if kind == "call_arg":
+            path = extra.get("path")
+        else:
+            tool = self._b._o.tool(pend.action)
+            path = tool.target_arg if tool is not None else None
+        if path is None or path not in pend.args:
+            raise _fault("unbound_name", part, f"{name}: arg {path!r} absent")
+        val = pend.args[path]
+        if val is None:
+            raise _fault("unbound_name", part, f"{name}: arg {path!r} is None")
+        return val
+
     def _resolve(self, name: str) -> Any:
         book, ctx, o = self._b, self._ctx, self._b._o
         kind = o.kind(name)
@@ -235,6 +255,8 @@ class _Names(Mapping):
             if f not in row:
                 raise _fault("missing_field", part, f"{t} has no field {f!r}")
             return row[f]
+        if kind in ("call_arg", "target_id"):
+            return self._arg_value(name, kind, o.item(name).extra, part)
         if kind == "code":
             item = o.item(name)
             expr = item.extra["expr"]
@@ -304,7 +326,7 @@ class FactBook:
     def _collect_bare_names(o: Any) -> set[str]:
         out: set[str] = set()
         for it in getattr(o, "items", []) or []:
-            if it.kind in ("db_field", "code", "log_event"):
+            if it.kind in ("db_field", "call_arg", "target_id", "code", "log_event"):
                 out.add(it.name)
         for st in getattr(o, "subtypes", []) or []:
             out.add(st.name)
@@ -534,6 +556,32 @@ class FactBook:
         return False
 
     # ----- question parts -----
+    def _keyed_by_path(self, entry: Mapping, action: str) -> Mapping:
+        """Entry copy whose `key_args` are O arg paths, the keys of `Pending.args` (AR-G3).
+
+        questions.json stores O item names (`{tool}__{path}`, `{tool}__target`). A name that is
+        not an arg of `action` stays as is, so the action line shows `<missing>` for it."""
+        ka = entry.get("key_args")
+        if not isinstance(ka, list) or not ka:
+            return entry
+        o = self._o
+        tool = o.tool(action)
+        out = []
+        for n in ka:
+            it = o.item(n) if isinstance(n, str) else None
+            path = None
+            if it is not None and it.extra.get("tool") == action:
+                if it.kind == "call_arg":
+                    path = it.extra.get("path")
+                elif it.kind == "target_id" and tool is not None:
+                    path = tool.target_arg
+            out.append(path if isinstance(path, str) else n)
+        if out == ka:
+            return entry
+        e = dict(entry)
+        e["key_args"] = out
+        return e
+
     def _question_part(self, fname: str, fact: dict, pid: str, p: dict, ctx: EvalContext, st: _State) -> bool:
         qid = p["question"]
         entry = self._questions[qid]
@@ -560,7 +608,8 @@ class FactBook:
             if st.windows is None:
                 raise _fault("no_window", pid, "no window available")
             try:
-                r = questions.ask(entry, ctx.pending, st.windows, ctx.backend, set_answer=None, cache=ctx.cache)
+                r = questions.ask(self._keyed_by_path(entry, ctx.pending.action), ctx.pending, st.windows,
+                                  ctx.backend, set_answer=None, cache=ctx.cache)
             except PaidCallRefused:
                 raise
             except AnswerPending as e:
