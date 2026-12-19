@@ -17,3 +17,8 @@
 - state review 1: FIX. Fixes 1-3 taken (copy cost, weak refs, non-dict/list table → ReadUnknown). Fix 4 deferred (Arg.name gap). Cases ST-119..124 added. Conftest switched to v5.paid_gate (991c075).
 - 2026-12-19 handoff: lead context past the new 120k limit. next_time_g3.md written. Running at handoff: Fable paid_gate review, Fable FE-049 arbiter.
 - 2026-12-19: user answered Q1-Q3 yes. Continue in this session (no handoff). Priority: merge paid_gate into v5-extract once accepted, tell G1.
+- 2026-12-19 PAUSE (planning session: usage limit). No new agents. State:
+  - ACCEPT: conversation, questions (questions_2; json fence 6a8e2d6 + QS-192/193 after it, not re-reviewed), window (window_2), state (state_2).
+  - FE-049 test fixed per arbiter; fact_eval 210/210, questions 195/195 (404 together).
+  - Still running at pause: Fable paid_gate review (reviews/paid_gate_1.md), Fable guard review (guard_1.md), Fable arbiter RP-050/070/071 (disputes.md), Opus fact_eval review (fact_eval_1.md), Opus replay review (replay_1.md).
+  - On resume: read those 5 files; fix batch; merge paid_gate into v5-extract first and tell "G1 stages 0-1 rebuild"; then the rest.
