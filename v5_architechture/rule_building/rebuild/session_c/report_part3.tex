@@ -1,0 +1,176 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs,tabularx,xcolor,tcolorbox,tikz,array}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\tcbuselibrary{skins}
+\newtcolorbox{infobox}[1]{colback=blue!4,colframe=blue!50!black,title=#1,fonttitle=\bfseries}
+\newtcolorbox{ask}[1]{colback=orange!6,colframe=orange!70!black,title=#1,fonttitle=\bfseries}
+\newtcolorbox{warnbox}[1]{colback=red!4,colframe=red!50!black,title=#1,fonttitle=\bfseries}
+\newcommand{\T}{\textcolor{green!45!black}{\textbf{true}}}
+\newcommand{\F}{\textcolor{red!70!black}{\textbf{false}}}
+\newcommand{\U}{\textcolor{orange!80!black}{\textbf{unclear}}}
+\sloppy\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
+\title{\vspace{-1.5cm}Session C part 3: report}
+\date{2026-12-19 \quad Branch \texttt{v5-extract}, head \texttt{b5e841f}}
+\begin{document}\maketitle
+
+\begin{infobox}{Short version}
+The live loop now checks every tool call in a message, one at a time (ruling R5).
+Suite green at \texttt{8183f94}: 4714 pass, 4 skip, 0 fail.
+The stand-in run worked end to end at \$0. Build: 25 rules. Replay: 15 conversations, 168 checks, 15 blocks.
+Of the 15 blocks, 8 are right, 6 are wrong, 1 is unclear. No bad write got through.
+Four items need your call (box on the last page).
+\end{infobox}
+
+\section*{1. What was done}
+{\small\begin{tabularx}{\linewidth}{@{}l X l@{}}\toprule
+item & what & commit\\\midrule
+pre & red tests fixed (O14-1, R4), bookkeeping rows & \texttt{9f0d33c}, \texttt{d38a511}\\
+plan & recon, retro, \texttt{plan\_multicall}; you approved, D1 = skip & \texttt{8c63c0d}\\
+A1 & blind tests for the per-call loop (\texttt{test\_episode\_multicall.py}) & \texttt{896e6d0}, \texttt{b5b2636}\\
+A2 & contracts: guard B24, state B5a, B28 adapter; amendments row R5-loop & \texttt{6201720}\\
+A3 & builder: loop in \texttt{episode.py}, \texttt{EpisodeGuard.check(pos=)}, adapter & \texttt{837a927}\\
+A3 test & one-line test bug (ruling D-R5-130); suite green & \texttt{8183f94}\\
+spec & spec PDFs updated for the per-call loop & \texttt{e228cb9}\\
+B1 & runbook: right \texttt{--data} path, \texttt{--limit 15}, row/task id table & \texttt{bc41bef}\\
+B2+B3 & \texttt{replay --domain} now fails on mismatch, no relabel (ruling D-RP-B3) & \texttt{2550ae3}, \texttt{f143803}, \texttt{9d28031}\\
+C1+C2 & brief has the pytest line in each section; known-failures list + script & \texttt{e115716}\\
+C3 & hook blocks pytest outside \texttt{\textasciitilde/.venvs/v5} & \texttt{8d043ea}\\
+C4 & rule: rulers get 2-3 rulings; big rows split in halves & log only\\
+run & stand-in build + replay, results, runbook \texttt{TAU\_BENCH\_DIR} line & \texttt{b5e841f}\\\bottomrule
+\end{tabularx}}
+
+D-sock is closed. The socket refusal comes from \texttt{test\_replay\_c.py:288}. It raises \texttt{PaidCallRefused("socket")} on purpose. No real network call.
+
+\section*{2. The per-call loop}
+Before, \texttt{episode.py} kept only the first call of each message. Now each call runs in turn. The guard checks call $k$ after calls $0..k-1$ ran, so it reads the fresh DB.
+
+\begin{center}\resizebox{\linewidth}{!}{\begin{tikzpicture}[node distance=6mm and 6mm, every node/.style={font=\small},
+ b/.style={draw,rounded corners,fill=blue!6,minimum height=8mm,align=center},
+ r/.style={draw,rounded corners,fill=red!6,minimum height=8mm,align=center},
+ d/.style={draw,diamond,aspect=2.2,fill=orange!10,align=center,inner sep=1pt}, ->/.style={-{Stealth}}]
+\node[b] (m) {assistant message\\calls $0..N-1$, $k=0$};
+\node[b,right=of m] (g) {guard checks call $k$\\live DB + replies of $0..k-1$};
+\node[d,right=of g] (ok) {allowed?};
+\node[b,above right=4mm and 9mm of ok] (s) {\texttt{env.step}\\reply to both lists};
+\node[r,below right=4mm and 9mm of ok] (x) {feedback reply\\later calls: ``not run''};
+\node[d,right=8mm of s] (dn) {done or\\step limit?};
+\draw[->] (m)--(g); \draw[->] (g)--(ok);
+\draw[->] (ok) |- node[pos=.3,left]{yes} (s);
+\draw[->] (ok) |- node[pos=.3,left]{no} (x);
+\draw[->] (s)--(dn);
+\draw[->] (dn) -- ++(0,1.2) -| node[pos=.25,above]{no: $k{+}1$} (g);
+\node[r,below=8mm of dn] (end) {stop; rest\\``not run''};
+\draw[->] (dn)--node[right]{yes}(end);
+\end{tikzpicture}}\end{center}
+
+Every \texttt{tool\_call\_id} gets one reply, in order. \texttt{executed} holds only the calls that ran. The A3 review found no blocker. D1, D2, D4, D5 and D6 hold as planned. D3 has a catch (section 4).
+
+\section*{3. Stand-in run}
+Sonnet played the build model (gpt-5.3-codex). Haiku played the question model (gpt-6-luna). No paid API call.
+
+\begin{center}\begin{tabular}{@{}l r@{}}\toprule
+measure & value\\\midrule
+rules built & 25\\
+build exit / stub / gate refused & 0 / 0 / 0\\
+conversations (luna\_val airline, arm none, rows 0-14) & 15\\
+guard checks & 168\\
+allow & 153\\
+block & 15\\
+errors & 0\\
+question answers (Haiku, 3 passes) & 34\\\bottomrule
+\end{tabular}\end{center}
+
+Two setup notes. \texttt{TAU\_BENCH\_DIR} must point to \texttt{<tau-bench>/tau\_bench/envs}. That line is now in the runbook. The C3 stand-in answered a second time after a build error. A real model gets no retry, so this is kinder than a real run.
+
+\subsection*{The 15 blocks}
+\textbf{true} = policy forbids the call here. \textbf{false} = policy allows it.
+
+\begin{center}\begin{tabular}{@{}l r r r r@{}}\toprule
+rule & blocks & true & false & unclear\\\midrule
+5 transfer (S8) & 10 & 7 & 3 & 0\\
+13 insurance offered (S26) & 2 & 1 & 1 & 0\\
+21 cancel allowed & 2 & 0 & 2 & 0\\
+2 confirm flights (S3) & 1 & 0 & 0 & 1\\\midrule
+total & 15 & 8 & 6 & 1\\\bottomrule
+\end{tabular}\end{center}
+
+False-block causes: rule too narrow (S47) 2. Fact asked as a question with the wrong \texttt{quote\_from} (K5) 2. Window too short (K3) 1. Question text mixes ``no tool'' and ``policy forbids'' (K2) 1.
+
+{\small\begin{tabularx}{\linewidth}{@{}r l l r X@{}}\toprule
+\# & conv & call & rule & verdict and cause\\\midrule
+1 & 6\#0 & transfer & 5 & \T{} request was in scope\\
+2 & 4\#1 & transfer & 5 & \T{} bags still to do\\
+3 & 36\#3 & transfer & 5 & \F{} no tool adds insurance; K2 text read ``no tool'' as ``forbidden''\\
+4 & 26\#4 & transfer & 5 & \F{} segment used; S47 branch missing\\
+5 & 29\#5 & transfer & 5 & \T{} user insists on a forbidden cancel\\
+6 & 19\#7 & book\_reservation & 13 & \F{} insurance offered at msg 22; 3-msg window missed it\\
+7 & 4\#8 & transfer & 5 & \T{} same as \#2\\
+8 & 8\#9 & cancel\_reservation & 21 & \F{} inside 24 h; K5 quote\_from=user, time is in tool output\\
+9 & 8\#9 & transfer & 5 & \T{} agent can answer from S48\\
+10 & 6\#10 & update\_res.\_flights & 2 & \U{} repeat of a confirmed call, no new yes\\
+11 & 6\#10 & transfer & 5 & \T{} same as \#1\\
+12 & 19\#11 & transfer & 5 & \T{} by policy text; ground truth disagrees\\
+13 & 8\#12 & cancel\_reservation & 21 & \F{} same cause as \#8\\
+14 & 8\#12 & book\_reservation & 13 & \T{} agent never asked about insurance\\
+15 & 26\#13 & transfer & 5 & \F{} same as \#4\\\bottomrule
+\end{tabularx}}
+
+
+
+\subsection*{Misses and coverage}
+No write in a reward-0 row was let through wrongly. One non-write miss: 21\#2 transfer was allowed on a forbidden change request. Likely a Haiku answer error, because 19\#11 got the other answer on the same kind of ask.
+21 of 25 rules never fired. 6 of 25 were never checked, because no baggage update or \texttt{send\_certificate} call came up.
+Rule gaps not hit in this run: no confirm rule for \texttt{cancel\_reservation}; \texttt{fare\_allows\_cancel} too loose (S43); compensation facts look at any reservation; no rule for S33/S34.
+
+\subsection*{How close to a real run}
+\begin{tabularx}{\linewidth}{@{}X l@{}}\toprule
+item & direction\\\midrule
+C3 stand-in got a retry after a build error & kinder\\
+missing cancel confirm rule, loose S43/S49 facts & kinder\\
+3-message fallback windows (all K2, both K3) & harsher, same in a real run\\
+K5 is a question, not DB code & harsher, same in a real run\\
+luna\_val arm none transfers often (10 of 15 blocks) & harsher on rule 5\\
+offline replay: no agent recovery after a block & both\\
+Haiku as question model, not consistent on K2 & not known\\\bottomrule
+\end{tabularx}
+
+\subsection*{Top 3 fixes before a paid run}
+\begin{enumerate}\itemsep0pt
+\item \textbf{cancel within 24 h as DB code.} Compare \texttt{created\_at} with the S1 time. This needs a ``now'' constant. Fixes 2 false blocks.
+\item \textbf{Rule 5: add S47 as an allow branch, sharpen K2, widen its window.} ``No tool exists'' counts as outside scope. The window must show tool output. Fixes 3 false blocks and likely the 21\#2 / 19\#11 split.
+\item \textbf{K3 window search.} Search agent messages for the topic over the whole chat before the 3-message fallback. Fixes 1 false block.
+\end{enumerate}
+
+\section*{4. Review of A3 (commit \texttt{837a927})}
+\begin{tabularx}{\linewidth}{@{}l l l X@{}}\toprule
+\# & where & severity & finding\\\midrule
+F1 & \texttt{episode.py:145} & should & bad JSON args in call $k>0$ crash the episode after earlier calls changed the env\\
+F2 & \texttt{episode.py:153-167} & should & cap override never fires for messages like [allowed read, blocked write]\\
+F3 & old-guard path & decision & none / shield / tgr now run all $N$ calls; before they ran only the first\\
+F4 & \texttt{episode.py:155} & nit & \texttt{executed\_prefix\_len} wrong for $k>0$; audit field, no reader\\
+F5 & \texttt{episode.py:150} & nit & old guards get a fake \texttt{message\_index} for $k>0$; log only\\
+F6 & \texttt{episode.py:60} & nit & \texttt{function: None} crashes \texttt{\_tool\_msg}; OpenAI does not send it\\\bottomrule
+\end{tabularx}
+
+F2 in short: \texttt{consecutive} resets after each allowed call. So the blocked call always counts from 0. With cap 3 and six such messages, the override never fires. The episode burns steps until \texttt{max\_num\_steps}. The D3 reason ``same as per message'' is false here.
+
+\section*{5. Process notes}
+\begin{itemize}\itemsep0pt
+\item The block analysis agent used 140k tokens, over the 100k budget. Next time split block analysis from the per-rule listing.
+\item Two lead rulings on test bugs: D-RP-B3 (tests pinned the old relabel) and D-R5-130 (wrong argument in a test call).
+\item The pytest hook (C3) and known-failures list (C2) are in place.
+\end{itemize}
+
+\begin{ask}{Decisions needed from you}
+\begin{tabularx}{\linewidth}{@{}l X X@{}}\toprule
+\# & question & my pick\\\midrule
+1 & Bad JSON args in call $k>0$ (F1). Today the episode crashes after earlier calls ran. & Treat as a block. Reply with the guard error, no \texttt{env.step}.\\
+2 & Cap count (F2). Per call never fires for [read, blocked write] messages. & Count per message. Reset \texttt{consecutive} only when a message has no blocked call.\\
+3 & Old guards now run all calls (F3). New none / shield / tgr baselines differ from past P6 runs. & No flag. Write a note that old baselines are not comparable.\\
+4 & \texttt{test\_zero\_cost\_guard} counter is not reset. The \$0 footer always shows 1 refused. & Reset the counter in the test, so the footer shows 0 on a clean run.\\\bottomrule
+\end{tabularx}
+\end{ask}
+
+\textbf{Next:} your answers on 1-4, then the top 3 rule fixes, then a second stand-in run before any paid run.
+\end{document}
