@@ -15,12 +15,12 @@ Cost rules from the planning session (user OK, 2026-12-19): hand off at 120k lea
 - Rulings: `RB/p2/g2/ar_rulings.md` (17 items, 0 for the user), `RB/p2/g2/disputes.md` (all ruled TEST-WRONG and applied), `RB/p2/g2/amendment_requests.md` (AR-G2-H1 lead reading; 7 CONTRACT-FIX items for Session C).
 
 ## When this session stopped, 3 agents were still running (their output lands in files)
-1. formula review-1 test writer: appends FORMULA-425+ to `RB/cases/formula.md` and writes `predicate_correctness/tests/v5/test_formula_review1.py` in the TESTS worktree (uncommitted). Check it exists and fails only with NotImplementedError there; else rerun the writer (prompt: the 4 behaviors in `review_formula_1.md` items 1-4, but the writer must not read that review; restate the behaviors).
+1. DONE: formula review-1 tests FORMULA-425..435 (15 tests, `test_formula_review1.py`) committed and merged into `v5-p2-g2`. They fail until step 2.
 2. helpers+build re-review (Opus): writes `review_helpers_2.md`, `review_build_2.md`.
 3. stage2 review 1 (Opus): writes `review_stage2_1.md`.
 
 ## Steps left
-1. Commit the formula review-1 tests in the tests worktree (named paths), merge `v5-p2-g2-tests` into `v5-p2-g2`.
+1. (done) formula review-1 tests merged.
 2. Opus medium builder fixes formula items 1-4 until `tests/v5/test_formula_*.py` pass. Fable high re-review of the formula diff.
 3. If stage2 review 1 says FIX: blind test writer for untested items first (Sonnet low), then Sonnet builder, then Opus low re-review. Same for any FIX in review 2 of helpers/build.
 4. After each builder commit: `git diff --name-only HEAD~1 | grep '^predicate_correctness/tests/'` must print nothing.
