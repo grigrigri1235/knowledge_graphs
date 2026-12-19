@@ -17,7 +17,7 @@ class Stage1Result:
     dropped_rules: list[dict]    # {id, action, sentences, reason, problems}, all chunks incl. lost ones (build B23) [S34]
     dropped_helpers: list[dict]  # {chunk, name, reason} [S34]
     stubs: list[dict]            # {chunk, kind, name, reason} [S34]
-    added_parts: int             # items + subtypes the drafts added (stub-rate denominator) [S34]
+    added_parts: int             # code items + question items + subtypes written to O, stubs included; helpers and dropped parts excluded (stub-rate denominator) [S34] [A2-X45]
     rules_reaching_stub: list[str]  # [S34]
     unchecked_reads: int         # [S34]
     events: list[dict]           # warnings.jsonl lines {stage, chunk, part, kind, detail} [S34]
@@ -60,18 +60,20 @@ Backend key for chunk `C2`: `stage1_C2`.
 ### Lost chunks and status
 | # | Rule |
 |---|---|
-| B9 | A chunk is lost when its answer is not JSON, is not a JSON object, or `Outcome.lost` is set (`draft.from_dict` raised `DraftFormatError`). The fault set is whatever `from_dict` raises `DraftFormatError` for; `draft` owns it and stage1 does not list the cases. [pending U10] [S32] (F7.27, F7.29) |
+| B9 | A chunk is lost when its answer is not JSON, is not a JSON object, or `Outcome.lost` is set (draft_checks B2). [A2-X41] The fault set is whatever draft_checks B2 names (`from_dict` raising `DraftFormatError`, or a raw draft with empty `rules` and empty `no_rule_reason`); `draft` and `draft_checks` own it and stage1 does not list the cases. [pending U10] [S32] (F7.27, F7.29) |
 | B10 | A lost chunk is dropped whole: no checks, no apply, O and rules unchanged. Its id goes to `lost_chunks`. Its sentence ids go to `lost_sentences[chunk id]`. [S34] One `events` entry `kind: "lost_chunk"` is added. The loop goes on to the next chunk. (F7.27) |
 | B11 | `rules` with a non-empty `no_rule_reason` is not a lost-chunk fault. `draft` logs it as a warning. [pending U10] (F7.29) |
 | B12 | `status` is `"complete"` with no lost chunk, `"incomplete"` with at least one. The strings match build B33; an interrupt sets `"aborted at <chunk>"` or `"pending at <chunk>"` on `.partial`. [S34] (F4.157, G4.5, G7.12) |
-| B13 | A fault tied to one part (a bad rule, item, helper, subtype) is not a lost chunk. `check_and_fix` stubs or drops it. Its events are copied into `Stage1Result.events` with `stage: "stage1"` (via `to_dict`, B6a). [S38] (F7.27, F4.156) |
-| B14 | `lost_sentences` does not contain sentences of chunks that were called and applied, even when all their rules were dropped. Rule drops are counted by `draft_checks`, not here. (F7.27) |
+| B13 | A fault tied to one part (a bad rule, item, helper, subtype) is not a lost chunk. `check_and_fix` stubs or drops it. Its events are copied into `Stage1Result.events` with `stage: "stage1"` (via `to_dict`, B6a). [S38] The `no_rule_reason` rule is tested once, on the raw draft, before round 1 (draft_checks B2, B3). [A2-X5] (F7.27, F4.156) |
+| B14 | `lost_sentences` does not contain sentences of chunks that were called and applied, even when all their rules were dropped. Rule drops are counted by `draft_checks`, not here. (F7.27)
+
+B14a. A chunk whose draft had rules, all dropped, is applied with `rules: []`. It is not lost. [A2-X42] |
 
 ### Backend errors
 | # | Rule |
 |---|---|
-| B15 | `BackendError` from `complete` stops the loop. `run_stage1` raises `Stage1Aborted` (status `"aborted at <chunk id>"`, `.partial` = result so far, `__cause__` = the error). It is not a dropped part. (F4.158) |
-| B16 | `AnswerPending` or `StaleAnswer` from `complete` (file backend: no answer yet, or an answer for an older request) stops the loop. `run_stage1` raises `Stage1Pending` (status `"pending at <chunk id>"`). [pending U7] (F4.159) |
+| B15 | A `BackendError` that is not `AnswerPending` or `StaleAnswer` from `complete` stops the loop. [A2-X43] `run_stage1` raises `Stage1Aborted` (status `"aborted at <chunk id>"`, `.partial` = result so far, `__cause__` = the error). It is not a dropped part. (F4.158) |
+| B16 | `AnswerPending` or `StaleAnswer` from `complete` (file backend: no answer yet, or an answer for an older request) stops the loop. `run_stage1` raises `Stage1Pending` (status `"pending at <chunk id>"`). [A2-X44] (F4.159) |
 | B17 | An answer that is `""` or only whitespace is treated as a backend error: `Stage1Aborted`. The file backend raises `AnswerPending` for a blank file before it returns, so this branch catches only real or fake backends. (F4.159, F4.160) |
 | B18 | A reply the real backend cannot call "completed" (refusal, cut off, empty) is raised as `BackendError` by the backend adapter. Stage 1 does not look inside the transport. (F4.160) |
 | B19 | `Stage1Interrupted` is what lets `build` write the summary (`aborted` / `pending`) and re-raise or exit. `run_stage1` itself writes no file. (F4.161) |
@@ -104,14 +106,14 @@ The spec gives no layout (G4.4). This is the layout. The wording is the builder'
 | P4 Names | system | G4.10, F3.23 (read via `names.RESERVED`) | Added names are lower case, new to O, not a tool name, not in the reserved list. The reserved list is generated from `names.RESERVED`, not typed. | the first and last entry of `RESERVED` |
 | P5 Language | system | F4.98, F4.101 | The generated `formula.language_section()` between its BEGIN and END marker lines, unchanged. Nothing hand-written inside the markers. | the BEGIN and END marker lines |
 | P6 Reading values | system | F4.95, F7.59, F4.140, F4.141, F0.8 | Read a field with `x['k']`. Use `.get`, `exists` or `is None` only when the policy sentence speaks about absence. The same applies to elements of an argument (`args['lines']` elements). Field names are checked only in the shapes the check covers; a wrong key in an argument element is not caught. | `x['k']`, `.get`, `is None`, `argument element` |
-| P7 Known limits | system | F4.96, F4.97, F7.62, F7.63, F4.101 | `<` on two texts compares letters (`'1000' <= '90'` is True). A bool counts 1 or 0 in `sum`. `date()` gives a date-time at midnight and `today` has a clock time, so `date(x) == today` is always False. Also: `derived_from` is computed by code; list the names you use, but a wrong list is only a warning. No loop-variable rule. The DISCOURAGED example in the language section is one that does block. Stale lines ("lists exactly", a "bool is not a number" line) are absent. | `compares letters`, `counts 1`, `date(x) == today`, `midnight`; absent: `lists exactly`, `A bool is not a number` |
-| P8 Events and arguments | system | F4.154, F7.60, F4.147 | Use the O `log_event` item for "the tool was called". A raw tool name inside `events()` must be an O action name; a wrong name gives an always-empty list. An item that reads `args['k']` serves only actions that have argument `k`. A question about one tool's argument cannot gate another tool. | `log_event`, `events(`, `args['k']` |
+| P7 Known limits | system | F4.96, F4.97, F7.62, F7.63, F4.101 | `<` on two texts compares letters (`'1000' <= '90'` is True). A bool counts 1 or 0 in `sum`. `date()` gives a date-time at midnight and `today` has a clock time, so `date(x) == today` is always False. Also: `derived_from` is computed by code; list the names you use, but a wrong list is only a warning. [A2-X31] The language section's discouraged list no longer holds `args and args['k'] > 5`, which blocks (formula B41b). [L14] Stale lines ("lists exactly", a "bool is not a number" line) are absent. | `compares letters`, `counts 1`, `date(x) == today`, `midnight`; absent: `lists exactly`, `A bool is not a number` |
+| P8 Events and arguments | system | F4.154, F7.60, F4.147 | Use the O `log_event` item for "the tool was called". A raw tool name inside `events()` must be an O action name; a wrong name gives an always-empty list. [pending A2 user item 1, A2-X47: the build-time name check] An item that reads `args['k']` serves only actions that have argument `k`. A question about one tool's argument cannot gate another tool. | `log_event`, `events(`, `args['k']` |
 | P9 Helpers | system | F4.124, F4.125, F4.126, F7.61 | Add a helper only when the language lacks the function. Usually `helper_items` is `[]`. Do not change a helper's arguments. Every path of a helper used as a test returns True or False. Do not catch errors in a helper: a raised error already blocks, and a caught error hides the fault. | `helper`, `do not change`, `True or False`, `do not catch` |
-| P10 Questions | system | F4.14, F7.54, F7.55, F7.57 | The question lessons (from `lessons/question_style.md`, section 2, copied in as a static text constant) and one made-up question item as the only example. Word every question so "yes" allows the action. Never write `NOT <question item>` in a rule. Never write `not q` inside a code item. A `skip` may not name a question item, directly or through a code item. `second` is required, different from `ask`, and shorter than the rendered question. | `"yes" allows`, `NOT`, `not q`, `skip`, `second` |
-| P11 Hole summary | system | F0.8, F7.57, F7.59–F7.63 | One short list of the seven model-written faults code cannot catch, each with its rule above: NOT on a question item; (tagger hole, not Stage 1); `.get` with a wrong key; wrong name in `events()`; helper that catches its error; `<` on texts or `sum` over bools; `date(x) == today`. | `NOT on a question`, `wrong key`, `events()` |
+| P10 Questions | system | F4.14, F7.54, F7.55, F7.57 | The question lessons (from `lessons/question_style.md`, section 2, copied in as a static text constant) [pending A2 user item 2, A2-X48: after the answer the lead puts the text under `RB/specs/` and P10 names that path] and one made-up question item as the only example. Word every question so "yes" allows the action. Never write `NOT <question item>` in a rule. Never write `not q` inside a code item. A `skip` may not name a question item, directly or through a code item. `second` is required, different from `ask`, and shorter than the rendered question. | longer phrases from the copied text, e.g. `"yes" allows` and ``Never write `NOT` `` (not `NOT`, `skip`, `second` alone) [A2-X49] |
+| P11 Hole summary | system | F0.8, F7.57, F7.59–F7.63 | One short list of the seven model-written faults code cannot catch, each with its rule above: NOT on a question item; (tagger hole, not Stage 1); `.get` with a wrong key; a wrong name that is still an O action [A2-X47, pending A2 user item 1; if the check is dropped it reads "wrong name in `events()`"]; helper that catches its error; `<` on texts or `sum` over bools; `date(x) == today`. | `NOT on a question`, `wrong key`, `events()` |
 | U1 Chunk | user | F4.12 | Heading, then one line per sentence `[S<n>] <text>`, global ids, in order. Rendered by `splitter.numbered([chunk])` as is: a `# <title>` line, then `[S<n>] <text>` lines. [S26] | `[S<first id>]` |
 | U2 O so far | user | F4.12, G4.4 | `## O so far` then `json.dumps(o.to_dict(), indent=1, ensure_ascii=False)` in O file order. | `"items"` |
-| U3 Earlier rules | user | F4.12, G4.4 | `## Rules from earlier chunks` then `json.dumps(rules, indent=1, ensure_ascii=False)`. Each rule: `id` (global, `C2.r1`), `action`, `condition`, `sentences`, `description`, `exception_of` (global or null), `exception_subtype`. Exception rules stay in the list. `[]` for the first chunk. | `[]` or `"id"` |
+| U3 Earlier rules | user | F4.12, G4.4 | `## Rules from earlier chunks` then `json.dumps([r.to_dict() for r in rules], indent=1, ensure_ascii=False)`. The key list is that of `Rule.to_dict()`, `chunk` included. [A2-X46] Each rule: `id` (global, `C2.r1`), `action`, `condition`, `sentences`, `description`, `exception_of` (global or null), `exception_subtype`. Exception rules stay in the list. `[]` for the first chunk. | `[]` or `"id"` |
 | U4 Close | user | F4.12 | `Write the draft for chunk <id> now. Reply with the JSON object only.` | `chunk <id>` |
 
 Notes:
@@ -147,8 +149,8 @@ Request example (shortened):
 | Error | Raised when | `build` exit |
 |---|---|---|
 | `Stage1Aborted` | `BackendError`, or a blank answer, on a chunk | 2 (aborted) |
-| `Stage1Pending` | `AnswerPending` or `StaleAnswer` on a chunk [pending U7] | 3 (pending) |
-| any other exception | bug in a seam | 1 |
+| `Stage1Pending` | `AnswerPending` or `StaleAnswer` on a chunk [A2-X44] | 3 (pending) |
+| any other exception | bug in a seam | 2, reason `internal error: <ExceptionClass>`, see build B10 [A1-X44, L1] |
 | lost chunk (no exception) | B9 | 6 (set by `build`, F7.28) |
 
 `run_stage1` returns normally with `status == "incomplete"` when chunks are lost. It never sets an exit code itself.
@@ -173,6 +175,6 @@ Nothing open. `Chunk.id` = `"C" + str(index + 1)` and `Chunk.sentence_ids` are d
 
 ## Doubts
 - The question lessons file (`lessons/question_style.md`) is not in `RB/`. The builder must find it (it exists in a worktree copy) and place it under `v5/stage1/` as a constant; otherwise P10 cannot be written. Not checked.
-- B16 and B9 depend on user items U7 and U10.
+- B9 depends on user item U10. [A2-X44]
 
 covers: F4.12, F4.13, F4.14, F4.63, F4.95, F4.96, F4.97, F4.101, F4.124, F4.125, F4.126, F4.140, F4.141, F4.147, F4.154, F4.156, F4.157, F4.158, F4.159, F4.160, F4.161, F7.27, F7.29, F7.54, F7.55, F7.56, F7.57, F7.59, F7.60, F7.61, F7.62, F7.63, F7.66, F0.8, F2.13, F2.14

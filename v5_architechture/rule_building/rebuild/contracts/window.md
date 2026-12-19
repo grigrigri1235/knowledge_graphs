@@ -24,16 +24,16 @@ class Window:
 @dataclass(frozen=True)
 class Windows:
     first: Window             # [S44] was `main`
-    retry: Window | None      # only when its start differs from main's
+    retry: Window | None      # only when its start differs from first's  # [B-X47]
     kind: Literal["mention", "fallback", "empty"]
     floor: int | None         # pos of the floor call, None = no floor
     match_ids: tuple[str, ...]   # after the key filter, in found order
 
 class WindowError(Exception): ...
 
-def windows(conv: Conversation, i: int, pending: Pending, o: O, *,
+def windows(conv: Conversation, step: Step, pending: Pending, o: O, *,
             words: Collection[str] | None = None) -> Windows:
-    """Window(s) for the pending step i. `words` replaces the system word list (tests)."""
+    """Window(s) for the pending `step` (a conversation `Step`). [L15] `words` replaces the system word list (tests)."""
 
 def has_id(text: str, id_: str) -> bool:
     """True when `id_` is a whole token in `text`, case ignored."""
@@ -41,9 +41,9 @@ def has_id(text: str, id_: str) -> bool:
 def key_ok(id_: str, words: Collection[str] | None) -> bool:
     """True when `id_` survives the key filter (length, letters-only, word list)."""
 ```
-Constants: `SPAN = 8`, `MIN_KEY_LEN = 4`, `FALLBACK_USER_TURNS = 2`. `MAX_KEY_ARGS = 2` is a Stage 1 limit owned by `draft`, not used here. (F6.25)
+Constants: `SPAN = 8`, `MIN_KEY_LEN = 4`, `FALLBACK_USER_TURNS = 2`. (F6.25) `[B-X48]`
 
-Inputs from `conversation` [S45, S47]: `conv.talk_before(i)` gives `Talk` items (`role`, `text`, `index`) before the step; `window` converts each to `Msg(speaker=talk.role, text=talk.text, pos=talk.index)`. `conv.executed_before(i)` gives `Call` items with `name` (real name), `args`, `done` (success), `output`, `index`. `i` is the message index `conv.steps[i].index`. `Talk.index` and `Call.index` share one index space. Executed calls include failed ones (`done` False); blocked calls are absent. An assistant message with text and calls: its text is a `Talk`, it makes no reply step [S46]. From `ontology`: `o.tool_by_real(name)` gives `kind` (read/write/respond), `effect` (create/update/None), `target_arg`, `target_type`, and args with `path`, `refers_to`, `owner`.
+Inputs from `conversation` [S45, S47]: `conv.talk_before(step.index)` gives `Talk` items (`role`, `text`, `index`) before the step; `window` converts each to `Msg(speaker=talk.role, text=talk.text, pos=talk.index)`. `conv.executed_before(step)` gives `Call` items with `name` (real name), `args`, `done` (success), `output`, `index`. `windows` takes the `Step`, not an index. It calls `conv.talk_before(step.index)` (the message index) and `conv.executed_before(step)`. [L15] `Talk.index` and `Call.index` share one index space. Executed calls include failed ones (`done` False); blocked calls are absent. An assistant message with text and calls: its text is a `Talk`, it makes no reply step [S46]. From `ontology`: `o.tool_by_real(name)` gives `kind` (read/write/respond), `effect` (create/update/None), `target_arg`, `target_type`, and args with `path`, `refers_to`, `owner`.
 
 ## Behavior
 
@@ -51,11 +51,11 @@ Inputs from `conversation` [S45, S47]: `conv.talk_before(i)` gives `Talk` items 
 | id | rule |
 |---|---|
 | B1 | `windows()` runs the six steps in the order below for every question at every check. It takes no item, so the window is never stored on an item. (F6.24, F6.9, F6.8, F9.4) |
-| B2 | The window ends at the last message before the pending step, i.e. the end of `talk_before(i)`. The pending reply text is not in it. (C6.11, G6.26) |
+| B2 | The window ends at the last message before the pending step, i.e. the end of `talk_before(step.index)`. The pending reply text is not in it. (C6.11, G6.26) |
 | B3 | A window holds only user and agent text. No tool calls, tool outputs, or earlier writes on the same row. (F6.40, F6.58) |
 | B4 | `pending.action` not an O tool name: `WindowError`. [S43] The guard blocks `unknown_tool` before it gets here. (U4, F1.9) |
 | B5 | Pending kind comes from O: `effect=update` → update; `effect=create` → create; write with no effect → unknown; `kind=read` → read; `kind=respond` → reply. (F6.1 list of kinds, F3.28, F3.61) |
-| B6 | Messages in `talk_before(i)` with a speaker other than user/agent are dropped. (C6.10 spirit) |
+| B6 | Messages in `talk_before(step.index)` with a speaker other than user/agent are dropped. (C6.10 spirit) |
 | B7 | No state is kept between calls. Same input gives same output. (F6.24) |
 
 ### Match ids (used by steps 1, 3, 4, 6)
@@ -73,10 +73,10 @@ Inputs from `conversation` [S45, S47]: `conv.talk_before(i)` gives `Talk` items 
 | kind | match ids before the key filter |
 |---|---|
 | update | the value of the target arg. (F6.42) |
-| create | values of the other type-referring args. The `owner` arg is left out. Non-list values only. (F6.43) |
+| create | values of the other type-referring args. The `owner` arg is left out. Non-list values only `[lead]` (not in F6.43). `[B-X44]` (F6.43) |
 | unknown | value of every non-list type-referring arg, `owner` included. (F6.44) |
 | read | value of every type-referring arg. A list value is expanded element by element. (F6.45, G6.20) |
-| reply | the known ids found in `pending.reply_text`. [S43] Known id: a value, passed in a type-referring arg of an earlier executed call (ok or not, list values expanded), that passes the key filter. Found: `has_id(text, id)`. Output text of calls is not a source. (F6.46, G6.21, C6.1) |
+| reply | the known ids found in `pending.reply_text`. [S43] Known id: a value, passed in a type-referring arg of an earlier executed call (done or not, list values expanded; failed executed calls count) `[B-X45]`, that passes the key filter. Found: `has_id(text, id)`. Output text of calls is not a source. (F6.46, G6.21, C6.1) |
 
 | id | rule |
 |---|---|
@@ -88,23 +88,23 @@ Inputs from `conversation` [S45, S47]: `conv.talk_before(i)` gives `Talk` items 
 ### Step 1: floor
 | id | rule |
 |---|---|
-| B20 | The floor is the `index` of one earlier executed call [S45], or none. Only a call with `done` true and a write tool [S45] can be the floor. A failed call never sets it. A read-tool call never sets it. (F6.31, F6.32) |
-| B21 | "Write tool" is read from O by the call's real name. A call whose real name is not in O does not set a floor. (F6.32, F6.39) |
+| B20 | The floor is the `index` of one earlier executed call [S45], or none. Calls are ordered by step `(index, pos)`; a call of the same message with a lower `pos` and an output counts as earlier. `[B-X1]` Only a call with `done` true and a write tool [S45] can be the floor. A failed call never sets it. A read-tool call never sets it. (F6.31, F6.32) |
+| B21 | "Write tool" is read from O by the call's real name. A call whose real name is not in O does not set a floor. A call whose real name is not in O counts as a write for the read and reply floor (F6.39). `[B-X46]` (F6.32, F6.39) |
 | B22 | Update: the last successful earlier call of the same tool whose target arg (same path) equals the pending target id. Compared as text. (F6.26) |
 | B23 | Update with no usable pending target value: the last successful earlier call of the same tool, any args. (F6.34) |
 | B24 | Update, an earlier same-tool call with no target value counts as a match. (F6.35) |
 | B25 | Create: the last successful earlier call of the same tool, any args. (F6.27) |
 | B26 | Unknown effect: the last successful earlier call of the same tool, any args. This is never earlier than the update floor, since every update-floor candidate is a same-tool call. It is not "the strictest window". (F6.28, F6.60, F7.46, X.8) |
-| B27 | Read: the last successful earlier write call of any tool with one of the match ids in an argument that refers to a type. Match = the arg value equals the id as text, exactly; list values expanded. Match ids are found before the floor, so the floor can use them. (F6.29, F6.37, C6.2) |
-| B28 | Reply: same as read, with the reply's match ids (B15). (F6.30, F6.37) |
+| B27 | Read: the last successful earlier write call of any tool with one of the match ids in an argument that refers to a type. Match = the arg value equals the id as text, exactly; list values expanded. Match ids are found before the floor, so the floor can use them. A call whose real name is not in O counts as a write for the read and reply floor. `[B-X46]` (F6.29, F6.37, C6.2) |
+| B28 | Reply: same as read, with the reply's match ids (B15). A call whose real name is not in O counts as a write for the read and reply floor. `[B-X46]` (F6.30, F6.37) |
 | B29 | When no call fits, there is no floor: `floor=None`. (F6.36) |
 | B30 | Known limit: with "no" allowing, a later floor can cut a refusal out of the window and the step goes through. With "yes" allowing it only over-blocks. Keep it as is. (F6.59, F7.47, X.10) |
 
 ### Step 2: last 8
 | id | rule |
 |---|---|
-| B31 | The span is the last `SPAN`=8 messages of `talk_before(i)` with `pos` greater than the floor. (F6.40) |
-| B32 | With no floor, the span is the last 8 messages of the whole `talk_before(i)`. (F6.41) |
+| B31 | The span is the last `SPAN`=8 messages of `talk_before(step.index)` with `pos` greater than the floor. (F6.40) |
+| B32 | With no floor, the span is the last 8 messages of the whole `talk_before(step.index)`. (F6.41) |
 | B33 | Fewer than 8 messages after the floor: the span is all of them. Zero: the span is empty. (F6.40) |
 
 ### Step 3: match ids
@@ -121,16 +121,16 @@ Inputs from `conversation` [S45, S47]: `conv.talk_before(i)` gives `Talk` items 
 | B38 | An agent message in the span that mentions a match id is counted only when some user message in the span comes after it. (F6.53) |
 | B39 | Agent messages after the last user message never set a start. (F6.54) |
 | B40 | Start message = the latest counted mention in the span. (F6.53) |
-| B41 | The main window starts one message (user or agent) before the start message and runs to the end (B2). The extra message is taken from `talk_before(i)` and may lie outside the 8-message span. (F6.55, G6.23) |
+| B41 | The first window starts one message (user or agent) before the start message and runs to the end (B2). The extra message is taken from `talk_before(step.index)` and may lie outside the 8-message span. (F6.55, G6.23) `[B-X47]` |
 | B42 | The extra message never comes from before the floor: if the message before the start has `pos` ≤ floor, the window starts at the start message. (F6.55, G6.23) |
-| B43 | If the start message is the first message of `talk_before(i)`, there is no extra message. (F6.55) |
+| B43 | If the start message is the first message of `talk_before(step.index)`, there is no extra message. (F6.55) |
 | B44 | `kind="mention"` when a start exists. |
 
 ### Step 5: retry window
 | id | rule |
 |---|---|
 | B45 | The retry window is built like B41–B43 from the earliest counted mention in the span. (F6.56) |
-| B46 | The retry window exists only when its start index differs from the main window's start index. Otherwise `retry=None`. (F6.56, G6.24) |
+| B46 | The retry window exists only when its start index differs from the first window's start index. Otherwise `retry=None`. `[B-X47]` (F6.56, G6.24) |
 | B47 | A single counted mention gives `retry=None`. (F6.56) |
 | B48 | With `kind="fallback"` or `"empty"` there is no retry window. (F6.57) |
 
@@ -139,15 +139,15 @@ Inputs from `conversation` [S45, S47]: `conv.talk_before(i)` gives `Talk` items 
 |---|---|
 | B49 | Fallback runs when no counted mention exists: no match ids, no message mentions one, or only agent messages with no user message after them mention one. `kind="fallback"`. (F6.57) |
 | B50 | The fallback window is the last agent message plus the last `FALLBACK_USER_TURNS`=2 user messages, in conversation order. One user turn = one user message. (F6.57, G6.25) |
-| B51 | Fallback messages are chosen from `talk_before(i)` after the floor, not only from the 8-message span. Messages at or before the floor never enter any window. (U6, F6.38) `[pending U6]` |
+| B51 | Fallback messages are chosen from `talk_before(step.index)` after the floor, not only from the 8-message span. Messages at or before the floor never enter any window. (U6, F6.38) `[pending U6]` |
 | B52 | Fewer than that exist: take what exists. No agent message: only the user messages. (G6.25) |
 | B53 | No messages at all (empty `talk_before`, or nothing after the floor): `first.msgs=()`, `kind="empty"`. `questions` then makes no LLM call. (F6.88, F6.89) |
-| B54 | `kind="empty"` only when `first` is empty. [S44] A non-empty main window with `kind="mention"` or `"fallback"` is never reported empty. (F6.88) |
+| B54 | `kind="empty"` only when `first` is empty. [S44] A non-empty first window with `kind="mention"` or `"fallback"` is never reported empty. `[B-X47]` (F6.88) |
 
 ### Edge cases
 | id | case | result |
 |---|---|---|
-| B55 | empty `talk_before(i)` | `Windows(first=empty, retry=None, kind="empty", floor=…)` (F6.88) |
+| B55 | empty `talk_before(step.index)` | `Windows(first=empty, retry=None, kind="empty", floor=…)` (F6.88) |
 | B56 | floor is the last message position (nothing after it) | span empty → fallback → empty (B53) (F6.36, F6.38) |
 | B57 | `match_ids` after filter is empty | fallback (B36, B49) (F6.47–F6.49) |
 | B58 | id appears as `#BK7731` or `(BK7731)` | counts (B17) (F6.51) |
@@ -157,6 +157,7 @@ Inputs from `conversation` [S45, S47]: `conv.talk_before(i)` gives `Talk` items 
 | B62 | pending is a reply with no known ids in the text | `match_ids=()`, fallback (B15, B36) (F6.46) |
 | B63 | `pending.reply_text` None or not text on a reply [S43] | `match_ids=()`, fallback. No error. (F3.27) |
 | B64 | user turns fewer than 2 in fallback | take the user messages that exist (B52) (G6.25) |
+| B65 | The module constants are `SPAN`=8, `MIN_KEY_LEN`=4, `FALLBACK_USER_TURNS`=2, `MAX_KEY_ARGS`=2. (F6.25) `[trace]` |
 
 ## Files
 `window` reads and writes no file, except the optional system word list (read-only).

@@ -2,7 +2,7 @@
 
 | fact | module | B lines | other rows | case ids |
 |---|---|---|---|---|
-| F0.1 | build | MISSING |  | |
+| F0.1 | build | context |  | |
 | F0.2 | envload | B1, B3, B14 |  | |
 | F0.3 | stage0 | B1 |  | |
 | F0.4 | draft_checks | B18, B23 |  | |
@@ -10,15 +10,15 @@
 | F0.6 | build | B31 |  | |
 | F0.7 | build | B13 |  | |
 | F0.8 | stage1 | B8 | P6 Reading values, P11 Hole summary | |
-| F0.9 | build | MISSING |  | |
+| F0.9 | build | context |  | |
 | F1.1 | envload | B2 |  | |
 | F1.2 | ontology | B38, B47 |  | |
 | F1.3 | guard | B6 |  | |
 | F1.4 | guard | B5 |  | |
 | F1.5 | guard | B8 | , 5 decide,  | |
-| F1.6 | formula | MISSING |  | |
+| F1.6 | formula | context |  | |
 | F1.7 | build | B1, B2 | `--domain NAME` | |
-| F1.8 | build | MISSING |  | |
+| F1.8 | build | context |  | |
 | F1.9 | guard | B14, B15, B19, B25 | ,  | |
 | F1.10 | build | B31 |  | |
 | F1.11 | guard | B14, B15, B19 |  | |
@@ -39,7 +39,7 @@
 | F2.13 | stage1 | B1, B3 | P1 Task | |
 | F2.14 | stage1 | B4, B5 | P1 Task | |
 | F2.15 | draft | B1 |  | |
-| F2.16 | stage2 | MISSING |  | |
+| F2.16 | stage2 | context |  | |
 | F2.19 | build | B4 |  | |
 | F2.20 | stage2 | B23 |  | |
 | F2.21 | guard | B3 |  | |
@@ -50,12 +50,12 @@
 | F2.26 | backends | B1, B3 |  | |
 | F2.27 | backends | B12, B13, B14, B15 |  | |
 | F2.40 | void | | | |
-| F2.41 | guard | MISSING |  | |
+| F2.41 | guard | context |  | |
 | F2.42 | guard | B21 |  | |
-| F2.43 | guard | MISSING |  | |
+| F2.43 | guard | context |  | |
 | F2.44 | guard | B22 |  | |
 | F2.45 | stage0 | B43 |  | |
-| F2.46 | guard | MISSING |  | |
+| F2.46 | guard | context |  | |
 | F3.1 | ontology | B5, B33, B34, B50, B52, B53, B54, B55, B60, B61 |  | |
 | F3.2 | ontology | B1, B2, B3, B4, B33 |  | |
 | F3.3 | stage0 | B4, B5 |  | |
@@ -189,11 +189,11 @@
 | F4.35 | draft | B42 |  | |
 | F4.36 | draft | B28 |  | |
 | F4.37 | draft | B29 |  | |
-| F4.38 | draft | MISSING |  | |
-| F4.39 | draft | MISSING |  | |
-| F4.40 | draft | MISSING |  | |
-| F4.41 | draft | MISSING |  | |
-| F4.42 | draft | B41 |  | |
+| F4.38 | draft | B29 |  | |
+| F4.39 | draft | B29 |  | |
+| F4.40 | draft | B29 |  | |
+| F4.41 | draft | B29 |  | |
+| F4.42 | draft | B29, B41 |  | |
 | F4.43 | draft | B29, B30 |  | |
 | F4.44 | draft | B32, B50 |  | |
 | F4.45 | draft | B33 |  | |
@@ -321,7 +321,7 @@
 | F5.5 | stage2 | B3 |  | |
 | F5.6 | stage2 | B4 |  | |
 | F5.7 | stage2 | B4 |  | |
-| F5.8 | stage2 | MISSING |  | |
+| F5.8 | stage2 | context |  | |
 | F5.9 | stage2 | B4, B5 |  | |
 | F5.10 | stage2 | B10 |  | |
 | F5.11 | stage2 | B10 |  | |
@@ -337,7 +337,7 @@
 | F5.21 | stage2 | B22, B23, B27, B48 |  | |
 | F5.22 | stage2 | B22, B23 |  | |
 | F5.23 | stage2 | B26 |  | |
-| F5.24 | stage2 | MISSING |  | |
+| F5.24 | stage2 | context |  | |
 | F5.25 | stage2 | B26, B48 |  | |
 | F5.26 | stage2 | B21, B27 |  | |
 | F5.27 | stage2 | B21 |  | |
@@ -360,7 +360,7 @@
 | F6.3 | guard | B7 | , 4 combine | |
 | F6.4 | fact_eval | B11 |  | |
 | F6.5 | state | B5, B14 |  | |
-| F6.6 | questions | MISSING |  | |
+| F6.6 | questions | B43 |  | |
 | F6.7 | questions | B19, B25 |  | |
 | F6.8 | window | B1 |  | |
 | F6.9 | window | B1 |  | |
@@ -379,7 +379,7 @@
 | F6.22 | fact_eval | B1, B8 |  | |
 | F6.23 | fact_eval | B24 |  | |
 | F6.24 | window | B1, B7 |  | |
-| F6.25 | window | MISSING |  | |
+| F6.25 | window | B65 |  | |
 | F6.26 | window | B22 |  | |
 | F6.27 | window | B25 |  | |
 | F6.28 | window | B26 |  | |
@@ -422,8 +422,8 @@
 | F6.65 | draft_checks | B29 |  | |
 | F6.66 | questions | B1 |  | |
 | F6.67 | questions | B2 |  | |
-| F6.68 | questions | MISSING |  | |
-| F6.69 | questions | MISSING |  | |
+| F6.68 | questions | B44 |  | |
+| F6.69 | questions | B45 |  | |
 | F6.70 | questions | B3 |  | |
 | F6.71 | questions | B4 |  | |
 | F6.72 | questions | B5 |  | |
@@ -454,7 +454,7 @@
 | F6.97 | envload | B5, B6 |  | |
 | F6.98 | envload | B4, B7 |  | |
 | F6.99 | state | B15 |  | |
-| F6.100 | state | MISSING |  | |
+| F6.100 | state | context |  | |
 | F7.1 | draft | B30, B43 |  | |
 | F7.2 | draft | B29 |  | |
 | F7.3 | draft | B35, B40 |  | |
@@ -525,7 +525,7 @@
 | F7.68 | build | none | 0 | |
 | F7.69 | build | B17 |  | |
 | F7.70 | build | B13, B16 |  | |
-| F7.71 | build | MISSING |  | |
+| F7.71 | build | context |  | |
 | F7.72 | build | B18 |  | |
 | F7.73 | build | B18 |  | |
 | F7.74 | build | B17 | `--max-stub-rate PCT | |
@@ -544,27 +544,27 @@
 | F7.87 | build | B26 |  | |
 | F7.88 | build | B28 |  | |
 | F8.1 | build | B7 |  | |
-| F8.2 | build | MISSING |  | |
-| F8.3 | build | MISSING |  | |
+| F8.2 | build | context |  | |
+| F8.3 | build | context |  | |
 | F8.4 | replay | B36 |  | |
 | F8.5 | paid_gate | B18, B24 |  | |
 | F8.6 | replay | B26, B27, B28, B29 |  | |
 | F8.7 | build | B21 |  | |
 | F8.8 | build | B21 |  | |
-| F8.9 | replay | MISSING |  | |
+| F8.9 | replay | context |  | |
 | F8.10 | void | | | |
 | F8.11 | void | | | |
 | F9.1 | stage0 | B44 |  | |
 | F9.2 | envload | B1 |  | |
 | F9.3 | tagger | B2 |  | |
 | F9.4 | window | B1 |  | |
-| F9.5 | formula | context | T60 | |
+| F9.5 | formula | none | T60 | |
 | F9.6 | state | B1, B5 |  | |
 | F9.7 | stage2 | B1 |  | |
 | F9.8 | guard | B29, B30 |  | |
 | F9.9 | formula | context |  | |
 | F9.11 | formula | context |  | |
 | F9.12 | void | | | |
-| F9.13 | build | MISSING |  | |
+| F9.13 | build | context |  | |
 
-count: facts 564, owned 560, void 4, MISSING 24
+count: facts 564, owned 560, void 4, MISSING 0

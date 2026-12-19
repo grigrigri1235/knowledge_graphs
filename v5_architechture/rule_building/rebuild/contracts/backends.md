@@ -33,7 +33,6 @@ class RealBackend:
     def complete(self, key: str, request: Mapping[str, Any]) -> str: ...   # always refuses
 
 def request_hash(request: Mapping[str, Any]) -> str: ...  # sha256 hex of canonical JSON of the request
-def make_backend(name: str, *, dir: Path | None = None, **kw: Any) -> Backend: ...  # "file" | "fake" | "canned" | "real"
 ```
 
 ## Behavior
@@ -59,9 +58,9 @@ def make_backend(name: str, *, dir: Path | None = None, **kw: Any) -> Backend: .
 | B17 | `CannedDraftBackend` records no state beyond the position in each sequence. It does not read files. (G8.1) |
 | B18 | `RealBackend(...)` construction accepts any arguments and does not fail. `RealBackend.complete` always calls `paid_gate.refuse("RealBackend")` and raises `PaidCallRefused`. It never builds a client and never touches the network. `[pending U9]` |
 | B19 | There is no approval flag, budget, call cap or `check_real_mode` path. Every run in the rebuild plan is $0. `[pending U9]` |
-| B20 | `make_backend("file", dir=…)` → `FileBackend`; `"fake"` → `FakeBackend(**kw)`; `"canned"` → `CannedDraftBackend(**kw)`; `"real"` → `RealBackend`. Any other name, or `"file"` with no `dir`, raises `BackendError`. `--backend` on the CLIs maps to this. (G2.9) |
+| B20 | (deleted, A1-X2) `make_backend` is gone. Build and replay name the backend classes directly. |
 | B21 | `request_hash` is sha256 of `json.dumps(request, sort_keys=True, separators=(",", ":"), ensure_ascii=False)` encoded utf-8, as lowercase hex. The same request in any key order gives one hash. (lead) |
-| B22 | Callers treat `AnswerPending` and `StaleAnswer` as "no answer yet". `questions`/`replay` mark the check `pending` and exit 3; `build` stops that stage and exits 3. Any other `BackendError` is the caller's error path (blocking value at run time, lost chunk at build). The mapping is owned by those modules; this module only raises. (U7, G2.11) |
+| B22 | Callers treat `AnswerPending` and `StaleAnswer` as "no answer yet". `questions`/`replay` mark the check `pending` and exit 3; `build` stops that stage and exits 3. Any other `BackendError` is the caller's error path (blocking value at run time, an aborted build (exit 2) at build; never a drop or a lost chunk) [A1-X1]. The mapping is owned by those modules; this module only raises. (U7, G2.11) |
 | B23 | `AnswerPending` and `StaleAnswer` are subclasses of `BackendError`, so `except BackendError` catches all three. A caller that wants pending behavior catches them first. (U7) |
 | B24 | A backend adds no retries, no cache and no timeout. One `complete` call is one answer or one raise. (lead) |
 | B25 | `backends` imports no vendor, `openai`, `anthropic`, `litellm` or `azure` module. `RealBackend` is the only name that could reach a paid path, and it refuses. (a §6.6, paid_gate) |
@@ -97,7 +96,7 @@ Request shape: the caller defines it (`tagger`, `stage1`, `questions`). `backend
 
 | Class | Raised when |
 |---|---|
-| `BackendError` | bad key (B1), bad answer file (B8), exhausted or unknown fake/canned key (B12, B13, B16), bad `dir` (B11), bad `make_backend` name (B20) |
+| `BackendError` | bad key (B1), bad answer file (B8), exhausted or unknown fake/canned key (B12, B13, B16), bad `dir` (B11) [A1-X2] |
 | `AnswerPending` | `FileBackend`, no answer file (B6) or blank answer file (B27 `[S2]`) |
 | `StaleAnswer` | `FileBackend`, request hash differs (B7) |
 | `PaidCallRefused` (from `paid_gate`) | `RealBackend.complete` (B18) |

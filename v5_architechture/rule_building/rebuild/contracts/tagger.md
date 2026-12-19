@@ -19,7 +19,7 @@ class TagResult:
     source: str            # "table" | "tagger" | "none"
     tags: dict[str, Tag]   # key = REAL tool name. Complete (every schema tool) for "table" and "tagger"; empty for "none"
     log: list[str]         # plain-text lines, format below
-    fallback_count: int    # number of log lines whose event is row_ignored, tool_unclear or answer_unusable
+    # no fallback_count: build counts `stage0.log` lines in `stage0.FALLBACK_EVENTS` [A1-X46]
     request: dict | None   # the request dict sent: {"system": TAGGER_SYSTEM, "user": <tool list JSON text>} (tagger path only), for the run folder [S1][S53]
     answer: str | None     # raw model answer (tagger path only), for the run folder
 
@@ -58,9 +58,9 @@ Table path
 - B11. `get_tags` never guesses: a `Tag.tag` outside read/update/create (for example `write`, `Read`) is passed through unchanged; Stage 0 turns it into unknown effect. (F3.53, F3.54, F3.52)
 
 Prompt
-- B12. `tagger_request` shows the model only each tool's `name`, `description` and `parameters`, in schema order, as JSON (indent 2, `ensure_ascii=False`). It shows no type names, no DB data, no policy. Same input → same text. (F3.63, F3.59)
-- B13. The prompt text contains these three sentences verbatim [prompt only]: (a) ``Adding a record under a parent is `create`, even if the parent's id is an argument.`` (b) `Give target_type as the kind of row the call changes.` (c) `A call that sends, notifies or pays outside the system is a change, not a read.` (F3.80, F3.81, F3.82, C3.4)
-- B14. The prompt text asks for one JSON object `{"tools": [...]}`, one row per tool, each row with exactly the five keys `tool`, `tag`, `target_arg`, `target_type`, `reason`, and says `tag` is one of `read`, `update`, `create`, `unclear`. (F3.64, F3.65)
+- B12. `tagger_request` shows the model only each tool's `name`, `description` and `parameters`, in schema order, as JSON (indent 2, `ensure_ascii=False`). It shows no type names, no DB data, no policy. Same input → same request dict; this is about `request["user"]`. [A1-X45] (F3.63, F3.59)
+- B13. `TAGGER_SYSTEM` (`request["system"]`) contains these three sentences verbatim [A1-X45]: (a) ``Adding a record under a parent is `create`, even if the parent's id is an argument.`` (b) `Give target_type as the kind of row the call changes.` (c) `A call that sends, notifies or pays outside the system is a change, not a read.` (F3.80, F3.81, F3.82, C3.4)
+- B14. `TAGGER_SYSTEM` (`request["system"]`) asks for one JSON object `{"tools": [...]}`, one row per tool, each row with exactly the five keys `tool`, `tag`, `target_arg`, `target_type`, `reason`, and says `tag` is one of `read`, `update`, `create`, `unclear`. (F3.64, F3.65)
 - B15. A malformed `tool_schemas` item (no `function.name` text, or a name used twice) → `TaggerError`. Nothing is sent. (inputs)
 
 Answer parse (`parse_answer`)
@@ -81,7 +81,7 @@ Backend errors
 - B28. If `backend.complete` returns something that is not text, it counts as `answer unusable` (B16). (lead)
 
 Log and counts
-- B29. Every ignored row and every unclear tool has a log line. `fallback_count` counts lines with event `row_ignored`, `tool_unclear` or `answer_unusable`; `build` copies it to `summary.json` as `stage0_fallback_lines`. (F3.76, F3.78)
+- B29. Every ignored row and every unclear tool has a log line. [A1-X46] Fallback lines are not counted here: `TagResult.fallback_count` is deleted, and build B27 counts `stage0.log` lines in `FALLBACK_EVENTS` only. [A1-X46] (F3.76, F3.78)
 - B30. Model and cache: the tagger asks the backend for key `tag_<domain>`; which real model answers is the backend's business. (F2.5 context)
 
 ## Log lines
@@ -117,7 +117,7 @@ Answer example (tagger path):
 
 | error | raised when | exit |
 |---|---|---|
-| `TaggerError` | malformed `tool_schemas` (B15) | `build` maps to 1 (internal) |
+| `TaggerError` | malformed `tool_schemas` (B15) | build: exit 2, reason `internal error: TaggerError` [A1-X47, L1] |
 | backend errors | B27 | `AnswerPending`/`StaleAnswer` → exit 3 (pending); other → exit 2 (aborted), decided in `build` |
 
 Bad answer content never raises; it makes tools unclear.
@@ -132,6 +132,6 @@ Bad answer content never raises; it makes tools unclear.
 ## Seam requests: settled by S1, S53
 
 - `backends`: settled by S1. `request` is a dict `{system, user}`; the backends row is deleted. [S1]
-- `build`: write `TagResult.request` to `<run>/tagger/request.json` and `TagResult.answer` to `<run>/tagger/answer.txt`; read `fallback_count` into the summary. [S53]
+- `build`: write `TagResult.request` to `<run>/tagger/request.json` and `TagResult.answer` to `<run>/tagger/answer.txt`. [S53] Build counts fallback lines itself from `stage0.log` (see B29). [A1-X46]
 
 covers: F3.47, F3.48, F3.49, F3.50, F3.51, F3.52, F3.53, F3.54, F3.63, F3.64, F3.65, F3.66, F3.67, F3.68, F3.69, F3.70, F3.71, F3.72, F3.73, F3.74, F3.75, F3.76, F3.80, F3.81, F3.82, F3.83, F2.4, F9.3, F7.58. Context only: F2.5 (which real model answers is a backend/run choice; B30 notes it).

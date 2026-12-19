@@ -35,11 +35,11 @@ Words: "line" = text between `\n`; "blank" = empty after strip; "list item" = a 
 
 | # | Rule | Source |
 |---|---|---|
-| B1 | Heading mode 1: if any line matches `^#{1,6}\s+\S`, every such line starts a chunk. Title = line without the `#`s, stripped. Text before the first heading is its own chunk with `title=""` (kept only when it has non-blank text). | F4.1, G4.14 |
-| B2 | Heading mode 2: only when mode 1 finds no `#` line. A heading-like line starts a chunk; its stripped text is the title. A line is heading-like when all hold: not blank; not a list item; at most 10 words (`_MAX_HEADING_WORDS = 10`, split on whitespace); does not end with `.`, `?`, `!`, `,` or `;`; the line before it is blank or it is the first line. The full test is not in the spec. `[lead recommendation: last three tests]` | F4.2, F4.4 |
+| B1 | Heading mode 1: if any line matches `^#{1,6}\s+\S`, every such line starts a chunk. Title = line without the `#`s, stripped. Text before the first heading is its own chunk with `title=""` (kept only when it has non-blank text). Documented limit: a title is never a rule source. [A1-X36] | F4.1, G4.14 |
+| B2 | Heading mode 2: only when mode 1 finds no `#` line. A heading-like line starts a chunk; its stripped text is the title. A line is heading-like when all hold: not blank; not a list item; at most 10 words (`_MAX_HEADING_WORDS = 10`, split on whitespace); does not end with `.`, `?`, `!`, `,` or `;`; the line before it is blank or it is the first line. The full test is not in the spec. Documented limit: a title is never a rule source. [A1-X36] `[lead recommendation: last three tests]` | F4.2, F4.4 |
 | B3 | Paragraph mode: only when modes 1 and 2 find no heading. Each blank-line-separated block is one chunk with `title=""`. | F4.3 |
 | B4 | A heading line is a title, never a sentence. It gets no sentence id. | F4.8 |
-| B5 | Inside a chunk, text becomes units. A list item is its own unit. A run of plain (non-list, non-blank) lines is one unit, lines joined with one space. A blank line ends a unit. | F4.6 |
+| B5 | Inside a chunk, text becomes units. A list item is its own unit. A run of plain (non-list, non-blank) lines is one unit, lines joined with one space. A blank line ends a unit. A `\d+.` or `\d+)` line is a list item only when the line before is blank, a heading or a list item. Otherwise it is a continuation (B6). Test: `- The fee is` / `25. Refunds ...` keeps `25.` in the sentence. [A1-X35] | F4.6 |
 | B6 | A list item that runs over lines keeps all its words: a line that follows a list item or its continuation, with no blank line between, and is not itself a list item or heading, is appended to that item with one space. `"- You may refund at most"` + `"50."` → one unit `"You may refund at most 50."`, and the `50` is kept. | F4.10 |
 | B7 | Each unit is cut at sentence ends: `.`, `?` or `!` (plus any closing quote or bracket right after) followed by whitespace, with more text after. The list marker stays out of the sentence text: `"- Cancel."` → `"Cancel."`. A unit with no cut is one sentence. | F4.6 |
 | B8 | No cut after an abbreviation. The list, matched case-sensitively as the whole token before the period: `e.g.`, `i.e.`, `etc.`, `vs.`, `Mr.`, `Mrs.`, `Ms.`, `Dr.`, `No.`, `St.`. Lower-case `no.` does cut. Limit: `No.` at a sentence start does not cut. | F4.7, G4.14 |
@@ -54,7 +54,7 @@ Words: "line" = text between `\n`; "blank" = empty after strip; "list item" = a 
 | B17 | `\r\n` and `\r` are read as `\n`. Tabs count as whitespace. | lead |
 | B18 | `split` is deterministic and has no state. `index` = position in the returned list. | F2.11 |
 | B19 | `numbered(chunks)`: for each chunk in order, if `title` is non-empty one line `# <title>`; then one line per sentence `[S<n>] <text>`; a blank line between chunks; text ends with one `\n`. `numbered([])` → `""`. Used for `policy.txt` and the chunk text of the Stage 1 prompt. | F2.11, G5.11, G4.4 [lead: format] |
-| B20 | The airline policy `# Airline Agent Policy` is a `#` heading, so it starts chunk 0 with title `Airline Agent Policy`; its first sentence is `The current time is 2024-05-15 15:00:00 EST.` (the `5.` in `15:00:00` has no space after, no cut). | F4.1, tau data |
+| B20 | The airline policy `# Airline Agent Policy` is a `#` heading, so it starts chunk 0 with title `Airline Agent Policy`; its first sentence is `The current time is 2024-05-15 15:00:00 EST.` (No `.` occurs before `EST.`, so the line is one sentence.) [A1-X37] | F4.1, tau data |
 
 Example (`numbered`):
 ```

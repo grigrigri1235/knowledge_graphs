@@ -1,0 +1,209 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=1.7cm]{geometry}
+\usepackage[table]{xcolor}\usepackage{tcolorbox,longtable,array,enumitem}
+\tcbuselibrary{breakable}
+\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}
+\newtcolorbox{qbox}[2]{breakable,colback=blue!3,colframe=blue!50!black,title={#1\quad #2},fonttitle=\bfseries,left=3pt,right=3pt,top=2pt,bottom=2pt}
+\begin{document}
+{\LARGE\bfseries Step 1e: your answers}\\[2pt]
+Answer with a letter per item. Letter A is always my recommendation. Write the letter in the box.\par\medskip
+\rowcolors{2}{gray!10}{white}
+\begin{longtable}{|r|p{3.2cm}|p{7.6cm}|c|c|}\hline
+\bfseries \# & \bfseries Area & \bfseries Topic & \bfseries Rec. & \bfseries Your answer\\\hline\endhead
+1 & Build & A rule is dropped during the build & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+2 & Build & Build with no env package & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+3 & Build & TAU\_BENCH\_DIR must be set & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+4 & Build & Which draft faults lose a whole chunk & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+5 & Build & The 'unknown effect' window & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+6 & Build & Imports allowed in helper code & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+7 & Build & Report text fixes (no code effect) & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+8 & Stage 1-2 & Check tool names in events() & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+9 & Stage 1-2 & Do not rewrite tool names in events() & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+10 & Stage 1-2 & Restore the question-writing lessons & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+11 & Run time & Who decides to block, and where & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+12 & Run time & Text the agent sees on a block & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+13 & Run time & Ask when code already blocks the step & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+14 & Run time & Call to an unknown tool & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+15 & Run time & How exact is the quote check & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+16 & Run time & Fallback window and the floor & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+17 & Run time & Answer backend errors & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+18 & Run time & Empty database at run time & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+19 & Run time & Saved answers under NOT & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+20 & Run time & Reply step with an empty window & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+21 & Run time & Shape of the stand-in run & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+22 & Run time & Paid-run approval path & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+23 & Setup & Where pytest is installed & A & \framebox[1cm]{\rule{0pt}{1.6ex}}\\\hline
+\end{longtable}
+\section*{Build}
+\begin{qbox}{1}{A rule is dropped during the build}
+\textbf{Today:} The report and the sheet disagree on what happens when the build drops a rule.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Build fails with exit code 6.
+\item[B.] Build passes and only logs the drop.
+\end{itemize}\textbf{Recommend A.} Both the report and the sheet already decided a drop is a failure.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{2}{Build with no env package}
+\textbf{Today:} The spec only allows an empty database at run time. It says nothing for the build.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Stop the build with exit code 2.
+\item[B.] Build on an empty database.
+\end{itemize}\textbf{Recommend A.} The build needs all three inputs. An ontology with no tools drops every rule anyway.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{3}{TAU\_BENCH\_DIR must be set}
+\textbf{Today:} If you pass no env path, the build uses a fixed path on this machine.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Require the TAU\_BENCH\_DIR variable. Run scripts must set it.
+\item[B.] Keep the fixed machine path.
+\end{itemize}\textbf{Recommend A.} A wrong machine then fails loudly instead of building on an empty database.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{4}{Which draft faults lose a whole chunk}
+\textbf{Today:} The spec names two fates (lose the chunk, or stub one item) but not which fault gets which.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Lost chunk for: not JSON, parts not a list, unknown top key, or no rules with no reason. A reason given with rules is only a warning. An empty or missing second question stubs that one item.
+\item[B.] Lose the chunk for every fault.
+\item[C.] Stub the item for every fault.
+\end{itemize}\textbf{Recommend A.} Each choice fails closed. The spec already sets the two fates.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{5}{The 'unknown effect' window}
+\textbf{Today:} Two texts disagree. One says the strictest window. One says the same-tool floor rule.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Use the same-tool floor rule (F7.46). Say it only over-blocks when the answer is yes. A failed build exits 6.
+\item[B.] Use the strictest window.
+\end{itemize}\textbf{Recommend A.} This matches the numbered facts. The strict window would block more than needed.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{6}{Imports allowed in helper code}
+\textbf{Today:} Sources differ on which imports helper code may use.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Allow only datetime and math (F4.110).
+\item[B.] Allow no imports.
+\end{itemize}\textbf{Recommend A.} F4.110 names these two.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{7}{Report text fixes (no code effect)}
+\textbf{Today:} Seven sentences in the report contradict the sheet.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Apply all seven. Example: three sentences S22-S24. Check fields the check can type. Key arguments 0 to 2. Drop the claim that every failure blocks. Say the one open door code can see, plus seven prompt-only holes. Say the formula language is v4's plus listed additions, and the decision code is new. Define skip and lost chunk in the glossary.
+\item[B.] Apply some. Say which.
+\end{itemize}\textbf{Recommend A.} Report and sheet already agree on each one. It changes words only.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\section*{Stage 1 and 2}
+\begin{qbox}{8}{Check tool names in events()}
+\textbf{Today:} A question can name a tool in events(tool=...). Nothing checks the name today.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Check it at build. A name that is not an O action makes the item a stub.
+\item[B.] No check.
+\end{itemize}\textbf{Recommend A.} It fails closed and costs nothing. The open hole shrinks to a wrong name that is still a real action.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{9}{Do not rewrite tool names in events()}
+\textbf{Today:} F4.153 says code rewrites the O tool name inside events(). Events already carry the O name.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] No rewrite. Events match the O name directly. This needs spec amendment A3.
+\item[B.] Keep the rewrite.
+\end{itemize}\textbf{Recommend A.} The outcome is the same. No rewrite is simpler.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{10}{Restore the question-writing lessons}
+\textbf{Today:} The lessons file for writing questions was deleted. Stage 1 needs it. The old copy is in git tag v5-old (15 rules plus a template).\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Restore question\_style.md from v5-old as a Stage 1 prompt input.
+\item[B.] Write new lessons later.
+\end{itemize}\textbf{Recommend A.} It holds tested rules, like asking one thing and listing look-alike wrong cases. Rewriting loses them.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\section*{Run time (the guard)}
+\begin{qbox}{11}{Who decides to block, and where}
+\textbf{Today:} The old guard was a subclass with three paid paths and a special epsilon.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] New v5 guard object. A step is blocked when any chosen rule's condition is false.
+\item[B.] Subclass the old guard.
+\end{itemize}\textbf{Recommend A.} F1.5 and F6.10 say so. It removes the three paid paths.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{12}{Text the agent sees on a block}
+\textbf{Today:} The spec gives no text.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Fixed text: BLOCKED by policy guardrail: rule \textless{}ids\textgreater{} (\textless{}sentence ids\textgreater{}).
+\item[B.] Free text per rule.
+\end{itemize}\textbf{Recommend A.} Offline runs never show it. A fixed line is simplest.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{13}{Ask when code already blocks the step}
+\textbf{Today:} A step may already be blocked by code facts while questions are still open.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Ask every question the chosen rules reach. The step stays pending until the answers arrive. It never allows early.
+\item[B.] Skip the questions once code blocks.
+\end{itemize}\textbf{Recommend A.} The spec example asks at a blocked check and the log stays complete. Cost: more calls and answer rounds.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{14}{Call to an unknown tool}
+\textbf{Today:} A pending call may use a real name that is not an O tool.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Block it and log unknown\_tool.
+\item[B.] Let it through.
+\end{itemize}\textbf{Recommend A.} F1.9 says fail closed. Letting it through caused bug P12-20.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{15}{How exact is the quote check}
+\textbf{Today:} The judge returns a quote. Code must check it sits in the chat.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Ignore case, collapse spaces, unify curly quotes and bold marks. One message only. The quote must start and end on a word boundary. No v4 whole-span pre-check.
+\item[B.] Plain substring check.
+\end{itemize}\textbf{Recommend A.} The report says word for word inside one message. A plain check accepts 'es' from 'yes'.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{16}{Fallback window and the floor}
+\textbf{Today:} If the first window finds nothing, a wider one is tried.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Messages before the floor never enter any window.
+\item[B.] Let the wide window reach before the floor.
+\end{itemize}\textbf{Recommend A.} F6.38: one yes must never approve two calls.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{17}{Answer backend errors}
+\textbf{Today:} The question backend may fail, or a saved answer may be missing or stale.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Missing or stale answer: mark the check pending. replay exits 3 with a count. Any other error: use the blocking value and log it.
+\item[B.] Every error uses the blocking value.
+\end{itemize}\textbf{Recommend A.} D:449 says errors block. The stand-in run needs the pending rounds.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{18}{Empty database at run time}
+\textbf{Today:} The env package may be missing at run time.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Only a missing env package gives the empty DB. Other load errors stop. On the empty DB every database read takes the blocking value, even 'no record' tests.
+\item[B.] Treat 'no record' as real.
+\end{itemize}\textbf{Recommend A.} 'No record' on an empty DB means unknown. Treating it as real would let the call pass.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{19}{Saved answers under NOT}
+\textbf{Today:} A rule may wrap a question in NOT. A saved answer could be yes/no or block/allow.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Store block/allow per question. NOT never flips it. replay --policy takes allow|block|unclear.
+\item[B.] Store yes/no and let NOT flip it.
+\end{itemize}\textbf{Recommend A.} F6.92: a NOT does not flip a set answer, so a saved block still blocks.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{20}{Reply step with an empty window}
+\textbf{Today:} A reply rule may have no earlier messages to show the judge.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Ask the judge with only the pending reply shown.
+\item[B.] Skip the check.
+\end{itemize}\textbf{Recommend A.} Otherwise reply rules are never checked, or always block after a write.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{21}{Shape of the stand-in run}
+\textbf{Today:} Phase 3 needs a test run with no paid calls.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] Replay about 10 saved airline conversations from data/partner\_runs through replay. Port only the guard seam of the online runner.
+\item[B.] Port the online runner.
+\end{itemize}\textbf{Recommend A.} The online runner always needs paid agent and user-simulator calls.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\begin{qbox}{22}{Paid-run approval path}
+\textbf{Today:} The plan says the paid gate refuses unless approved.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] No approval path now. RealBackend always refuses.
+\item[B.] Build an approval path now.
+\end{itemize}\textbf{Recommend A.} Every run in this plan costs \$0. Add paid runs later as their own step.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\section*{Setup}
+\begin{qbox}{23}{Where pytest is installed}
+\textbf{Today:} No env has pytest. The test ran with PYTHONPATH=/tmp/v5\_pytest\_pkgs. Envs here: base (3.12), graph\_project\_env (3.12), shieldagent-poc (3.10). Nothing installed yet.\par
+\textbf{Options:}\begin{itemize}[nosep,leftmargin=1.2em]
+\item[A.] New venv \textasciitilde{}/.venvs/v5 on Python 3.12 with pytest. Other envs stay untouched.
+\item[B.] Install into graph\_project\_env.
+\item[C.] Install into base.
+\item[D.] Keep the /tmp PYTHONPATH.
+\end{itemize}\textbf{Recommend A.} /tmp may be wiped. A clean venv cannot break the other projects.\par\hfill{\small Your answer: }\framebox[1cm]{\rule{0pt}{1.6ex}}
+\end{qbox}
+\section*{Lead decided. Say no only if you want it changed.}
+\begin{tabular}{|p{3.6cm}|p{5cm}|p{5.2cm}|}\hline \bfseries Topic & \bfseries Decision & \bfseries Why\\\hline
+Internal errors (DraftCheckError, Stage2Error, TaggerError, Stage0Error, any other exception) & Exit 2, failed: true, reason 'internal error: \textless{}Class\textgreater{}'. Exit 1 stays for cross-file gate problems. & Exit 1 is a gate result (F7.77, F7.78). An internal error stops the build first.\\\hline
+\end{tabular}
+\end{document}

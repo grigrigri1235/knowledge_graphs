@@ -15,7 +15,7 @@ class GuardLoadError(Exception): ...        # compiled/ unusable; .problems: lis
 
 @dataclass(frozen=True)
 class CheckRecord:
-    step: int                    # index into conv.steps
+    step: int                    # `Step.index` of the checked step (message index) [L12]
     tool: str                    # real name as the agent wrote it ("respond" for a reply)
     action: str | None           # O action name; None only for an unknown tool
     decision: str                # "allow" | "block" | "pending"
@@ -23,10 +23,10 @@ class CheckRecord:
     rules: list[str]             # selected rule ids, integer order
     failing_rules: list[str]
     facts: dict[str, dict]       # atom -> {"value": bool, "how": str}   [S40]
-    questions: list[dict]        # copied from fact_eval, one per question asked
-    db: str | None               # "live" | "rebuilt" | "empty_db" (state label)
-    allows: list[dict]           # every on_unclear=allow taken
-    errors: list[str]            # faults that gave a blocking value
+    questions: list[dict]        # copied from fact_eval, one per question asked: keys qid, branch, outcome, answer, calls[{wording, window, cached, status}], quote, window_kind, window_type  [B-X20]
+    db: str | None               # "live" | "rebuilt" | "empty_db" = state_source.label, always, also on no_rule  [B-X19]
+    allows: list[dict]           # every on_unclear=allow taken: {"fact", "qid", "value"}  [B-X20]
+    errors: list[str]            # faults that gave a blocking value: "<fact>: <kind>"  [B-X20]
     pending: list[str]           # answer keys still missing (decision "pending")
     message: str | None          # block text for the agent, else None
     def to_json(self) -> dict: ...  # key order as in Files
@@ -35,7 +35,7 @@ class Guard:
     @classmethod
     def load(cls, dir: str, *, backend: "Backend", state_source: "StateSource",
              words: "set[str] | None" = None) -> "Guard": ...  # read compiled/, validate, build
-    def check(self, conv: "Conversation", i: int) -> CheckRecord: ...  # decide step i; read-only on conv
+    def check(self, conv: "Conversation", step: "Step", set_answers: "Mapping[str, Answer]" = {}) -> CheckRecord: ...  # decide `step` (a `conv.steps` item); read-only on conv; set_answers goes into every EvalContext  [B-X21]
     @property
     def compiled(self) -> "Compiled": ...
 
@@ -52,18 +52,18 @@ class EpisodeGuard:                   # online protocol seam (vendor episode loo
 
 | # | Rule |
 |---|---|
-| B1 | `Guard.load(dir, ...)` reads `compiled/` through `stage2.load(dir)` and runs `stage2.check`. A missing file or any check problem → `GuardLoadError` with every problem listed. (G6.14, G2.7, G2.10) |
+| B1 | `Guard.load(dir, ...)` reads `compiled/` through `stage2.load(dir)` and runs `stage2.check`. A missing file or any check problem → `GuardLoadError` with every problem listed. `Guard.load` raises `GuardLoadError("build not passed")` when `compiled/build_ok.json` is missing. [A1-X22, L8] (G6.14, G2.7, G2.10) |
 | B2 | `load` parses the `logic` of every rule with `formula.parse_condition` after `IMPLIES`. A parse error, or an action in `logic` that differs from the rule's circuit key → `GuardLoadError`. (G6.2, F5.3) |
 | B3 | `load` needs no key, builds no paid client and makes no call. It builds `FactBook(compiled, o, HelperSet.from_o(o))` and keeps the given `backend` and `state_source`. (F2.21, F8.5 via paid_gate) |
 | B4 | Rule ids are digit strings; the guard sorts them as integers and joins them as text. (F5.5) |
 
-### Decision table (one `check(conv, i)`)
+### Decision table (one `check(conv, step)`)
 
 `[pending U1-U4]` marks the rows the user has not decided. Rows are applied top to bottom; the first row that matches ends the check.
 
 | Stage | Situation | Result | Source |
 |---|---|---|---|
-| 1 rule selection | `i` outside `conv.steps` | `ValueError` | lead |
+| 1 rule selection | `step` not in `conv.steps` | `ValueError` | lead |
 | | step is a reply | action `respond` | F1.2, F6.2 |
 | | step is a call, real name maps to an O tool (`o.tool_by_real`) | action = the O name. Done once per check, before the rule lookup | F3.31 |
 | | step is a call, real name is not an O tool | **block**, reason `unknown_tool`, no rules, no facts `[pending U4]` | F1.9, G6.29 |
@@ -109,14 +109,14 @@ Owned by `questions` and `fact_eval`. The guard sees only the final bool. The ta
 
 | # | Rule |
 |---|---|
-| B5 | `i` is the position in `conv.steps`. The pending step is `conv.steps[i]`. State, window, `talk_before` and `executed_before` get `conv.steps[i].index` (the message index), not `i`. A reply step has `kind == "reply"`, `name == "respond"`, text in `args["text"]`. [S47, S45] The check sees only the conversation before step `i` and the pending step itself. (F1.4) |
+| B5 | The pending step is the `Step` passed to `check`. `executed_before(step)` and `state_source.at(conv, step)` take the step. `talk_before` gets `step.index` (the message index). `window.windows` gets `step`. [L12][L15] A reply step has `kind == "reply"`, `name == "respond"`, text in `args["text"]`. [S47, S45] The check sees only the conversation before `step` and the pending step itself. (F1.4) |
 | B6 | Every agent step is checked: reads, writes and replies. (F6.2, F1.3) |
 | B7 | A rule is `A IMPLIES (C)`. The guard evaluates `C` of each selected rule. (F6.3) |
 | B8 | A step is blocked when any selected rule's condition is false. A false rule blocks even when other rules hold. (F1.5, F6.10) `[pending U1]` |
 | B9 | One call can raise several checks. Every selected rule is evaluated, so the baggage rule (code only) and the confirmation rule (one question) both run on the same call. (F6.11) |
 | B10 | The block message is fixed: `BLOCKED by policy guardrail: rule <ids> (<sentence ids>).` `<ids>` = failing rule ids joined by `, ` in integer order. `<sentence ids>` = the union of their `sentences`, sorted by number, joined by `, `. The message is `None` on allow and pending. (G6.1) `[pending U2]` |
 | B11 | Facts are evaluated once per check by name, in the order of B-table stage 2. Questions run one after another in that order. A question asked by two rules or by a twin is asked once (run cache, see B16). (G6.27, G6.11) |
-| B12 | The guard asks `state_source.at(conv, i)` for the DB view once per check, and only when at least one rule is selected. A state error (replay of an executed call raises, env load error) is not caught by the guard; it ends the conversation in `replay`. (G6.17, F6.98) |
+| B12 | The guard asks `state_source.at(conv, step)` for the DB view once per check, and only when at least one rule is selected. `CheckRecord.db` = `state_source.label` always, also on `no_rule`. B12 passes `step`. [B-X19] A state error (replay of an executed call raises, env load error) is not caught by the guard; it ends the conversation in `replay`. (G6.17, F6.98) |
 | B13 | A DB view with label `empty_db` is passed through. Facts that need a record then take the blocking value inside `fact_eval`. The label goes to `db`. (F6.95, F6.99, F7.44, X.4) |
 | B14 | Any other exception inside a check (a fact name missing from `facts.json`, a `FactBook` bug, a `logic` that fails to evaluate) gives decision `block`, reason `guard_error`, the error text in `errors`. Exception: `PaidCallRefused` and `KeyboardInterrupt` always propagate. (F1.9, F1.11) |
 | B15 | The guard never rewrites a fact value and never turns a block into an allow. Only `fact_eval` may take a blocking value or an allow value. (F1.9, F1.11) |
@@ -132,10 +132,11 @@ Owned by `questions` and `fact_eval`. The guard sees only the final bool. The ta
 
 | # | Rule |
 |---|---|
-| B23 | `new_episode()` returns a fresh state dict `{"messages": [], "records": []}`. Two episodes never share state. (inv a 5.4) |
-| B24 | `check(state, executed, msg, index)` builds the message list (`executed` + `msg`), calls `conversation.parse` (no new constructor), finds the pending step, and calls `Guard.check`. It returns `rec` with the keys `blocked` (bool), `feedback_text` (the B10 message, else `""`), `decision`, and `record` (the `CheckRecord.to_json()`). One step per call; an assistant message with content and no tool calls is a reply step (`kind == "reply"`). [S47] (G6.32, inv a 5.4) |
+| B23 | `new_episode()` returns a fresh state dict `{"records": []}`. [B-X18] Two episodes never share state. (inv a 5.4) |
+| B24 | `check(state, executed, msg, index)` builds the message list (`executed` + `msg`), calls `conversation.parse` (no new constructor), and calls `Guard.check`. It returns `rec` with the keys `blocked` (bool), `feedback_text` (the B10 message, else `""`), `decision`, and `record` (the `CheckRecord.to_json()`). `check` checks every step of `msg` in order. `blocked = True` if any decision is not `allow`. Zero steps → `blocked = True`, reason `guard_error`. An assistant message with content and no tool calls is a reply step (`kind == "reply"`). `executed` holds no blocked step and no feedback message. [B-X16, B-X18] [S47] (G6.32, inv a 5.4) |
+| B24a | `EpisodeGuard.check` catches every `Exception` except `PaidCallRefused`. It returns `blocked = True`, decision `block`, reason `guard_error`, error text in `errors`. [B-X17] |
 | B25 | A `pending` decision in the episode seam is returned as `blocked = True` with `feedback_text` saying the answer is pending. Online runs use a live backend, so this is a fail-closed fallback only. (F1.9) `[pending U7]` |
-| B26 | `commit(state, rec)` appends the executed message to `state["messages"]` when `rec["blocked"]` is false, and appends `rec["record"]` to `state["records"]`. A blocked call never enters the executed history. (G6.16) |
+| B26 | `commit(state, rec)` appends only `rec["record"]` to `state["records"]`. [B-X18] A blocked call never enters the executed history. (G6.16) |
 | B27 | `cap_override` (`cap` consecutive blocks, then run) is the episode loop's rule. The guard blocks as usual and does not read the cap. (inv a 5.4) |
 | B28 | The vendor key names `blocked` and `feedback_text` are taken from the v4 inventory, not read from code. The builder checks them against `vendor/repro_online/episode.py` after the $0 guard lands. |
 
@@ -145,8 +146,12 @@ Owned by `questions` and `fact_eval`. The guard sees only the final bool. The ta
 |---|---|
 | B29 | No TGR subclass, no `mln` epsilon, no block memory, no transfer escape, no LLM judge, no feedback LLM. A step is decided by rules and facts only. (F9.8, U1) `[pending U1]` |
 | B30 | The engine that "checks a rule against a step" is `Guard.check`. It evaluates a step against the circuit of rules for its action and blocks when a rule's condition does not hold. (F9.8) |
-| B31 | The guard builds `window.Pending(action, args, reply_text)` for the step (`action` = O action name, `respond` for a reply) and puts it in `EvalContext`. `EvalContext.windows` is lazy: the guard passes a callable that memoizes `window.windows(conv, step.index, pending, o)`, so it runs at most once per check, on the first question. [S41, S43] |
-| B32 | Pending is decided from `FactResult.pending` (tuple of answer keys). The guard catches no `AnswerPending`/`StaleAnswer`; `fact_eval.evaluate` never raises them. Map: `facts[atom]={"value","how"}`, `questions` from `.question`, `allows` from `.allowed_unclear`, `errors` from `.fault`, `pending` from `.pending`. `value` is None only when `how == "pending"`. [S39, S40] |
+| B31 | The guard builds `window.Pending(action, args, reply_text)` for the step (`action` = O action name, `respond` for a reply) and puts it in `EvalContext`. `EvalContext.windows` is lazy: the guard passes a callable that memoizes `window.windows(conv, step, pending, o)` [L15], so it runs at most once per check, on the first question. `Pending.args` maps each O arg name to the value at that arg's `path` in `Call.args`. A call step with `Call.args` None → decision `block`, reason `guard_error`, `errors=["args_error"]`, no facts run. [B-X22] [S41, S43] |
+| B32 | Pending is decided from `FactResult.pending` (tuple of answer keys). The guard catches no `AnswerPending`/`StaleAnswer`; `fact_eval.evaluate` never raises them. Map: `facts[atom]={"value","how"}`, `questions` from `.question`, `allows` from `.allowed_unclear`, `errors` from `.fault`, `pending` from `.pending`. `value` is None only when `how == "pending"`. `how` values: `combine, skip, blocking_value, allow, pending`. [B-X20] [S39, S40] |
+| B33 | Test: rule `A IMPLIES (NOT q__bv_true)`, set answer for `q__bv_true` → block (set-answer value per user item 1). [B-X21] `[pending U1]` |
+| B34 | Test cases drive decisions through `Guard.check(conv, step)` and `questions.ask`. Helpers stay out of case lists, except `request_key`. [B-X23] |
+| B35 | Test cases: a missing `compiled/` file → `GuardLoadError`; a question id not in `questions.json` → `FactBookError` (fact_eval B21). [B-X24] |
+| B36 | A rule-table fact may be a `__bv_true` twin; guard treats it as any other fact. [L7] |
 
 ## Files
 
@@ -173,20 +178,22 @@ Written: none. The guard returns records. `replay` writes `checks.jsonl`. (G6.28
 ```json
 {"step": 11, "tool": "update_reservation_baggages", "action": "update_reservation_baggages",
  "decision": "block", "reason": "rule_failed", "rules": ["5", "9"], "failing_rules": ["5"],
- "facts": {"free_bags_match": {"value": false, "how": "code"},
-           "user_confirmed": {"value": true, "how": "question"}},
- "questions": [{"id": "K2", "fact": "user_confirmed", "branch": "ask", "calls": 1,
-                "answer": "yes", "quote": "yes, go ahead", "window": "mention"}],
+ "facts": {"free_bags_match": {"value": false, "how": "combine"},
+           "user_confirmed": {"value": true, "how": "combine"}},
+ "questions": [{"qid": "K2", "branch": "ask", "outcome": "yes", "answer": "yes",
+                "calls": [{"wording": "Did the user confirm?", "window": "mention", "cached": false, "status": "yes"}],
+                "quote": "yes, go ahead", "window_kind": "mention", "window_type": "generic_v5"}],
  "db": "rebuilt", "allows": [], "errors": [], "pending": [],
  "message": "BLOCKED by policy guardrail: rule 5 (S22, S23, S24)."}
 ```
+(`allows` item shape: `{"fact": "...", "qid": "K2", "value": true}`; `errors` item shape: `"free_bags_match: type_error"`.) [B-X20]
 
 ## Errors and exit codes
 
 | Exception | When |
 |---|---|
 | `GuardLoadError` | B1, B2. `.problems` lists every problem. |
-| `ValueError` | `check` with `i` outside `conv.steps`. |
+| `ValueError` | `check` with a `step` not in `conv.steps`. |
 | `PaidCallRefused` | passes through unchanged (from `paid_gate`). |
 | state errors | pass through unchanged (B12). |
 
@@ -213,7 +220,7 @@ The guard has no exit codes. `replay` and `build` own them.
 | To | Settled |
 |---|---|
 | `fact_eval` | `FactResult` fields and the pending flow: S39, S40. Context type `EvalContext(db, pending, windows, backend, set_answers, cache)` with lazy `windows`: S41. |
-| `conversation` | Step names `Call.name/args/done/output/index`, `Talk.index`; the guard's `i` is a step position: S45, S47. |
+| `conversation` | Step names `Call.name/args/done/output/index`, `Talk.index`; the guard takes a `Step` (`Step.pos`, `executed_before(step)`, `at(conv, step)`): S45, S47, L12. |
 | `state` | `StateError`: S50. `DbView` and `label`: S49. |
 | `ontology` | `tool_by_real(name) -> Tool \| None`: S12. |
 | `stage2` | `Compiled` fields: S35. |
@@ -224,7 +231,7 @@ The guard has no exit codes. `replay` and `build` own them.
 ## Context only
 
 - F1.11, F1.12, F1.13: definitions; used by B14, B19, B20.
-- F2.41, F2.43: example policy text. F2.41 (tier by cabin table) and F2.43 ("Each extra baggage is 50 dollars" is not cited) belong to the `stage1`/`fact_eval` tests; the guard never reads policy text.
-- F2.44, F2.46: what the facts need (tier, cabin, passengers; a yes). The guard only passes facts through (B22); `stage1` and `questions` own the content.
+- context only: F2.41 worked example policy, F2.43 example citation detail (no run-time behavior), F2.46 example of a question item (behavior is in questions B lines). [trace]
+- F2.44: what the facts need (tier, cabin, passengers). The guard only passes facts through (B22).
 
-covers: F3.31, F6.1, F6.2, F6.3, F6.10, F6.11, F6.12, F6.13, F6.14, F6.15, F1.3, F1.4, F1.5, F1.9, F1.11, F1.12, F1.13, F2.21, F2.41, F2.42, F2.43, F2.44, F2.46, F9.8
+covers: F3.31, F6.1, F6.2, F6.3, F6.10, F6.11, F6.12, F6.13, F6.14, F6.15, F1.3, F1.4, F1.5, F1.9, F1.11, F1.12, F1.13, F2.21, F2.41 (context only: worked example policy, no run-time behavior), F2.42, F2.43 (context only: example citation detail, no run-time behavior), F2.44, F2.46 (context only: example of a question item, behavior in questions B lines), F9.8

@@ -13,7 +13,8 @@ class OntologyFormatError(Exception):
 @dataclass(frozen=True)
 class OProblem:                                 # [S11] one meaning problem
     record: str | None; field: str | None; code: str; text: str
-    # str(p) == "<record>.<field>: <text>"
+    # str(p) == "<record>.<field>: <text>"; a None `record` or `field` is left out of the string [A1-X26]
+    # code values: see B70 [A1-X23]
 
 class O:                                        # one parsed O file (plain dataclasses, no I/O)
     schema_version: int; domain: str; about: str | None
@@ -23,7 +24,7 @@ class O:                                        # one parsed O file (plain datac
     def item(self, name: str) -> Item | None
     def type(self, name: str) -> Type | None
     def subtype(self, name: str) -> Subtype | None
-    def kind(self, name: str) -> str | None             # "type"|"subtype"|"db_field"|...|"helper"|None
+    def kind(self, name: str) -> str | None             # "type"|"subtype"|"db_field"|"call_arg"|"target_id"|"log_event"|"code"|"non_code"|"helper"|None; tools are not in the namespace [A1-X29]
     def edges(self) -> list[tuple[str, str, str]]       # (edge kind, from, to)
     def value_type(self, name: str) -> str | None       # None for a helper or unknown name
     def actions(self) -> list[Tool]                     # every tool, read and write, plus respond
@@ -33,8 +34,8 @@ class O:                                        # one parsed O file (plain datac
 def from_dict(d: dict) -> O                     # strict shape; raises OntologyFormatError
 def load(path: str | Path) -> O                 # read JSON, then from_dict
 def save(o: O, path: str | Path) -> None        # stable text: indent 2, trailing newline
-def validate(o: O, *, content_check: Callable[[O], list[OProblem]] | None = None) -> list[OProblem]   # [S11]
-def validate_dict(d: dict, *, content_check=None) -> list[OProblem]   # shape + meaning on parsed JSON; never raises [S11]
+def validate(o: O, *, content_check: Callable[[O], list[OProblem]] | None) -> list[OProblem]   # [S11]
+def validate_dict(d: dict, *, content_check) -> list[OProblem]   # shape + meaning on parsed JSON; never raises [S11]
 def wording_warnings(o: O) -> list[OProblem]    # `second` equal to or not shorter than `question`; field="second" [S11]
 
 # v5/ontology/names.py
@@ -47,7 +48,7 @@ def type_name(raw: str, taken: set[str], *, parent: str | None = None) -> str
 def item_name(prefix: str, path: str, taken: set[str]) -> str
 ```
 
-`Type`, `Subtype`, `Tool`, `Arg`, `Field`, `Item` are dataclasses with exactly the keys in Files. `content_check` is the seam for the expression, question-wording and helper checks that live in `formula` and `helpers`.
+`Type`, `Subtype`, `Tool`, `Arg`, `Field`, `Item` are dataclasses with exactly the keys in Files. `content_check` has no default [A1-X27]: callers pass `formula.content_problems`, or `None` on purpose (stage0 only). It is the seam for the expression, question-wording and helper checks that live in `formula` and `helpers`.
 
 ## Behavior
 
@@ -71,9 +72,9 @@ B12. Unused items are never a problem; they stay in O and in the file. (F3.5, F2
 B13. Every type, subtype and item name matches `^[a-z][a-z0-9_]*$` (lower case, letter first). Upper case or other characters → problem. (F3.8, F2.9, C3.1)
 B14. Reserved names are `args today db db_all shown shown_all events date len sum any all item get self this`, every Python keyword, and `AND OR NOT`. A type, subtype or item with a reserved name → problem. (F3.23)
 B15. Types, subtypes and items share one namespace; a repeated name → problem naming both kinds. (F3.9)
-B16. Tool names are unique among tools and lower case. A tool is not checked against the item namespace and is not usable in expressions. (F3.9, F3.7)
-B17. `safe_name(s)`: camelCase → camel_case, every other non-alphanumeric character → `_`, lower case, `n_` in front of a leading digit. `getUserDetails` → `get_user_details`. (F3.32)
-B18. `safe_name` of an all-upper run does not split it letter by letter: the camel split goes between a lower-case or digit and a following upper-case letter, and between an upper-case run and an upper-case letter followed by lower case (`getURLNow` → `get_url_now`). [pending C3.1: wording of this rule is lead's call; recommended]
+B16. Tool names are unique among tools and lower case. A tool is not checked against the item namespace and is not usable in expressions. A tool `name` equal to another tool's `original` → problem. [A1-X26] (F3.9, F3.7)
+B17. `safe_name(s)`: camelCase → camel_case, every other non-alphanumeric character → `_`, lower case, `n_` in front when the result does not start with a letter; ASCII only [A1-X24]. `getUserDetails` → `get_user_details`. (F3.32)
+B18. `safe_name` of an all-upper run does not split it letter by letter: the camel split goes between a lower-case or digit and a following upper-case letter, and between an upper-case run and an upper-case letter followed by lower case (`getURLNow` → `get_url_now`). [lead] [A1-X24]
 B19. `tool_names(real_names)` returns real → safe for every real name, in schema order. (F3.32, G3.7)
 B20. In `tool_names`, every real name is reserved before any safe name is given out, so a safe name never equals the real name of another tool. (F3.35, G3.18)
 B21. In `tool_names`, a safe name that is a Python keyword, a reserved expression word, or `respond` gets `_tool` after it. A tool whose safe name is `respond` becomes `respond_tool`. (F3.33, F3.26, G3.18)
@@ -123,8 +124,8 @@ B52. Item `provenance` is fixed by kind: `db_field`, `call_arg`, `target_id`, `l
 B53. Kind references hold: `db_field.type` is a type and `path` one of its fields; `call_arg.tool` is any action and `path` one of its args; `target_id.tool` is a write tool with `effect: update`; `log_event.tool` is a tool and `arg` null or one of its args; `ok` is true, false or null. (F3.1)
 B54. `non_code` items: `question` and `second` non-empty, `quote_from` in `user agent either`, `key_args` has at most 2 distinct names, each a `call_arg` or `target_id` item, all of one action, `on_unclear` in `block allow` (a missing one reads as `block`). `skip` set → `skip_value` is a bool. `skip` null with `skip_value` a bool is valid and means "cleared skip" (the value stays on the item); there is no `cleared_skip_value` key. `skip` null and `skip_value` null is valid. `skip` set with `skip_value` null → problem. [S10] This deviates from `specs/O_format.md` (amendment A2). (F3.1, F4.151)
 B55. `code` items: `value_type` valid. (F3.1)
-B56. `derived_from` of a `code` item equals exactly the O names its `expr` uses; helpers called and `key_args` are not listed. This is computed with `content_check`; with no `content_check`, `validate` does not run it. (F3.97)
-B57. `validate(o, content_check=f)` appends the `OProblem`s of `f(o)` to its own, after the structure problems, skipping every broken record. Expression syntax, helper calls, helper static check, and the `derived_from` = names-used test are `f`'s job. (F3.97, F7.11)
+B56. `derived_from` of a `code` item equals exactly the O names its `expr` uses; helpers called and `key_args` are not listed. This is computed with `content_check`; with `content_check=None`, `validate` does not run it. [A1-X27] (F3.97)
+B57. `validate(o, content_check=f)` appends the `OProblem`s of `f(o)` to its own, after the structure problems. [A1-X28] `validate` passes the whole O to `f` and appends its result unfiltered; `f` skips broken records. [A1-X28] There is no default for `content_check`; callers pass `formula.content_problems`, or `None` on purpose (stage0 only). [A1-X27, L5] Expression syntax, helper calls, helper static check, and the `derived_from` = names-used test are `f`'s job. (F3.97, F7.11)
 B58. A reference cycle over `subtype_of`, `derived_from` and subtype-test references → problem naming the cycle. (F3.95)
 B59. `edges()` returns `(edge kind, from, to)` for `subtype_of`, `derived_from` and subtype-test references, in file order. (F3.95)
 B60. `value_type(name)` is the field type for a `db_field`, the arg type for `call_arg` and `target_id`, `boolean` for `log_event`, `non_code` and subtypes, the item's own `value_type` for `code`, and None for a helper or an unknown name. A name in an item's `derived_from` is not looked up here. (F3.1)
@@ -136,6 +137,7 @@ B62. A `code` item, a `non_code` item or a subtype may carry `broken: true` and 
 B63. On a broken record `expr`, `value_type`, `question`, `second`, `quote_from`, `test` may be missing or null; `from_dict` accepts that. (F7.10)
 B64. A helper or a layer-0 item with `broken: true` → problem. (F7.10)
 B65. `validate` skips content checks of a broken record: expression, question, `second`, `quote_from`, helper calls, `derived_from` = names used, `value_type`, `test`. It still checks name, provenance, sentences, parent, that `derived_from` names exist, and cycles. (F7.11)
+B70. [A1-X23] `OProblem.code` map: `shape`: B11. `name`: B13, B14. `namespace`: B15, B16 (including the tool `name` = other tool's `original` check). `type`: B30, B31, B32. `reference`: B33, B34, B48, B53. `tool`: B36, B38, B42–B46. `item`: B49–B52, B54, B55. `cycle`: B58. `broken`: B62, B64. Codes from `content_check` are set by formula B45 (`Problem.kind`, `helper_static`, or `derived_from`) [L2].
 B66. `broken` is false and `broken_reason` null when absent. `save` writes both on subtypes, `code` and `non_code` items, and omits them elsewhere. (F7.10)
 
 ## Files

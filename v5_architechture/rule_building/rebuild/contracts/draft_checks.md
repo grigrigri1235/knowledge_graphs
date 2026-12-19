@@ -24,6 +24,9 @@ class DropRecord:         # one part removed from the draft
     part: PartRef
     reason: str           # from the drop-reason table (B10)
     global_id: str | None # rules only: "<chunk_id>.<local id>"
+    action: str | None    # rules: the action; other parts: None [A2-X25]
+    sentences: list[str]  # rules: the cited sentences; other parts: [] [A2-X25]
+    problems: list[str]   # rules: the fault texts; other parts: [] [A2-X25]
 
 @dataclass(frozen=True)
 class ClearedSkip:        # a bad skip that was cleared (B40)
@@ -32,7 +35,7 @@ class ClearedSkip:        # a bad skip that was cleared (B40)
 
 @dataclass(frozen=True)
 class CheckWarning:       # one line for warnings.jsonl (B46)
-    kind: str             # derived_from_replaced | unchecked_read | skip_cleared | part_stubbed | part_dropped
+    kind: str             # derived_from_replaced | name_in_o | name_duplicate | bad_speaker | bad_on_unclear | unchecked_read | skip_cleared | part_stubbed | part_dropped
     part: str             # part name or global rule id
     detail: str
     def to_dict(self, chunk: str) -> dict: """{"stage": "stage1", "chunk", "part", "kind", "detail"} [S38]"""
@@ -44,7 +47,7 @@ class Outcome:
     stubs: list[StubRecord]
     dropped: list[DropRecord]
     cleared_skips: list[ClearedSkip]
-    warnings: list[CheckWarning]
+    warnings: list[CheckWarning]     # also the warnings of the pre-round normalize_draft call (same kind, part, detail) [A2-X24]
     unchecked_reads: int             # field-check sites logged as unchecked, after the last round
     rules_reaching_stub: list[str]   # global ids of kept rules whose closure reaches a stub
     rounds: int
@@ -85,11 +88,11 @@ Words used below: a **part** is a rule, code item, question item, subtype or hel
 | # | Rule | From |
 |---|---|---|
 | B1 | `check_and_fix` works on a deep copy. `draft`, `o` and `rules` are untouched. | F4.130 |
-| B2 | [S29] `DraftFormatError` from `draft.from_dict` → `Outcome.lost` set to its text. A field-rule problem that belongs to no part (not a part list, unknown top key, empty `rules` with empty `no_rule_reason`, missing `chunk_id`) → `Outcome.lost` set to its text, `applied` None, nothing else run. The caller (`stage1`) marks the chunk lost. Which faults count here is decided by `draft`. `[pending U10]` | F7.27, G4.7, U10 |
-| B3 | One round = phase A then phase B. Phase A runs on the round-start state: (1) field rules (`draft.validate_draft`, rules 1–6 and 8 of the draft format), (2) O merge check, (3) field check, (4) skips, (5) the placeholder and `key_args` tests. All its faults are collected, then applied: stubs first, then drops of items, subtypes and helpers. Phase B runs on the state after phase A: rule faults, args per rule, binding, respond-names-stub. Its faults are applied as rule drops. | F4.130, F4.146 |
+| B2 | [S29] `DraftFormatError` from `draft.from_dict` → `Outcome.lost` set to its text. The chunk is also lost when the raw draft (before round 1) has empty `rules` and empty `no_rule_reason`, or has a missing `chunk_id`. `Outcome.lost` is set to its text, `applied` None, nothing else run. A draft emptied by drops is not lost `[A2-X15]`. A field-rule problem that belongs to no part (not a part list, unknown top key) is the `DraftFormatError` case. The caller (`stage1`) marks the chunk lost. Which faults count here is decided by `draft`. `[pending U10]` | F7.27, G4.7, U10 |
+| B3 | One round = phase A then phase B. Phase A runs on the round-start state: (1) field rules (`draft.validate_draft`, rules 1–6 and 8 of the draft format), (2) O merge check, (3) field check, (4) skips, (5) the placeholder and `key_args` tests. Phase A collects every fault before any is applied `[A2-X16]` (test: one draft with two faults gives both in one round). Rounds 1 and up skip part `top` kind `no_rule_reason` `[A2-X15]`. All its faults are collected, then applied: stubs first, then drops of items, subtypes and helpers. Phase B runs on the state after phase A: rule faults, args per rule, binding, respond-names-stub. Its faults are applied as rule drops. | F4.130, F4.146 |
 | B4 | Rounds repeat until one round changes nothing (no new stub, drop or cleared skip). The result does not depend on the order of the checks inside a phase. | F4.130, F4.146 |
-| B5 | Cap = (number of parts in the draft) + 1 rounds. Hitting it raises `DraftCheckError`. A part changes state at most once (live → stub, live → dropped, skip → cleared), so a correct run stops before the cap. `[ref G4.6]` | G4.6, G7.10 |
-| B6 | After the fixpoint, `applied = draft.apply_draft(outcome.draft, o, rules, chunk_id)`. A `DraftError` here raises `DraftCheckError` (a fixpoint draft must apply) `[S30]`. | F4.130 |
+| B5 | Cap = `3 × parts + 1` rounds `[A2-X18]`. Hitting it raises `DraftCheckError`. A part changes state at most three times (skip cleared, stub, dropped) `[A2-X18]`, so a correct run stops before the cap. `[ref G4.6]` | G4.6, G7.10 |
+| B6 | After the fixpoint, `applied = draft.apply_draft(draft.from_dict(outcome.draft), o, rules, chunk.id)` `[A2-X17]`. A `DraftError` here raises `DraftCheckError` (a fixpoint draft must apply) `[S30]`. | F4.130 |
 | B7 | The checks see the earlier chunks through `o` and `rules`. A later chunk may reuse an earlier item or helper with no new item. Reuse of a question whose `key_args` belong to another action than the rule's action drops the rule (B37), not the item. | F4.62 |
 
 ### Fates
@@ -97,12 +100,12 @@ Words used below: a **part** is a rule, code item, question item, subtype or hel
 | # | Rule | From |
 |---|---|---|
 | B8 | Code item, question item or subtype that fails a check → stub, with a reason from this table. | F4.66, F7.9, F0.5 |
-| B9 | A stub counts toward the stub rate: every `StubRecord` is a distinct stubbed added part. | F7.8, F7.9 |
+| B9 | A stub counts toward the stub rate: every `StubRecord` is a distinct stubbed added part. A part that was stubbed and then dropped leaves `Outcome.stubs` `[A2-X19]`. | F7.8, F7.9 |
 | B10 | Drop reasons are a fixed set. Rules: `broken rule`, `args read not on action`, `item of another action`, `respond rule names a stub`. Items, subtypes, helpers: `no usable name`, `broken helper`, `stub still broken in structure`. | G7.8 |
 | B11 | Stub reason codes are a fixed set: `expression refused`, `field not in type`, `bad key_args`, `placeholder in question`, `bad skip`, `merge problem`, `cycle`, `draft field rule`, `unknown sentence id`. The text is `<code>: <detail>`. | G7.8 |
-| B12 | A part with no usable name is dropped with no stub. Unusable = not `^[a-z][a-z0-9_]*$`, a tool name, a reserved word, already in O, or a duplicate in the draft. Rules: a bad, duplicate or already-global local id. | F7.24 |
+| B12 | A part with no usable name is dropped with no stub. Unusable = bad pattern, tool name, reserved word only `[A2-X20]`. Names already in O and duplicates are removed by `draft.normalize_draft` before the rounds (draft B38, B39). Rules that use them keep working `[A2-X20]`. Rules: a bad, duplicate or already-global local id. | F7.24 |
 | B13 | A stub that fails a CONTENT check in a later round stays a stub. It is not stubbed again and not dropped. The rules that read it stay. Content checks on a stub are skipped (O_format: `validate` skips them), so this only arises from phase A checks that look at the stub's old text. | F7.26, C7.2 |
-| B14 | A stub that still fails a STRUCTURE check (name, parent missing, sentence id outside the chunk) is dropped with `stub still broken in structure`. When a part is stubbed, its `derived_from` is set to `[]` so the stub carries no dangling name. | F7.25, F7.31 |
+| B14 | A stub that still fails a STRUCTURE check (name, parent missing) is dropped with `stub still broken in structure`. A stub with reason `unknown sentence id` keeps its in-chunk ids and stays. It is dropped only when no in-chunk id is left `[A2-X21]`. When a part is stubbed, its `derived_from` is set to `[]` so the stub carries no dangling name. | F7.25, F7.31 |
 | B15 | A stub whose fault outlives a round is never silently removed by a later "prune". The stub stays until B14 applies. The rule that needs it is not dropped by the same fault in a later round. | F7.31 |
 | B16 | A helper that fails the static check (`helpers.check_helper`), has empty docstring, wrong `params`, or an unusable name is dropped and listed. It is never a stub. | F7.21, F7.22 |
 | B17 | An item that calls a dropped helper: in the next round the formula check refuses the unknown function (B24), so the item becomes a stub. The rules reading it stay. Dropping the helper does not by itself add a rule drop. | F7.21, F7.32 |
@@ -117,9 +120,9 @@ Words used below: a **part** is a rule, code item, question item, subtype or hel
 
 | # | Rule | From |
 |---|---|---|
-| B24 | [S20] The formula checker `formula.check_expr(expr, scope) -> list[Problem]` (never raises) runs on every code expression, every skip and every subtype `test_expr` of the draft. A refused expression is never evaluated. The item becomes a stub `expression refused`. A refused skip goes to B40. | F4.65, F4.66 |
+| B24 | [S20] The formula checker `formula.check_expr(expr, scope) -> list[Problem]` (never raises) runs on every code expression, every skip and every subtype `test_expr` of the draft. A refused expression is never evaluated. The item becomes a stub `expression refused`. A refused skip goes to B40. Every `check_expr`, `names_used` and field check here and in the rounds uses `Scope.from_o(merge(...).o)`: base O plus this draft's parts `[A2-X13]`. | F4.65, F4.66 |
 | B25 | [S11, S22, S30] The draft is merged with `draft.merge` (unchecked) into a copy of O. `ontology.validate(content_check=formula.content_problems)` runs on base O and on the merged O. Only `OProblem`s the merge adds count (diff by `OProblem`; `.record`, `.field`, `.code` tell a skip problem from an expression problem). Each added problem is attributed to a record added by the draft and handled by that record's fate. Covers expressions, skip names, subtype parents, test items, `derived_from` names, reserved names. | F4.131, F7.9 |
-| B26 | Before check 1, a code item's `derived_from` is set to `names_used(expr, scope)` and a question item's to `names_used(skip, scope)` (sorted `list[str]`, O names only) `[S20]`. Reads of `args`, helper names and `key_args` are not listed. The model's list is replaced. When it differs as a set, a `derived_from_replaced` warning is written. This is a no-op if `draft` already did the same fix-up. | F4.152, C4.1 |
+| B26 | Before check 1, a code item's `derived_from` fix-up is done by `draft.normalize_draft` (draft B42) `[A2-X22]`. Same scope rule as B24 `[A2-X13]`. | F4.152, C4.1 |
 | B27 | Cycles are searched on the merged graph. Edges: `names_used` of every non-stub code expression, skip and subtype test expression, plus stored `derived_from`, `subtype_of` parents and test items. A cycle through draft parts stubs every draft part on the cycle (`cycle`). Two items whose expressions name each other form a cycle. | F4.132 |
 | B28 | A question item whose rendered question or `second` holds a `{placeholder}` is a stub `placeholder in question`. The pattern is `\{[A-Za-z_][A-Za-z0-9_.\[\]]*\}`. | F7.9 |
 | B29 | A question item with bad `key_args` is a stub `bad key_args`. It is never defaulted to `[]`. Bad = more than 2, repeats, a name not a `call_arg`/`target_id` item, a name not in O, or items of more than one action. | F7.8, F6.65 |
@@ -129,9 +132,9 @@ Words used below: a **part** is a rule, code item, question item, subtype or hel
 | # | Rule | From |
 |---|---|---|
 | B30 | A literal key read after `db(T, …)`, `db_all(T)`, `shown(T, …)`, `shown_all(T)` (`x['k']`, `x.get('k')`, index, nested) must continue a field path of type `T` in O. The read type walks the path: `x['k']` at path `p` is valid when `p.k` (or `k` at the root) is a field path or the prefix of one. | F4.133 |
-| B31 | A loop variable over a typed list of records (`for r in db_all('t')`) keeps the type. A row inside a list display is checked. A code item that holds a row (its expression yields one record) is typed once by `item_record_type` and used by later expressions through `item_types`. `[must give no new problem on run 2c O files]` | F4.134, F4.135 |
+| B31 | A loop variable over a typed list of records (`for r in db_all('t')`) keeps the type. A row inside a list display is checked. A code item that holds a row (its expression yields one record) is typed once by `item_record_type` and used by later expressions through `item_types`. [A2-X23] | F4.134, F4.135 |
 | B32 | A map keyed by data (path `p` whose children sit under `p[]`): a literal key `k` that is not a field is a data key and passes (`dates['2024-05-01']` ok). The value then has path `p[]`. A literal key `k` on such a map that is a field of the elements (`p[].k`) is a problem (`db('flight', F)['dates'].get('status')` fails). | F4.136 |
-| B33 | The field check runs on code expressions, skips and subtype `test_expr`. A failure on a code expression or a subtype test makes that part a stub `field not in type`. A failure on a skip goes to B40. | F4.133, F4.137 |
+| B33 | The field check runs on code expressions, skips and subtype `test_expr`. A failure on a code expression or a subtype test makes that part a stub `field not in type`. A failure on a skip goes to B40. Scope as in B24 `[A2-X13]`. | F4.133, F4.137 |
 | B34 | Shapes not checked: (a) a record passed into a helper and (b) a loop over a list of unknown type are logged as `unchecked_read` (INFO) and counted. (c) Values read from `args`, (d) the inside of a free-form data field (a node with no child field paths), (e) helper bodies are not logged. Any other untypeable value is also unchecked and not logged. `unchecked_reads` = distinct logged sites (part, shape, site text) in the kept parts after the last round. | F4.138, F4.139 |
 | B35 | No claim beyond "every field the check can type exists in O". A read of a field that the check cannot type produces no problem. | F4.139 |
 
@@ -194,7 +197,7 @@ No file is read or written. Everything is in memory. Two shapes cross the seam.
 
 | class | raised when | exit |
 |---|---|---|
-| `DraftCheckError` | round cap reached (B5); the fixed draft fails `apply_draft` (`DraftError` mapped here) (B6) `[S30]` | 1 (`build`) |
+| `DraftCheckError` | round cap reached (B5); the fixed draft fails `apply_draft` (`DraftError` mapped here) (B6) `[S30]` | 2 (`build`, see build B10) `[L1]` |
 | none for draft faults | every part fault becomes a stub, a drop or a warning; a chunk-level fault is `Outcome.lost` | `build` decides: rule drops → 6, lost chunk → 6, stub rate → 5 |
 
 `check_and_fix` never raises on a bad draft. A wrong-typed draft raises `DraftFormatError` inside `check_and_fix` (from `draft.from_dict`); it becomes `Outcome.lost` `[S29]`.

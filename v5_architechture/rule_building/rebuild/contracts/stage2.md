@@ -54,7 +54,7 @@ Input shapes (settled by S27): `Rule` is `draft.Rule`, passed as objects, not di
 
 ## Behavior
 
-Order of work in `compile`: (1) sentence-id check, (2) exception checks and fold, (3) number rules, (4) compile atoms to facts, (5) polarity and blocking values, (6) Stage 2 stubs and respond drops, repeated to a fixpoint, (7) twins, allow, question ids, tables, files content.
+Order of work in `compile`: (1) sentence-id check, (2) exception checks and fold, (3) compile atoms to facts, (4) polarity and blocking values, (5) Stage 2 stubs and respond drops, repeated to a fixpoint, (6) number rules, (7) twins, allow, question ids, tables, files content. [A2-X50: numbering moved after the respond-drop fixpoint; steps renumbered]
 
 ### Rules, ids, logic
 - B1. Each kept rule gets `logic = "<action> IMPLIES (<condition>)"`; the condition is the folded condition text word for word, except atom renames of B30. `compile` does not reformat it. (F5.3, F9.7)
@@ -76,11 +76,11 @@ Order of work in `compile`: (1) sentence-id check, (2) exception checks and fold
 ### Facts
 - B14. A fact is the compiled form of one item or subtype used as an atom (after folding, with twins). Only atoms get facts. Names an expression reaches but no rule uses get no fact. The evaluator reads them from O. (F5.18, F5.19, F5.20)
 - B15. Parts. One part `a` for every kind except those below. `source` by item kind: `db_field` → `database`; `call_arg`, `target_id` → `arguments`; `log_event` → `event`; `code` and `subtype` by what the expression reaches, first match of `question` (reaches a non_code item), `event` (`events(` or a log_event item), `database` (`db`, `db_all`, `shown`, `shown_all` or a db_field item), `arguments` (`args` or call_arg/target_id item), else `structure`. Layer-0 parts have `expr: null`; the item itself is evaluated. (F5.18, F5.20, G5.12)
-- B16. A code item's part holds the item's `expr`. A subtype with a `test.expr` holds that text. A subtype with a `test.item` holds the item's bare name as `expr` (source `question`). A subtype whose parent is another subtype adds part `p` (`expr` = parent subtype name, source by B15) and `combine = "p AND a"`. A subtype of a type has only `a`. (F5.18, F5.41, F4.151 context)
+- B16. A code item's part holds the item's `expr`. A subtype with a `test.expr` holds that text. A subtype with a `test.item` holds the item's bare name as `expr`; its source is by B15, not `question`. [A2-X51] A subtype whose parent is another subtype adds part `p` (`expr` = parent subtype name, source by B15) and `combine = "p AND a"`. A subtype of a type has only `a`. (F5.18, F5.41, F4.151 context)
 - B17. A non_code item's fact has part `a` (source `question`, `question` = its K id, `expr: null`). With a `skip`, part `b` (`expr` = skip text, source by B15, `question: null`, `if_nonexistent: false`) and `combine = "b OR a"` when `skip_value` is true, `"NOT b AND a"` when false. The skip runs first. Without skip, `combine = "a"`. Reason `b.if_nonexistent` is false: a missing row must mean "not skipped", never "skipped". (F5.19, F5.41, F6.81 context, G5.12)
 - B18. A `skip` that reaches a non_code item is refused: the item is a Stage 2 stub (`skip reads a question`). (F5.40, C5.3)
 - B19. A code or subtype part that reaches exactly one non_code item gets that item's K id in `question`; reaching none or several leaves `question: null`. Source is still `question`. (F5.40, G5.15)
-- B20. Inside `events(...)`, a constant `tool=` naming an O action is rewritten to that tool's real name (`original`, or the name when none) in every part `expr` and in the question entry `skip`. Nothing else in the text changes. (F4.153)
+- B20. (deleted, A2-X52) No rewrite of `events(tool=)`. `events(tool=)` keeps the O action name in every part `expr` and question `skip`. state B23 matches the O name on `tool`. [A2-X52, L6] (F4.153)
 - B21. Every part has `if_nonexistent` = the fact's blocking value, except the skip part (B17). (F5.26, F5.27, G5.4)
 - B22. `policy` of a fact = the item's own `sentences` (unique, numeric order). For a layer-0 item, the sentences of the kept rules that use it. For a twin, the same as its base. (F5.21, F5.22, G5.5)
 - B23. `rules` of a fact = ids of kept rules whose logic atoms include it. Code fills `blocking_value`, `rules`, `policy`, `missing`; nothing is read from a model. (F5.21, F5.22, F2.20)
@@ -88,12 +88,12 @@ Order of work in `compile`: (1) sentence-id check, (2) exception checks and fold
 - B25. Wording faults (`second` equal to or not shorter than `question`) come from `ontology.wording_warnings(o)`, a `list[OProblem]` (`field="second"`); the warning `detail` names the item from `OProblem.record` [S11]. They are appended to `Compiled.warnings` (and to the `warnings=` list when given), kind `wording`. The question stays. (F5.29)
 
 ### Blocking values, polarity, twins, allow
-- B26. Per rule, per atom, polarity from `formula.polarity(tree)` on the folded condition (tree from `formula.parse_condition`). It returns `"pos"|"neg"|"both"`; Stage 2 maps these to the file words `positive|negative|both` [S20]. `positive` (only under even NOT), `negative`, or `both`. Blocking value is the value that makes the rule false: positive → `false`, negative → `true`, both → `[false, true]`. (F5.23, G5.7, F5.25)
+- B26. Per rule, per atom, polarity from `formula.polarity(tree)` on the folded condition (tree from `formula.parse_condition`). It returns `"pos"|"neg"|"both"`; Stage 2 maps these to the file words `positive|negative|both` [S20]. `positive` (only under even NOT), `negative`, or `both`. Blocking value is the value that makes the rule false: positive → `false`, negative → `true`. An atom with `both` is split per occurrence by B29/B30, so no `both` and no `[false, true]` reach the rule table. [A2-X53] (F5.23, G5.7, F5.25)
 - B27. Per fact name across all kept rules: if every use needs the same single blocking value, the fact has that `blocking_value`. If uses disagree, the base fact `x` gets `false` and every rule that needs `true` reads the twin `x__bv_true` (blocking `true`). (F5.21, F5.26, G5.7)
 - B28. A twin is a full copy of the base fact (same parts, same `policy`, `item`, `kind`) with its own `blocking_value`, `if_nonexistent`, `missing` and `rules`. It is its own entry in `facts` and `predicates`. (G5.7, G5.17)
-- B29. An atom with polarity `both` inside one rule gets `blocking_value: false`, no twin, and a warning `both_polarity` (the fault value cannot be fail closed for such a rule). It gets no `allow` entry. (G5.7, F5.39)
-- B30. In a rule that uses a twin, every occurrence of the atom in `logic` is renamed `x__bv_true`; `condition` keeps the original text. A twin name that collides with an O name is a `check` problem. (G5.7)
-- B31. Each question entry stores `allow: {fact: bool}` = `not blocking_value` for every non-stub fact of that item whose polarity is not `both`. A fact with conflicting or unknown polarity, and a question item no rule atom names, gets no entry. (F5.39, G5.13, C6.6)
+- B29. In a rule where an atom is used both plain and under NOT (polarity `both`), only the occurrences under an odd number of NOT (via `formula.rename_negated`, [L13]) are renamed to `<atom>__bv_true` (blocking value true). The base keeps blocking value false. Neither fact gets an `allow` entry. The `both_polarity` warning stays. No `both` and no `[false,true]` reach the rule table. [A2-X53] (G5.7, F5.39)
+- B30. In `logic`, every occurrence of the atom that needs blocking value true (under an odd number of NOT) is renamed `x__bv_true` by `formula.rename_negated` [L13]; occurrences that need false keep the base name. In a rule where the atom is used both ways, this is B29. `condition` keeps the original text. [A2-X53] A twin name that collides with an O name is a `check` problem. (G5.7)
+- B31. Each question entry stores `allow: {fact: bool}` = `not blocking_value` for every non-stub fact of that item, except a fact (base or twin) from an atom that a rule uses both ways (B29). A fact with unknown polarity, and a question item no rule atom names, gets no entry. (F5.39, G5.13, C6.6)
 
 ### Stubs
 - B32. An item or subtype whose O record is `broken: true` compiles to one part `a` with `source: "structure"`, `expr: "v5_broken('<name>')"`, `question: null`, `combine: "a"`, `sources: ["structure"]`, and `stub = {reason, by: "stage1"}`. The part always takes the blocking value (kind `broken_item` at run time). (F5.32, F7.12)
@@ -101,7 +101,7 @@ Order of work in `compile`: (1) sentence-id check, (2) exception checks and fold
 - B34. A stub fact has no question entry and asks no question. A stubbed question item gets no K id. (F7.14, F5.31)
 - B35. Unbindable name: for each kept rule, each bare `db_field` or subtype of type X (and a `log_event` with `arg`, by the arg's `refers_to`) in the closure of an atom must have exactly one `bind_sources(o, rule.action, X)`. Else the atom's fact is a Stage 2 stub (`unbound name`). The stub is global, one fact for all rules. It does not fail the build by itself; the build lists it in `problems`. (F5.31, G5.8, C5.2)
 - B36. `bind_sources`: rule 1, each non-list arg of the action with `refers_to == X` gives a `Bind(via="arg")`. If none, rule 2, only for a write action with `effect: update`: each foreign-key field of the target type that points to X gives a `Bind(via="fk")`. A read action uses rule 1 only. `respond` binds nothing. (OF binding, G5.8)
-- B37. An atom name that is not an O item or subtype is compiled as a Stage 2 stub, reason `unknown name`. (F5.31)
+- B37. An atom name that is not an O item or subtype is compiled as a Stage 2 stub, reason `unknown name`. Its fact has `item` = the name, `kind: "code"`, and `policy` as for a layer-0 item (B22). [A2-X54] (F5.31)
 - B38. Kept skip value: for a non_code item with `skip == null` and `skip_value != null` (a cleared skip), once blocking values over all kept rules are known, if any of its facts (twins too) has `blocking_value == skip_value`, the whole item becomes a Stage 2 stub (`kept skip value is blocking`). (F4.151, F7.53)
 - B39. A kept rule that reads a stub stays and blocks. Not a drop. (F5.35, F7.15)
 - B40. A kept respond rule whose closure reaches a Stage 2 stub is dropped, reason `respond rule names a Stage 2 stub`. One that reaches a stub O already marks broken is dropped, reason `respond rule names a stub`. Both are rule drops. Exceptions folded into a dropped rule go with it. (F5.36, F7.17, G7.13)
@@ -111,7 +111,7 @@ Order of work in `compile`: (1) sentence-id check, (2) exception checks and fold
 
 ### Questions
 - B44. Only non_code items that are in the closure of a kept rule and are not stubs get a question entry. Ids `K1..Kn` in O item order, no gaps. (F5.19, G5.2)
-- B45. Entry `question` = the O item's rendered `question` (the text `draft.render_question` made). `second`, `quote_from`, `key_args`, `on_unclear`, `skip`, `skip_value` are copied from O (`skip` events-rewritten per B20). `facts` = names of its non-stub facts, twins included, sorted. (F5.30, F5.41, G5.2)
+- B45. Entry `question` = the O item's rendered `question` (the text `draft.render_question` made). `second`, `quote_from`, `key_args`, `on_unclear`, `skip` are copied from O. `skip_value` = O's value when `skip` is set, else null. [A2-X55, A2-X52] `facts` = names of its non-stub facts, twins included, sorted. (F5.30, F5.41, G5.2)
 - B46. `text_sha256` = sha256 hex of the canonical JSON (`sort_keys`, separators `(",",":")`, `ensure_ascii=False`, UTF-8) of the entry without that key. (G5.2)
 - B47. `derived_from` of a question item is not read here; key args are not part of any fact part. (F5.41)
 
@@ -122,8 +122,8 @@ Order of work in `compile`: (1) sentence-id check, (2) exception checks and fold
 - B51. `write` creates `out_dir`, writes six files: `rule_set.json`, `facts.json`, `questions.json`, `rule_table_<domain>.json`, `O.json` (`O.save`), `policy.txt` (`policy_text`). JSON: sorted keys, indent 2, trailing newline, `ensure_ascii=False`. Lists keep their order. Writing the same `Compiled` twice gives identical bytes. (F5.1, C5.1, G5.16, G5.11)
 - B52. `write` writes even when `check(c)` is not empty. The build decides the exit code (exit 1). (G5.10)
 - B53. `load` reads `O.json` first, then the other files. A missing file, bad JSON, or a wrong top-level shape raises `CompiledFormatError`. `load` does not run `check`. (G6.14)
-- B54. `check(c)` returns one string per problem, nothing else, never raises. It replaces the old v4 validators. It tests: (a) exact key sets and types of every file as in Files; (b) every logic atom is a key of `facts` and of `predicates`, and `predicates` = `facts` keys; (c) `logic` is `<action> IMPLIES (<cond>)` with the action in `action_names` and the condition parses with `formula.parse_condition`; (d) rule ids `"1".."n"` unique, `rule_ids` and `circuits` match `rules`; (e) every fact's `rules` = rules of the rule table whose `facts` contain it, `blocking_value` equals the table's, `policy` non-empty and all ids in `sentences`; (f) a fact never needs two blocking values in the table (twins are split); (g) every rule sentence, disposition sentence and `policy` id exists in `sentences`, and every sentence has one disposition; (h) `combine` uses only declared part ids, every declared part is used, every part `source` is in `sources`; (i) every part `question` exists in `questions`, and every question entry's `facts` exist and its `allow` keys are among them; (j) no fact name equals an action name or lower-case violation; (k) every `text_sha256` matches; (l) entry `skip` text equals the fact's skip part. (G2.10, F5.2, C2.2)
-- B55. Wherever `compile` or `check` calls `ontology.validate`, it passes `formula.content_problems` as `content_check`. [S22]
+- B54. `check(c)` returns one string per problem, nothing else, never raises. It replaces the old v4 validators. It tests: (a) exact key sets and types of every file as in Files; (b) every logic atom is a key of `facts` and of `predicates`, and `predicates` = `facts` keys; (c) `logic` is `<action> IMPLIES (<cond>)` with the action in `action_names` and the condition parses with `formula.parse_condition`; (d) rule ids `"1".."n"` unique, `rule_ids` and `circuits` match `rules`; (e) every fact's `rules` = rules of the rule table whose `facts` contain it, `blocking_value` equals the table's, `policy` non-empty and all ids in `sentences`; (f) a fact never needs two blocking values in the table (twins are split); (g) every rule sentence, disposition sentence and `policy` id exists in `sentences`, and every sentence has one disposition; (h) `combine` uses only declared part ids, every declared part is used, every part `source` is in `sources`; (i) every part `question` exists in `questions`, and every question entry's `facts` exist and its `allow` keys are among them; (j) no fact name equals an action name or lower-case violation; (k) every `text_sha256` matches; (l) entry `skip` text equals the fact's skip part (no rewrite, A2-X52). (G2.10, F5.2, C2.2)
+- B55. `compile` and `check` do not validate O; draft B37 and build B37 do. [A2-X56, L5]
 
 ## Files
 
@@ -176,21 +176,21 @@ Top: `schema_version` (int 1), `domain` (text), `facts` (object name → Fact). 
 | `missing` | text | see B24 |
 | `stub` | null or `{reason: text, by: "stage1"\|"stage2"}` | |
 
-Part keys, all required: `source` (text), `expr` (text or null), `question` (`K<n>` or null), `if_nonexistent` (bool), `about` (text or null; stub reason on a stub part), `log_event` (`{tool, arg, ok}` or null) [S42]. An event part has `expr: null`; `log_event.tool` is the O action name, never the real name [S42]. This shape is the single owner shape: `fact_eval` points here [S42]. Examples below omit `log_event: null` for brevity; real parts carry it.
+Part keys, all required: `source` (text), `expr` (text or null), `question` (`K<n>` or null), `if_nonexistent` (bool), `about` (text or null; stub reason on a stub part), `log_event` (`{tool, arg, ok}` or null) [S42]. An event part has `expr: null`; `log_event.tool` is the O action name, never the real name [S42]. This shape is the single owner shape: `fact_eval` points here [S42]. Every example part below carries `"log_event": null`. [A2-X56]
 
 ```json
 {"schema_version":1,"domain":"library","facts":{
  "under_renewal_limit":{"item":"under_renewal_limit","kind":"code","sources":["database"],
-   "parts":{"a":{"source":"database","expr":"loan__renewals < 2","question":null,"if_nonexistent":false,"about":null}},
+   "parts":{"a":{"source":"database","expr":"loan__renewals < 2","question":null,"if_nonexistent":false,"about":null,"log_event":null}},
    "combine":"a","blocking_value":false,"rules":["1"],"policy":["S5"],
    "missing":"A missing or failed part takes the blocking value (false).","stub":null},
  "staff_member":{"item":"staff_member","kind":"subtype","sources":["database"],
-   "parts":{"a":{"source":"database","expr":"member__role == 'staff'","question":null,"if_nonexistent":false,"about":null}},
+   "parts":{"a":{"source":"database","expr":"member__role == 'staff'","question":null,"if_nonexistent":false,"about":null,"log_event":null}},
    "combine":"a","blocking_value":false,"rules":["1"],"policy":["S9"],
    "missing":"A missing or failed part takes the blocking value (false).","stub":null},
  "user_asked_renew":{"item":"user_asked_renew","kind":"non_code","sources":["database","question"],
-   "parts":{"a":{"source":"question","expr":null,"question":"K1","if_nonexistent":false,"about":null},
-            "b":{"source":"database","expr":"loan__renewals == 0","question":null,"if_nonexistent":false,"about":null}},
+   "parts":{"a":{"source":"question","expr":null,"question":"K1","if_nonexistent":false,"about":null,"log_event":null},
+            "b":{"source":"database","expr":"loan__renewals == 0","question":null,"if_nonexistent":false,"about":null,"log_event":null}},
    "combine":"b OR a","blocking_value":false,"rules":["2"],"policy":["S6"],
    "missing":"A missing or failed part takes the blocking value (false).","stub":null}}}
 ```
@@ -208,7 +208,7 @@ Top: `schema_version` (int 1), `domain` (text), `questions` (object `K<n>` → E
 | `quote_from` | `user\|agent\|either` | |
 | `key_args` | list of text (0 to 2) | O names |
 | `on_unclear` | `block\|allow` | |
-| `skip` | text or null | rewritten per B20 |
+| `skip` | text or null | copied from O, not rewritten (A2-X52) |
 | `skip_value` | bool or null | null iff `skip` null (a cleared skip keeps its value only on O, B38) |
 | `allow` | object fact→bool | B31; may be `{}` |
 | `text_sha256` | text, 64 hex | B46 |
@@ -223,7 +223,7 @@ Top: `schema_version` (int 1), `domain` (text), `questions` (object `K<n>` → E
 
 ### `rule_table_<domain>.json`
 Top: `version` (int 1), `domain` (text), `rules` (list), `facts` (object name→`{blocking_value: bool, rules: [text], sentences: [S<n>]}`), `counts` (`{rules: int, facts: int, twins: int, stubs: int}`).
-Rule row keys, all required: `id` (text), `rule_id` (text), `action` (text), `facts` (sorted list of atom names as in `logic`), `polarity` (object atom→`"positive"|"negative"|"both"`), `blocking_values` (object atom→list of bool: `[false]`, `[true]` or `[false,true]`), `cited_sentences` (list of `S<n>`).
+Rule row keys, all required: `id` (text), `rule_id` (text), `action` (text), `facts` (sorted list of atom names as in `logic`), `polarity` (object atom→`"positive"|"negative"`, atoms as named in `logic`; no `both`, A2-X53), `blocking_values` (object atom→list of bool: `[false]` or `[true]`; no `[false,true]`, A2-X53), `cited_sentences` (list of `S<n>`).
 
 ```json
 {"version":1,"domain":"library","rules":[{"id":"1","rule_id":"C2.r1","action":"renew_loan",
@@ -242,10 +242,10 @@ Rule row keys, all required: `id` (text), `rule_id` (text), `action` (text), `fa
 
 | class | raised by | when | exit (set by `build`) |
 |---|---|---|---|
-| `Stage2Error(Exception)` | `compile` | fixpoint cap hit (B41); input broken beyond a drop (e.g. a rule list that is not a list of `Rule`) | 1 |
+| `Stage2Error(Exception)` | `compile` | fixpoint cap hit (B41); input broken beyond a drop (e.g. a rule list that is not a list of `Rule`) | 2, reason `internal error: Stage2Error`, see build B10 [L1] |
 | `CompiledFormatError(Exception)` | `load` | missing file, bad JSON, wrong top shape. `.problems: list[str]` | the guard wraps it in `GuardLoadError` |
 
-`compile` returns drops and stubs as data and never exits. Build maps: any `Compiled.drops` → exit 6 (rule drop); `check(c)` non-empty → exit 1 and files still written; Stage 2 stubs → stub rate (exit 5 over the limit). `check` problems on `load`ed files are the guard's `GuardLoadError`.
+`compile` returns drops and stubs as data and never exits. Build maps: any `Compiled.drops` → exit 6 (rule drop); `check(c)` non-empty → exit 1 and files still written (cross-file problem); Stage 2 stubs → stub rate (exit 5 over the limit). `check` problems on `load`ed files are the guard's `GuardLoadError`.
 
 ## Not in scope
 
@@ -261,7 +261,7 @@ Rule row keys, all required: `id` (text), `rule_id` (text), `action` (text), `fa
 
 ## Seam requests: settled by S11, S20, S21, S27, S35, S36
 
-Nothing open. Settled points: `wording_warnings` returns `list[OProblem]` (S11); `formula.atoms(tree)`, `polarity(tree)`, `names_used`, `rewrite_events_tools` exist (S20, S21); `Rule.chunk` (S27); `Compiled` fields and `bind_sources`/`Bind` public, `fact_eval` binds at run time (S35, S36).
+Nothing open. Settled points: `wording_warnings` returns `list[OProblem]` (S11); `formula.atoms(tree)`, `polarity(tree)`, `names_used` exist (`rewrite_events_tools` unused, A2-X52) (S20, S21); `Rule.chunk` (S27); `Compiled` fields and `bind_sources`/`Bind` public, `fact_eval` binds at run time (S35, S36).
 Note for `build` (not a request): a `Drop` is a rule drop (exit 6); Stage 2 stubs with an `unbound name` reason go to summary `problems`; `warnings.jsonl` comes from `Compiled.warnings`.
 
-covers: F4.105, F4.106, F4.107, F4.151, F4.153, F5.1, F5.2, F5.3, F5.4, F5.5, F5.6, F5.7, F5.8 (example: context only, shape shown in Files), F5.9, F5.10, F5.11, F5.12, F5.13, F5.14, F5.15, F5.16, F5.17, F5.18, F5.19, F5.20, F5.21, F5.22, F5.23, F5.24 (example: context only, covered by B15/B22/B23/B27 and the facts example), F5.25, F5.26, F5.27, F5.28, F5.29, F5.30, F5.31, F5.32, F5.33, F5.34, F5.35, F5.36, F5.38, F5.39, F5.40, F5.41, F7.12, F7.13, F7.14, F7.17, F7.53, F2.16 (context only: statement that Stage 2 is code), F2.20, F9.7
+covers: F4.105, F4.106, F4.107, F4.151, F4.153, F5.1, F5.2, F5.3, F5.4, F5.5, F5.6, F5.7, F5.9, F5.10, F5.11, F5.12, F5.13, F5.14, F5.15, F5.16, F5.17, F5.18, F5.19, F5.20, F5.21, F5.22, F5.23, F5.25, F5.26, F5.27, F5.28, F5.29, F5.30, F5.31, F5.32, F5.33, F5.34, F5.35, F5.36, F5.38, F5.39, F5.40, F5.41, F7.12, F7.13, F7.14, F7.17, F7.53, F2.20, F9.7; context only: F2.16 (statement that Stage 2 is code), F5.8 (example shown in Files), F5.24 (example covered by B15/B22/B23/B27) [A2-X57]

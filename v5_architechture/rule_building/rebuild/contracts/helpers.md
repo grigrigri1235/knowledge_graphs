@@ -8,7 +8,7 @@ Files under `predicate_correctness/v5/`: `helpers.py`. Stdlib only. Depends on n
 ```python
 MAX_LINES: int = 80; MAX_CHARS: int = 4000; MAX_NODES: int = 600
 ALLOWED_MODULES: tuple[str, ...]            # ("datetime", "math")
-ALLOWED_BUILTINS: frozenset[str]            # 31 names, see B13
+ALLOWED_BUILTINS: frozenset[str]            # 25 names, see B13 [A2-X40]
 ALLOWED_EXCEPTIONS: frozenset[str]          # 8 names, see B13
 REFUSED_NAMES: frozenset[str]               # exact list, see B11
 REFUSED_ATTRS: frozenset[str]               # exact list, see B12
@@ -18,7 +18,9 @@ def check_helper(src: str, name: str, params: list[str]) -> list[str]:
     """Static problems of one helper source, [] when fine. AST only, nothing runs, never raises."""
 
 class HelperError(TypeError):
-    """Raised by HelperSet.call for every failure. A TypeError so the evaluator takes its type_error path."""
+    """Raised by HelperSet.call for every failure. A TypeError so the evaluator takes its type_error path.
+    `.kind` is one of: none_arg, raised, non_plain, non_finite, unknown, arg_count, not_runnable. [A2-X39]
+    formula maps it (formula B49): none_arg -> helper_none_arg, raised -> type_error, non_plain -> non_plain_result, non_finite -> non_finite."""
 
 class HelperSet:
     @classmethod
@@ -68,7 +70,7 @@ Run time (`HelperSet`).
 | B20 | A helper that passes is compiled once per `HelperSet`. Its source runs once in a namespace whose builtins are exactly `ALLOWED_BUILTINS` + `ALLOWED_EXCEPTIONS` + an import hook that serves `datetime` and `math` only (any other module → ImportError → `HelperError`) | O:168, F6.20 |
 | B21 | `call(name, args)`: unknown name → `HelperError`. `len(args) != len(params)` → `HelperError`. Keywords do not exist | F4.50, F4.109 |
 | B22 | `call` runs the function on `copy.deepcopy(args)`. A helper that mutates its argument does not change the caller's object | F4.129, F6.18 |
-| B23 | If any top-level argument is `None` (a missing record), the function is not run → `HelperError`. A `None` nested inside a list or dict does not count | F4.121 |
+| B23 | If any top-level argument is `None` (a missing record), the function is not run → `HelperError`. A `None` nested inside a list or dict does not count here: formula T61 owns the list rule [A2-X38] | F4.121 |
 | B24 | Any `Exception` raised while running (including one the helper `raise`s itself) → `HelperError` carrying the original type and text in its message. `KeyboardInterrupt`/`SystemExit` are not caught | F4.121, F4.129, F4.122 |
 | B25 | The result must be a plain value: `int`, `float`, `str`, `bool`, `None`, or a `list`/`dict` of plain values (dict keys must be text). Anything else (tuple, set, datetime, bytes, function) → `HelperError` (fail closed) | F4.123 |
 | B26 | A NaN or ±infinite float anywhere in the result, at any depth → `HelperError` | F4.123 |
@@ -112,6 +114,6 @@ No exit codes. `check_helper` and the builders never raise.
 | to | request |
 |---|---|
 | `ontology` | `o.items` must be iterable and expose each record's `kind`, `name`, `params`, `python` (or give `o.helper_items()`), so `from_o` can read them |
-| `formula` | take helper arity and names from `HelperSet.names()` / `params()`; treat `HelperError` (a `TypeError`) as the type_error path |
+| `formula` | (seam request about `names()`/`params()` deleted, replaced by S23 [A2-X38]) map `HelperError.kind` as in formula B49 [A2-X39] |
 
 covers: F4.109, F4.110, F4.111, F4.112, F4.113, F4.114, F4.115, F4.116, F4.117, F4.118, F4.119, F4.120, F4.121, F4.122, F4.123, F4.127, F4.129, F6.18, F6.19, F6.20; F4.128 is context only: void, v4 is deleted, no registry exists (B17 states the check is absent).

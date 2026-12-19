@@ -16,8 +16,8 @@ class Draft:                       # lenient, normalized view of one draft; part
 
 @dataclass(frozen=True)
 class Rule:                        # one entry of the global rule list
-    id: str; chunk: str; action: str;  # field is `chunk`, not `chunk_id`; stage1, draft_checks, stage2 pass Rule objects, not dicts [S27]
-    # condition: str; sentences: list[str]
+    # field is `chunk`, not `chunk_id`; stage1, draft_checks, stage2 pass Rule objects, not dicts [S27]
+    id: str; chunk: str; action: str; condition: str; sentences: list[str]  # [A2-X4]
     description: str | None; exception_of: str | None; exception_subtype: str | None
     def to_dict(self) -> dict: ...
     @classmethod
@@ -50,7 +50,7 @@ def validate_draft(obj: Any, o: "O", chunk: "Chunk | None", rules: list[Rule] | 
 def merge(draft: Draft, o: "O", rules: list[Rule], chunk_id: str) -> Applied:
     """[S30] No checks. Grown copy of O and the rule list; writes the O stub record for a part with broken/broken_reason. Builds the grown O through o.to_dict() then ontology.from_dict [S14]."""
 def apply_draft(draft: Draft, o: "O", rules: list[Rule], chunk_id: str) -> Applied:
-    """[S30] Normalize, merge, then ontology.validate(content_check=formula.content_problems); a new problem -> DraftError. Inputs are left unchanged."""
+    """[S30] normalize, validate, merge, ontology.validate; a new problem -> DraftError. Inputs are left unchanged. [A2-X7]"""
 def render_question(item: Mapping) -> str: """The question text of a question item (B31)."""
 ```
 
@@ -77,7 +77,7 @@ Top level and sentences.
 
 | id | rule | source |
 |---|---|---|
-| B10 | `rules` empty → `no_rule_reason` must be non-empty text, else problem `no_rule_reason` on part `top` (the chunk is lost) `[pending U10]` | F4.18, F4.15, U10 |
+| B10 | `rules` empty → `no_rule_reason` must be non-empty text, else problem `no_rule_reason` on part `top` (the chunk is lost). The `no_rule_reason` rule is tested once, on the raw draft, before round 1 `[A2-X5]` `[pending U10]` | F4.18, F4.15, U10 |
 | B11 | `rules` non-empty and `no_rule_reason` set → warning `reason_with_rules` (not a problem) `[pending U10]` | F4.18, U10 |
 | B12 | A "no rule here" draft may still carry items, subtypes and helpers. They are applied like any other | F4.15 |
 | B13 | Every rule, code item, question item, subtype and helper cites at least one sentence. Each id matches `^S[0-9]+$` (problems `sentences_empty`, `sentence_format`). When a chunk is given, each id must be a sentence of that chunk (`sentence_unknown`) | F4.46, F2.12, G4.8 |
@@ -111,7 +111,7 @@ Items, subtypes, helpers.
 |---|---|---|
 | B27 | Code item needs `name`, `expr`, `value_type`, `derived_from`, `sentences`; `about` is optional. `value_type` is one of `string integer number boolean object list any`, else `value_type_bad`. A code item named in a condition must be boolean (B19) | F4.32, F4.33 |
 | B28 | Question item needs `name`, `speaker`, `ask`, `yes_forms`, `no`, `default`, `second`, `sentences`. Optional: `definitions` (default `[]`), `key_args` (default `[]`), `skip`, `skip_value`, `on_unclear`, `about` | F4.36 |
-| B29 | Question field rules (problem kinds): `speaker_bad` (not `user`/`agent`/`either`); `ask_no_question_mark` (`ask`, trimmed, does not end in `?`); `list_empty` for empty `yes_forms` or `no`; `default_empty`; `key_args_count` (more than 2) `[pending X.6]`; `key_args_repeat`; `key_args_kind` (an entry is not a `call_arg` or `target_id` item of O); `key_args_multi_tool` (entries from more than one tool); `on_unclear_bad` (not `block`/`allow`); `skip_pair` (`skip` and `skip_value` not both set or both null; `skip_value` must be a bool); `second_empty` (missing or empty `second`; the item is stubbed by `draft_checks`) `[pending U10]` | F4.37-F4.43, F7.2, X.6, U10 |
+| B29 | Question field rules (problem kinds): `speaker_bad` (not `user`/`agent`/`either`); `ask_no_question_mark` (`ask`, trimmed, does not end in `?`); `list_empty` for empty `yes_forms` or `no`; `default_empty`; `key_args_count` (more than 2) `[pending X.6]`; `key_args_repeat`; `key_args_kind` (an entry is not a `call_arg` or `target_id` item of O); `key_args_multi_tool` (entries from more than one tool); `on_unclear_bad` (not `block`/`allow`); `skip_pair` (`skip` is set and `skip_value` is not a bool, or `skip_value` is neither a bool nor null). `skip` null with a bool `skip_value` is valid: it is a cleared skip (A2) `[A2-X8]`; `second_empty` (missing or empty `second`; the item is stubbed by `draft_checks`) `[pending U10]` | F4.37, F4.38, F4.39, F4.40, F4.41, F4.42, F4.43, A2, F7.2, X.6, U10 |
 | B30 | `second_wording` is a warning, never a problem, and the item is kept: `second` equals the rendered question after lower-casing and collapsing white space, or `len(second)` is not shorter than `len(render_question(item))` | F4.43, F7.1, C4.2 |
 | B31 | `render_question(item)` joins these lines with `\n`: the `ask`; `The arguments that matter: a, b.` (key args joined by `, `; the line is left out when `key_args` is empty); one line per definition (none when empty); `Yes, in any words: x; y.`; `No: x; y.`; `Default: <default>`. No trailing newline | F4.49, G4.2 |
 | B32 | Subtype needs `name`, `parent`, `sentences`, and exactly one of `test_expr` (non-empty text) and `test_item` (non-empty text); the other is null. Problems: `test_count`, `parent_unknown` (parent is not a type or subtype of O or of this draft). `about` is optional | F4.44 |
@@ -124,20 +124,20 @@ Fix-ups and apply.
 
 | id | rule | source |
 |---|---|---|
-| B35 | `normalize_draft` runs in this order: B38, B39, B40, B41, B42, B43. It returns a new `Draft` and the warnings. It never raises. It does nothing to a part that is already fine | C7.5, F7.3-F7.7 |
+| B35 | `normalize_draft` runs in this order: B11, B38, B39, B40, B41, B42, B43 `[A2-X11]`. It returns a new `Draft` and the warnings. It never raises. It does nothing to a part that is already fine | C7.5, F7.3-F7.7 |
 | B36 | A fix-up is a warning (`DraftWarning`), not a problem, and does not fail the build | C7.5 |
-| B37 | `apply_draft` order: (1) `chunk_id` missing or empty → `DraftError`; (2) `normalize_draft`; (3) `validate_draft` on `draft.to_dict()` with `chunk=None` and the given `rules`; (4) `merge` into a copy of O, then `ontology.validate(content_check=formula.content_problems)` on it, diffed by `OProblem` against base O; (5) build the result. Any problem in (3) or (4) that the draft adds → `DraftError` carrying all of them. Broken parts (B46) skip the content checks of B27-B33 and B18-B19 `[S22, S30]` | F4.51, S22, S30 |
+| B37 | `apply_draft` order: (1) `chunk_id` missing or empty → `DraftError`; (2) `normalize_draft`; (3) `validate_draft` on `draft.to_dict()` with `chunk=None` and the given `rules`, ignoring part `top` kind `no_rule_reason` (a draft emptied by drops applies with `rules: []` and is not lost) `[A2-X5]`; (4) `merge` into a copy of O, then `ontology.validate(content_check=formula.content_problems)` on it, diffed by `OProblem` against base O; (5) build the result. Any problem in (3) or (4) that the draft adds → `DraftError` carrying all of them. Broken parts (B46) skip the content checks of B27-B33 and B18-B19 `[S22, S30]` | F4.51, S22, S30 |
 | B38 | A name of an added item, subtype or helper that is already in O: log `name_in_o`; the draft's copy is dropped; O's copy stays; rules and expressions that use the name use O's copy | F7.6 |
 | B39 | A name given twice in one draft, over the order code items, question items, helper items, subtypes: log `name_duplicate`; the first copy is kept | F7.7 |
 | B40 | A question `speaker` that is not `user`/`agent`/`either`: log `bad_speaker`; it becomes `user` | F7.3, F6.87 |
 | B41 | A question `on_unclear` that is not `block`/`allow`: log `bad_on_unclear`; it becomes `block`. A missing or null `on_unclear` becomes `block` with no log | F7.4, F7.5, F4.42 |
-| B42 | For a code item that is not broken: `derived_from` is replaced by the names `formula.names_used(expr, scope)` returns, restricted to O items and subtypes, in first-use order, no repeats. Helpers called and `args[…]` reads are not names. If the model's list differs as a set, log `derived_from_replaced`. If `names_used` cannot read the expression, the model's list is kept and nothing is logged (a later check refuses it) | F4.35, F4.152, C4.1 |
+| B42 | For a code item that is not broken: `derived_from` is replaced by the names `formula.names_used(expr, scope)` returns, restricted to O items and subtypes. `derived_from` is the list `formula.names_used(...)` returns (sorted) `[A2-X12]`. Every `check_expr`, `names_used` and field check inside `normalize_draft` and the rounds uses `Scope.from_o(merge(...).o)`: base O plus this draft's parts `[A2-X13]`. Helpers called and `args[…]` reads are not names. If the model's list differs as a set, log `derived_from_replaced`. If `names_used` cannot read the expression, the model's list is kept and nothing is logged (a later check refuses it) | F4.35, F4.152, C4.1 |
 | B43 | For a question item that is not broken: `second_wording` is logged when B30 holds | F7.1, C4.2 |
 | B44 | `apply_draft` writes each rule to the list as `Rule` with `id = "<chunk_id>.<local id>"` and `chunk = chunk_id`, in draft order after the existing rules. A local `exception_of` becomes `<chunk_id>.<local id>`; a global one stays | F4.24, F4.51 |
 | B45 | `apply_draft` adds O records in this order: code items, question items, helper items (draft order inside each kind), and subtypes to the subtype list. All have `provenance: "added"` and the draft's `sentences`; `about` is written only when non-null | F4.48, F4.50, F4.61 |
-| B46 | A part with `broken: true` and a non-empty `broken_reason` (set by `draft_checks`) is written as a stub: the O record keeps `broken` and `broken_reason`, and every content key may be missing or null. A helper or a rule cannot be broken | F4.66, F7.9 |
+| B46 | A part with `broken: true` and a non-empty `broken_reason` (set by `draft_checks`) is written as a stub: the O record keeps `broken` and `broken_reason`, and every content key may be missing or null. A helper or a rule cannot be broken. When a stub is written, a content key whose value has the wrong JSON type is written as null `[A2-X14]` | F4.66, F7.9 |
 | B47 | Code item → O `{kind: "code", name, expr, value_type, derived_from (B42), sentences, about}` | F4.32 |
-| B48 | Question item → O `{kind: "non_code", name, question: render_question(item), second, quote_from: speaker, key_args, skip, skip_value, on_unclear, derived_from, sentences, about}`. `derived_from` = the names `formula.names_used(skip, scope)` returns (empty when `skip` is null); key args are not in it | F4.48, F4.152 |
+| B48 | Question item → O `{kind: "non_code", name, question: render_question(item), second, quote_from: speaker, key_args, skip, skip_value, on_unclear, derived_from, sentences, about}`. `derived_from` = the list `formula.names_used(skip, scope)` returns (sorted; empty when `skip` is null) `[A2-X12]`; same scope rule as B42 `[A2-X13]`; key args are not in it | F4.48, F4.152 |
 | B49 | Helper item → O `{kind: "helper", name, params, docstring, python, derived_from: [], sentences, about}`. Expressions of the same draft and of later chunks may call it with exactly `len(params)` positional arguments | F4.50 |
 | B50 | Subtype → O subtype `{name, parent, test: {"expr": test_expr} or {"item": test_item}, provenance: "added", sentences, about}` | F4.44 |
 | B51 | `apply_draft` returns new objects. `o`, `rules`, and `draft` are unchanged after the call, also when it raises | F4.51 |
@@ -145,6 +145,7 @@ Fix-ups and apply.
 | B53 | Reusing an earlier item (`fines_within_limit`, `hours_between`) needs no new item: a rule whose condition names it passes B19 | F4.62 (owned by `draft_checks`; shown only to name the reuse case) |
 | B54 | `merge(draft, o, rules, chunk_id) -> Applied` does steps B44-B50 with no check of any kind. It honors `broken`/`broken_reason` on parts (B46). The grown O is built through `o.to_dict()` then `ontology.from_dict` (no `O.with_added`); `from_dict` accepts any key order `[S14, S30]` | S14, S30 |
 | B55 | No runner key `cleared_skip_value` exists. A cleared skip is an item with `skip: null` and `skip_value` not null; `merge` writes both as given `[S10]` | S10 |
+| B56 | `structural` is True for `name_bad`, `name_tool`, `name_reserved`, `parent_unknown`, `sentences_empty`, `sentence_format`, `id_bad`, `id_duplicate`, `global_id_taken`. It is False for every other kind, `sentence_unknown` included `[A2-X6]` | S30 |
 
 ## Files
 

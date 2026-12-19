@@ -9,7 +9,7 @@ def build_o(inputs: "DomainInputs", tags: "TagResult") -> tuple["O", list[str]]:
     """Make O and the Stage 0 log lines (tagger lines first). Deterministic. Raises Stage0Error on bad inputs."""
 
 FALLBACK_EVENTS: frozenset[str]
-    """Log events that count as fallbacks: tagger's row_ignored, tool_unclear, answer_unusable, plus effect_unknown (stage0's own). build counts stage0_fallback_lines with it. [S52]"""
+    """= {"row_ignored", "table_key_ignored", "tool_unclear", "answer_unusable"}. No `effect_unknown`. The line `effect unknown: N of M` is not counted. build B27 counts stage0_fallback_lines with it. [S52][A1-X38]"""
 
 # safe_name and singular are not here: naming rules live in ontology.names only. [S15]
 
@@ -30,12 +30,12 @@ Order and purity
 - B6. Lists are in this order: types = top-level stems in `tables` key order [S6], then nested types (parent order, then field order); tools = schema order, `respond` last; fields and args = first-seen source order; items = per tool in tool order [`target_id`, plain `log_event`, per-arg `log_event`s], then per tool in tool order its `call_arg`s, then `db_field`s by type in type order. (G3.7, F3.92)
 
 Names (all naming rules are in `ontology.names`; stage0 has no `safe_name` or `singular` of its own, and calls `names.safe_name`, `names.singular`, `names.type_name`, `names.item_name`, and `names.tool_names` once with the whole list) [S15]
-- B7. `safe_name` (owned by `names.safe_name` [S15]): insert `_` between a lower-case letter or digit and a following capital; every character outside `[A-Za-z0-9_]` → `_`; lower-case; if the result does not start with a letter, put `n_` in front. `getUserDetails` → `get_user_details`; `2fa` → `n_2fa`; `_x` → `n__x`. (F3.32, G3.11) [lead: a leading `_` also gets `n_`, so the name stays `^[a-z][a-z0-9_]*$`, C3.1]
-- B8. Reserved words: `args today db db_all shown shown_all events date len sum any all item get self this`, Python keywords, `and or not` (lower-case of `AND OR NOT`). (F3.23)
-- B9. `singular` (owned by `names.singular` [S15]) on the whole name: ends `ies` → `y`; ends `sses` → `ss`; ends `xes`, `ches` or `shes` → drop `es`; ends `ss`, `us` or `is` → unchanged; ends `s` → drop it; else unchanged. `reservations` → `reservation`, `payment_methods` → `payment_method`, `address` → `address`. (F3.13, F3.22, G3.2)
-- B10. Tool name: reserve every real tool name first. Then per tool in schema order: `safe_name(real)`; if it is reserved (B8) or equals `respond` → add `_tool`; if the result is already given to an earlier tool, or equals the real name of another tool → `_2`, then `_3`. The earlier tool in schema order keeps the plain name. `original` = real name, set only when the final name differs. (F3.26, F3.32, F3.33, F3.34, F3.35, G3.8, G3.18)
-- B11. Type name: `safe_name(stem or map key)`, then `singular`. A reserved name gets `<parent type name>_` in front if the type is nested, else `t_`. A name already given to an earlier type, subtype or item gets `_2`, then `_3`. `original` = the stem or key when it differs from the name. (F3.13, F3.21, F3.22, F3.23, G3.10, C3.8) [lead: reserved → prefix; taken → numeric suffix; the spec text mixes the two]
-- B12. Item name parts use `safe_name` per path part. `.` becomes `__`; `[]` is dropped. `passengers[].first_name` of `reservation` → `reservation__passengers__first_name`. Path parts that stay real keys in `path` fields. (F3.36, F3.90, G3.11)
+- B7. [A1-X39] Safe names use `names.safe_name`; rules in ontology B17–B27. Examples: `getUserDetails` → `get_user_details`; `2fa` → `n_2fa`; `_x` → `n__x`; `getURLNow` → `get_url_now`. (F3.32, G3.11)
+- B8. [A1-X39] Reserved words are `names.RESERVED` (ontology B14); stage0 keeps no list. (F3.23)
+- B9. [A1-X39] Singular names use `names.singular` (ontology B24). `reservations` → `reservation`, `payment_methods` → `payment_method`, `address` → `address`. (F3.13, F3.22, G3.2)
+- B10. [A1-X39] Tool names: `names.tool_names` called once with the whole list of real names (ontology B19–B22). `original` = real name, set only when the final name differs. (F3.26, F3.32, F3.33, F3.34, F3.35, G3.8, G3.18)
+- B11. [A1-X39] Type names: `names.type_name(raw, taken, parent=...)` (ontology B23, B25), `raw` = stem or map key. A taken or reserved type name gets the prefix first (`<parent>_` if nested, else `t_`), then `_2`, `_3`. `original` = the stem or key when it differs from the name. (F3.13, F3.21, F3.22, F3.23, G3.10, C3.8)
+- B12. Item names use `names.item_name`; parts use `safe_name` per path part. `.` becomes `__`; `[]` is dropped. `passengers[].first_name` of `reservation` → `reservation__passengers__first_name`. Path parts that stay real keys in `path` fields. (F3.36, F3.90, G3.11)
 - B13. A name taken by a type, a subtype or an earlier item gets `_2`, then `_3`. Items are named in the order of B6 (target ids and log events before call args), so `<tool>__target` is always the target id; a call arg named `target` becomes `<tool>__target_2`. (F3.91, F3.92)
 - B14. Item names are lower case `^[a-z][a-z0-9_]*$` and never reserved words. (F3.8, C3.1)
 
@@ -43,9 +43,9 @@ Types and fields
 - B15. Each top-level table gives one type, `tables` key order [S6]. A table that is not `{key: record}` with every record an object → `Stage0Error`. (F3.12, G3.1)
 - B16. Field paths join nested keys with `.`. A list element is `[]` after the list's path. Object containers and lists are fields too (`value_type` `object`/`list`), then their children. List of objects → `p`, then `p[].k`. List of scalars → `p`, then `p[]`. Inner lists below the first list level give `p[]` of type `list` and no children. (F3.15, F3.20)
 - B17. A map (object) whose key set, over all records at that path, has more than 20 distinct keys (`MAP_KEYS = 20`), or any key not matching `^[A-Za-z_][A-Za-z0-9_]*$`, uses `[]` for its keys: `dates[].status`. Else its keys are dotted fields. (F3.16, G3.3)
-- B18. `value_type` of a field from its non-null values over all records: all bool → `boolean`; all int → `integer`; int and float mix → `number`; all str → `string`; all dict → `object`; all list → `list`; anything else, or only nulls → `any`. `enum` is never set on DB fields. (F3.20, G3.5)
+- B18. `value_type` of a field from its non-null values over all records: all bool → `boolean`; all int → `integer`; all int or float with at least one float → `number`. A bool is never int. [A1-X40] all str → `string`; all dict → `object`; all list → `list`; anything else, or only nulls → `any`. `enum` is never set on DB fields. (F3.20, G3.5)
 - B19. Nested type: an object at some path whose values are all objects, and where one field equals its own map key in every entry (over all entries of all records), gives its own type. `nested_in` = `{"type": parent, "path": field path}`; its fields are paths relative to the nested record. The parent keeps only the container field (`payment_methods`, `object`) with no `[]` children. This test runs before the 20-key rule of B17. Nested types may nest further. (F3.14, F3.15, F3.16)
-- B20. `id_field`: the first non-list scalar field (no `[]` in path) whose value equals the record's key in every record. For a nested type the key is the map key. If none qualifies, add field `<type>_id` (`string`) and use it. (F3.17, F3.18)
+- B20. `id_field`: the first non-list scalar field (no `[]` in path) whose value equals the record's key in every record. For a nested type the key is the map key. If none qualifies, add field `<type>_id` (`string`) and use it. If `<type>_id` is already a field, use `<type>_id_2`. The added field's value is the record key; `state` serves it with each row. [A1-X41, L8] (F3.17, F3.18)
 - B21. Foreign key: a field of `value_type` `string` (list elements `p[]` included) that is not the type's own `id_field`, with at least one distinct non-null value, where at least 90% (`FK_OVERLAP = 0.9`) of its distinct values are ids of one type. Ids of a top-level type = its record keys; of a nested type = its `id_field` values over all entries. Two types both at or above 90% → no foreign key. Self references are allowed. Stored in `foreign_keys` as `{field path: type name}`. Non-string values never count. (F3.19, G3.4)
 
 Tools and args
@@ -59,7 +59,7 @@ Tools and args
 
 Tag to effect (`tag` is `tags.tags[<real name>]`; a missing entry counts as no tag)
 - B29. Tag exactly `read` → read tool. No other string counts as read: `Read`, `" read "`, `write`, `unclear`, a bool, `None`. (F3.53, F3.54, F3.55, F7.48)
-- B30. Tag exactly `update` is accepted only when all hold: (1) `target_arg` is text equal to the path of one of the tool's args; (2) that arg is not a list (`value_type` not `list`, no `[]` in its path); (3) it has `refers_to`; (4) `refers_to` equals `target_type` as exact text; (5) the arg's first path segment is in the schema `required` list of `parameters`, and each object on its dotted path is `required` in its parent. No `required` key means nothing is required, so (5) fails. A path with `[]` fails (5). Result: `writes` true, `effect: update`, `target_arg`, `target_type`, `target_source: "tagged"`. (F3.56, F3.59, C3.6, G3.6, G3.14)
+- B30. Tag exactly `update` is accepted only when all hold: (1) `target_arg` is text equal to the path of one of the tool's args; (2) that arg is not a list (`value_type` not `list`, no `[]` in its path); (3) it has `refers_to`; (4) `refers_to` equals `target_type` as exact text; (5) the arg's first path segment is in the schema `required` list of `parameters`, and each object on its dotted path is `required` in its parent. No `required` key means nothing is required, so (5) fails. A path with `[]` fails (5). `required` is read as given: a nullable arg listed there counts as required, and a nullable type does not change check 5. [A1-X42] Test cases include an optional target arg, a nullable one and a list-of-lists arg. [A1-X42] Result: `writes` true, `effect: update`, `target_arg`, `target_type`, `target_source: "tagged"`. (F3.56, F3.59, C3.6, G3.6, G3.14)
 - B31. Tag exactly `create` is accepted when `target_type` is text equal to the name of a type in O. Result: `effect: create`, `target_type`, `target_arg` None, `target_source` None. (F3.57, F3.59, F3.61)
 - B32. Cancel and delete tools are `update`; there is no third effect. (F3.61)
 - B33. Any other tag, or a failed check above, → write tool with unknown effect: `kind: write`, `writes: true`, `effect`, `target_type`, `target_arg`, `target_source` all None. No `target_id` item. A near miss (`Order` for `order`) is unknown effect. (F3.58, F3.59, F7.48) [seam: ontology]
@@ -79,7 +79,7 @@ Layer-0 items (all: `provenance` `layer0`, `sentences` `[]`, `derived_from` `[]`
 
 Log (lines appended after `tags.log`)
 - B45. Format `stage0: <event>: <tool>: <detail>`. One `effect_unknown` line per write tool with unknown effect; `<tool>` = real name; `<detail>` = the failed check from the table below. (F3.77, G3.19)
-- B46. After those, always one line `stage0: effect unknown: N of M write tools: <real names, ", "-joined, tool order>`. `M` = tools of kind `write` (unknown ones included), `N` = unknown ones. Empty names list when N is 0. (F3.77)
+- B46. After those, always one line (not counted in `FALLBACK_EVENTS`) [A1-X38] `stage0: effect unknown: N of M write tools: <real names, ", "-joined, tool order>`. `M` = tools of kind `write` (unknown ones included), `N` = unknown ones. Empty names list when N is 0. (F3.77)
 - B47. With `tags.source == "none"` every domain tool is write with unknown effect, detail `tag missing`. (F3.50)
 - B48. Return value log = `tags.log` + Stage 0 lines, in that order. (F3.76, F3.79)
 
@@ -126,7 +126,7 @@ stage0: effect unknown: 1 of 6 write tools: send_certificate
 
 | error | raised when | exit |
 |---|---|---|
-| `Stage0Error` | a table is not `{key: record}` of objects; a tool schema has no usable name or a duplicate real name; O fails `validate` (B3) | `build` maps to 1 |
+| `Stage0Error` | a table is not `{key: record}` of objects; a tool schema has no usable name or a duplicate real name; O fails `validate` (B3) | build: exit 2, reason `internal error: Stage0Error` [A1-X43, L1] |
 
 Bad tags never raise; they give unknown effect. Backend errors are the tagger's, raised before `build_o`.
 

@@ -4,22 +4,22 @@ Merged from traps_1..4.md (Sonnet low, grep-based reads; council to spot-check).
 
 | id | title (short) | verdict | where / what to add |
 |---|---|---|---|
-| P12-1 | "no" allows: empty window, cut-off refusal, unquoted "no" | not covered | Accepted limit: questions.md B14, B15, B19; window.md B30 (spec says keep, no belt). Add one line to draft_checks: warn (not block) when a question item's allowing answer is "no", so build output shows it. |
-| P12-2 | Empty/refused C2 answer drops chunk, exit 0 | covered | backends.md B22 (blank answer = AnswerPending, exit 3), B18/stage1.md B18 (refusal/empty raised as BackendError); stage1.md B10, B12; build.md B8, B13, B16, B31 (lost chunk fires gate 6, exit 6). |
+| P12-1 | "no" allows: empty window, cut-off refusal, unquoted "no" | documented limit | Accepted limit: questions.md B14, B15, B19; window.md B30; F7.57. [A1-X50] |
+| P12-2 | Empty/refused C2 answer drops chunk, exit 0 | covered | backends.md B22 (blank answer = AnswerPending, exit 3), B18/stage1.md B18 (refusal/empty raised as BackendError); stage1.md B10, B12; build.md B8, B13, B16, B31 (lost chunk fires gate 6, exit 6). Cite backends B27 and build B8. [A1-X49] |
 | P12-3 | respond step `content` vs `text` | covered | conversation.md B6 (reply step args = {"text": content}); ontology.md B38 (respond args exactly `text`); draft_checks.md B36 (args reads checked per action). |
 | P12-4 | Cross-chunk sentence cite: stub, then drop, then rule lost | covered | draft_checks.md B11 (`unknown sentence id` stub), B14, B15 (stub not silently pruned, rule not dropped by the same fault), B4/B5 fixpoint; build.md B13 (any drop fails the build, never silent). |
 | P12-5 | Cleared skip wrong for later chunk's rule | covered | draft_checks.md B40, B41, B42 (blocking value from rules alive at round start; unknown means stub); stage2.md B38, B41 (kept skip value re-checked over all rules, fixpoint). |
 | P12-6 | Skip is a question part; NOT flips unclear value | covered | fact_eval.md header + fault table (every fault gives the fact's blocking value, not the part's), row 16, B4, B20 (unclear_allow skips combine); stage2.md B17 (skip part has `question: null`, `if_nonexistent` false). |
 | P12-7 | `['dates'].get('status')` / `['variants'].get('available')` pass | covered | draft_checks.md B30, B32 (key on a data map or list that is a child field is a problem), B33 (stub `field not in type`). |
 | P12-8 | `.get('membrship')` in row loop only skipped | covered | draft_checks.md B30, B31 (row in list display and code-item row are typed and checked), B33. Unchecked sites only logged for unknown shapes (B34). |
-| P12-9 | Typo key in `args['lines']` element checked by nothing | not covered | draft_checks.md B43 says element keys are not checked. Add: check literal keys on list-of-object args against the O arg sub-paths (`lines[].qty`). |
+| P12-9 | Typo key in `args['lines']` element checked by nothing | documented limit | draft_checks.md B43 says element keys are not checked. F7.59 with F7.65. [A1-X50] |
 | P12-10 | `events(tool='issue_refnd')` typo gives always-empty list | covered | formula.md B12 (tool must be a text constant in O action names, else `events_argument`); stage2.md B20 (rewrite to real name); stage1.md P8 prompt. draft_checks.md B44 defers to formula. |
-| P12-11 | Tagger parent id and type agree, wrong tag "update" | not covered | tagger.md B25 and stage0.md B30 accept it (known hole); only prompt B13(a) helps. Add: Stage 0 check that flags an update tool whose target arg's other args look like new-record fields, or log it in `unknown_effect`/summary for a person. |
+| P12-11 | Tagger parent id and type agree, wrong tag "update" | documented limit | tagger.md B13, B25; stage0.md B33 accept it. [A1-X48] |
 | P12-12 | Two tagger rows for one tool: first wins | covered | tagger.md B21 (rows that differ give unclear, `conflicting rows`), B20. |
 | P12-13 | Repeated `tag` key: last wins | covered | tagger.md B16 (any JSON object with a repeated key makes the whole answer unusable). |
 | P12-14 | Stand-in answer from request v1 accepted for v2 | covered | backends.md B5, B7, B21 (answer must carry the request hash; mismatch raises StaleAnswer, never returns old text); B22 (exit 3). |
 | P12-15 | on_unclear "allow": no then unclear gives allow | covered | questions.md B5 (T3: call 2 anything but a quoted yes gives `no`), B11 (on_unclear applies only to T4/T5). |
-| P12-16 | Helper `try/except: return 0` passes | not covered | helpers.md B8 and B27 allow `try` that catches and returns a value. Add: refuse a `try` whose handler returns a value (or any bare/`Exception` handler), so a helper error always reaches HelperError (B24). |
+| P12-16 | Helper `try/except: return 0` passes | documented limit | helpers.md B8 and B27 allow `try` that catches and returns a value. F7.61. [A1-X50] |
 | P12-17 | O helper returns None; `not oh(x)` True | covered | formula.md B17 and the language rule "a non-bool under not/and/or/if/any/all blocks" (line 219); T52. |
 | P12-18 | NaN from helper makes `>` and `<=` both False | covered | helpers.md B26 (NaN/inf anywhere in result is HelperError); formula.md T21, T39, T63 (non_finite blocks); fact_eval.md fault 6. |
 | P12-19 | Exception-test item used as `NOT x`; skip cleared wrongly | covered | draft_checks.md B42 (mixed use means blocking value not known; exception test item takes polarity of subtype atom), B40 (unknown means stub `bad skip`). |
@@ -46,7 +46,7 @@ Merged from traps_1..4.md (Sonnet low, grep-based reads; council to spot-check).
 | P12-40 | `min(r['price'] for r in rows)` passes build, type_error at run | covered | formula.md B16 (build and run agree; generator inside min/max/sum/any/all) |
 | P12-41 | `10 ** 400 / 3` or 5000-digit int raises out of evaluate | covered | formula.md B18 (never raises, OverflowError → blocked), T34, T37, B17; fact_eval.md B1 and fault row 6 (huge int part → fault, no raise). Add a test for a 5000-digit part result in fact_eval |
 | P12-42 | `rule_decided` gets real name, finds no row, skips question facts | covered | guard.md row at line 68 (action = O name, once per check, before rule lookup); events() keys in state.md B22 carry both `tool` (O name) and `real`. Contract should state that every later lookup (rules, facts, questions) uses `Step.action`, never `Step.tool` |
-| P12-43 | Tagger says "Order"/"loan" for type `order`/`book_loan`: effect unknown, over-block | not covered | stage0.md B30(4)/B33 keep the exact compare on purpose, but tagger.md B12 shows the model no type names. Add: `tagger_request` lists the exact O type names and says "target_type must be one of these, copied exactly". Needs a lead decision (P12 review kept this as over-block only) |
+| P12-43 | Tagger says "Order"/"loan" for type `order`/`book_loan`: effect unknown, over-block | documented limit | tagger.md B13, B25; stage0.md B33 keep the exact compare. [A1-X48] |
 | P12-44 | Call arg `target` collides with `<tool>__target` | covered | stage0.md B13 (target ids and log events named before call args; arg becomes `<tool>__target_2`) |
 | P12-45 | Cycle `ca = cb`, `cb = ca` with `derived_from: []` passes validate | covered | draft_checks.md B27 (cycles searched on names used by expressions, not only stored `derived_from`). Gap: manual `--o0` path. ontology.md B56 runs only when a `content_check` is passed; add: `build` always passes the formula `content_check` when it loads an O from a file |
 | P12-46 | Exception cites S99, citation lost silently | covered | stage2.md B8 (unknown id on an exception drops it, reason `unknown sentence id`, counts as a rule drop → exit 6) |
@@ -65,7 +65,7 @@ Merged from traps_1..4.md (Sonnet low, grep-based reads; council to spot-check).
 | P12-59 | "nested" test has no nested data; no scope | covered | formula.md T61 (None at any depth), T63; helpers.md B23 (only top-level None counts) |
 | P12-60 | rejection tests only `x.attr` | covered | formula.md B2 (allowed node list), T21/T39 (NaN); helpers.md B26 (NaN). Cases must cover match, attribute write, swallowed error |
 | P12-61 | stale-file cleanup tested on fresh folder | covered | build.md B3 (delete O.json, summary.json, compiled/ first). Cases must seed a finished folder. Per-chunk files in `stage1/` are kept on purpose, so check stage1.md B15/B16 say what happens to them on abort |
-| P12-62 | RealBackend.complete untested | no longer applies | backends.md B19, B110: no real client, budget or status path |
+| P12-62 | RealBackend.complete untested | covered | backends.md B18 (RealBackend.complete always refuses). [A1-X49] |
 | P12-63 | no test for tagger P12-12/13/24; old "write" tag | covered | tagger.md B23 (non-exact tag → unclear); stage0.md B11, B33 (`write` tag → unknown effect) |
 | P12-64 | `info()` makes all args required; no nullable/list-of-list | not covered | stage0.md: add one line on how nullable and list-of-list args count for the "required" check (B30 check 5 `target_arg is not required`) |
 | P12-65 | window mutants M1, M7 survive | covered | window.md B20 (failed call never sets floor; read tool never sets it), B21 |

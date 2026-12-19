@@ -13,8 +13,8 @@ def source_for(inputs: DomainInputs, o: O, *, live_env: LiveEnv | None = None) -
 
 class StateSource:
     label: DbLabel
-    def at(self, conv: Conversation, i: int) -> DbView:
-        """DB view for the check of step i of conv."""
+    def at(self, conv: Conversation, step: Step) -> DbView:   # [B-X1]
+        """DB view for the check of `step` of conv. Replays calls before `step` by (index, pos)."""
 
 class DbView:
     label: DbLabel
@@ -46,12 +46,12 @@ class LiveEnv(Protocol):                    # shape only; bound by replay.bind_l
 | B4 | Only a missing env folder gives `empty_db`. `state` never decides "missing". It trusts `inputs.has_package` from `envload`. [S7] Any other load error is an `EnvLoadError` raised by `envload` and is not caught here. (F6.96–F6.98, F7.44) |
 | B5 | A `live` view reads `live_env.data` at each `db`/`db_all` call [S49], not at `at()` time. So a read sees the DB at the moment of the check. (F6.5, F2.22, F9.6) |
 | B6 | A `live` view returns deep copies. It never writes to `live_env.data`. (G6.18) |
-| B7 | A `rebuilt` view holds the start tables from `inputs.fresh_db()` with every executed call before step `i` replayed. (F6.94, G6.17) |
-| B8 | Replay order is conversation order. Only calls with `ok` true are replayed. A failed call did not change the DB when it ran. (F6.94, F6.31 spirit, G6.16) |
+| B7 | A `rebuilt` view holds the start tables from `inputs.fresh_db()` with every executed call before `step` replayed, ordered by `(index, pos)`, including same-message calls with lower `pos` that have an output. `[B-X1]` (F6.94, G6.17) |
+| B8 | Replay order is conversation order. Only calls with `done` true are replayed. `[B-X39]` A failed call did not change the DB when it ran. (F6.94, F6.31 spirit, G6.16) |
 | B9 | Replay runs each call by its real tool name through `inputs.run_tool(db, real_name, args)`: the env's own tool code. [S7] Blocked calls never ran and are not in `executed_before`. (F6.94, G6.16) |
 | B10 | The replayed output is not compared with the saved output. A replayed call that returns error text is kept as is. (G6.17; v4 strict mode dropped) |
 | B11 | If `run_tool` raises, `at()` raises `StateError` [S7, S50] naming the step and the call. The caller stops that conversation with an error row. Nothing is guessed. (G6.17, F6.98 spirit) |
-| B12 | Replay is cached per conversation and extended in place. `at(conv, i)` with more executed calls than the cache replays only the new calls. (G6.17) |
+| B12 | One cache per `StateSource`. Reuse applies to the next `at()` on this source when the executed prefix matches by `(name, args)`. `[B-X42]` Replay is cached per conversation and extended in place. `at(conv, step)` with more executed calls than the cache replays only the new calls. (G6.17) |
 | B13 | If `i` needs fewer calls than the cache holds, or the cached call prefix differs from `conv`'s, the cache is dropped and replay restarts from the start data. (G6.17) |
 | B14 | A view is valid until the next `at()` on the same conversation. A read on an older view raises `StateError("stale view")`. This keeps a view equal to the DB at its own check. (F6.5) |
 | B15 | An `empty_db` view: `db` and `db_all` always raise `formula.ReadUnknown`. This covers absence tests: `db(...) is None` and `exists(...)` also take the blocking value. (F6.99, X.4, G6.30) [S24, S49] |
@@ -59,9 +59,9 @@ class LiveEnv(Protocol):                    # shape only; bound by replay.bind_l
 | B17 | `db(kind, oid)` with `kind` not an O type name raises `formula.ReadUnknown`. [S24, S49] A missing record in a known type returns None on `live` and `rebuilt`. (F6.17) |
 | B18 | A top-level type reads its table `original or name` from the DB. A table that is a dict yields its values. A table that is a list yields its items. Id match is `str(record[id_field]) == str(oid)`. (F3.12, F3.17, F3.21) |
 | B19 | A nested type (`nested_in` set) is read by walking each parent record along the field path, expanding `[]` over map values or list items, and collecting the dict entries. Same id match as B18. First match wins. (F3.14, F3.15) |
-| B20 | `shown_*`: for every executed call before step `i` in order, parse its output text as JSON. Every dict found (any depth) whose top-level keys include the id field of exactly one O type, and are all fields of that type, is a shown record of that type. Later versions replace earlier ones by `(kind, id)`. Output that is not JSON or not text gives nothing. (F6.4, C6.5) `[pending: rule not in spec, see doubt]` |
+| B20 | `shown_*`: for every executed call before `step` in order, parse its output text as JSON. Every dict found (any depth) whose top-level keys include the id field of exactly one O type, and are all fields of that type, is a shown record of that type. Later versions replace earlier ones by `(kind, id)`. Output that is not JSON or not text gives nothing. (F6.4, C6.5) `[lead]` An output dict that matches 0 types or 2+ types is logged. `[B-X49]` Each row is served with the record key as `<type>_id` when stage0 added that field. `[L8]` |
 | B21 | `shown` with unknown kind raises `formula.ReadUnknown`. `shown` of a record never shown returns None. (F4.72) |
-| B22 | `events(tool, ok)` returns one dict per executed call before step `i`, oldest first, including failed calls. Keys: `tool` (O action name; the real name if no O tool has it), `real`, `args`, `ok`, `output`. Built from conversation `Call.name` (real), `.args`, `.done` (ok), `.output`; `Call.index` orders them and is not a key. (F4.73, F6.23) [S45, S49] |
+| B22 | `events(tool, ok)` returns one dict per executed call before `step`, oldest first, including failed calls. Event `args` maps O arg names to values, built the same way as `Pending.args` (guard B31). `[B-X41]` Keys: `tool` (O action name; the real name if no O tool has it), `real`, `args`, `ok`, `output`. Built from conversation `Call.name` (real), `.args`, `.done` (ok), `.output`; `Call.index` orders them and is not a key. (F4.73, F6.23) [S45, S49] |
 | B23 | `events(tool=X)`: X is an O action name. It matches the `tool` key. `ok=True/False` keeps matching `ok`; None keeps all. (G4.12, F4.153) |
 | B24 | `events` returns copies. Editing a returned dict does not change the view. (F6.18 spirit) |
 | B25 | `today` is parsed by `state` from `inputs.policy_text`: the first line matching `The current time is YYYY-MM-DD HH:MM:SS` gives a naive `datetime`; the time-zone word is ignored; no match gives None. It is the same at every check. (F4.68, F6.4) [S8] |
@@ -103,6 +103,6 @@ No exit codes. The driver maps errors.
 ## Seam requests: settled by S7, S8, S24, S45, S48
 None open.
 
-Doubts: (a) B20 shown extraction is not defined by the spec; the rule is mine. (b) Nested-type walk (B19) is generic and unchecked against real tables.
+Doubts: (a) B20 is a lead rule, not in the spec. (b) Nested-type walk (B19) is generic and unchecked against real tables.
 
-covers: F6.5, F6.93, F6.94, F6.95, F6.99, F6.100 (B-line: F6.100 stated in Not in scope, context only: no test against a real env), F7.44, F9.6, F2.22
+covers: F6.5, F6.93, F6.94, F6.95, F6.99; context only: F6.100 (documented limit, live-DB path not tested against a real env) `[B-X43]`, F7.44, F9.6, F2.22

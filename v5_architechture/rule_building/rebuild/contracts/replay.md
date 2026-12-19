@@ -62,7 +62,7 @@ CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--b
 |---|---|
 | B6 | `load_saved(path)`: `path` is one `episodes.jsonl` file, or a folder searched recursively for `episodes.jsonl`. Files are sorted by path; rows by line number. (G6.15, `data/partner_runs`) |
 | B7 | Each line is one JSON object. `domain` and `arm` come from the folder names `<set>/<domain>/<arm>/episodes.jsonl`. `--domain` overrides `domain` when the path has no such folder. (G6.15) |
-| B8 | The conversation is the row's `executed` list when present, else `messages`. Blocked calls never ran, so they are not in `executed`. (G6.16) |
+| B8 | The conversation is the row's `executed` list when present, else `messages`. Blocked calls never ran, so they are not in `executed`. Arm other than `none` and no `executed` key → `ReplayError`. [B-X35] (G6.16) |
 | B9 | `SavedConv.id` = `<set>/<domain>/<arm>/<task_index>#<row>`. The row number keeps ids unique when a task has several trials. |
 | B10 | `Select.arms` defaults to `("none",)`: the saved run had no guard, so every call ran. Other arms are loaded only when asked for. (U8) |
 | B11 | `Select.tasks` keeps listed `task_index` values. Then `Select.limit` keeps the first N in sorted order. The same input and selection always give the same list. (U8) |
@@ -72,7 +72,7 @@ CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--b
 
 | # | Rule |
 |---|---|
-| B13 | For each conversation: `conv = conversation.parse(messages)`; then `guard.check(conv, i)` for every step `i` in `conv.steps`, in order. Reads, writes and replies are all checked. (G6.32, F6.2) |
+| B13 | For each conversation: `conv = conversation.parse(messages)`; then `guard.check(conv, step)` for every `step` in `conv.steps`, in order. [L12] Reads, writes and replies are all checked. (G6.32, F6.2) |
 | B14 | A conversation that fails to parse, or whose check raises a `StateError` (replay of an executed call raises, or an env load error), stops that conversation. One row goes to `errors.jsonl`; checks already done stay in `checks.jsonl`. The run goes on with the next conversation. (G6.17, F6.98) |
 | B15 | The saved trace is not changed by a block. A call the guard blocks here still counts as executed for the DB of later steps, because the saved agent ran it. Replay reports the decision only. (G6.16) |
 | B16 | Conversations run one after another. One `Guard` (one answer cache) serves the whole run. No threads. (G6.11, G6.27) |
@@ -87,7 +87,7 @@ CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--b
 | B20 | A pending check is logged with decision `pending`, counted in `decisions["pending"]`, and its keys go to `pending_keys` and `pending.json`. The loop goes on: later steps are still checked, so one round collects every missing answer. (U7) |
 | B21 | After the answers are filled in, the same command run again gives no `pending`. Same inputs and same answers give the same `checks.jsonl`, byte for byte. (U7) |
 | B22 | A `StaleAnswer` (answer file does not match the question now asked) counts as pending and is listed in `pending_keys` with the suffix `:stale`. (U7) |
-| B23 | `--backend fake` uses `FakeBackend({}, default=<callable built from --policy>)` [S3]; `--policy` is `yes`, `no` or `unclear`, default `yes`. It never gives `pending`. (G8.1) |
+| B23 | `--backend fake` uses `FakeBackend({}, default=<callable built from --policy>)` [S3]; `--policy` is `yes`, `no` or `unclear`, default `yes`. It never gives `pending`. The exact raw reply per policy: `unclear` → `{"answer":"unclear"}`. Other policies use set answers (guard `set_answers`), values per user item 1 (`--policy` may become `allow|block|unclear`). [B-X36] `[pending U1]` (G8.1) |
 
 ### Exit codes
 
@@ -102,7 +102,7 @@ CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--b
 |---|---|
 | B26 | `--expect FILE` loads an expectation file (see Files). `check_expectations(rows, expect)` returns one text line for each unmet expectation; `[]` means all met. (F8.6) |
 | B27 | An expectation `{"conv", "step", "decision"}` is met when the check line for that conversation and step has that decision. A missing line is a mismatch. (F8.6) |
-| B28 | An expectation may add `"rule"`: that rule id must be in `failing_rules`; `"window"`: some entry of `questions` has this window type; `"question"`: some entry of `questions` has this question id. (F8.6, F6.15) |
+| B28 | An expectation may add `"rule"`: that rule id must be in `failing_rules`; `"window"`: some entry of `questions` has this `window_kind`; `"question"`: some entry of `questions` has this question id (`qid`). [B-X37] (F8.6, F6.15) |
 | B29 | The three outcomes the end-to-end test needs: a plain read gives `allow`; a bad write gives `block` with the expected rule; a question check shows a window type in `questions` (the window rule ran). All three are expressed with B27–B28. (F8.6) |
 | B30 | `--expect` mismatches do not stop the run. They go to `summary.json["mismatches"]` and set exit 1 (B24). |
 
@@ -112,7 +112,7 @@ CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--b
 |---|---|
 | B31 | `bind_live(inputs, o, env)` returns `state.source_for(inputs, o, live_env=env)`. [S48] It does nothing else. The online runner (not built here) uses it so the guard reads the environment's own DB. (F6.93) |
 | B32 | Replay's own `main` never calls `bind_live`; it uses the rebuilt or empty DB (`state.source_for(inputs, o)`) [S48]. The live path is covered by a test with a fake env object only. It is not tested against a real env. (F6.94, F6.100) |
-| B33 | In `main`: `inputs = envload.load_domain(domain)`. A missing env package gives the empty DB; any other `EnvLoadError` ends the run with exit 2. (F6.95–F6.98, X.4) |
+| B33 | In `main`: `inputs = envload.load_domain(domain)`. A missing env package gives the empty DB; any other `EnvLoadError` ends the run with exit 2. `GuardLoadError` → exit 2, every problem printed. Conversation domain differs from compiled O domain → `ReplayError`, exit 2. [B-X34] (F6.95–F6.98, X.4) |
 
 ### Stand-in run
 
@@ -140,7 +140,7 @@ Expectation file:
 {"expectations": [
   {"conv": "lib/library/none/0#0", "step": 3, "decision": "allow"},
   {"conv": "lib/library/none/0#0", "step": 5, "decision": "block", "rule": "2"},
-  {"conv": "lib/library/none/0#0", "step": 7, "decision": "allow", "question": "K1", "window": "generic_v5"}]}
+  {"conv": "lib/library/none/0#0", "step": 7, "decision": "allow", "question": "K1", "window": "mention"}]}
 ```
 
 Written, all in `--out` (sorted keys, indent 2, trailing newline for JSON files; one object per line for `.jsonl`):
@@ -167,7 +167,7 @@ Written, all in `--out` (sorted keys, indent 2, trailing newline for JSON files;
 |---|---|
 | 0 | all conversations replayed; no pending, no error row, no mismatch |
 | 1 | at least one error row or expectation mismatch |
-| 2 | bad arguments, bad input file, env load error other than "no package", `PaidCallRefused`, `gate_refused > 0` |
+| 2 | bad arguments, bad input file, env load error other than "no package", `GuardLoadError`, conversation domain differs from compiled O domain, `PaidCallRefused`, `gate_refused > 0` [B-X34] |
 | 3 | at least one pending check; run again after the answers are written |
 
 `ReplayError` (bad args or input) exits 2. No exit 4, 5 or 6: those belong to `build`.
@@ -201,6 +201,6 @@ Written, all in `--out` (sorted keys, indent 2, trailing newline for JSON files;
 ## Context only
 
 - F8.4: unit-test coverage list. It says what the test lane writes; B36 keeps replay's own tests small.
-- F8.9: a new test suite beside the old one. The old suite is deleted; nothing for replay to do.
+- context only: F8.9 test-suite plan, not replay behavior. [trace]
 
-covers: F8.4, F8.6, F8.9
+covers: F8.4, F8.6, F8.9 (context only: test-suite plan, not replay behavior)
