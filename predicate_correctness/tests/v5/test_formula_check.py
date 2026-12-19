@@ -223,14 +223,15 @@ def test_formula_53_kinds_in_check_set():
 # ---------- 1c tables ----------
 def test_formula_54_functions_keys():
     assert set(FUNCTIONS) == {"db", "db_all", "shown", "shown_all", "events", "date", "len",
-                              "sum", "any", "all", "min", "max", "abs", "round", "exists"}
+                              "sum", "any", "all", "min", "max", "abs", "round", "exists",
+                              "hours_since"}  # ar_rulings_part4 R1
 
 
 def test_formula_55_function_specs():
     want = {"db": (2, 2), "db_all": (1, 1), "shown": (2, 2), "shown_all": (1, 1),
             "events": (0, 1), "date": (1, 1), "len": (1, 1), "sum": (1, 1), "any": (1, 1),
             "all": (1, 1), "abs": (1, 1), "exists": (1, 1), "min": (1, 2), "max": (1, 2),
-            "round": (1, 2)}
+            "round": (1, 2), "hours_since": (1, 1)}  # ar_rulings_part4 R1
     for name, (lo, hi) in want.items():
         spec = FUNCTIONS[name]
         assert (spec.min_args, spec.max_args) == (lo, hi), name

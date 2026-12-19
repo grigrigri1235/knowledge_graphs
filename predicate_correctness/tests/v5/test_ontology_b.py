@@ -231,7 +231,7 @@ def test_ONT_78_is_name_reserved_false():
 def test_ONT_79_reserved_set():
     assert isinstance(RESERVED, frozenset)
     need = ("args today db db_all shown shown_all events date len sum any all item get self this "
-            "AND OR NOT class def import").split()
+            "AND OR NOT class def import hours_since").split()  # ar_rulings_part4 R1
     for w in need:
         assert w in RESERVED, w
 
