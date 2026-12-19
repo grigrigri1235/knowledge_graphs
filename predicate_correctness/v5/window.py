@@ -58,11 +58,11 @@ def _load_system_words() -> frozenset[str] | None:
     global _system_words, _system_loaded
     if _system_loaded:
         return _system_words
-    _system_loaded = True
     for path in _WORD_FILES:
         try:
             with open(path, encoding="utf-8", errors="ignore") as f:
                 _system_words = frozenset(w.strip().lower() for w in f if w.strip())
+            _system_loaded = True
             break
         except OSError:
             continue
