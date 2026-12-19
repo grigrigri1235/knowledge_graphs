@@ -145,6 +145,15 @@ Reviewer additions to FK:
 | BLD-123 | `--backend canned` without `--smoke`, one Stage 1 drop | exit 6 (smoke mapping applies only with `--smoke`) | B21, B38 | |
 | BLD-124 | Stage 2 Stub for a name that is an added subtype in the final O | `stubs` row `kind` names the O record kind | B29, A2-X3 | XG (O lookup uses G1 ontology bodies) |
 
+## Review-2 additions (lead, 2026-12-19)
+
+| id | input | expected | contract | notes |
+|---|---|---|---|---|
+| BLD-125 | out dir seeded with an old build (cleared by B3); fake split raises RuntimeError | exit 2, reason `internal error: RuntimeError`; `O.json` exists and holds the Stage 0 ontology (`domain` airline, not the old `{}`); `save` called once | B9, B12, Files O.json | |
+| BLD-126 | same seeded out dir; fake run_stage1 raises RuntimeError | exit 2; `O.json` exists with the Stage 0 ontology; `save` called once; no build_ok.json | B10, B12 | |
+| BLD-127 | same seeded out dir; run_stage1 raises Stage1Aborted, then Stage1Pending, both with `partial` None (2 params) | exit 2 / exit 3; `O.json` exists with the Stage 0 ontology (not `{}`); `save` called once | B8, B9, B12 | |
+| BLD-128 | good run, out dir seeded | exit 0; `save` called exactly once; `O.json` holds the final ontology | Files O.json | |
+
 ## Trace
 
 F3.78 BLD-108 · F3.79 BLD-108 · F4.162 BLD-30 · F5.37 BLD-88,BLD-124 · F7.18 BLD-74 · F7.20 BLD-71 · F7.28 BLD-77 · F7.30 BLD-75 · F7.49 BLD-105 · F7.50 BLD-49,BLD-51 · F7.64 BLD-71 · F7.67 BLD-97,BLD-98 · F7.68 BLD-70 · F7.69 BLD-81 · F7.70 BLD-71,BLD-77 · F7.71 BLD-71 (context) · F7.72 BLD-85 · F7.73 BLD-89 · F7.74 BLD-80 · F7.75 BLD-81,BLD-82 · F7.76 BLD-7 · F7.77 BLD-93,BLD-94,BLD-95 · F7.78 BLD-91,BLD-96 · F7.79 BLD-30,BLD-35,BLD-60 · F7.80 BLD-80,BLD-81,BLD-82,BLD-83 · F7.81 BLD-99 · F7.82 BLD-71,BLD-73,BLD-119 · F7.83 BLD-100,BLD-101 · F7.84 BLD-102 · F7.85 BLD-103 · F7.86 BLD-106 · F7.87 BLD-107 · F7.88 BLD-109 · F0.1 BLD-13 (context) · F0.6 BLD-35,BLD-98 · F0.7 BLD-71 · F0.9 BLD-58 (context) · F1.7 BLD-14,BLD-27 · F1.8 BLD-99 (context) · F1.10 BLD-98 · F2.1 BLD-14 · F2.2 BLD-27 · F2.3 BLD-15,BLD-120 · F2.19 BLD-13,BLD-17 · F8.1 BLD-22,BLD-58 · F8.2 context · F8.3 context · F8.7 BLD-111,BLD-114,BLD-121,BLD-123 · F8.8 BLD-112 · F9.13 context
