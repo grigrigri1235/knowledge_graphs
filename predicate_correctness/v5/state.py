@@ -5,6 +5,7 @@ import copy
 import json
 import logging
 import re
+import weakref
 from datetime import datetime
 from typing import TYPE_CHECKING, Literal, Protocol
 
@@ -54,7 +55,7 @@ class _Cache:
     def __init__(self, db: dict) -> None:
         self.db = db
         self.key: list[tuple] = []
-        self.views: list[DbView] = []
+        self.views: weakref.WeakSet = weakref.WeakSet()
 
 
 class StateSource:
@@ -67,28 +68,30 @@ class StateSource:
         self._live = live_env
         self._today = _parse_today(getattr(inputs, "policy_text", "") or "")
         self._cache: _Cache | None = None
-        self._latest: list[tuple] = []  # (conv, view): latest view per conversation
+        self._latest: dict = {}  # id(conv) -> (weakref conv, weakref view): latest view per conversation
 
     def _is_latest(self, view: DbView) -> bool:
-        return any(v is view for _, v in self._latest)
+        ent = self._latest.get(id(view._conv))
+        return ent is not None and ent[0]() is view._conv and ent[1]() is view
 
     def _register(self, conv, view: DbView) -> None:
-        self._latest = [(c, v) for c, v in self._latest if c is not conv]
-        self._latest.append((conv, view))
+        if len(self._latest) > 64:
+            self._latest = {k: e for k, e in self._latest.items() if e[0]() is not None and e[1]() is not None}
+        self._latest[id(conv)] = (weakref.ref(conv), weakref.ref(view))
 
     def at(self, conv: Conversation, step: Step) -> DbView:
         """DB view for the check of `step` of conv. Replays calls before `step` by (index, pos)."""
         calls = sorted(conv.executed_before(step), key=lambda c: (c.index, c.pos))
         db = None
         if self.label == "rebuilt":
-            db = self._replay(calls, step)
+            db = self._replay(calls, step, conv)
         view = DbView(self, conv, step, calls, db)
         self._register(conv, view)
         if self._cache is not None and db is not None:
-            self._cache.views.append(view)
+            self._cache.views.add(view)
         return view
 
-    def _replay(self, calls, step) -> dict:
+    def _replay(self, calls, step, conv) -> dict:
         done = [c for c in calls if c.done]
         for c in done:
             if c.args is None:
@@ -101,7 +104,7 @@ class StateSource:
         if cache is not None and len(want) >= n and want[:n] == cache.key:
             todo = done[n:]
             if todo:
-                self._detach_views(cache)
+                self._detach_views(cache, conv)
         else:
             cache = None
             todo = done
@@ -119,12 +122,12 @@ class StateSource:
             cache.key.append((c.name, copy.deepcopy(c.args)))
         return cache.db
 
-    def _detach_views(self, cache: _Cache) -> None:
+    def _detach_views(self, cache: _Cache, conv) -> None:
         """Give live views a private copy before the shared DB is extended in place."""
-        for v in cache.views:
-            if v._db is cache.db and self._is_latest(v):
+        for v in list(cache.views):
+            if v._conv is not conv and v._db is cache.db and self._is_latest(v):
                 v._db = copy.deepcopy(cache.db)
-        cache.views = []
+        cache.views = weakref.WeakSet()
 
 
 def _expand(v):
@@ -162,6 +165,7 @@ class DbView:
         self.label = source.label
         self.today = source._today
         self._src = source
+        self._conv = conv
         self._o = source._o
         self._calls = calls
         self._db = db
@@ -197,7 +201,7 @@ class DbView:
         """All records of type t (live objects from data; shallow copies where the id is added)."""
         if not t.nested_in:
             table = t.original or t.name
-            if not isinstance(data, dict) or table not in data:
+            if not isinstance(data, dict) or not isinstance(data.get(table), (dict, list)):
                 raise ReadUnknown(f"no table {table!r}")
             return [self._with_id(t, k, r) for k, r in _entries(data[table]) if isinstance(r, dict)]
         parent = self._type(t.nested_in["type"])
