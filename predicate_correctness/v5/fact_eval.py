@@ -4,7 +4,7 @@ from __future__ import annotations
 import ast
 import re
 from collections.abc import Callable, Iterator, Mapping, MutableMapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Literal
 
 import v5.formula as formula
@@ -41,6 +41,7 @@ class FactResult:
     question: QResult | None
     allowed_unclear: bool
     pending: tuple[str, ...]
+    inner: tuple["FactResult", ...] = ()  # facts read as bare names inside its parts, first-use order, each once (B22a)
 
 
 @dataclass
@@ -159,23 +160,31 @@ class _Run:
 class _Names(Mapping):
     """Lazy bare-name environment. A failed lookup records the fault, then raises KeyError."""
 
-    def __init__(self, book: "FactBook", ctx: EvalContext, st: "_State", run: _Run, env_box: list) -> None:
+    def __init__(self, book: "FactBook", ctx: EvalContext, st: "_State", run: _Run, env_box: list,
+                 qbind: tuple[str, Callable[[], bool]] | None = None) -> None:
         self._b, self._ctx, self._st, self._run, self._env_box = book, ctx, st, run, env_box
         self._memo: dict[str, Any] = {}
+        # B19a: the part's own K item, read lazily as its answer. No other non_code name binds.
+        self._qbind = qbind
+
+    def _all(self) -> set[str]:
+        if self._qbind is None:
+            return self._b._bare_names
+        return self._b._bare_names | {self._qbind[0]}
 
     def __iter__(self) -> Iterator[str]:
-        return iter(self._b._bare_names)
+        return iter(self._all())
 
     def __len__(self) -> int:
-        return len(self._b._bare_names)
+        return len(self._all())
 
     def __contains__(self, name: object) -> bool:
-        return name in self._b._bare_names
+        return name in self._b._bare_names or (self._qbind is not None and name == self._qbind[0])
 
     def __getitem__(self, name: str) -> Any:
         if name in self._memo:
             return self._memo[name]
-        if name not in self._b._bare_names:
+        if name not in self:
             raise KeyError(name)
         try:
             val = self._resolve(name)
@@ -229,8 +238,12 @@ class _Names(Mapping):
 
     def _resolve(self, name: str) -> Any:
         book, ctx, o = self._b, self._ctx, self._b._o
+        if self._qbind is not None and name == self._qbind[0]:
+            return self._qbind[1]()
         kind = o.kind(name)
         part = self._run.part
+        if name in book._facts and kind in ("code", "subtype"):
+            return self._nested_fact(name)
         if kind == "db_field":
             item = o.item(name)
             t, f = item.extra["type"], item.extra["path"]
@@ -281,13 +294,21 @@ class _Names(Mapping):
         if kind == "log_event":
             return book._log_event(o.item(name).extra, ctx, part)
         if name in book._facts:
-            sub = book._eval_fact(name, ctx, self._st)
-            if sub.how == "pending":
-                raise _Abort("pending", None, pending=sub.pending)
-            if sub.how == "blocking_value" and sub.fault is not None:
-                raise _fault(sub.fault.kind, part, sub.fault.detail)
-            return sub.value
+            return self._nested_fact(name)
         raise KeyError(name)
+
+    def _nested_fact(self, name: str) -> Any:
+        """A bare name that is a compiled fact: its FactResult goes into the outer fact's `inner` (B22a)."""
+        sub = self._b._eval_fact(name, self._ctx, self._st)
+        self._st.inner.setdefault(self._run.name, {}).setdefault(name, sub)
+        part = self._run.part
+        if sub.how == "pending":
+            raise _Abort("pending", None, pending=sub.pending)
+        if sub.fault is not None:
+            raise _fault(sub.fault.kind, part, sub.fault.detail)
+        if type(sub.value) is not bool:
+            raise _fault("internal", part, f"{name} gave {sub.value!r}")
+        return sub.value
 
 
 class _State:
@@ -300,6 +321,8 @@ class _State:
         self.windows_done = False
         self.windows: Any = None
         self.asked: dict[str, Any] = {}
+        self.inner: dict[str, dict[str, FactResult]] = {}
+        self.q_read: dict[str, Any] = {}  # B19a: fact name -> QResult its expr read
 
 
 class FactBook:
@@ -371,7 +394,7 @@ class FactBook:
                     raise bad(f"question {qid!r} not in questions file")
                 if atoms[-1] != pid:
                     raise bad(f"question part {pid!r} is not the last atom")
-                if entry.get("skip"):
+                if entry.get("skip") and p.get("expr") is None:
                     if "b" not in parts:
                         raise bad("skip question without part b")
                     want = "b OR a" if entry.get("skip_value") else "NOT b AND a"
@@ -426,8 +449,11 @@ class FactBook:
                 if type(value) is not bool:
                     raise _fault("not_bool", None, f"combine gave {value!r}")
                 how = "skip" if self._is_skip(fact, parts) else "combine"
-                question = st.asked.get(self._question_id(fact)) if how == "combine" else None
-                q = None if isinstance(question, _Abort) else question
+                if self._is_b19a(fact):
+                    q = None
+                else:
+                    question = st.asked.get(self._question_id(fact)) if how == "combine" else None
+                    q = None if isinstance(question, _Abort) else question
                 res = FactResult(name, value, how, None, parts, q, False, ())
             except _Abort as ab:
                 res = self._abort_result(name, bv, parts, ab)
@@ -437,8 +463,27 @@ class FactBook:
                 res = FactResult(name, bv, "blocking_value", Fault("internal", None, repr(e)), parts, None, False, ())
         finally:
             st.in_progress.discard(name)
+        inner = tuple(st.inner.get(name, {}).values())
+        if self._is_b19a(fact) and res.how != "pending":
+            res = replace(res, question=self._b19a_question(name, fact, st, inner))
+        if inner:
+            res = replace(res, inner=inner)
         st.results[name] = res
         return res
+
+    @staticmethod
+    def _is_b19a(fact: dict) -> bool:
+        return any(p.get("source") == "question" and p.get("expr") is not None for p in fact["parts"].values())
+
+    def _b19a_question(self, name: str, fact: dict, st: _State, inner: tuple) -> Any:
+        """B19a: q's QResult iff this fact's expr read q (directly, or through a nested fact)."""
+        if name in st.q_read:
+            return st.q_read[name]
+        qid = self._question_id(fact)
+        for sub in inner:
+            if sub.question is not None and getattr(sub.question, "qid", None) == qid:
+                return sub.question
+        return None
 
     @staticmethod
     def _abort_result(name: str, bv: bool, parts: dict, ab: _Abort) -> FactResult:
@@ -480,6 +525,11 @@ class FactBook:
 
     def _run_part(self, fname: str, fact: dict, pid: str, p: dict, parts: dict, ctx: EvalContext, st: _State) -> bool:
         src = p.get("source")
+        if src == "question" and p.get("expr") is not None:
+            v = self._question_code_part(fname, fact, pid, p, ctx, st)
+            if type(v) is not bool:
+                raise _fault("not_bool", pid, f"part value {v!r} is not a bool")
+            return v
         if src == "question":
             return self._question_part(fname, fact, pid, p, ctx, st)
         if p.get("log_event") is not None or src == "event":
@@ -491,7 +541,9 @@ class FactBook:
         return v
 
     # ----- code parts -----
-    def _code_part(self, fname: str, pid: str, p: dict, ctx: EvalContext, st: _State) -> Any:
+    def _code_part(self, fname: str, pid: str, p: dict, ctx: EvalContext, st: _State,
+                   q: tuple[str, str, Mapping, bool | None] | None = None) -> Any:
+        """Run a part's expr. `q` = (item name, K id, K entry, forced value) binds the B19a question name."""
         expr = p.get("expr")
         if not isinstance(expr, str):
             raise _fault("internal", pid, "part has no expr")
@@ -499,7 +551,11 @@ class FactBook:
             raise _fault("broken_item", pid, f"stub fact {fname}")
         run = _Run(fname, pid)
         box: list = [None]
-        names = _Names(self, ctx, st, run, box)
+        qbind = None
+        if q is not None:
+            qname, qid, entry, forced = q
+            qbind = (qname, lambda: self._q_value(fname, pid, qid, entry, forced, ctx, st, box[0], run))
+        names = _Names(self, ctx, st, run, box, qbind)
         env = formula.Env(scope=self._scope, args=dict(ctx.pending.args), today=getattr(ctx.db, "today", None),
                           names=names, helpers=self._helper_fns, reader=_Reader(ctx.db))
         box[0] = env
@@ -557,30 +613,127 @@ class FactBook:
 
     # ----- question parts -----
     def _keyed_by_path(self, entry: Mapping, action: str) -> Mapping:
-        """Entry copy whose `key_args` are O arg paths, the keys of `Pending.args` (AR-G3).
+        """Entry copy whose `key_args` are O arg paths, the keys of `Pending.args` (B19b, AR-C4-R12).
 
-        questions.json stores O item names (`{tool}__{path}`, `{tool}__target`). A name that is
-        not an arg of `action` stays as is, so the action line shows `<missing>` for it."""
+        questions.json stores O item names (`{tool}__{path}`, `{tool}__target`). call_arg → its
+        `path`; target_id → the `target_arg` of its own `tool`. Order kept; a repeated path is
+        kept once, at its first place. A name that maps to nothing stays as is, so the action
+        line shows `<missing>` for it. The item's tool is not re-checked against `action`."""
         ka = entry.get("key_args")
         if not isinstance(ka, list) or not ka:
             return entry
         o = self._o
-        tool = o.tool(action)
-        out = []
+        out: list = []
         for n in ka:
             it = o.item(n) if isinstance(n, str) else None
             path = None
-            if it is not None and it.extra.get("tool") == action:
+            if it is not None:
                 if it.kind == "call_arg":
                     path = it.extra.get("path")
-                elif it.kind == "target_id" and tool is not None:
-                    path = tool.target_arg
-            out.append(path if isinstance(path, str) else n)
+                elif it.kind == "target_id":
+                    tool = o.tool(it.extra.get("tool"))
+                    path = tool.target_arg if tool is not None else None
+            v = path if isinstance(path, str) else n
+            if v not in out:
+                out.append(v)
         if out == ka:
             return entry
         e = dict(entry)
         e["key_args"] = out
         return e
+
+    def _question_code_part(self, fname: str, fact: dict, pid: str, p: dict, ctx: EvalContext,
+                            st: _State) -> Any:
+        """B19a: a question part with an expr runs that expr; its K item reads as the answer."""
+        qid = p.get("question")
+        entry = self._questions.get(qid) if qid is not None else None
+        if not isinstance(entry, Mapping):
+            raise _fault("internal", pid, f"question {qid!r} not in questions file")
+        qname = entry.get("item")
+        if not isinstance(qname, str):
+            raise _fault("internal", pid, f"question {qid!r} has no item")
+        bv = _strict_bool(fact["blocking_value"], "blocking_value")
+        sa = ctx.set_answers.get(qid) if ctx.set_answers is not None else None
+        if sa is None:
+            return self._code_part(fname, pid, p, ctx, st, (qname, qid, entry, None))
+        if sa == "block":
+            return bv
+        if sa == "allow":
+            v = self._code_part(fname, pid, p, ctx, st, (qname, qid, entry, True))
+            if type(v) is not bool:
+                raise _fault("not_bool", pid, f"part value {v!r} is not a bool")
+            if v is not bv:
+                return v
+            return self._code_part(fname, pid, p, ctx, st, (qname, qid, entry, False))
+        raise _fault("internal", pid, f"bad set answer {sa!r}")
+
+    def _q_value(self, fname: str, pid: str, qid: str, entry: Mapping, forced: bool | None,
+                 ctx: EvalContext, st: _State, env: Any, run: _Run) -> bool:
+        """B19a value of the K item: skip first, then the forced set-answer value, else the asked answer.
+
+        Every unclear path faults (blocking value). A code or subtype fact is never in `allow`."""
+        skip = entry.get("skip")
+        if skip:
+            sres = formula.evaluate(skip, env)
+            if run.refused is not None:
+                raise run.refused
+            if run.pending is not None:
+                raise _Abort("pending", None, pending=run.pending)
+            inner_f, run.resolver_fault = run.resolver_fault, None
+            if inner_f is not None:
+                raise _fault("skip_fault", pid, f"{inner_f.kind}: {inner_f.detail}")
+            if sres.blocked:
+                raise _fault("skip_fault", pid, f"{sres.kind}: {sres.detail}")
+            if type(sres.value) is not bool:
+                raise _fault("skip_fault", pid, f"skip gave {sres.value!r}")
+            if sres.value:
+                return _strict_bool(entry.get("skip_value"), "skip_value")
+        if forced is not None:
+            return forced
+        r = self._ask_once(qid, entry, pid, ctx, st)
+        st.q_read.setdefault(fname, r)
+        out = r.outcome
+        if out == "yes":
+            return True
+        if out == "no":
+            return False
+        if out in ("unclear_allow", "unclear_block"):
+            raise _fault("unclear", pid, f"{out}: no allow for code/subtype fact {fname!r}")
+        if out == "error":
+            raise _fault("backend_error", pid, r.detail or "backend error")
+        raise _fault("internal", pid, f"unknown outcome {out!r}")
+
+    def _ask_once(self, qid: str, entry: Mapping, pid: str, ctx: EvalContext, st: _State) -> Any:
+        """B19 (0) and (2): ask through the per-call memo. Raises _Abort for pending / fault."""
+        if qid in st.asked:
+            r = st.asked[qid]
+            if isinstance(r, _Abort):
+                raise _Abort(r.how, r.value, r.fault, r.question, r.allowed, r.pending)
+            return r
+        if ctx.backend is None:
+            raise _fault("no_backend", pid, "no answers hook")
+        if ctx.windows is None:
+            raise _fault("no_window", pid, "no window available")
+        if not st.windows_done:
+            st.windows_done = True
+            st.windows = ctx.windows()
+        if st.windows is None:
+            raise _fault("no_window", pid, "no window available")
+        try:
+            r = questions.ask(self._keyed_by_path(entry, ctx.pending.action), ctx.pending, st.windows,
+                              ctx.backend, set_answer=None, cache=ctx.cache)
+        except PaidCallRefused:
+            raise
+        except AnswerPending as e:
+            r = _Abort("pending", None, pending=(str(getattr(e, "key", e)),))
+        except StaleAnswer as e:
+            r = _Abort("pending", None, pending=(str(getattr(e, "key", e)) + ":stale",))
+        except Exception as e:  # noqa: BLE001
+            r = _Abort("blocking_value", None, Fault("internal", pid, repr(e)))
+        st.asked[qid] = r
+        if isinstance(r, _Abort):
+            raise _Abort(r.how, r.value, r.fault, r.question, r.allowed, r.pending)
+        return r
 
     def _question_part(self, fname: str, fact: dict, pid: str, p: dict, ctx: EvalContext, st: _State) -> bool:
         qid = p["question"]
@@ -593,34 +746,7 @@ class FactBook:
             if sa == "allow":
                 return not bv
             raise _fault("internal", pid, f"bad set answer {sa!r}")
-        if qid in st.asked:
-            r = st.asked[qid]
-            if isinstance(r, _Abort):
-                raise _Abort(r.how, r.value, r.fault, r.question, r.allowed, r.pending)
-        else:
-            if ctx.backend is None:
-                raise _fault("no_backend", pid, "no answers hook")
-            if ctx.windows is None:
-                raise _fault("no_window", pid, "no window available")
-            if not st.windows_done:
-                st.windows_done = True
-                st.windows = ctx.windows()
-            if st.windows is None:
-                raise _fault("no_window", pid, "no window available")
-            try:
-                r = questions.ask(self._keyed_by_path(entry, ctx.pending.action), ctx.pending, st.windows,
-                                  ctx.backend, set_answer=None, cache=ctx.cache)
-            except PaidCallRefused:
-                raise
-            except AnswerPending as e:
-                r = _Abort("pending", None, pending=(str(getattr(e, "key", e)),))
-            except StaleAnswer as e:
-                r = _Abort("pending", None, pending=(str(getattr(e, "key", e)) + ":stale",))
-            except Exception as e:  # noqa: BLE001
-                r = _Abort("blocking_value", None, Fault("internal", pid, repr(e)))
-            st.asked[qid] = r
-            if isinstance(r, _Abort):
-                raise _Abort(r.how, r.value, r.fault, r.question, r.allowed, r.pending)
+        r = self._ask_once(qid, entry, pid, ctx, st)
         out = r.outcome
         if out == "yes":
             return True
