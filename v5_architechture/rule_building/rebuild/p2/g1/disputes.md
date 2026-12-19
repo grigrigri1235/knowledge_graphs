@@ -29,3 +29,6 @@ Format: `## D-<module>-<n>` then test id, the claim, the spec/contract line, bui
 - test: tests/v5/test_stage1_b.py S1-62/63/64 area (lines 307, 319, 328, 334, 382)
 - claim: `AnswerPending("k")` / `StaleAnswer("k")` raise TypeError: `backends.py` requires `request_path` / `answer_path` as a 2nd positional arg. Test fixtures are wrong (or backends needs defaults).
 - contract line: stage1 B16 (only names the exceptions, not their constructors).
+- Ruling (Opus): test wrong. `contracts/backends.md` Interface fixes two fields on each exception, no default: `AnswerPending: key, request_path: Path`; `StaleAnswer: key, answer_path: Path`. The B6/B7/B27 prose `AnswerPending(key)` is shorthand, not a one-argument constructor. So code stays as is.
+  - Fix the tests at lines 307, 319, 328, 334, 382 (add `from pathlib import Path`): `AnswerPending("stage1_C2", Path("stage1_C2.request.json"))`, `StaleAnswer("stage1_C1", Path("stage1_C1.answer.json"))`, same pattern per key.
+  - No user question. No guard outcome changes.
