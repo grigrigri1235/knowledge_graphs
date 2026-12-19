@@ -19,7 +19,6 @@ class Refusal:
 
 def install(*, forbid_reads: Sequence[str] = (), allow_subprocess: bool = False) -> Gate: ...  # [A1-X33]   # idempotent per process; returns the one Gate
 def refuse(what: str) -> NoReturn: ...         # record a refusal and raise PaidCallRefused(what)
-def assert_tgr_safe(rule_set: Any, config: Mapping[str, Any]) -> None: ...  # raise PaidCallRefused unless TGR flags avoid its LLM calls
 ```
 
 ## Behavior
@@ -40,8 +39,6 @@ def assert_tgr_safe(rule_set: Any, config: Mapping[str, Any]) -> None: ...  # ra
 | B12 | The vendor TGR judge entry points `repro_runtime.calls.shared_llm`, `structured` and `method_tgr.llm.structured` raise `PaidCallRefused(path="tgr_judge")` when reached by any route (including an already-imported module). (b P3, 3.2, 1.6) |
 | B13 | The τ-bench user simulator is blocked: `tau_bench.envs.user.completion` and `make_completion("user"/"agent")` raise `PaidCallRefused(path="user_sim")`. (b P2, a §5.5) |
 | B14 | `install()` never imports a vendor or τ-bench module itself. Patches wait for the finder (B6, B9, B11, B13). Reason: no vendor code runs before the guard is live. (common rule) |
-| B15 | [pending U1] `assert_tgr_safe(rule_set, config)` requires `config["flags"]["a"] is True` and `config["actionable_feedback"] is True` (the TGR flags that avoid its own vocab, extract and explain LLM calls). Missing key, non-bool, or any other value raises `PaidCallRefused("tgr flags")`. Truthy values such as `1` fail. (a §6.4) [A1-X32: delete this line and path `tgr_judge` once U1 is confirmed] |
-| B16 | [pending U1] `assert_tgr_safe` with `rule_set` of `None` is allowed; the flag check still runs. `rule_set` is only read for the message. (lead) [A1-X32: delete this line once U1 is confirmed] |
 | B17 | `refuse(what)` appends `Refusal(path="other", detail=what)` unless called from a gate path that sets its own path, then raises `PaidCallRefused(what)`. It works before `install()` too; with no `Gate` it only raises. (module_map seam) |
 | B18 | `forbid_reads` is a list of path fragments. After `install()`, an `open` audit event whose resolved path contains any fragment raises `PaidCallRefused` with `path="forbidden_read"`. The gate records the refusal before it raises, so a test sees `count() >= 1` even when the code under test catches the exception. It also watches `os.listdir` and `os.scandir`. [A1-X31] (F8.5) |
 | B19 | The standard fragments are `data/facts`, `data/rule_tables`, `data/rules`, `data/questions`, `data/tool_table.json`; callers pass them. `install()` has no built-in default for `forbid_reads`. (G8.3) |
@@ -49,7 +46,7 @@ def assert_tgr_safe(rule_set: Any, config: Mapping[str, Any]) -> None: ...  # ra
 | B21 | Disk LLM caches (`output/_llmcache`, `cache_dir` in `repro_core/config.json`) are not read or written by v5. A read under any directory named `_llmcache` is refused as `forbidden_read` after `install()`. Reason: a warm cache hides a paid call. (a §6.5) |
 | B22 | The gate permits file I/O under the repo and `/tmp`, and local `AF_UNIX` sockets used by pytest internals. Only `AF_INET`/`AF_INET6` events are refused by B3. Event args carry the address; a non-tuple address (unix path) passes. Refused audit events: `subprocess.Popen`, `os.system`, `os.posix_spawn`, `os.exec` (`path="subprocess"`) unless `install(allow_subprocess=True)`. [A1-X33] (lead) |
 | B23 | The repo-root `conftest.py` [A1-X34] calls `install(forbid_reads=…)` once at import time of the conftest (session scope, not per test) and exposes the `Gate` as a session fixture `paid_gate`. A per-test fixture may call `reset_counter()`. (b 1.8) |
-| B24 | A test of the gate itself (`tests/v5/test_paid_gate.py`) proves each of B3, B4, B6, B8, B9, B11, B12, B13, B15, B18 with a deliberate bad call and a `PaidCallRefused` assertion. It also tests each refused event of B22. [A1-X33] No call leaves the machine because the hook fires first. (F8.5) |
+| B24 | A test of the gate itself (`tests/v5/test_paid_gate.py`) proves each of B3, B4, B6, B8, B9, B11, B12, B13, B18 with a deliberate bad call and a `PaidCallRefused` assertion. It also tests each refused event of B22. [A1-X33] No call leaves the machine because the hook fires first. (F8.5) |
 
 ## Files
 
@@ -63,13 +60,13 @@ def assert_tgr_safe(rule_set: Any, config: Mapping[str, Any]) -> None: ...  # ra
 
 | Class | Raised when |
 |---|---|
-| `PaidCallRefused(Exception)` | any B3–B13, B15, B17, B18, B21 refusal |
+| `PaidCallRefused(Exception)` | any B3–B13, B17, B18, B21 refusal |
 
 Exit codes: none. The gate never calls `sys.exit`. A driver that catches `PaidCallRefused` treats it as exit 2 (aborted); that mapping is `build`'s and `replay`'s. (lead)
 
 ## Not in scope
 
-- Approval, budget or `check_real_mode` paths: none exist. `RealBackend` in `backends` always refuses. `[pending U9]`
+- Approval, budget or `check_real_mode` paths: none exist. `RealBackend` in `backends` always refuses. [1e:22]
 - Write guard (writes only under `output/`): dropped; not in the spec. (module_map dropped list)
 - Choosing the backend or `--backend` flag: `backends`, `build`, `replay`.
 - Disk write limits, stdout target checks: dropped.

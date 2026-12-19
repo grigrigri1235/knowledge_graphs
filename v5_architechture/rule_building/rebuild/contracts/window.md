@@ -139,7 +139,7 @@ Inputs from `conversation` [S45, S47]: `conv.talk_before(step.index)` gives `Tal
 |---|---|
 | B49 | Fallback runs when no counted mention exists: no match ids, no message mentions one, or only agent messages with no user message after them mention one. `kind="fallback"`. (F6.57) |
 | B50 | The fallback window is the last agent message plus the last `FALLBACK_USER_TURNS`=2 user messages, in conversation order. One user turn = one user message. (F6.57, G6.25) |
-| B51 | Fallback messages are chosen from `talk_before(step.index)` after the floor, not only from the 8-message span. Messages at or before the floor never enter any window. (U6, F6.38) `[pending U6]` |
+| B51 | Fallback messages are chosen from `talk_before(step.index)` after the floor, not only from the 8-message span. Messages at or before the floor never enter any window. (U6, F6.38) `[1e:16]` |
 | B52 | Fewer than that exist: take what exists. No agent message: only the user messages. (G6.25) |
 | B53 | No messages at all (empty `talk_before`, or nothing after the floor): `first.msgs=()`, `kind="empty"`. `questions` then makes no LLM call. (F6.88, F6.89) |
 | B54 | `kind="empty"` only when `first` is empty. [S44] A non-empty first window with `kind="mention"` or `"fallback"` is never reported empty. `[B-X47]` (F6.88) |
@@ -182,6 +182,6 @@ No exit codes. Unreadable word-list file is treated as absent (B12).
 ## Seam requests: settled by S12, S45, S46
 None open.
 
-Doubts: (a) read/reply floor match is exact text equality; the spec says "holds the id", not whether case is ignored (C6.2). (b) "known ids" count failed executed calls too (G6.21 says "executed"). (c) B26: "never earlier than the update floor" has no extra work to do for tools with no target arg. (d) B51 is user decision U6, pending.
+Doubts: (a) read/reply floor match is exact text equality; the spec says "holds the id", not whether case is ignored (C6.2). (b) "known ids" count failed executed calls too (G6.21 says "executed"). (c) B26: "never earlier than the update floor" has no extra work to do for tools with no target arg. (d) B51 is decided (1e:16).
 
 covers: F6.8, F6.9, F6.24, F6.25, F6.26, F6.27, F6.28, F6.29, F6.30, F6.31, F6.32, F6.34, F6.35, F6.36, F6.37, F6.40, F6.41, F6.42, F6.43, F6.44, F6.45, F6.46, F6.47, F6.48, F6.49, F6.50, F6.51, F6.52, F6.53, F6.54, F6.55, F6.56, F6.57, F6.58, F6.59, F6.60, F7.46, F7.47, F9.4; context only: F6.38 (reason for the floor, used in B51/B56), F6.39 (tag doubts: owned by tagger/stage0, noted in B21 and Not in scope), F6.33 (owned by conversation, listed only for B26 of state)

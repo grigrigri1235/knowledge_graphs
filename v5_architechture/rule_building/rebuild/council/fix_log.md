@@ -14,3 +14,9 @@
 - followup 2 (guard/replay/questions/window): L12 in guard (`check(conv, step)`, `executed_before(step)`, `at(conv, step)`; `CheckRecord.step` = `Step.index`), replay B13. questions had no bare `i`. Guard example values fixed from questions. `MAX_KEY_ARGS` removed from window (owned by questions B28). Open: window `windows(conv, i, ...)` still takes a bare index (line ~46 uses `executed_before(i)`).
 - followup 3: L14 example `args and args['k'] > 5` (v5-old language_spec.py:100): empty args → `not_boolean`, missing key → `missing_argument`, both block. formula B41b + 2 RUNTIME_CLAIMS rows; stage1 P7 cites B41b. L15 window `windows(conv, step, ...)`, guard B5/B31 pass `step`. Open: stale `i` in conversation Interface 108-110 and window B2/B6/B31/B32/B41/B43/B51/B55. Fixture notation `args={}` is editor's own.
 - trace close: trace.py lists nothing. F2.41/F2.43/F2.46 (guard), F7.71 (build), F8.9 (replay), F9.9 (formula) context only. F6.25 → window B65 constants incl. `MAX_KEY_ARGS=2` (F6.25 names it; overrides followup 2's removal; questions B28 uses the same value). trace.py parses only the first `context only:` line per file.
+
+# Step 1e apply log (answers: all A, 2026-12-19)
+- questions/fact_eval: 12 tags (items 13, 15, 17-20). New questions B18a (set answers `block`/`allow`). Lead aligned B17, fact_eval `set_answers` type, questions Errors row, backends replay line to block/allow [1e:19].
+- guard/replay/window: 17 tags (items 11-14, 16, 17, 19). replay `--policy allow|block|unclear`, default allow.
+- Stage 1-2 (draft, draft_checks, formula, helpers, stage1): 14 tags (items 4, 6, 7, 8, 10, 18). stage1 P10 names `specs/question_style.md` (lead restored it from v5-old).
+- Item 23: lead made `~/.venvs/v5` (Python 3.12.15, pytest 9.2.0). `tests/v5`: 16 pass, 1 skip (azure.identity not installed in venv: no paid path to test).

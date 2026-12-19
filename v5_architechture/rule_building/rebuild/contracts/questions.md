@@ -85,14 +85,15 @@ B10. Answer `unclear` is turned into an outcome by `on_unclear` (rows below). `y
 B11. `on_unclear` rows above apply to answer `unclear` from call table rows T4/T5 only. (F6.76, F6.77, F6.78, F6.79, F7.39, F7.40)
 B12. No allow entry means no allow, so `unclear` blocks even when `on_unclear` is `allow`. This holds on the `on_unclear` path only, never on the empty window. (F6.78, F7.41)
 B13. Allow polarity: `questions` does not read `allow` values and never computes polarity. It only checks the entry has an `allow` mapping with a bool for each name in `facts`; a malformed `allow` → `unclear_block`. [S37] (F6.80, F7.40, F7.42)
-B14. [pending U2] [B-X28] Empty window: `windows.first` holds no message and the step is not a `respond` with non-empty reply text → no backend call, answer `no`, outcome `no`, branch `empty_window`, `calls == ()`. `on_unclear` does not apply. If a retry window exists it is ignored. A `respond` step with non-empty reply text is never `empty_window`: call 1 is sent with the `pending reply:` block and zero window lines. [pending U2] [B-X28] (F6.88, F6.89)
+B14. [B-X28] [1e:20] Empty window: `windows.first` holds no message and the step is not a `respond` with non-empty reply text → no backend call, answer `no`, outcome `no`, branch `empty_window`, `calls == ()`. `on_unclear` does not apply. If a retry window exists it is ignored. A `respond` step with non-empty reply text is never `empty_window`: call 1 is sent with the `pending reply:` block and zero window lines, so the judge sees only the pending reply. [1e:20] (F6.88, F6.89)
 B15. The empty-window `no` blocks only when "yes" allows. When "no" allows the step goes through. This is a documented limit, and `questions` must not add a belt. (F6.90, F7.43)
-B16. For the empty-window rule (B14), only `Window.msgs` count as messages, except that a `respond` step with non-empty reply text is never `empty_window` (B14). [pending U2] [B-X28] [S44] (F6.88, G6.26)
-B17. Set answers: `set_answer` is `yes` or `no` → no backend call, no quote check, no cache use. Result answer = `set_answer`, outcome = same, branch `set_answer`, `quote=None`. It beats the empty-window rule (checked first). Any other `set_answer` value → `QuestionEntryError`. (F6.91)
-B18. A set answer is never inverted by `questions`. A `NOT` around the question in the rule is applied by the formula to the fact value, not to the set answer, so a saved block still blocks. [pending: top doubt, see report] (F6.92)
+B16. For the empty-window rule (B14), only `Window.msgs` count as messages, except that a `respond` step with non-empty reply text is never `empty_window` (B14). [B-X28] [1e:20] [S44] (F6.88, G6.26)
+B17. Set answers: `set_answer` is `block` or `allow` (B18a) → no backend call, no quote check, no cache use. Result outcome = `set_answer`, branch `set_answer`, `quote=None`. `[1e:19]` It beats the empty-window rule (checked first). Any other `set_answer` value → `QuestionEntryError`. (F6.91)
+B18. A set answer is never inverted by `questions`. A `NOT` around the question in the rule is applied by the formula to the fact value, not to the set answer, so a saved block still blocks. [1e:19] (F6.92)
+B18a. [1e:19] Set answers are stored per question as `block` or `allow`, never `yes`/`no`; `NOT` never flips them. `replay --policy` takes `allow|block|unclear`. This replaces the `yes`/`no` set values in B17.
 B19. Quote check applies to every `yes` from a backend call (both calls) and to nothing else. A `no` or `unclear` carries no quote check. (F6.7, F6.82)
-B20. `quote_ok` passes when the normalized quote is non-empty and is a substring of the normalized text of ONE message whose speaker matches `entry["quote_from"]` [S44], taken from the window that call read. A quote that spans two messages fails. [pending U5] (F6.82)
-B21. Normalization (both quote and message): lower case; runs of whitespace → one space; strip ends; curly quotes `‘ ’ “ ”` → `' "`; remove `*` and backtick; nothing else. `_`, `#`, `-` stay. [pending U5] (F6.82)
+B20. `quote_ok` passes when the normalized quote is non-empty and is a substring of the normalized text of ONE message whose speaker matches `entry["quote_from"]` [S44], taken from the window that call read. A quote that spans two messages fails. The quote must also start and end on a word boundary, so `es` does not pass from `yes`. There is no v4 whole-span pre-check. [1e:15] (F6.82)
+B21. Normalization (both quote and message): lower case; runs of whitespace → one space; strip ends; curly quotes `‘ ’ “ ”` → `' "`; remove `*` and backtick; nothing else. `_`, `#`, `-` stay. [1e:15] (F6.82)
 B22. Speaker values: `user` matches speaker `user`; `agent` matches speaker `agent`; `either` matches both. Any other `quote_from` value → every quote fails, so a `yes` is unresolved. No widening to `either`. (F6.83, F6.84)
 B23. For a `respond` step the pending reply text counts as one more agent message for the quote check, both for `agent` and `either`. It is not in `Window.msgs`. [S44] (F6.85)
 B24. A quote that is only a speaker label fails. After normalization and stripping a trailing `:`, the quote equals `user` or `agent`. (F6.86)
@@ -107,8 +108,8 @@ B32. Window messages render as lines `user: <text>` / `agent: <text>` in convers
 B33. Cache: when `cache` is not None, `cache[key]` holds the raw backend text. A hit skips `backend.complete`, still counts as a call in `calls` (`cached=True`), and is parsed and quote-checked again. Only successful raw replies are stored. Errors, `AnswerPending`, `StaleAnswer` are never stored. (G6.11)
 B34. `request_key` = sha256 hex of `json.dumps([qid, wording, system, user], ensure_ascii=False, separators=(",", ":"))`. The same string is passed as `key` to `backend.complete(key, request)`. (G6.11)
 B35. No backend: `backend is None` and no `set_answer` → no call (checked after the set answer, before the empty window, see B42) [B-X27], outcome `error`, branch `error`, detail `no backend`. The caller turns that into the blocking value. (F7.38)
-B36. `AnswerPending` and `StaleAnswer` from the backend are not caught. They pass up so the check can be marked pending. [pending U7] (G6.9)
-B37. `PaidCallRefused` from `backend.complete` is re-raised unchanged. Other exceptions → `error`. [B-X31] Any other `BackendError` (or any `Exception` from `backend.complete`) → outcome `error`, branch `error`, detail = exception text, `answer=None`. It is not retried and not cached. The caller turns it into the blocking value. [pending U7] (G6.9, F6.80)
+B36. `AnswerPending` and `StaleAnswer` from the backend are not caught. They pass up so the check can be marked pending (replay exits 3 with a count). [1e:17] (G6.9)
+B37. `PaidCallRefused` from `backend.complete` is re-raised unchanged. Other exceptions → `error`. [B-X31] Any other `BackendError` (or any `Exception` from `backend.complete`) → outcome `error`, branch `error`, detail = exception text, `answer=None`. It is not retried and not cached. The caller turns it into the blocking value and logs it. [1e:17] (G6.9, F6.80)
 B38. A backend error in call 2 after a valid call 1 still gives `error` (not the call 1 answer). (F6.80)
 B39. Questions in one check run one after another; `ask` keeps no state between calls except `cache`. (G6.27)
 B40. A condition about the conversation goes to the LLM as a yes/no question; the step is then allowed or blocked by the rule. `questions` only supplies the yes/no/unclear outcome. (F2.23)
@@ -153,7 +154,7 @@ Conversation:
 user: <text>
 agent: <text>
 ```
-(`Conversation:` is followed by the lines of the window. With zero lines it is sent only for a `respond` step with non-empty reply text, see B14. [pending U2] [B-X28])
+(`Conversation:` is followed by the lines of the window. With zero lines it is sent only for a `respond` step with non-empty reply text, see B14. [B-X28] [1e:20])
 
 **SYSTEM_PROMPT** (text, fixed):
 ```
@@ -172,7 +173,7 @@ The action line names the step that is about to happen. It is not part of the co
 
 | Class | Raised when |
 |---|---|
-| `QuestionEntryError(ValueError)` | entry lacks a required key, `key_args` longer than 2, empty `second` at call 2, `set_answer` not yes/no |
+| `QuestionEntryError(ValueError)` | entry lacks a required key, `key_args` longer than 2, empty `second` at call 2, `set_answer` not block/allow [1e:19] |
 | `AnswerPending`, `StaleAnswer` (from `backends`) | passed through unchanged (B36) |
 
 No other exception leaves `ask`, except `PaidCallRefused` (B37). [B-X31] No exit codes here; `replay` owns exit 3.

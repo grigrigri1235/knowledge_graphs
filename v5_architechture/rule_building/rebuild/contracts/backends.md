@@ -56,8 +56,8 @@ def request_hash(request: Mapping[str, Any]) -> str: ...  # sha256 hex of canoni
 | B15 | `FakeBackend` has no model and no file I/O. It is the backend for run-time questions in tests. (F2.27) |
 | B16 | `CannedDraftBackend` returns drafts by `key` for e2e runs: `str` every time, a sequence in order. An unknown key or an exhausted sequence raises `BackendError`. It has no default. (G8.1) |
 | B17 | `CannedDraftBackend` records no state beyond the position in each sequence. It does not read files. (G8.1) |
-| B18 | `RealBackend(...)` construction accepts any arguments and does not fail. `RealBackend.complete` always calls `paid_gate.refuse("RealBackend")` and raises `PaidCallRefused`. It never builds a client and never touches the network. `[pending U9]` |
-| B19 | There is no approval flag, budget, call cap or `check_real_mode` path. Every run in the rebuild plan is $0. `[pending U9]` |
+| B18 | `RealBackend(...)` construction accepts any arguments and does not fail. `RealBackend.complete` always calls `paid_gate.refuse("RealBackend")` and raises `PaidCallRefused`. It never builds a client and never touches the network. [1e:22] |
+| B19 | There is no approval flag, budget, call cap or `check_real_mode` path. Every run in the rebuild plan is $0. [1e:22] |
 | B20 | (deleted, A1-X2) `make_backend` is gone. Build and replay name the backend classes directly. |
 | B21 | `request_hash` is sha256 of `json.dumps(request, sort_keys=True, separators=(",", ":"), ensure_ascii=False)` encoded utf-8, as lowercase hex. The same request in any key order gives one hash. (lead) |
 | B22 | Callers treat `AnswerPending` and `StaleAnswer` as "no answer yet". `questions`/`replay` mark the check `pending` and exit 3; `build` stops that stage and exits 3. Any other `BackendError` is the caller's error path (blocking value at run time, an aborted build (exit 2) at build; never a drop or a lost chunk) [A1-X1]. The mapping is owned by those modules; this module only raises. (U7, G2.11) |
@@ -108,7 +108,7 @@ Exit codes: none here. Mapping to 3 (pending) and 2 is done by `build` and `repl
 - Tagger prompt and parse: `tagger`. Stage 1 prompt and answer parse: `stage1`. Run-time question prompt and the quote check: `questions`.
 - What a pending or failed answer means for a check or a chunk: `questions`, `stage1`, `replay`, `build`.
 - Socket, client, litellm and judge blocks: `paid_gate`.
-- Approval, budget, price, ledger, real client (`make_client`, `Budget`, `check_real_mode`): dropped. `[pending U9]`
+- Approval, budget, price, ledger, real client (`make_client`, `Budget`, `check_real_mode`): dropped. [1e:22]
 - `MemoryStore`/`JsonlStore` answer caches: not in this module; the cache seam belongs to `questions`. (b 2.3)
 - `SavedBackend`, `AnswerNotSaved`: replaced by `FileBackend` and `AnswerPending`.
 
@@ -116,7 +116,7 @@ Exit codes: none here. Mapping to 3 (pending) and 2 is done by `build` and `repl
 
 - Callers must pass `key` values with only `[A-Za-z0-9_.-]`; `tagger` uses `tag_<domain>`.
 - `CannedDraftBackend` keeps its mapping constructor. `build` fills the mapping from `drafts_dir`: `<chunk id>.json` → key `stage1_<chunk id>`, `tags.json` → key `tag_<domain>`. `backends` knows nothing of that folder layout. `[S4]`
-- Replay builds its `--policy yes|no|unclear` answer as a callable `default` of `FakeBackend`, because question keys are hashes it cannot know. `[S3]`
+- Replay builds its `--policy allow|block|unclear` [1e:19] answer as a callable `default` of `FakeBackend`, because question keys are hashes it cannot know. `[S3]`
 - Open: none.
 
 covers: F2.24 (B2, B3), F2.26 (B1, B3), F2.27 (B12–B15). Context only: G2.9, U7, U9, G8.1, G3.12, G2.11 (cited in B lines); inventory b 2.2, 2.3, P7 (sources of B4–B10, B18–B19).

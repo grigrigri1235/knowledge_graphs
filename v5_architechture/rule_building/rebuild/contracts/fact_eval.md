@@ -29,7 +29,7 @@ class EvalContext:
     pending: Pending              # imported from `window`: .action, .args, .reply_text [S43]
     windows: Callable[[], Windows] | None   # lazy: called at most once per check, on the first question; None = no window available [S41]
     backend: Backend | None       # None = no answers hook
-    set_answers: Mapping[str, Answer] = field(default_factory=dict)   # question id -> "yes"|"no" [B-X10]
+    set_answers: Mapping[str, Literal["block", "allow"]] = field(default_factory=dict)   # question id -> "block"|"allow" [B-X10] [1e:19]
     cache: MutableMapping[str, str] | None = None
 
 class FactBook:
@@ -63,7 +63,7 @@ class UnknownFact(KeyError): ...
 | 9 | `helper_none_arg` [B-X6]: None record or None inside a list argument passed to a helper | helper call | blocking value |
 | 10 | `broken_item`: part `v5_broken('<name>')` | stub fact | blocking value, no question asked |
 | 11 | `unbound_name` [B-X6]: a name not bound (includes `<tool>__target` of an unknown-effect tool) | expression | blocking value |
-| 12 | `read_unknown` [B-X6]: any `db` / `db_all` read, absence tests included, when `ctx.db.label == "empty_db"` | expression [pending X.4] | blocking value |
+| 12 | `read_unknown` [B-X6]: any `db` / `db_all` read, absence tests included, when `ctx.db.label == "empty_db"` | expression [1e:18] | blocking value |
 | 13 | `no_backend`: question part, no `set_answers` entry, `ctx.backend is None` | question part | blocking value |
 | 14 | `backend_error`: `QResult.outcome == "error"` | question part | blocking value |
 | 15 | `unclear`: `QResult.outcome == "unclear_block"` | question part | blocking value |
@@ -77,12 +77,12 @@ B1. Every row of the table gives `FactResult(value=<blocking value>, how="blocki
 B2. The blocking value is the fact entry's `blocking_value` bool. A twin `<name>__bv_true` is an ordinary fact with its own `blocking_value`. The book treats all names the same. (F5.21, G5.7)
 B3. A fault in any part ends the fact at once. No later part is evaluated, even when the combine could have decided without it. Missing record included: the fact takes its blocking value, so `if_nonexistent` is never read at run time except in the construction check (B21). (F5.26, F5.27, F6.17)
 B4. A fault in a skip part gives the blocking value and the question is not asked. (F6.81, F6.21)
-B5. `AnswerPending` and `StaleAnswer` (from the backend, through `questions.ask`) are caught per fact. That fact gets `value=None`, `how="pending"`. `StaleAnswer` → `pending=(key + ":stale",)`. `AnswerPending` → `pending=(key,)`. [B-X11] `evaluate` goes on with the other names and never raises them. [S39] [pending U7] (G6.9)
+B5. `AnswerPending` and `StaleAnswer` (from the backend, through `questions.ask`) are caught per fact. That fact gets `value=None`, `how="pending"`. `StaleAnswer` → `pending=(key + ":stale",)`. `AnswerPending` → `pending=(key,)`. [B-X11] `evaluate` goes on with the other names and never raises them. [S39] [1e:17] (G6.9)
 B6. A helper exception is a `type_error` fault. `helpers.call` already deep-copies arguments and raises `HelperError(TypeError)` on any failure; [S25] `fact_eval` maps that to the fault and never lets it reach the guard. (F6.18)
 B7. [S25] There is no helper scope. `HelperSet` is immutable and stateless, so `evaluate` calls `helpers.call` directly. (F6.19)
 B8. `v5_broken(name)` is bound in the environment. It always raises a fault `broken_item`. A stub fact has exactly one part `a` (source `structure`) calling it, so no question is asked for a stub. (F6.22, F5.32)
 B9. A name that the expression uses but the environment does not bind is fault 11. This is how an unknown-effect tool's missing target row blocks. (F7.45)
-B10. On the empty DB (`ctx.db.label == "empty_db"`) every `db` and `db_all` call raises fault 12, even `db(...) is None` and `exists(db(...))`. Reads of `shown` and `events` still work. [pending X.4] (F6.99, F7.44)
+B10. On the empty DB (`ctx.db.label == "empty_db"`) every `db` and `db_all` call raises fault 12, even `db(...) is None` and `exists(db(...))`. Reads of `shown` and `events` still work. Only a missing env package gives the empty DB; other load errors stop. [1e:18] (F6.99, F7.44)
 
 ### Parts, combine and skip
 
@@ -97,7 +97,7 @@ B18. Skip path in words: evaluate `b` first. `b` true → `FactResult(value=skip
 B19. When the combine reaches question part `a`: (0) the `K` entry is `compiled.questions["questions"][id]` [S35]; the windows callable is called here, once per check, memoized by the guard [S41]; (1) if `a`'s question id has an entry in `ctx.set_answers`, use it; (2) else call `questions.ask(entry, ctx.pending, ctx.windows, ctx.backend, set_answer=…, cache=ctx.cache)`. The result is kept for the rest of this `evaluate` call, so a fact and its twin that share a question id ask once. (G6.27, F6.91)
 B20. Mapping of `QResult.outcome`: `yes` → part True; `no` → part False (empty window included); `unclear_allow` → the whole fact takes `entry["allow"][fact name]`, `how="allow"`, `allowed_unclear=True`, the combine is skipped (including `b`'s effect); `unclear_block`, `error` → fault 15 / 14, blocking value. A twin that shares the question reads its own `allow` entry. The allow value is used only when it is a bool; otherwise fault 15. [S37] (F6.76, F6.77, F6.78, F6.80, F7.40)
 B21. Construction checks, each raising `FactBookError`: a combine that does not parse; a combine atom that is not a part id; a part id unused by the combine; a question part whose id is not in `compiled.questions`; a question entry with `skip` set whose fact lacks part `b` or whose combine is not exactly the B17 string; a fact whose `if_nonexistent` (when present on a part) differs from the fact's `blocking_value`; a helper name used by a part that `HelperSet` lacks. [B-X12] A question part must be the last atom of its combine, else `FactBookError`. [B-X13] The `if_nonexistent` = `blocking_value` check applies to every part except the skip part `b`. Most of this duplicates `stage2.check`, which runs first. (G2.10, F5.26)
-B22. `evaluate(names, ctx)` evaluates each name once, in the order given, and returns a dict in that order. Names already evaluated in this call are reused. It does not decide the order or the laziness of questions across rules; the guard passes names in rule then atom order and passes every name its selected rules reach, even when the step is already blocked. [pending U3] (G6.5, G6.27)
+B22. `evaluate(names, ctx)` evaluates each name once, in the order given, and returns a dict in that order. Names already evaluated in this call are reused. It does not decide the order or the laziness of questions across rules; the guard passes names in rule then atom order and passes every name its selected rules reach, even when the step is already blocked, and the step stays pending until the answers arrive; it never allows early. [1e:13] (G6.5, G6.27)
 B23. A name not in `compiled.facts` raises `UnknownFact`. The guard's load check makes this impossible; the guard must treat it as a block. (F1.5)
 B24. `log_event` item: part `a` with source `event` and key `log_event: {tool, arg, ok}`. Value is True when some event in `ctx.db.events()` (dicts `{tool, real, args, ok, output}`, oldest first) has: O action name (`event["tool"]`, not `event["real"]`) equal to `log_event.tool`; [S42, S49] `ok` matching (`ok is True` → the event `ok` is True; `ok is False` → not done; `ok is None` → either); and, when `arg` is set, the context value matches (see below). Otherwise False. [B-X9] When `arg` is set, the context value is `ctx.pending.args[n]`, where `n` is the pending arg named by the one Bind for the event arg's `refers_to` (S36). An event whose `args` is None, or lacks `arg`, does not match. Event and pending args both use O arg names. [B-X9] Only executed calls are events; a blocked call is never one. (F6.23, G6.34, G6.16)
 B25. 0 or 2+ binds, or the bound arg absent from `ctx.pending.args` → fault 18. [B-X9] (G6.34)

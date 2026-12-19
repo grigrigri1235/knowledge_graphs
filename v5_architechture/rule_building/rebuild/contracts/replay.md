@@ -42,7 +42,7 @@ def bind_live(inputs: "DomainInputs", o: "Ontology", env: object) -> "StateSourc
 def main(argv: list[str] | None = None) -> int: ...                      # CLI, returns exit code
 ```
 
-CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--backend file|fake] [--answers DIR] [--policy yes|no|unclear] [--limit N] [--tasks 1,2] [--arm none] [--expect FILE]`
+CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--backend file|fake] [--answers DIR] [--policy allow|block|unclear] [--limit N] [--tasks 1,2] [--arm none] [--expect FILE]`
 
 ## Behavior
 
@@ -87,7 +87,7 @@ CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--b
 | B20 | A pending check is logged with decision `pending`, counted in `decisions["pending"]`, and its keys go to `pending_keys` and `pending.json`. The loop goes on: later steps are still checked, so one round collects every missing answer. (U7) |
 | B21 | After the answers are filled in, the same command run again gives no `pending`. Same inputs and same answers give the same `checks.jsonl`, byte for byte. (U7) |
 | B22 | A `StaleAnswer` (answer file does not match the question now asked) counts as pending and is listed in `pending_keys` with the suffix `:stale`. (U7) |
-| B23 | `--backend fake` uses `FakeBackend({}, default=<callable built from --policy>)` [S3]; `--policy` is `yes`, `no` or `unclear`, default `yes`. It never gives `pending`. The exact raw reply per policy: `unclear` → `{"answer":"unclear"}`. Other policies use set answers (guard `set_answers`), values per user item 1 (`--policy` may become `allow|block|unclear`). [B-X36] `[pending U1]` (G8.1) |
+| B23 | `--backend fake` uses `FakeBackend({}, default=<callable built from --policy>)` [S3]; `--policy` is `allow`, `block` or `unclear`, default `allow`. It never gives `pending`. The exact raw reply per policy: `unclear` → `{"answer":"unclear"}`. Other policies use set answers (guard `set_answers`) stored as `block`/`allow` per question; NOT never flips them. `--policy` takes `allow|block|unclear`. [B-X36] `[1e:19]` (G8.1) |
 
 ### Exit codes
 

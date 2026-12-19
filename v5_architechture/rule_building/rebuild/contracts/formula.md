@@ -98,7 +98,7 @@ def language_section() -> str: ...              # the prompt text, generated fro
 - B9. Refused forms → problem `refused_form`: attribute access `x.name`; methods other than `.get` (`.lower()`); `a if c else b`; slices; `*x`; dict display; set display; set and dict comprehension; `lambda`; `:=`; f-strings. (F4.80)
 - B10. Also refused, `refused_form` `[lead]`: bytes and complex literals, `await`, `yield`, keyword arguments except `tool` and `ok` on `events`, `**kwargs`, a comprehension target that is not a plain name, a loop variable that reuses `args`, `today`, a FUNCTIONS name, a helper name or an O item name [A2-X31 keeps this rule; stage1 P7 drops "no loop-variable rule"], a generator expression anywhere except as in B2. (F4.67; fail closed)
 - B11. `db`, `db_all`, `shown`, `shown_all`: the first argument must be a text constant → else problem `type_not_constant`; the text must be in `scope.types` → else problem `unknown_type`. (G4.13, F4.71, F4.72)
-- B12. `[pending U11]` `events(tool=X)`: X must be a text constant in `scope.actions`; `ok=` must be the constant True or False; anything else → problem `events_argument`. [A2-X27] If user item U11 is not kept: B12 accepts any text constant for `tool=`. (G4.12, F4.73)
+- B12. [1e:8] `events(tool=X)`: X must be a text constant in `scope.actions` (checked at build; a name that is not an O action makes the item a stub); `ok=` must be the constant True or False; anything else → problem `events_argument`. (G4.12, F4.73)
 - B13. A syntax error or an empty text → problem `syntax`. A problem list never raises; `check_expr` collects all problems it finds. (F4.65)
 - B14. The checker runs on every expression of every draft. A refused expression is never run. (F4.65, F4.66)
 - B15. `names_used(expr, scope)` returns the sorted distinct names in `scope.names` that appear as bare values. It leaves out `args`, `today`, loop variables, FUNCTIONS and helper names. Example F4.57 (a helper call, no item names) → `[]`. (F4.48, F4.57)
@@ -112,7 +112,7 @@ def language_section() -> str: ...              # the prompt text, generated fro
 - B21. `and` / `or` short-circuit left to right. A part that is never run cannot block. `False and 1/0` → False. `True or 1/0` → True. [lead]
 - B22. Compare chains (`a < b < c`) run pairwise left to right and stop at the first False. Each pair follows the compare rules. [lead]
 - B23. Bare names at run time: `args` → `env.args`; `today` → `env.today`; an item name → `env.names[name]`; a name missing from `env.names` → blocked, kind `unbound_name`. (F4.68)
-- B24. If any `Reader` method raises `ReadUnknown`, the expression is blocked, kind `read_unknown`. This holds for absence tests too (`db(..) is None`). It is how an empty database gives blocking values. `[pending X.4]` (X.4, C6.8)
+- B24. If any `Reader` method raises `ReadUnknown`, the expression is blocked, kind `read_unknown`. This holds for absence tests too (`db(..) is None`). It is how an empty database gives blocking values. [1e:18] Only a missing env package gives the empty DB; any other load error stops. On the empty DB every database read, including absence tests, takes the blocking value. (X.4, C6.8)
 - B25. `**` has no size limit. `10 ** 10 ** 8` may freeze the guard. This is a specified limit. Do not add a cap or a timer. Tests must not run it. (F4.81, F4.120)
 
 ### C. Blocking-value table 1: compare, absence, access
@@ -146,7 +146,7 @@ Each row: expression → result. "blocked" = `blocked=True` with the kind shown.
 | T24 | `date('2025-01-02') == today` with `today` = 2025-01-02 09:00:00 | False, always. Specified limit, keep. | | F4.97, F7.37 |
 | T25 | `date('bad') < today`; `date('2025-01-02') < today` with `today` None | blocked | `none_compare` | F4.85 |
 | T26 | `today is None`, `today` None | True | | F4.68, F4.84 |
-| T27 | `db(...)` or `db_all(...)` with a Reader that raises `ReadUnknown`, e.g. `db('t','a') is None` | blocked | `read_unknown` | B24 `[pending X.4]` |
+| T27 | `db(...)` or `db_all(...)` with a Reader that raises `ReadUnknown`, e.g. `db('t','a') is None` | blocked | `read_unknown` | B24 [1e:18] |
 | T28 | an item name missing from `env.names` | blocked | `unbound_name` | B23 |
 
 ### D. Blocking-value table 2: arithmetic, numbers, functions, logic
@@ -277,7 +277,7 @@ Check kinds (`Problem.kind`): `syntax`, `unknown_name`, `helper_as_value`, `arg_
 ## Seam requests: settled by S20, S23, S24
 - Settled: `Scope.from_o` source (S23); `ReadUnknown` is the one read error and `state` raises it (S24); the names and shapes of `atoms`, `polarity`, `names_used`, `check_expr` (S20).
 - Still true, no decision needed: `helpers`: `HelperSet.call(name, args)` must raise on every error. `Env.helpers` wraps it as `lambda *a: hs.call(name, list(a))`.
-- Still true: `stage2` uses `blocking_direction` for the twin decision; `guard`/`fact_eval` supply a `Reader` that raises `ReadUnknown` on the empty DB `[pending X.4]`.
+- Still true: `stage2` uses `blocking_direction` for the twin decision; `guard`/`fact_eval` supply a `Reader` that raises `ReadUnknown` on the empty DB [1e:18].
 - (S25 line deleted, A2-X28)
 
 covers: F4.27, F4.28, F4.64, F4.67, F4.68, F4.69, F4.70, F4.71, F4.72, F4.73, F4.74, F4.75, F4.76, F4.77, F4.78, F4.79, F4.80, F4.81, F4.82, F4.83, F4.84, F4.85, F4.86, F4.87, F4.88, F4.89, F4.90, F4.91, F4.92, F4.93, F4.94, F4.95, F4.96, F4.97, F4.98, F4.99, F4.100, F7.34, F7.35, F7.36, F7.37, F9.5; context only: F9.9 (pointer to the formula language and run-time rules, which B lines cover item by item) [trace], F1.6 (the three Reader/args sources live here; the source choice is stage2's); F9.11 ("more v4-file edits" is a ticket list, not a rule; its content is F4.90–F4.94, all covered) [A2-X37]
