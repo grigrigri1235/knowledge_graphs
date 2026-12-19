@@ -192,8 +192,10 @@ def _arg_vt(node: dict) -> str:
 def _enum(node: dict, orig: Any):
     for n in (node, orig):
         e = n.get("enum") if isinstance(n, dict) else None
-        if isinstance(e, list) and e and all(isinstance(x, (str, int, float, bool)) for x in e):
-            return list(e)
+        if isinstance(e, list):
+            e = [x for x in e if x is not None]
+            if e and all(isinstance(x, (str, int, float, bool)) for x in e):
+                return e
     return None
 
 
@@ -302,7 +304,11 @@ def build_o(inputs: DomainInputs, tags: TagResult) -> tuple[O, list[str]]:
         raise Stage0Error("tables is not a dict")
     specs = _build_types(tables)
 
-    schemas = inputs.tool_schemas or []
+    schemas = inputs.tool_schemas
+    if schemas is None:
+        raise Stage0Error("tool_schemas is None")
+    if not isinstance(schemas, list):
+        raise Stage0Error("tool_schemas is not a list")
     reals: list[str] = []
     for s in schemas:
         fn = s.get("function") if isinstance(s, dict) else None
