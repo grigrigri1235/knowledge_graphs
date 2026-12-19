@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import copy
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field as _dc_field
+from datetime import datetime
 from pathlib import Path
 
 from v5 import stage2
@@ -15,13 +16,19 @@ from v5.splitter import Chunk, Sentence
 
 @dataclass
 class FakeO(O):
-    domain: str
-    types: list
-    subtypes: list
-    tools: list
-    items: list
+    domain: str = "d"
+    types: list = _dc_field(default_factory=list)
+    subtypes: list = _dc_field(default_factory=list)
+    tools: list = _dc_field(default_factory=list)
+    items: list = _dc_field(default_factory=list)
     about: str | None = None
     schema_version: int = 1
+
+    def __post_init__(self):
+        self.types = list(self.types)
+        self.subtypes = list(self.subtypes)
+        self.tools = list(self.tools)
+        self.items = list(self.items)
 
     def tool(self, name):
         return next((t for t in self.tools if t.name == name), None)
@@ -76,7 +83,10 @@ class FakeO(O):
         return None
 
     def actions(self):
-        return list(self.tools)
+        out = list(self.tools)
+        if not any(t.name == "respond" for t in out):
+            out.append(Tool(name="respond", writes=False, kind="respond", args=[]))
+        return out
 
     def unknown_effect_tools(self):
         return [t.original or t.name for t in self.tools if t.writes and t.effect is None]
@@ -270,3 +280,181 @@ def compile_lib(rules, *, o=None, chunks=None, warnings=None):
 
 
 # --- formula fakes (added later) ---
+import math as _math
+
+from v5 import formula as _formula
+from v5.formula import Env, ReadUnknown, Scope
+from v5.ontology import Type as _Type
+
+SC = Scope(types=frozenset({"t", "reservation", "user"}),
+           names=frozenset({"limit", "gold_tier"}),
+           helpers={"h1": 1, "h2": 2}, actions=frozenset({"book", "cancel"}))
+
+_DEFAULT_TABLES = {
+    ("t", "a"): {"k": 1, "n": 3, "m": "gold"},
+    ("t", "nan"): {"f": _math.nan},
+    ("t", "inf"): {"f": _math.inf},
+    ("t", "big"): {"f": 1e308},
+    ("t", "txt"): {"n": "x"},
+    ("t", "nul"): {"n": None},
+    ("t", "bl"): {"n": True},
+    ("t", "dt"): {"d": datetime(2025, 1, 2)},
+}
+_DEFAULT_ALL = {"t": [{"p": 2, "n": 1}, {"p": 5, "n": 2}], "user": []}
+_DEFAULT_EVENTS = {("book", True): [{"tool": "book", "ok": True}]}
+
+
+class FakeReader:
+    """Reader fake. Every call is recorded in .calls as (method, args, kwargs)."""
+
+    def __init__(self, tables=None, all_tables=None, events_map=None):
+        self.tables = dict(_DEFAULT_TABLES if tables is None else tables)
+        self.all_tables = dict(_DEFAULT_ALL if all_tables is None else all_tables)
+        self.events_map = dict(_DEFAULT_EVENTS if events_map is None else events_map)
+        self.calls = []
+
+    def _rec(self, m, a, k):
+        self.calls.append((m, a, k))
+
+    def db(self, kind, oid):
+        self._rec("db", (kind, oid), {})
+        return self.tables.get((kind, oid))
+
+    def db_all(self, kind):
+        self._rec("db_all", (kind,), {})
+        return self.all_tables.get(kind, [])
+
+    def shown(self, kind, oid):
+        self._rec("shown", (kind, oid), {})
+        return self.tables.get((kind, oid))
+
+    def shown_all(self, kind):
+        self._rec("shown_all", (kind,), {})
+        return self.all_tables.get(kind, [])
+
+    def events(self, tool=None, ok=None):
+        self._rec("events", (), {"tool": tool, "ok": ok})
+        return self.events_map.get((tool, ok), [])
+
+
+class RaisingReader:
+    def __init__(self, exc):
+        self.exc = exc
+        self.calls = []
+
+    def _raise(self, m, a):
+        self.calls.append((m, a, {}))
+        raise self.exc
+
+    def db(self, *a, **k):
+        self._raise("db", a)
+
+    def db_all(self, *a, **k):
+        self._raise("db_all", a)
+
+    def shown(self, *a, **k):
+        self._raise("shown", a)
+
+    def shown_all(self, *a, **k):
+        self._raise("shown_all", a)
+
+    def events(self, *a, **k):
+        self._raise("events", a)
+
+
+R0 = FakeReader()
+RU = RaisingReader(ReadUnknown())
+
+E0 = Env(scope=SC, args={"k": 7}, today=datetime(2025, 1, 2, 9, 0, 0),
+         names={"limit": 5, "gold_tier": "gold"},
+         helpers={"h1": lambda a: a, "h2": lambda a, b: a + b}, reader=R0)
+E_args0 = Env(scope=SC, args={}, today=E0.today, names=dict(E0.names),
+              helpers=dict(E0.helpers), reader=R0)
+E_today_none = Env(scope=SC, args={"k": 7}, today=None, names=dict(E0.names),
+                   helpers=dict(E0.helpers), reader=R0)
+E_nonames = Env(scope=SC, args={"k": 7}, today=E0.today, names={},
+                helpers=dict(E0.helpers), reader=R0)
+
+
+def make_env(**overrides):
+    """Fresh Env from E0 with fields replaced (mutable fields copied)."""
+    kw = dict(scope=E0.scope, args=dict(E0.args), today=E0.today,
+              names=dict(E0.names), helpers=dict(E0.helpers), reader=E0.reader)
+    kw.update(overrides)
+    return Env(**kw)
+
+
+def counting(fn, order=None):
+    def wrapper(*a, **k):
+        wrapper.n += 1
+        if order is not None:
+            order.append(fn)
+        wrapper.order = order if order is not None else wrapper.order
+        return fn(*a, **k)
+    wrapper.n = 0
+    wrapper.order = order if order is not None else []
+    return wrapper
+
+
+def ret_helper(value):
+    return lambda a=None, *r, **k: value
+
+
+def raise_helper(exc):
+    def f(*a, **k):
+        raise exc
+    return f
+
+
+def type_(name):
+    return Type(name, "id", [], {})
+
+
+def tool_(name):
+    return Tool(name, False, "read", [])
+
+
+def code_item(name, expr, derived_from=(), broken=False):
+    return Item(name, "code", "added", ["S1"], list(derived_from),
+                extra={"expr": expr, "value_type": "boolean", "broken": broken,
+                       "broken_reason": "r" if broken else None})
+
+
+def non_code_item(name, skip=None):
+    return Item(name, "non_code", "added", ["S1"], [],
+                extra={"question": "q?", "second": "s", "quote_from": "user",
+                       "key_args": [], "skip": skip,
+                       "skip_value": None if skip is None else False,
+                       "on_unclear": "block", "broken": False,
+                       "broken_reason": None})
+
+
+def helper_item(name, params, python="def f(a):\n    return a\n"):
+    return Item(name, "helper", "added", ["S1"], [],
+                extra={"params": list(params), "docstring": "d", "python": python})
+
+
+def db_item(name):
+    return Item(name, "db_field", "layer0", [], [], extra={"type": "t", "path": "k"})
+
+
+def subtype_(name, test, broken=False):
+    return Subtype(name, "t", test, "added", ["S1"], broken=broken)
+
+
+class CheckHelperFake:
+    """Fake for v5.helpers.check_helper; records (src, name, params) calls."""
+
+    def __init__(self, result=()):
+        self.result = list(result)
+        self.calls = []
+
+    def __call__(self, src, name, params):
+        self.calls.append((src, name, params))
+        return list(self.result)
+
+
+def patch_check_helper(monkeypatch, result=()):
+    fake = CheckHelperFake(result)
+    monkeypatch.setattr("v5.helpers.check_helper", fake)
+    return fake
