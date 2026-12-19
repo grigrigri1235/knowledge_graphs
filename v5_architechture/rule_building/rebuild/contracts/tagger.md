@@ -42,7 +42,7 @@ class TaggerError(ValueError): ...   # malformed tool_schemas only
 
 ## Behavior
 
-Source choice
+### Source choice
 - B1. `table` not None → `source="table"`, `backend` is never called, no `request`/`answer`. (F3.47, F3.66)
 - B2. `table` None and `backend` not None → `source="tagger"`: exactly one `backend.complete("tag_<domain>", request)` call, with `request = tagger_request(tool_schemas)`, a dict `{system, user}`. [S1] (F3.47, F3.63, F2.4, F9.3)
 - B3. Both None → `source="none"`, `tags == {}`, log says every tool is a write with unknown effect. Code never infers an effect from schema or tool-name words. (F3.50, F3.52, F3.47)
@@ -50,20 +50,20 @@ Source choice
 - B5. The tagger makes one call per domain, not per tool. (F2.4, F3.63)
 - B6. The tagger step is the only LLM step before Stage 0. `get_tags` does no other model call. (F3.11 context in stage0; F2.4)
 
-Table path
+### Table path
 - B7. A table entry that is text → `Tag(tag=<text exactly as given>, None, None, None)`. No strip, no lower-casing: `" READ "` stays `" READ "` and later counts as not read. (F3.48, F3.53, F3.54)
 - B8. A table entry that is an object → `Tag(tag=obj.get("tag"), target_arg=obj.get("target_arg"), target_type=obj.get("target_type"), None)`. `tag` that is not text → `Tag.tag=None`. Extra keys are ignored. (F3.48)
 - B9. A table entry that is `True`/`False`, `None`, a number or a list → `Tag(None, None, None, None)`: no tag. (F3.49)
 - B10. A tool the table leaves out → `Tag("unclear", None, None, "not in the table")` and a `tool_unclear` log line. A table key that names no domain tool is ignored with a `table_key_ignored` line. Every tool whose table `Tag.tag` is None also gets a `tool_unclear` line (`table entry has no tag`). (F3.51, F3.76)
 - B11. `get_tags` never guesses: a `Tag.tag` outside read/update/create (for example `write`, `Read`) is passed through unchanged; Stage 0 turns it into unknown effect. (F3.53, F3.54, F3.52)
 
-Prompt
+### Prompt
 - B12. `tagger_request` shows the model only each tool's `name`, `description` and `parameters`, in schema order, as JSON (indent 2, `ensure_ascii=False`). It shows no type names, no DB data, no policy. Same input → same request dict; this is about `request["user"]`. [A1-X45] (F3.63, F3.59)
 - B13. `TAGGER_SYSTEM` (`request["system"]`) contains these three sentences verbatim [A1-X45]: (a) ``Adding a record under a parent is `create`, even if the parent's id is an argument.`` (b) `Give target_type as the kind of row the call changes.` (c) `A call that sends, notifies or pays outside the system is a change, not a read.` (F3.80, F3.81, F3.82, C3.4)
 - B14. `TAGGER_SYSTEM` (`request["system"]`) asks for one JSON object `{"tools": [...]}`, one row per tool, each row with exactly the five keys `tool`, `tag`, `target_arg`, `target_type`, `reason`, and says `tag` is one of `read`, `update`, `create`, `unclear`. (F3.64, F3.65)
 - B15. A malformed `tool_schemas` item (no `function.name` text, or a name used twice) → `TaggerError`. Nothing is sent. (inputs)
 
-Answer parse (`parse_answer`)
+### Answer parse (`parse_answer`)
 - B16. Answer not JSON, or JSON with no list under `tools`, or any JSON object with a repeated key → whole answer unusable. Every tool gets `Tag("unclear", None, None, "answer unusable")`. One `answer_unusable` line plus one `tool_unclear` line per tool. (F3.68)
 - B17. A row that is not an object, or whose `tool` is not text → ignored; `row_ignored` line. (F3.69, F3.76)
 - B18. A row whose `tool` names no tool of the domain → ignored; `row_ignored` line. (F3.70, F3.76)
@@ -76,11 +76,11 @@ Answer parse (`parse_answer`)
 - B25. For a used row, `target_arg`, `target_type` and `reason` are copied unchanged, whatever their type. The tagger does not check them against the schema. A wrong answer whose target fields match each other is accepted here (known hole). (F3.83, F7.58)
 - B26. Rows for `read` are kept with their fields as given. (F3.64)
 
-Backend errors
+### Backend errors
 - B27. Any backend exception (`BackendError`, `AnswerPending`, `StaleAnswer`, network, a missing file answer, an answer written for an earlier version of the request) propagates out of `get_tags` unchanged. No error becomes a tag. The build stops or goes pending. (F3.67)
 - B28. If `backend.complete` returns something that is not text, it counts as `answer unusable` (B16), and `TagResult.answer` is None. (lead, Session C seam)
 
-Log and counts
+### Log and counts
 - B29. Every ignored row and every unclear tool has a log line. [A1-X46] Fallback lines are not counted here: `TagResult.fallback_count` is deleted, and build B27 counts `stage0.log` lines in `FALLBACK_EVENTS` only. [A1-X46] (F3.76, F3.78)
 - B30. Model and cache: the tagger asks the backend for key `tag_<domain>`; which real model answers is the backend's business. (F2.5 context)
 
