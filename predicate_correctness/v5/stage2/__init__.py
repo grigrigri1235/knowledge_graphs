@@ -233,7 +233,7 @@ def compile(o: "O", rules: "list[Rule]", chunks: "list[Chunk]", *,
 
 def check(c: Compiled) -> list[str]:
     """Cross-file consistency problems; [] when fine. Never raises."""
-    from v5.stage2.check import run_check
+    from v5.stage2.checker import run_check
     try:
         return run_check(c)
     except Exception as e:

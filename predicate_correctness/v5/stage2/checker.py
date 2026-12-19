@@ -32,7 +32,10 @@ def run_check(c) -> list[str]:
     _keys(p, "facts.json", fa, {"schema_version", "domain", "facts"})
     _keys(p, "questions.json", qs, {"schema_version", "domain", "questions"})
     _keys(p, "rule_table", rt, {"version", "domain", "rules", "facts", "counts"})
-    if p:
+    need_rs = {"rules", "rule_ids", "predicates", "action_names", "circuits", "sentences", "dispositions"}
+    if (not isinstance(rs, dict) or not need_rs <= set(rs) or not isinstance(fa, dict) or "facts" not in fa
+            or not isinstance(qs, dict) or "questions" not in qs or not isinstance(rt, dict)
+            or not {"rules", "facts"} <= set(rt)):
         return p
     facts, qd, preds = fa["facts"], qs["questions"], rs["predicates"]
     actions = rs["action_names"]
