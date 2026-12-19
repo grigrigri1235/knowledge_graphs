@@ -140,7 +140,10 @@ def parse_answer(raw: str) -> tuple[Answer, str, str] | None:
         return None
     s = raw.strip()
     if len(s) >= 6 and s.startswith("```") and s.endswith("```"):
-        s = s[3:-3].strip()
+        s = s[3:-3]
+        if s.startswith("json") and s[4:5].isspace():
+            s = s[4:]
+        s = s.strip()
     try:
         obj = json.loads(s, object_pairs_hook=_no_dupes)
     except (ValueError, RecursionError):
