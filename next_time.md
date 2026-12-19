@@ -58,6 +58,9 @@ First messages (one per session; each starts in its own terminal):
 /chief-of-staff Phase 2, group G3 (paid gate + guard + runtime) of v5_architechture/rule_building/rebuild_plan.md, per next_time.md "Phase 2". Make worktree branch v5-p2-g3 from v5-extract. paid_gate first (Opus builder), then conversation, state, window, questions, fact_eval, guard (Opus builder), replay. Per lane: Sonnet case designer, Opus case reviewer, Sonnet test writers, builder, Opus code reviewer (Fable for paid_gate and guard). Subagents under 100k tokens and well under 10 minutes, lead context under 200k. Read RB/briefs/phase2_common.md first and follow it (blind tests, tests worktree v5-p2-g3-tests, per-group files RB/p2/g3/). Merge into v5-extract when green. End with the handoff steps in next_time_g3.md.
 ```
 
+## Session C status (2026-12-19)
+Session C part 1 handed off. Next lead: start at `v5_architechture/rule_building/rebuild/session_c/handoff.md`.
+
 ## After phase 2: Session C (one session)
 Runs only after G1, G2 and G3 have all merged into `v5-extract`.
 ```
