@@ -28,3 +28,9 @@ Format: `## AR-<module>-<n>`: contract line, the change, the reason, what it blo
 - draft B19: `atom_case` cannot be reached. formula B26/B29 send any upper-case word or bad atom to `bad_token`, so the parse fails first and draft reports `condition_parse` (B18).
 - Proposed: "draft B19: remove `atom_case`, or say an atom that is not lower case is reported as `condition_parse` (formula B29 `bad_token`)."
 - Blocks: nothing (no case written for `atom_case`). No block/allow, cost or run-shape effect.
+
+## AR-stage0-1 (2026-12-19, Opus case reviewer, stage0 Q13)
+- A domain tool named `respond` becomes `respond_tool` with original `respond`. The generic tool is also named `respond`. ontology B16 rejects a tool name equal to another tool's original. So validate fails, stage0 B3 raises `Stage0Error`, build exits 2.
+- Options: (a) keep: such a domain cannot build (exit 2, clear message); (b) exempt the generic `respond` from the B16 original-name check; (c) rename the domain tool's original-name check scope.
+- Lead recommends (b): B16 exists to stop two real tools mapping to one name; the generic `respond` has no real name.
+- Blocks: ST0-152 only. Airline and retail have no tool named `respond` (not checked against tool lists by the lead; reviewer said so only for the fixture). Run shape for an odd domain only: listed in user_questions.md.
