@@ -315,7 +315,6 @@ def _execute(run: _Run, gate, start_count: int) -> None:
             run.warn("stage0", None, parts[2].split(": ")[0] if len(parts) > 2 else None,
                      parts[1], line)
     s["stage0_fallback_lines"] = fb
-    _save_o(run, o)
     run.note("stage0", f"lines={len(log0)}")
     chunks = splitter.split(inputs.policy_text)
     run.note("split", f"chunks={len(chunks)}")
