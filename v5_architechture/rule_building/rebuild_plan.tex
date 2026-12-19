@@ -1,0 +1,212 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{style/v5doc}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds}
+\tikzset{
+  code/.style={draw=v5blue,rounded corners=3pt,fill=v5blue!12,align=center,minimum height=9mm,text width=2.05cm,font=\scriptsize},
+  llm/.style={draw=v5amber,rounded corners=3pt,fill=v5amber!18,align=center,minimum height=9mm,text width=2.05cm,font=\scriptsize},
+  data/.style={draw=black!60,fill=black!6,align=center,minimum height=9mm,text width=2.05cm,font=\scriptsize},
+  gate/.style={draw=black!70,fill=white,align=center,font=\scriptsize\bfseries,rounded corners=6pt,inner sep=3pt},
+  arr/.style={-{Stealth[length=2.2mm]},thick,color=black!75},
+}
+\sloppy\setlength{\emergencystretch}{3em}
+\begin{document}
+\doctitle{v5 rebuild plan}{Made 2026-12-19, session 4, from a grilling with the user. Status: waiting for approval. Nothing below runs before that.}
+
+\begin{v5box}
+\textbf{Goal.} Rebuild v5 from the spec, not from the current code. The current code has 92 known findings and does not follow the spec.
+
+\textbf{Done} means three things hold (phase 3):
+(1) a blind test suite passes, all at \$0;
+(2) a fresh Fable review of spec vs new code finds 0 blocker gaps;
+(3) one airline stand-in run goes end to end.
+\end{v5box}
+
+\begin{v5warn}
+\textbf{The walls.}
+\begin{itemize}
+\item Tests are blind to code. A test agent sees only signatures in the skeleton.
+\item Builders never edit \code{tests/}. Each builder commit is checked with \code{git diff --name-only}.
+\item If a test and the code disagree, the code is wrong by default.
+\item Every test and run is \$0. Sessions B and C run with the API keys unset.
+\end{itemize}
+\end{v5warn}
+
+\dochead{1. Phases and gates}
+\begin{center}
+\begin{tikzpicture}[x=0.97cm,y=0.78cm]
+% Session A
+\node[code] (s0) at (0,0) {Step 0\\save, delete};
+\node[llm] (a) at (2.6,0.6) {1a spec readers\\6 Sonnet $\parallel$};
+\node[llm] (b) at (5.2,0) {1b map +\\contracts\\Opus lead};
+\node[llm] (c) at (7.8,0.7) {1c traps\\Sonnet low $\parallel$};
+\node[llm] (d) at (7.8,-0.7) {1d council\\Fable + Opus $\parallel$};
+\node[data] (e) at (10.4,0) {1e user batch\\gaps only};
+\node[code] (f) at (13.0,0) {1f freeze +\\skeleton};
+\node[llm] (a2) at (2.6,-0.7) {1a' v4 inventory\\2 Opus $\parallel$};
+\draw[arr] (s0)--(a); \draw[arr] (s0)--(a2); \draw[arr] (a2)--(b); \draw[arr] (a)--(b);
+\draw[arr] (b)--(c); \draw[arr] (b)--(d);
+\draw[arr] (c)--(e); \draw[arr] (d)--(e); \draw[arr] (e)--(f);
+\begin{scope}[on background layer]
+\node[draw=black!50,fill=black!3,rounded corners=4pt,fit=(s0)(a)(b)(c)(d)(e)(f),inner sep=7pt,label={[font=\scriptsize\bfseries,anchor=south west,inner sep=2pt]north west:Session A: step 0 + phase 1 (contracts)}] (SA) {};
+\end{scope}
+% Session B
+\node[code] (pg) at (1.4,-6.6) {paid gate lane first};
+\node[llm] (des) at (1.4,-5.2) {designer\\Opus};
+\node[llm] (wr) at (4.6,-4.6) {writers\\Sonnet $\times$2--4};
+\node[llm] (bu) at (4.6,-5.8) {builder\\Opus};
+\node[llm] (e2e) at (8.2,-6.9) {e2e lane: designer, writers, builder};
+\node[code] (mer) at (12.4,-5.2) {lead merges\\green lanes};
+\draw[arr] (des)--(wr); \draw[arr] (des)--(bu);
+\draw[arr] (wr)--(mer); \draw[arr] (bu)--(mer);
+\draw[arr] (e2e)--(mer); \draw[arr] (pg)--(des);
+\begin{scope}[on background layer]
+\node[draw=black!50,fill=black!3,rounded corners=4pt,fit=(des)(wr)(bu)(e2e)(mer)(pg),inner sep=7pt,label={[font=\scriptsize\bfseries,anchor=south west,inner sep=2pt]north west:Session B: phase 2 (one lane per module, own worktree; 2--3 sessions)}] (SB) {};
+\end{scope}
+% Session C
+\node[llm] (r) at (4.0,-10.6) {3a Fable review\\2 agents $\parallel$};
+\node[llm] (sr) at (4.0,-11.7) {3b stand-in run\\Sonnet, Haiku $\parallel$};
+\node[code] (rep) at (9.5,-11.15) {3c report\\.tex $\to$ PDF};
+\draw[arr] (r)--(rep); \draw[arr] (sr)--(rep);
+\begin{scope}[on background layer]
+\node[draw=black!50,fill=black!3,rounded corners=4pt,fit=(r)(sr)(rep),inner sep=7pt,label={[font=\scriptsize\bfseries,anchor=south west,inner sep=2pt]north west:Session C: phase 3 (acceptance)}] (SC) {};
+\end{scope}
+% gates
+\draw[arr] (SA.south) -- ++(0,-0.75) node[gate,midway,right=2mm] {gate: contracts frozen} ;
+\draw[arr] (SB.south) -- ++(0,-0.75) node[gate,midway,right=2mm] {gate: all tests green at \$0};
+\node[gate] at ($(SC.south)+(0,-0.6)$) {gate: 0 blocker gaps $\Rightarrow$ done};
+\end{tikzpicture}
+\end{center}
+Blue is code or plain steps. Orange is an LLM agent. Grey is the user. Every session starts with the user typing \code{/chief-of-staff <first message>}. Every session ends with the \code{handoff} steps: append to \code{decisions.md}, rewrite \code{next\_time.md}, commit with named paths.
+
+\footnotesize\renewcommand{\code}[1]{\texttt{#1}}
+\dochead{2. Sources}
+In order of precedence:
+\begin{enumerate}
+\item \code{report/report\_full.tex} (sections in \code{report/full/sec\_*.tex}) is the spec.
+\item \code{report/design\_sheet.md}: the same facts as a list. \code{[decided, not built]} facts are part of the spec.
+\item \code{specs/O\_format.md}, \code{draft\_format.md}, \code{v4\_formats.md}: file formats.
+\item \code{decisions.md}: history only. The report wins over it.
+\end{enumerate}
+Not sources. \code{report/interface\_card.md} describes the old code and is stale. \code{review/p12\_review.md} (92 findings) and \code{council\_valid/agreed.md} are traps for the design to avoid, not a fix list. Design agents may read them. Test agents may not. Old code at tag \code{v5-old} is a reference for builders only.
+
+Spec rules that bind every agent:
+\begin{itemize}
+\item Limits the report documents are specified behavior. Example: section 7 rows, such as \code{'1000' <= '90'} being True. Builders must not ``fix'' them.
+\item A hole caused by what the model writes is fixed in the Stage 1 prompt only. No code default covers for the model.
+\item The sheet section ``Outline blocks the sources contradict'' goes into the user batch (1e).
+\item Every test and run is \$0.
+\item Void spec lines: the section 8 ``proof gates'' and ``validators carried over from v4'' no longer apply, because v4 is deleted. Readers and reviewers do not flag them as gaps. No paid call. No \code{--backend real}.
+\end{itemize}
+
+\dochead{3. Roles}
+{\small\begin{tabularx}{\linewidth}{@{}L{2.3cm}L{2.5cm}YY@{}}
+\toprule
+\hd{Role} & \hd{Model} & \hd{Reads} & \hd{Never reads} \\
+\midrule
+spec reader & Sonnet medium & one spec section, its sheet section, formats & code, \code{review/} \\
+v4 inventory & Opus medium & \code{v5-old} outside extract, \code{vendor/tgr} & --- \\
+design lead & Opus high (the session) & facts, the two deep-module skills & code \\
+contract drafter & Sonnet medium & facts, lead's module map & code \\
+trap checker & Sonnet low & 92 findings, contracts & code \\
+council & Fable xhigh, Opus xhigh & spec, facts, contracts, traps & code \\
+test designer & Opus medium & contracts, facts, \code{tdd} & code, \code{v5-old}, \code{review/} \\
+test writer & Sonnet medium/low & one case list, contracts, skeleton signatures & code bodies, \code{v5-old}, \code{review/} \\
+builder & Opus medium (low if short) & contracts, facts, tests, \code{v5-old} & never edits \code{tests/} \\
+arbiter & Fable high & spec, contracts, the disputed test & code \\
+spec-gap reviewer & Fable xhigh & spec, new code & old code, \code{review/} \\
+\bottomrule
+\end{tabularx}}
+
+\dochead{4. Model rules}
+\begin{tabularx}{\linewidth}{@{}L{4.6cm}Y@{}}
+\toprule
+\hd{Task kind} & \hd{Model, effort} \\
+\midrule
+Easy or short & Sonnet 5.5, low or medium \\
+Medium or hard & Opus 5.5, medium (high for leads) \\
+Subtle, mistakes are costly & Fable, high or xhigh \\
+Council & Fable xhigh + Opus 5.5 xhigh, nobody else. Fable wins a disagreement. \\
+\bottomrule
+\end{tabularx}
+\begin{itemize}
+\item Shorter task means lower effort.
+\item Use many subagents in parallel in every step, not one.
+\item Sonnet may say ``I don't agree'' to the Opus lead. They debate. The lead makes the final call.
+\end{itemize}
+
+Other walls:
+\begin{itemize}
+\item A builder who thinks a test is wrong flags it in \code{disputes.md}. The arbiter rules. If the spec is unclear, the question goes to the user.
+\item Only the lead edits \code{contracts.md}. Every change after freeze goes in \code{rebuild/amendments.md} with its reason.
+\end{itemize}
+
+\dochead{5. Session A: step 0 and phase 1 (contracts)}
+\textbf{Step 0: save, then delete.} The lead does it, or one Sonnet low agent.
+\begin{enumerate}
+\item Scan untracked \code{output/v5\_*} for keys (\code{sk-}, \code{api\_key}). Commit them (about 11 MB). Leave \code{output/refactor\_baseline/runs/*} (v4, 60 MB) untracked.
+\item Commit the session-3 and session-4 docs under \code{v5\_architechture/} with named paths.
+\item Tag \code{v5-old}. Push \code{v5-extract}, \code{w0a-paid-gate} and the tag.
+\item Delete with \code{git rm -r}, not \code{rm -rf}, so only tracked files go. Only \code{\_\_pycache\_\_} is ignored in these folders (checked). Then list what is left. Delete all our code, v4 and v5 alike (user: ``don't care about v4, might be best even''). Delete \code{tracker/}, \code{scripts/}, \code{tests/}, \code{tracker.egg-info/}, \code{data/v5/}. Also delete v4 hand-made data the spec forbids v5 to read: \code{data/facts}, \code{rule\_tables}, \code{rules}, \code{questions}, \code{tool\_table.json}.
+\item Keep: \code{vendor/tgr} (third-party guard host), \code{data/partner\_runs} (saved conversations), \code{data/policies}, \code{tasks}, \code{splits.json}, \code{manifests}, \code{output/}, \code{pyproject.toml}, \code{third\_party/}. User confirmed. Any v4 piece the spec needs is listed in the 1b map and ported by a builder from \code{v5-old}.
+\item Commit ``v5 rebuild step 0''. Nothing should import the deleted code (grep the kept files).
+\item W0-A is not merged. The paid gate is rebuilt from the spec.
+\end{enumerate}
+
+\textbf{1a. Spec readers} (6 Sonnet medium, parallel), one per section: 3 Stage 0, 4 Stage 1, 5 Stage 2, 6 Stage 3 guard, 7 failures and gates and one for sections 1, 2, 8 and 9 (section 9 says which v4 parts v5 kept). Each writes \code{rebuild/facts/sec\_N.md}: numbered facts \code{F<sec>.<n>} with source lines, gaps, and contradictions between report, sheet and formats.
+
+\textbf{1a'. v4 inventory} (2 Opus medium, parallel, same time as the readers). v4 was about 31,000 lines in \code{tracker/} outside \code{extract/}. They read \code{v5-old} outside \code{tracker/extract/}, and where \code{vendor/tgr} calls into it. Output \code{rebuild/v4\_inventory.md}: per piece, what it does, its interface, and which spec stage needs it (guard host, formula language, fact eval, state, runner, offline replay, env loader). Interfaces only, no code. Only the lead and the council read it.
+
+\textbf{1b. Module map and contracts.} The Opus lead reads all facts and the two deep-module skills (as criteria only, no HTML report). It writes the module map: modules, the facts each owns, where the code lives. The old guard sat in v4's \code{guard/}, \code{facts/}, \code{state/}, which are deleted. So the map names every v4 piece the spec needs and its new home. Sonnet drafters (one per module, parallel) write each contract: functions, inputs and outputs, file formats, errors, exit codes, covered fact ids. The lead merges them into \code{rebuild/contracts.md}. The contracts must include, as the user decided: a \$0 guard (network block, judge stub, refusal of every paid call), and a run-time backend that reads answers from files, so Haiku can answer as luna in phase 3.
+
+\textbf{1c. Trap check} (3--4 Sonnet low, parallel, split the 92 findings). Each finding is: covered by contract X, not covered, or no longer applies. Output \code{rebuild/traps.md}.
+
+\textbf{1d. Council} (Fable xhigh + Opus xhigh, parallel). Each reviews \code{contracts.md} against facts, \code{traps.md} and the deep-module criteria. They agree a fix list. Fable wins. The lead applies it.
+
+\textbf{1e. User batch.} Spec gaps where behavior is not stated, plus the sheet's contradiction section. One numbered list, each with a recommendation. Nothing else goes to the user. The user does not review the contracts.
+
+\textbf{1f. Freeze and skeleton} (parallel). Sonnet low agents write every module file with contract signatures, bodies \code{raise NotImplementedError}. One Opus medium agent writes \code{tests/v5/conftest.py}: network blocked, no paid client can be built. It lands before any agent runs guard code. One Sonnet low agent writes \code{rebuild/trace.md}: fact id $\to$ module $\to$ case ids. Check that pytest collects \code{tests/v5/}. Commit contracts v1, skeleton, conftest.
+
+\dochead{6. Session B: phase 2 (tests and build)}
+One lane per module from the map, plus one end-to-end lane. The first lane is the paid gate: every paid call path, \code{vendor/tgr} included, refuses unless approved. It lands before any agent runs guard code outside pytest. The v4 ports make this phase big: plan for 2--3 sessions. The lead orders lanes so Stage 0 to Stage 2 finish first. Each lane has its own worktree and owns its files. Per lane, all at once:
+\begin{enumerate}
+\item \textbf{Test designer} (Opus medium) writes \code{rebuild/cases/<module>.md}: case id, input, expected output or error, source fact id. Public interface only (per \code{tdd}). It fills its rows in \code{trace.md}.
+\item \textbf{Test writers} (2--4 Sonnet medium/low) each take a slice and write \code{tests/v5/test\_<module>\_*.py}. Every test must fail against the skeleton with \code{NotImplementedError}, not an import error.
+\item \textbf{Builder} (Opus medium) starts from the contracts at the same time and may read \code{v5-old}. When tests land, it makes them pass in case-list order.
+\end{enumerate}
+\textbf{End-to-end lane.} An Opus medium designer writes cases from Stage 0 to the guard. It uses a made-up domain written from the spec, plus the airline and retail policies with canned drafts that Sonnet writers produce from the policy text.
+
+Rules:
+\begin{itemize}
+\item Disputes go to \code{disputes.md}, then the arbiter (Fable high). Unclear spec goes to the user.
+\item v4 is gone. A port of a v4 piece is tested like any other module.
+\item The lead merges each lane into \code{v5-extract} when it is green.
+\item If the session runs out, the next one picks up lane by lane from \code{next\_time.md}.
+\end{itemize}
+\textbf{Gate:} every test in \code{tests/v5/} passes at \$0.
+
+\dochead{7. Session C: phase 3 (acceptance)}
+3a and 3b run in parallel. 3c comes after.
+\begin{itemize}
+\item \textbf{3a. Spec-gap review.} 2 Fable xhigh agents: sections 3--5, and 6--7. Each reads the spec and the new code. Output: gaps tagged blocker or minor. A blocker goes back as a phase-2 case plus fix, then the review reruns on the changed parts.
+\item \textbf{3b. Stand-in run on airline.} Sonnet 5.5 medium plays gpt-5.3-codex. It writes the tagger and Stage 1 answers into files, with many agents in parallel. Haiku 5.5 plays gpt-6-luna. It answers the run-time questions from the request files, many agents in parallel. Output goes to \code{output/v5\_rebuild\_standin/}. Size: about 10 airline dev conversations (user agreed, details later).
+\item \textbf{3c. Report.} A short \code{.tex} to PDF, plus an artifact: what was built, test counts, gaps, run results, checked page by page.
+\end{itemize}
+\textbf{Gate:} the three goal conditions hold.
+
+\dochead{8. Skills, where used}
+\begin{itemize}
+\item \code{chief-of-staff}: the user starts every session with it.
+\item \code{codebase-design}, \code{improve-codebase-architecture}: 1b and 1d, as design criteria.
+\item \code{tdd}: test designers and builders. \code{grilling}: 1e batch format. \code{handoff}: end of every session.
+\item \code{wayfinder}: session 4 only. The plan replaced a map.
+\end{itemize}
+
+\begin{v5box}
+\textbf{Questions, all answered.}
+\begin{itemize}
+\item \textbf{Q1 (answered): delete v4 too.} The keep list in step 0 is confirmed. \code{vendor/tgr} is third-party code the guard plugs into. \code{data/partner\_runs} holds the conversations the stand-in run replays.
+\item \textbf{Q2 (answered, details later):} stand-in run size, about 10 airline dev conversations.
+\end{itemize}
+\end{v5box}
+\end{document}

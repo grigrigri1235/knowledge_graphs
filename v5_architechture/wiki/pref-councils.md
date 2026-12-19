@@ -12,3 +12,9 @@ Category: User preferences. Related: [window councils](council-window.md), [drop
 - Effect council ([council effect](council-effect.md)): Fable, Opus, Sonnet, two phases. The user's split rule: "dont care, go with what an independent fable thinks". An independent Fable judge outside the council broke the tie. This adds a third way to settle a split, besides the user deciding.
 - Formula council ([council formula](council-formula.md)): 2 Fable and 1 Opus, three phases (alone, after reading a rundown document, then a meeting with final recommendations). The result is one page, written by a Sonnet high agent through `/write-claude-leads`. This SUPERSEDES "one brief, two phases" for that council only.
 - The user decided the two splits by reading the result page and choosing the "Result" column, then reversed one later the same day with a reason of his own ([formula decision](dec-formula-language.md)).
+
+## Session 3 addition (2026-12-18)
+- On 2026-12-18 (session 3) the user said: minor questions go to a council of Fable, Sonnet and Opus instead of to the user. First each member reviews the problem alone and reaches a conclusion; then they meet, discuss and decide. First use: `rule_building/council_report/` (report questions Q23-Q25 and the dropped-rule gate Q13).
+
+## Session 4 change (2026-12-19)
+- For the v5 rebuild, the user set the council to Fable xhigh and Opus 5.5 xhigh only. When they disagree, Fable wins. This SUPERSEDES the Fable/Sonnet/Opus council for that work. Source: `rule_building/rebuild_plan.md`.
