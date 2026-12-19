@@ -1,6 +1,7 @@
 # v5 rebuild: module map (step 1b part 1)
 
 Design lead, 2026-12-19. Gap ids (G, C, X, U) are settled in `gaps_resolved.md`. Drafter briefs: `drafter_briefs.md`.
+Spec audit, 2026-12-19: interface cells of rows 3, 8, 17, 20, 21 rechecked against code at HEAD; the other rows were not rechecked. Call edges are in section 2a. The truth for an interface is the "Interface" section of `contracts/<module>.md`.
 
 ## 1. Package layout
 - Code: `predicate_correctness/v5/`. Tests: `predicate_correctness/tests/v5/`.
@@ -16,12 +17,12 @@ Opus-builder modules in phase 2 are marked **[Opus]**. The rest get a Sonnet or 
 |---|---|---|---|---|---|
 | 1 | `paid_gate` **[Opus]** | `paid_gate.py` | $0 guard: socket/IMDS block, client and litellm refusal, TGR judge and user-sim stub, v4-data read tripwire, refusal counter | `install(*, forbid_reads=()) -> Gate`; `Gate.refused()`; `Gate.count()`; `refuse(what)`; `PaidCallRefused` | — |
 | 2 | `envload` | `envload.py` | read DB tables, tool schemas, policy, today, env tool code; no `tau_bench` import; narrow "no package" rule | `load_domain(domain, *, env_root=None, policy_path=None) -> DomainInputs`; `EnvLoadError` | — |
-| 3 | `ontology` | `ontology/__init__.py`, `ontology/names.py` | O model, load/save/validate, lookups, all naming rules | `O.load/save/validate/from_dict`; `o.tool/tool_by_real/item/kind`; `names.tool_names/type_name/item_name/is_name/RESERVED`; `OntologyFormatError` | — |
+| 3 | `ontology` | `ontology/__init__.py`, `ontology/names.py` | O model, load/save/validate, lookups, all naming rules | `ontology.load(path)`, `ontology.save(o, path)`, `ontology.validate(o, *, content_check)`, `ontology.from_dict(d)`; `o.tool/tool_by_real/item/kind`; `names.tool_names/type_name/item_name/is_name/RESERVED`; `OntologyFormatError` | — |
 | 4 | `backends` | `backends.py` | one LLM seam; adapters file, fake, canned-draft, refused-real. `FileBackend` = the run-time file answer backend (user decision) | `Backend.complete(key, request) -> str`; `FileBackend`, `FakeBackend`, `CannedDraftBackend`, `RealBackend`; `AnswerPending`, `StaleAnswer`, `BackendError` | paid_gate |
 | 5 | `tagger` | `tagger.py` | tag intake (table, tagger, none), tagger prompt, strict answer parse | `get_tags(domain, tool_schemas, *, table=None, backend=None) -> TagResult` | backends |
 | 6 | `stage0` | `stage0.py` | types, id fields, FKs, tools, args, refers_to, owner, tag checks, layer-0 items, Stage 0 log | `build_o(inputs, tags) -> (O, log_lines)` | ontology, envload, tagger |
 | 7 | `splitter` | `splitter.py` | chunks and global sentence ids | `split(policy_text) -> list[Chunk]`; `numbered(chunks) -> str` | — |
-| 8 | `formula` **[Opus]** | `formula/check.py`, `evaluate.py`, `condition.py`, `language_spec.py` | expression checker, names used, evaluator with blocking-value rules, condition grammar, prompt language section | `check_expr(expr, scope)`; `names_used(expr, scope)`; `evaluate(expr, env)`; `parse_condition/atoms/eval_condition/polarity`; `language_section()` | helpers, ontology |
+| 8 | `formula` **[Opus]** | `formula/check.py`, `evaluate.py`, `condition.py`, `language_spec.py` | expression checker, names used, evaluator with blocking-value rules, condition grammar, prompt language section | `check_expr(expr, scope)`; `names_used(expr, scope)`; `evaluate(expr, env, *, allow_value=False)`; `parse_condition/atoms/eval_condition/polarity`; `language_section()` | helpers, ontology |
 | 9 | `helpers` | `helpers.py` | helper static check; run with deep copies; any error = blocking value | `check_helper(src, name, params)`; `HelperSet.from_o(o).call(name, args)` | — |
 | 10 | `draft` | `draft.py` | lenient read, shape/field problems, apply to O, render question, logged fix-ups | `from_dict`; `validate_draft(d, o, chunk, rules)`; `apply_draft(draft, o, rules, chunk_id) -> Applied`; `render_question(item)`; `strip_runner_keys(d)`; `DraftError` | ontology, formula, helpers |
 | 11 | `draft_checks` | `draft_checks/__init__.py`, `field_check.py` | check rounds: O merge, field check, args per rule, skips; stub/drop to fixpoint | `check_and_fix(draft, o, rules, chunk) -> Outcome` | draft, ontology, formula, helpers |
@@ -30,16 +31,101 @@ Opus-builder modules in phase 2 are marked **[Opus]**. The rest get a Sonnet or 
 | 14 | `build` | `build.py` (`python -m v5.build`) | driver, run folder, clear old files, log, `warnings.jsonl`, `summary.json`, gates, exit codes, smoke mode | `run_build(cfg) -> BuildResult(exit_code, summary)` | envload, tagger, stage0, splitter, stage1, stage2, backends, paid_gate |
 | 15 | `conversation` | `conversation.py` | parse tau-bench chat messages into talk, calls with outputs, steps; "done" test | `parse(messages) -> Conversation`; `.steps`, `.talk_before(i)`, `.executed_before(i)`; `is_done(output)` | — |
 | 16 | `state` | `state.py` | DB at the check: live, rebuilt (replay), empty; shown, events, today, label | `source_for(inputs, o, *, live_env=None).at(conv, i) -> DbView` | envload, ontology, conversation |
-| 17 | `window` | `window.py` | the six-step window rule | `windows(conv, i, pending, o, *, words=None) -> Windows` | conversation, ontology |
+| 17 | `window` | `window.py` | the six-step window rule | `windows(conv, step, pending, o, *, words=None) -> Windows`; `widen(ws, quote_from) -> Windows` | conversation, ontology |
 | 18 | `questions` | `questions.py` | run-time question flow: 2-call table, quote check, on_unclear, empty window, set answers, cache, run-time prompt | `ask(entry, pending, windows, backend, *, set_answer=None, cache=None) -> QResult` | backends, conversation, window |
 | 19 | `fact_eval` | `fact_eval.py` | evaluate compiled facts: code, question, skip, log_event, stub parts; fault = blocking value | `FactBook(compiled, o, helpers).evaluate(names, ctx) -> {name: FactResult}` | formula, helpers, questions, window, state, stage2 |
-| 20 | `guard` **[Opus]** | `guard.py` | real name → O action, select rules, evaluate, allow/block, check log; episode protocol object | `Guard.load(dir, *, backend, state_source, words=None)`; `.check(conv, i) -> CheckRecord`; `EpisodeGuard.new_episode/check/commit`; `GuardLoadError` | stage2, ontology, fact_eval, state, window, questions, conversation, helpers |
-| 21 | `replay` | `replay.py` (`python -m v5.replay`) | offline driver over saved conversations, pending rounds, e2e harness, live-DB bind seam | `replay(convs, guard, *, out_dir) -> ReplayResult`; `load_saved(path, *, select=None)`; `bind_live(env)` | guard, state, envload, conversation, backends, paid_gate |
+| 20 | `guard` **[Opus]** | `guard.py` | real name → O action, select rules, evaluate, allow/block, check log; episode protocol object | `Guard.load(dir, *, backend, state_source, words=None)`; `.check(conv, step, set_answers={}) -> CheckRecord`; `EpisodeGuard.new_episode()`, `.check(state, executed, msg, index, pos=0, replies=()) -> dict`, `.commit(state, rec)`; `online_guard(guard, *, make_conversation=None)`; `GuardLoadError` | stage2, ontology, fact_eval, state, window, questions, conversation, helpers |
+| 21 | `replay` | `replay.py` (`python -m v5.replay`) | offline driver over saved conversations, pending rounds, e2e harness, live-DB bind seam | `replay(convs, guard, *, out_dir, expect=None, set_answers=None, backend_name="file", gate=None, gate_start=None) -> ReplayResult`; `load_saved(path, *, select=None, domain=None)`; `bind_live(inputs, o, env)` | guard, state, envload, conversation, backends, paid_gate |
 
 Opus reasons, one line each:
 - `paid_gate`: a missed path costs money; Managed Identity works with no key, and audit hooks are permanent and process-wide.
 - `formula`: dozens of exact blocking-value rows (None, NaN, overflow, bool not a number) and build-vs-run agreement; small slips fail open.
 - `guard` (with `fact_eval`, same builder): allow/block, blocking-value twins and the polarity of question answers decide every fail-open case.
+
+## 2a. Call edges (code at HEAD)
+
+One edge per line. `A -> B` means module A uses module B.
+Plain edge: A imports B at run time. Edge marked `(passed in)`: A imports B only under `if TYPE_CHECKING:`, and gets the B object as an argument.
+Source: the `import` lines of `predicate_correctness/v5/` at HEAD (2026-12-19), read with Python `ast`. These edges win over the "depends on" column of section 2.
+No v5 import: `paid_gate`, `envload`, `ontology`, `helpers`, `splitter`, `conversation`.
+
+Base:
+backends -> paid_gate
+tagger -> backends (passed in)
+formula -> helpers
+formula -> ontology
+
+Build chain (stage0 -> stage1 -> stage2, driven by build):
+stage0 -> ontology
+stage0 -> envload (passed in)
+stage0 -> tagger (passed in)
+draft -> formula
+draft -> helpers
+draft -> ontology
+draft -> splitter (passed in)
+draft_checks -> draft
+draft_checks -> formula
+draft_checks -> ontology
+draft_checks -> splitter (passed in)
+stage1 -> backends
+stage1 -> draft
+stage1 -> draft_checks
+stage1 -> formula
+stage1 -> ontology
+stage1 -> splitter
+stage2 -> formula
+stage2 -> ontology
+stage2 -> splitter
+stage2 -> draft (passed in)
+build -> paid_gate
+build -> envload
+build -> backends
+build -> tagger
+build -> stage0
+build -> splitter
+build -> stage1
+build -> stage2
+build -> formula
+build -> ontology
+
+Run side (into guard):
+state -> formula
+state -> conversation (passed in)
+state -> envload (passed in)
+state -> ontology (passed in)
+window -> conversation (passed in)
+window -> ontology (passed in)
+questions -> backends
+questions -> paid_gate
+questions -> window
+fact_eval -> formula
+fact_eval -> helpers
+fact_eval -> questions
+fact_eval -> stage2
+fact_eval -> backends
+fact_eval -> paid_gate
+fact_eval -> ontology (passed in)
+fact_eval -> state (passed in)
+fact_eval -> window (passed in)
+guard -> conversation
+guard -> fact_eval
+guard -> formula
+guard -> helpers
+guard -> stage2
+guard -> window
+guard -> paid_gate
+guard -> backends (passed in)
+guard -> questions (passed in)
+guard -> state (passed in)
+
+Top:
+replay -> guard
+replay -> state
+replay -> conversation
+replay -> envload
+replay -> ontology
+replay -> backends
+replay -> paid_gate
 
 ## 3. Fact ownership
 

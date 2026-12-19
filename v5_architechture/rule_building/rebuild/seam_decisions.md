@@ -1,6 +1,6 @@
 # Seam decisions (step 1b merge, seam judge, 2026-12-19)
 
-Inputs: `seam_log.md`, `interfaces_digest.md`, `module_map.md`, single contract sections, data folders (files only).
+Inputs: `seam_log.md`, `interfaces_digest.md` (now a stub; old text at 3d0a670), `module_map.md`, single contract sections, data folders (files only).
 Rule used: the module that defines a type owns its shape and names; callers adapt. The spec beats `specs/O_format.md` (plan "Sources" order).
 
 ## Decisions
@@ -32,7 +32,7 @@ Rule used: the module that defines a type owns its shape and names; callers adap
 - S18. Rename `formula.Outcome` → `formula.EvalResult`. Reason: `Outcome` belongs to draft_checks (S38).
 - S19. `eval_condition(tree, values)`: `values: Mapping[str, bool | Callable[[], bool]]`. Evaluation goes left to right with short-circuit. A callable is called at most once and only when its atom is needed. A value that is not a bool → `TypeError`. Stage 2 passes plain bools (strict use). fact_eval and guard may pass callables (lazy use). Reason: one function serves both; the skip part `b` must short-circuit before the question (stage2 B17).
 - S20. `atoms(tree) -> list[str]`, distinct, first-appearance order (takes a tree, not text). `polarity(tree) -> dict[str, Literal["pos","neg","both"]]`; an atom not in the tree is not a key. `names_used(expr, scope) -> list[str]`, sorted, distinct, O names only; names outside `scope` are ignored. `check_expr(expr, scope) -> list[Problem]`. Callers adapt (draft_checks wanted set/str forms; stage2 wanted +1/-1 sets). Stage 2 maps `pos/neg/both` to the file words `positive/negative/both`.
-- S21. Add `formula.rewrite_events_tools(expr, rename: Mapping[str, str]) -> str`: rewrites only constant `tool=` arguments of `events(...)`. Owner formula (it owns the parser); user stage2 B20.
+- S21. Superseded: `rewrite_events_tools` was deleted (A2-X36, formula B47; stage2 B20 deleted, A2-X52). `events(tool=)` keeps the O action name. Old text: add `formula.rewrite_events_tools(expr, rename: Mapping[str, str]) -> str`: rewrites only constant `tool=` arguments of `events(...)`. Owner formula (it owns the parser); user stage2 B20.
 - S22. Add `formula.content_problems(o) -> list[OProblem]`: B56 `derived_from` = names used, expression, `skip`, subtype test and helper static checks (calls `helpers.check_helper`); skips broken records. `build`, `draft`, `draft_checks`, `stage2` pass it as `content_check`. Reason: formula already depends on helpers and ontology; ontology has no deps.
 - S23. `Scope.from_o(o)` builds from `o.types`, non-helper items plus subtype names (`names`), helper items with param counts, `o.actions()`. Subtype names are bare names too: stage2 B16 writes a parent subtype's name as an expression.
 - S24. `formula.ReadUnknown` is the one "cannot answer" read error. `state` raises it (drop `StateUnknown`). A missing row is not an error: `db()`/`shown()` return None and formula applies its own blocking row.
@@ -77,7 +77,7 @@ Rule used: the module that defines a type owns its shape and names; callers adap
 - S53. `TagResult.request: dict | None` (the S1 dict). Build writes `<run>/tagger/request.json` and `<run>/tagger/answer.txt` from `TagResult`.
 
 ### User items
-- S54. user: Stage 1 prompt block P10 needs `lessons/question_style.md`, deleted in sweep 1722bfb (kept at `v5-old`). Recommend: restore it as an asset at `predicate_correctness/v5/stage1/assets/question_style.md`, because the spec names it as Stage 1 prompt input.
+- S54. user: Stage 1 prompt block P10 needs `lessons/question_style.md`, deleted in sweep 1722bfb (kept at `v5-old`). Recommend: restore it as an asset at `predicate_correctness/v5/stage1/assets/question_style.md`, because the spec names it as Stage 1 prompt input. Dropped: the asset folder was never made. The one source path is `v5_architechture/rule_building/specs/question_style.md`; the prompt holds a copy as a constant (stage1 P10).
 
 ## Edits per contract
 
@@ -144,7 +144,7 @@ Rule used: the module that defines a type owns its shape and names; callers adap
 2. Interface: rename `Outcome` → `EvalResult`. S18
 3. Interface/Behavior: `eval_condition` takes bools or callables, short-circuit left to right, each callable once; non-bool → `TypeError`. S19
 4. Interface: `names_used` ignores names outside `scope`. S20
-5. Interface: add `rewrite_events_tools(expr, rename) -> str`. S21
+5. Interface: add `rewrite_events_tools(expr, rename) -> str`. S21. Superseded: deleted by A2-X36.
 6. Interface: add `content_problems(o) -> list[OProblem]`, its checks and the broken-record skip. S22
 7. `Scope.from_o`: `names` includes subtype names; built from `o.types`, `o.items`, `o.subtypes`, `o.actions()`. S23
 8. Seam requests: delete (all settled: S20, S23, S24, S25).
