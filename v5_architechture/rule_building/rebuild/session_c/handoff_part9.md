@@ -15,7 +15,7 @@ Worktree `/home/azureuser/code_projects/.claude/worktrees/session-c-p5`, branch 
 
 ## In flight when this was written (they commit on their own; check `git log`)
 - P1 review done 2e40fdd (0 high/2 med/12 low). Sonnet fixing its rows in sec_0-sec_3 ("Spec fix: P1 review rows").
-- Sonnet fixing P2 rows in sec_4 ("Spec fix: P2 review rows"); Sonnet fixing P3 rows in sec_5-9, terms, figs ("Spec fix: P3 review rows").
+- P2 rows fixed a88f88f (12 of 15; 3 low layout rows skipped, page layout not rechecked). Sonnet fixing P3 rows in sec_5-9, terms, figs ("Spec fix: P3 review rows").
 - Opus concretizer SHEET → `SA/edits_SHEET.md`; Opus concretizer LOG → `SA/edits_LOG.md`. Then Sonnet implementers per group (brief_implement.md).
 
 ## Next
