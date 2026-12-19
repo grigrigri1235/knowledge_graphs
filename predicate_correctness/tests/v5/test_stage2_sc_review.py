@@ -1,8 +1,10 @@
-"""Session C review O9 / O10-3 cases for stage2 (FX-S2). O10-1, O10-2 wait for a ruling."""
+"""Session C review O9 / O10-3 cases for stage2 (FX-S2). O10-1/2 follow ruling R2."""
 import copy
 import pytest
 
-from g2_fakes import code, compile_lib, lib_o, non_code, patch_g1, rule
+from g2_fakes import code, compile_lib, lib_o, non_code, patch_g1, rule, subtype
+from test_fact_eval_a import FakeHelpers
+from v5.fact_eval import FactBook
 from v5 import stage2
 from v5.stage2 import CompiledFormatError
 
@@ -93,3 +95,66 @@ def test_O10_3_reader_of_kept_stub_is_stub():
     o.items.append(code("uses_kept", "kept_q", ("S7",)))
     c = compile_lib([R("NOT kept_q AND uses_kept", ("S5", "S7"))], o=o)
     assert _stubbed(c, "uses_kept")
+
+
+# ---- O10-1 / O10-2 (ruling R2) ----
+def _k_of(c, item):
+    return next(k for k, e in c.questions["questions"].items() if e["item"] == item)
+
+
+def _o_conf():
+    o = lib_o()
+    o.subtypes.append(subtype("conf_member", "member", item="user_confirmed"))
+    o.subtypes.append(subtype("senior_conf", "conf_member", expr="member__tenure > 5"))
+    return o
+
+
+def test_O10_1_subtype_parent_question_part_is_last():
+    o = _o_conf()
+    c = compile_lib([R("senior_conf", ("S5", "S9"))], o=o)
+    f = c.facts["facts"]["senior_conf"]
+    assert f["parts"]["a"]["source"] != "question"
+    assert f["parts"]["a"]["question"] is None
+    assert f["parts"]["p"]["source"] == "question"
+    assert f["parts"]["p"]["question"] == _k_of(c, "user_confirmed")
+    assert f["combine"] == "a AND p"
+
+
+def test_O10_1_subtype_parent_question_check_clean_and_book_builds():
+    o = _o_conf()
+    c = compile_lib([R("senior_conf", ("S5", "S9"))], o=o)
+    assert stage2.check(c) == []
+    FactBook(c, o, FakeHelpers())
+
+
+def test_O10_2_code_reaching_two_questions_is_stub():
+    o = lib_o()
+    o.items.append(code("both_q", "user_confirmed and user_asked_renew", ("S7",)))
+    c = compile_lib([R("both_q", ("S5", "S7"))], o=o)
+    f = c.facts["facts"]["both_q"]
+    assert f["stub"]["reason"] == "reaches several questions"
+    assert f["stub"]["by"] == "stage2"
+    assert list(f["parts"]) == ["a"]
+    assert f["parts"]["a"]["expr"] == "v5_broken('both_q')"
+    assert f["parts"]["a"]["question"] is None
+    assert not [e for e in c.questions["questions"].values() if "both_q" in e["facts"]]
+    assert stage2.check(c) == []
+    FactBook(c, o, FakeHelpers())
+
+
+def test_O10_2_subtype_a_and_p_both_reach_question_is_stub():
+    o = lib_o()
+    o.subtypes.append(subtype("conf_member", "member", item="user_confirmed"))
+    o.subtypes.append(subtype("both_sub", "conf_member", item="user_asked_renew"))
+    c = compile_lib([R("both_sub", ("S5", "S9"))], o=o)
+    f = c.facts["facts"]["both_sub"]
+    assert f["stub"]["reason"] == "reaches several questions"
+    assert list(f["parts"]) == ["a"]
+    assert stage2.check(c) == []
+
+
+def test_O10_2_check_flags_question_source_without_id():
+    def f(c):
+        c.facts["facts"]["user_asked_renew"]["parts"]["a"]["question"] = None
+    probs = tampered(f)
+    assert len(probs) == 1
