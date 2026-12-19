@@ -15,3 +15,6 @@ Category: User preferences. Related: [how we work](how-we-work.md), [stage 1 sub
 
 ## Session 3 additions (2026-12-18)
 - On 2026-12-18 (session 3) the user said: "we won't run actual runs. we just build the code." So the paid gpt-5.3-codex run is out of this work (`rule_building/decisions.md`, "User decisions 2026-12-18 (session 3)"). Supersedes the session-2 line above that the paid run "still needs a separate OK" as an open next step. Not asked yet: off for good, or only out of scope here.
+
+## Session C part 4 (2026-12-19)
+- On 2026-12-19 (part 4) the user said: do not ask unless major; minor decisions go to Fable; progress past major decisions as far as possible and park those for the user. If a handoff is needed, start a new coordinator session with the full handoff and skills. Source: `rule_building/rebuild/session_c/log.md` part 4.

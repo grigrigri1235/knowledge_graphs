@@ -95,3 +95,7 @@
 - User ruling 2026-12-19 (A3 review item 3): no --first-call-only flag; old baselines not needed. Items 1, 2, 4 ruled minor by user, delegated to Fable (F1 bad args = block, F2 cap per message, footer counter reset).
 - 2026-12-19 A3 review F1/F2 landed (tests 9567a91, code 0a16c46, suite 4731 pass). Lead ruling: bad-args call is not a guard block, never runs, count unchanged (builder: also unchanged when earlier calls in that message ran; new result key n_invalid_args). Footer: deliberate refusals dropped by fixture (8adbdfb, 0af8a32); public gate snapshot/restore in progress.
 - 2026-12-19 gate snapshot()/restore() public API (9bee849); conftest and tests use it, no direct leak-wiping resets. Full suite 4734 pass, 4 skip, footer refused 0.
+
+## 2026-12-19 part 4
+- Start at dfe61d5. Goal: 3 stand-in fixes (standin_results.md §5), blind tests first, then $0 stand-in rerun + report. Recon agents: recon_part4_fix{1,2,3}.md.
+- User 2026-12-19 part 4: away. Do not ask unless major. Minor decisions go to Fable. Progress past major decisions as far as possible; park them for the user. If handoff needed, start a new coordinator session with full handoff + skills.
