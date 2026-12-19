@@ -36,3 +36,4 @@
 - 2026-12-19: O14 (fact_eval) GAPS: 0 blocker, 1 should (O14-1 nested subtype unclear_allow flag/question result not passed to guard record; verdict right). Prior 5 fixes landed.
 - 2026-12-19: O11b (build) CLEAN: 0 blocker, 0 should, 3 nits. review_build_2 fix landed; --tags passes table= correctly.
 - 2026-12-19: O13 (state/questions) GAPS: 1 blocker O13-1 (shown() never finds records whose id field stage0 added, B20 [L8]; state.py:302-309; airline user.id_field=user_id → shown('user',…) always None; needs a lead rule for bare-record outputs), 1 should (O13-2 set_answer allow with no allow entry → unclear_block, B17 says unclear_allow).
+- 2026-12-19: O15 (replay) GAPS: 0 blocker, 2 should (O15-1 BackendError escapes main on --answers non-dir, exit 1 not 2, replay.py:361; O15-2 load_saved reads folder names from absolute path not root, B7: episodes.jsonl under --data skipped, 0 conversations exit 0). Prior 3 fixes correct. All agents of part 1 finished.

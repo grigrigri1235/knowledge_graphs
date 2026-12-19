@@ -12,7 +12,7 @@ Cost rules (user): hand off at 120k lead context; reports at most 100 words; lau
 
 ## Running when this was written
 Resumed in the old session; their output lands in `session_c/reviews/<id>.md` or the named test file. Check the files, not the agents:
-Done since: paid_gate tests (14/16 fail, builder next), O6, O8, O10, O14. O11b CLEAN, O13 done (blocker O13-1 needs a lead rule). Still running: O15.
+Done since: paid_gate tests (14/16 fail, builder next), O6, O8, O10, O14. O11b CLEAN, O13 done (blocker O13-1 needs a lead rule). O15 done. No agents running.
 Not started again: O11 helpers, O12 conversation+window. Start them fresh with the prompt pattern in `session_c/brief_review.md`.
 A review file missing or without a verdict line means that agent died: rerun it fresh.
 
