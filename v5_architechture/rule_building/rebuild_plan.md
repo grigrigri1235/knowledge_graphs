@@ -39,6 +39,8 @@ Spec rules that bind every agent:
 
 - Writing big stuff is done by Sonnet. The bigger agents (Opus, Fable) supervise and review, with the final call. Reason: big models are expensive on output, while reading (input, mostly cache reads) is cheap. So Opus and Fable read and judge, and Sonnet writes. When Sonnet disagrees with a review, they debate, and the reviewer makes the final call.
 - Shorter task means lower effort.
+- Hard limits (user, 2026-12-19): the main session's context never grows past 200k; hand off before. Each subagent stays under 100k tokens and well under 10 minutes. Split work into small slices and run more agents.
+- Reviews (user, 2026-12-19): one reviewer per slice, Fable for subtle modules, Opus otherwise. This replaces the paired Fable+Opus council for the rest of the rebuild. Slices about 300-600 contract lines.
 - Use many subagents in parallel in every step, not one.
 - Sonnet may say "I don't agree" to the Opus lead. They debate. The lead makes the final call.
 

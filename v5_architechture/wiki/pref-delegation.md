@@ -11,3 +11,5 @@ Category: User preferences. Related: [token budget problem](prob-token-budget.md
 - In design work, Opus 5.5 high supervises and Sonnet 5.5 medium takes smaller tasks. Sonnet may say "I don't agree". They debate, and Opus makes the final call.
 - Test designers (Opus medium) are separate from test writers (Sonnet medium, low when easy). Builders are Opus medium, low for short tasks.
 - User (2026-12-19, session 4): writing big stuff goes to Sonnet; Opus and Fable supervise and review, with the final call (cost: output is the expensive part). Builders are Sonnet with an Opus code reviewer, except 2-3 subtle modules the lead marks.
+
+- On 2026-12-19 (end of session A) the user set hard limits: the main session's context never past 200k; each subagent under 100k tokens and well under 10 minutes. Session A broke both (lead 223k; agents up to 182k and 10 min). Fix: smaller slices, more parallel agents.

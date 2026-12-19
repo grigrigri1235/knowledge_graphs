@@ -14,25 +14,30 @@ We only build code. No real-model runs. Every test and run is $0.
   - 1b: `module_map.md` (21 modules; Opus builders: `paid_gate`, `formula`, `guard`), `gaps_resolved.md` (section A = user items), `contracts/<module>.md` v0 after the seam merge (`seam_decisions.md` S1-S54), merged `contracts.md` (generated; edit the per-module files).
   - 1c: `traps.md` (92 findings: 74 covered, 8 void, 10 not covered).
   - 1f part: `predicate_correctness/tests/v5/conftest.py` $0 guard + `test_zero_cost_guard.py` (17 pass). `trace.md` + `tools/trace.py` (24 facts still MISSING, listed in `editor_open.md`).
-- 1d council: partly in. `council/A1_fable.md`, `council/A2_opus.md`, `council/B_fable.md` are written. `A1_opus`, `A2_fable`, `B_opus` were still running at handoff. If their files exist, commit them. If not, skip them; do not rerun.
+- 1d council: 5 of 6 in and committed (`A1_fable`, `A1_opus`, `A2_opus`, `B_fable`, `B_opus`). `A2_fable` was still running at handoff. If `council/A2_fable.md` exists, commit it. If not, skip it; do not rerun.
   - Known blockers: A1-F1 (guard loads a failed build; fix: `build_ok.json` marker), A1-F2 (Stage 2 drops miss gate 6), A2-O1 (`events(tool=)` real vs O names; scope + state filter), A2-O2 (draft_checks round cap too low), B-F1 (multi-call or zero-step message not ruled).
+- Extra blockers from the late files: B-O1 (bare item names have no run-time binding rule; a missing record must give `missing_record`, never None), A1-O2 (child processes escape the paid gate; `sitecustomize` bootstrap).
 - Not done: 1d merge + fixes, 1e user batch, 1f skeleton + final commit.
 
 ## Next: finish Session A (one short session)
-1. Merge council files into `RB/council/fixes.md`. Rule: Fable wins a disagreement. One Opus medium agent does the merge, reading only the `council/*.md` files and `editor_open.md`. It also rules on B-F5, B-F8, B-F15 that B_fable left "not checked".
+1. Merge council files into `RB/council/fixes.md`. Rule: Fable wins a disagreement. Split the merge by slice (A1, A2, B): one Opus medium agent per slice, reading only that slice's two `council/*.md` files and its `editor_open.md` rows. It also rules on B-F5, B-F8, B-F15 that B_fable left "not checked".
 2. Sonnet editors apply `fixes.md` to the contracts, one per drafter group (same groups as `briefs/editor.md` used). Then rerun `tools/trace.py` and regenerate `contracts.md`.
 3. 1e: one numbered user batch as `.tex` to PDF: `gaps_resolved.md` section A (U1-U10, X.1-X.12), council user items, plus: restore `lessons/question_style.md` from `v5-old` as a Stage 1 prompt asset (S54); install pytest into which env (none has it; the test used `PYTHONPATH=/tmp/v5_pytest_pkgs`). Each item with a recommendation.
 4. After the answers: apply them, freeze contracts v1 (later changes go in `amendments.md`), skeleton by 3-4 Sonnet low agents (`predicate_correctness/v5/`, bodies `raise NotImplementedError`, `pyproject.toml` package `v5`), check `pytest` collects `tests/v5/`, commit.
 
 Suggested first message:
 ```
-/chief-of-staff Finish Session A of v5_architechture/rule_building/rebuild_plan.md from next_time.md: merge council files into fixes.md, apply fixes, user batch PDF, then freeze + skeleton. One reviewer per step, keep subagents under 100k, keep the lead's context small. End with the handoff steps.
+/chief-of-staff Finish Session A of v5_architechture/rule_building/rebuild_plan.md from next_time.md: merge council files into fixes.md, apply fixes, user batch PDF, then freeze + skeleton. One reviewer per slice, small slices, subagents under 100k tokens and well under 10 minutes, lead context under 200k. End with the handoff steps.
 ```
 
 ## Lessons from session A
 - Subagent slices were too big. 9 agents passed 100k tokens. Keep each reader to about 600 contract lines plus its facts.
-- The 6-agent council cost about 850k tokens. The user asked if this was overkill. Recommended from now on: one reviewer per slice (Fable for subtle, Opus otherwise). Not confirmed by the user yet; ask in the 1e batch.
-- The lead's context hit 223k. The user wants less. Read reports, not files. Log reports in RB files (`seam_log.md`, `editor_open.md`) instead of in chat.
+- The 6-agent council cost about 850k tokens.
+
+## Hard limits (user, 2026-12-19, end of session A)
+- The main session's context must never grow past 200k. Hand off before that. Read reports, not files. Log reports in RB files (`seam_log.md`, `editor_open.md`), not in chat.
+- Subagents must be short: under 100k tokens and well under 10 minutes each. 10 minutes and 200k tokens is far too much. Cut the work into smaller slices and run more agents in parallel.
+- Reviews: one reviewer per slice (Fable for subtle modules, Opus otherwise), no paired Fable+Opus council. Slices small (about 300-600 contract lines each), so use more reviewers. User confirmed 2026-12-19.
 
 ## The user's rules
 - Use many subagents in parallel. Sonnet writes, Opus and Fable judge (commit 4838d33). Details in the plan.
