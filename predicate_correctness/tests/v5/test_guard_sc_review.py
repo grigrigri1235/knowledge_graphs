@@ -144,3 +144,75 @@ def test_R5_episode_one_call_checked_as_before(monkeypatch):
     rec = eg.check(eg.new_episode(), [], MSG, 0)
     assert rec["blocked"] is False
     assert len(g.calls) == 1
+
+
+# ---------------- R4: nested allowed_unclear / question in the log (guard B32)
+def _nested(name, qres, allowed=True, inner=()):
+    from v5.fact_eval import FactResult
+    return FactResult(name=name, value=True, how="allow" if allowed else "combine", fault=None,
+                      parts={}, question=qres, allowed_unclear=allowed, pending=(), inner=tuple(inner))
+
+
+def _outer(name, inner, value=True):
+    from v5.fact_eval import FactResult
+    return FactResult(name=name, value=value, how="combine", fault=None, parts={}, question=None,
+                      allowed_unclear=False, pending=(), inner=tuple(inner))
+
+
+def _q(qid="K7"):
+    from test_guard_a import _qresult
+    q = _qresult()
+    return q.__class__(**{**q.__dict__, "qid": qid}) if hasattr(q, "__dict__") else q
+
+
+def _book(e):
+    from test_guard_a import check_book
+    return check_book(e)
+
+
+def test_R4_inner_allow_and_question_logged(monkeypatch, tmp_path):
+    q = _q("K7")
+    inner = _nested("is_x", q)
+    e = make_guard(monkeypatch, tmp_path,
+                   results={"a": _outer("a", [inner]), "b": fr("b", True), "c": fr("c", True)})
+    rec = _book(e)
+    assert rec.decision == "allow"
+    assert rec.allows == [{"fact": "is_x", "qid": "K7", "value": True}]
+    assert [x["qid"] for x in rec.questions] == ["K7"]
+    assert "is_x" not in rec.facts and set(rec.facts) == {"a", "b", "c"}
+
+
+def test_R4_nested_at_depth_logged(monkeypatch, tmp_path):
+    deep = _nested("deep_q", _q("K9"))
+    mid = _outer("mid", [deep])
+    e = make_guard(monkeypatch, tmp_path,
+                   results={"a": _outer("a", [mid]), "b": fr("b", True), "c": fr("c", True)})
+    rec = _book(e)
+    assert [x["fact"] for x in rec.allows] == ["deep_q"]
+    assert [x["qid"] for x in rec.questions] == ["K9"]
+
+
+def test_R4_same_nested_fact_from_two_atoms_logged_once(monkeypatch, tmp_path):
+    q = _q("K7")
+    e = make_guard(monkeypatch, tmp_path,
+                   results={"a": _outer("a", [_nested("is_x", q)]),
+                            "b": _outer("b", [_nested("is_x", q)]), "c": fr("c", True)})
+    rec = _book(e)
+    assert len(rec.allows) == 1
+    assert len(rec.questions) == 1
+
+
+def test_R4_no_inner_logs_nothing_extra(monkeypatch, tmp_path):
+    e = make_guard(monkeypatch, tmp_path, values={"a": True, "b": True, "c": True})
+    rec = _book(e)
+    assert rec.allows == []
+    assert rec.questions == []
+
+
+def test_R4_log_only_decision_unchanged(monkeypatch, tmp_path):
+    inner = _nested("is_x", _q("K7"))
+    base = make_guard(monkeypatch, tmp_path, results={"a": fr("a", False), "b": fr("b", True), "c": fr("c", True)})
+    d0 = _book(base).decision
+    e = make_guard(monkeypatch, tmp_path / "2" if False else tmp_path,
+                   results={"a": _outer("a", [inner], value=False), "b": fr("b", True), "c": fr("c", True)})
+    assert _book(e).decision == d0 == "block"

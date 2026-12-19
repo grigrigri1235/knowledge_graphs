@@ -153,6 +153,9 @@ class FakeO:
     def __init__(self):
         self.calls = []
         self.raises = None
+        self.tools = [Tool(name="book", original="Book_Flight", writes=True, kind="write", args=[]),
+                      Tool(name="lookup", original="lookup_x", writes=False, kind="read", args=[]),
+                      Tool(name="respond", original=None, writes=False, kind="respond", args=[])]
 
     def tool_by_real(self, name):
         self.calls.append(name)

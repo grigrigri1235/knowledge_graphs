@@ -325,7 +325,7 @@ def test_gd_080_pending_for_reply(rig):
     g.check(conv, st)
     p = rig.eval_ctxs[0].pending
     assert p.action == "respond"
-    assert dict(p.args) == {}
+    assert dict(p.args) == {"text": "hello there"}
     assert p.reply_text == "hello there"
 
 

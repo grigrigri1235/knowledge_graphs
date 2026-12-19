@@ -134,6 +134,7 @@ class FakeStateSource:
 class FakeO:
     def __init__(self, tools, exc=None):
         self._tools = tools
+        self.tools = list(tools.values()) + [SimpleNamespace(name="respond", kind="respond", original=None, args=[])]
         self.exc = exc
         self.calls = []
 
