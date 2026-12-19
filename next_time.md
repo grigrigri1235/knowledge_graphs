@@ -114,3 +114,8 @@ Reviews found real bugs that green tests missed, so one review per module stays.
 | `RB/briefs/` | Agent briefs (merge, editor_fix, followup, apply_1e, skeleton, ...). |
 | `v5_architechture/rule_building/decisions.md` | Decision log. |
 | `v5_architechture/wiki/index.md` | Wiki (prefs + history). |
+
+## Added 2026-12-19 (Session C part 3, wiki pass)
+- Before any paid run, apply the stand-in top 3 fixes (`RB/session_c/standin_results.md` section 5): cancel_within_24h as DB code, rule 5 S47 branch + K2 + window, K3 window search. Not applied as of 2026-12-19.
+- A3 review items await the user (`RB/session_c/reviews/review_A3_multicall.md`): F1 bad JSON args mid-list, F2 cap override per call vs per message, F3 old guards run all N calls.
+- zero_cost_guard footer noise: not yet looked at. Note recorded 2026-12-19 at the user's request; details not in the sources I read.
