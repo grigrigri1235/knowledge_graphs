@@ -318,6 +318,9 @@ def _item_dict(i: Item) -> dict:
         if k == "on_unclear" and v is None:
             v = "block"
         d[k] = v
+    for k in _BROKEN_KEYS:
+        if k in i.extra and k not in d:
+            d[k] = i.extra[k]
     return d
 
 
@@ -381,8 +384,15 @@ def from_dict(d: dict) -> O:
         _expect(t, "foreign_keys", p, lambda x: isinstance(x, dict), "an object", probs)
         _expect(t, "fields", p, _is_list, "a list", probs)
         _expect(t, "nested_in", p, lambda x: isinstance(x, dict), "an object or null", probs, nullable=True)
+        if isinstance(t.get("foreign_keys"), dict):
+            for fk, fv in t["foreign_keys"].items():
+                if not _is_text(fv):
+                    probs.append(f"{p}.foreign_keys.{fk}: must be text")
         if isinstance(t.get("nested_in"), dict):
             _check_keys(t["nested_in"], p + ".nested_in", ["type", "path"], ["type", "path"], probs)
+            for nk in ("type", "path"):
+                if nk in t["nested_in"] and not _is_text(t["nested_in"][nk]):
+                    probs.append(f"{p}.nested_in.{nk}: must be text")
         fields = []
         for j, f in enumerate(t.get("fields") if _is_list(t.get("fields")) else []):
             fp = f"{p}.fields[{j}]"
@@ -408,6 +418,12 @@ def from_dict(d: dict) -> O:
         _expect(s, "sentences", p, _is_list, "a list", probs)
         _expect(s, "test", p, lambda x: isinstance(x, dict), "an object", probs, nullable=broken)
         _expect(s, "about", p, _is_text, "text or null", probs, nullable=True)
+        if isinstance(s.get("test"), dict):
+            tt = s["test"]
+            if _check_keys(tt, p + ".test", ["expr", "item"], [], probs):
+                for k in ("expr", "item"):
+                    if k in tt and not _is_text(tt[k]):
+                        probs.append(f"{p}.test.{k}: must be text")
         _expect(s, "broken", p, lambda x: isinstance(x, bool), "true or false", probs)
         _expect(s, "broken_reason", p, _is_text, "text or null", probs, nullable=True)
         if not any(pr.startswith(p) for pr in probs):
@@ -568,11 +584,26 @@ def _names_checks(o: O, out: list[OProblem]) -> None:
         if t.name in tseen:
             out.append(_P(t.name, "name", "namespace", f"tool name {t.name!r} is repeated"))
         tseen.add(t.name)
+    def _generic(t: Tool) -> bool:
+        return t.kind == "respond" and t.original is None
+
+    byreal: dict[str, list[str]] = {}
+    for t in o.tools:
+        if _generic(t) or not isinstance(t.name, str):
+            continue
+        byreal.setdefault(t.original if t.original is not None else t.name, []).append(t.name)
+    for real, names_ in byreal.items():
+        if len(names_) > 1:
+            out.append(_P(real, "name", "namespace",
+                          f"real name {real!r} used by tools {' and '.join(names_)}"))
     for t in o.tools:
         for u in o.tools:
-            if u is not t and u.original is not None and t.name == u.original and u.original != "respond":
-                out.append(_P(t.name, "name", "namespace",
-                              f"tool name {t.name!r} equals the original name of tool {u.name!r}"))
+            if u is t or u.original is None or t.name != u.original or _generic(t):
+                continue
+            if t.original is None and len(byreal.get(t.name, [])) > 1:
+                continue  # already reported as a repeated real name
+            out.append(_P(t.name, "name", "namespace",
+                          f"tool name {t.name!r} equals the original name of tool {u.name!r}"))
 
 
 def _types_checks(o: O, out: list[OProblem]) -> None:
@@ -711,7 +742,7 @@ def _items_checks(o: O, out: list[OProblem]) -> None:
         layer0 = k in _L0
         want = "layer0" if layer0 else "added"
         if it.provenance != want:
-            out.append(_P(r, "provenance", "item", f"a {k} item has provenance {want!r}"))
+            out.append(_P(r, "provenance", "item", f"a {k} item has provenance {want!r}, not {it.provenance!r}"))
         if layer0:
             if it.sentences:
                 out.append(_P(r, "sentences", "item", "a layer0 item has no sentences"))
@@ -755,7 +786,7 @@ def _items_checks(o: O, out: list[OProblem]) -> None:
             elif k == "log_event":
                 if x.get("arg") is not None and x.get("arg") not in [a.path for a in tl.args]:
                     out.append(_P(r, "arg", "reference", f"arg {x.get('arg')!r} is not an arg of {tl.name!r}"))
-            if k == "log_event" and x.get("ok") not in (True, False, None):
+            if k == "log_event" and x.get("ok") is not None and not isinstance(x.get("ok"), bool):
                 out.append(_P(r, "ok", "reference", "ok must be true, false or null"))
         elif k == "code":
             if not broken and x.get("value_type") not in VALUE_TYPES:
