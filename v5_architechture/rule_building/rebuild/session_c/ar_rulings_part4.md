@@ -225,3 +225,101 @@ Also check that `question_style.md` section "1. Rules" line 1 holds `hours_since
 
 ### Open, not built
 - A build warning for a chunk sentence that no part cites. It would have caught the silent drop. Many sentences rightly give no rule, so it needs a design first. Minor follow-up.
+
+## R8. key_args stubs in run 2
+
+Scope: the 5 stubs of stand-in run 2 (`PC/output/v5_rebuild_standin_p4/airline_build/`, prompt s1-5, exit 5, stub rate 21.7%). Class: **minor**. No major item. Nothing here is built or committed.
+
+### What happened
+| # | fact | where |
+|---|---|---|
+| 1 | The prompt never states the form of a `key_args` entry. Rule 9 says "list that argument in `key_args`". The worked example shows a bare argument name: `"key_args": ["new_slot"]`. | `PC/v5/stage1/prompt.py` 118, 158 |
+| 2 | O names an argument `{tool}__{path}` and a record id `{tool}__target`. Examples: `transfer_to_human_agents__summary`, `book_reservation__insurance`, `send_certificate__amount`, `cancel_reservation__reservation_id`, `cancel_reservation__target`. The `path` key holds the bare name (`summary`, `flights[].date`). | run 2 `O.json` |
+| 3 | The check wants an O item name of kind `call_arg` or `target_id`: `o.item(a)`. A bare name is not an item, so `key_args_kind`. | `PC/v5/draft.py` 460-463 (`_field_problems`), `contracts/draft.md` B29 |
+| 4 | That problem becomes the stub `bad key_args`. | `PC/v5/draft_checks/__init__.py` 264-265, `contracts/draft_checks.md` B29, B11 |
+| 5 | The contract's own draft example uses the item form (`renew_loan__new_due_date`). The prompt example uses the bare form. They disagree. | `contracts/draft.md` 164 vs `prompt.py` 158 |
+| 6 | R3 itself said "list `summary`". The stand-ins did what the prompt and R3 showed. 5 of 5 non-empty `key_args` are bare. | this file, R3 |
+| 7 | The stub record of C1 was shown to C2-C6 in "O so far", with its `broken_reason`. C3, C5 and C6 still wrote bare names. So feedback through O does not teach the form. | stored `stage1_C2.request.json` |
+
+So the cause is one form mismatch between prompt and checker. Part 3 passed only because every `key_args` was `[]`.
+
+### `reservation_id` on `cancel_reservation`: same form issue
+Not a naming problem. `cancel_reservation` has `target_arg = reservation_id`. O holds both `cancel_reservation__reservation_id` (`call_arg`, path `reservation_id`) and `cancel_reservation__target` (`target_id`). `fact_eval._keyed_by_path` (`fact_eval.py` 615-643, B19b) maps either one back to the path `reservation_id`. So the judge sees `cancel_reservation reservation_id=<value>` either way.
+
+All 5 cases resolve to exactly one item through the action of the rule that uses the question:
+| chunk | question | rule action | bare | item |
+|---|---|---|---|---|
+| C1 | `request_outside_agent_tools` | `transfer_to_human_agents` | `summary` | `transfer_to_human_agents__summary` |
+| C3 | `agent_asked_about_insurance` | `book_reservation` | `insurance` | `book_reservation__insurance` |
+| C5 | `insurance_condition_met` | `cancel_reservation` | `reservation_id` | `cancel_reservation__reservation_id` |
+| C5 | `user_gave_cancel_reason` | `cancel_reservation` | `reservation_id` | `cancel_reservation__reservation_id` |
+| C6 | `user_complained_and_asked_compensation` | `send_certificate` | `amount` | `send_certificate__amount` |
+
+### Ruling: (b) only. The checker side resolves the bare name. No prompt change now.
+New fix-up in `normalize_draft` (`PC/v5/draft.py`), contract row **B43b [AR-P4-R8]** in `contracts/draft.md`. It runs before B42.
+
+For each question item `q` of the draft that is not broken, and each string `a` in its `key_args`:
+1. If `o.item(a)` is a `call_arg` or `target_id` item: leave it. No warning.
+2. Else take ACTIONS = the `action` of every rule **of this draft** whose `condition` names `q` directly (whole-name match; a condition that does not parse counts as no use).
+3. HITS = the `call_arg` items of O with `tool` in ACTIONS and `path == a`.
+4. Exactly one hit: replace `a` by the item name. Log a `DraftWarning` of kind `key_arg_resolved`, detail `<a> -> <item name>`.
+5. Any other count: leave `a` as it is. `validate_draft` then gives `key_args_kind`, and the item is a stub, as today.
+
+Nothing else changes. `validate_draft`, the stub rule, B37, `render_question`, the O format, `questions.json` and `fact_eval` stay as they are. O still stores item names. A non-string entry must not raise (`normalize_draft` never raises).
+
+Why this adds no failure mode:
+- The tool is never guessed. It is the action of a rule that uses the question, and the name must equal one argument path of that action exactly.
+- B37 holds by construction: the item's tool is the rule's action.
+- Every case that does not resolve ends as the same stub as today (no rule uses `q`, two actions both have the argument, no such argument, a nested name like bare `date` for `flights[].date`).
+- A resolved name is checked like any other afterwards (repeat, count, one tool).
+- Each fix is logged, so `warnings.jsonl` still shows how often the model wrote the bare form.
+- A resolve never returns a `target_id` item. Not needed: the id argument has its own `call_arg` item with the same path.
+
+Why not (a):
+- The bare name is the natural one. The prompt example shows it, and the judge is shown `action name=value` by path (`questions.md` B28). Teaching `{tool}__{path}` fights the example, and one slip costs a rule.
+- A prompt edit means s1-6, a pin edit, and all 6 chunks answered again. That re-rolls C1 and the S8 result of R7.
+- With (b) the prompt example is simply valid. Prompt and checker agree with no text change.
+
+### Fidelity: what run 3 can reuse
+Correction to the brief: a checker-only change does **not** let run 2's answers rebuild as they are. `FileBackend.complete` (`PC/v5/backends.py` 113-134) uses a stored answer only when `request_hash` matches. Otherwise it raises `StaleAnswer`.
+| chunk | request after the fix | stored answer |
+|---|---|---|
+| C1 | same (s1-5 text, layer-0 O, rules `[]`) | reused as is. The S8 result of R7 stands. |
+| C2-C6 | changed: "O so far" held the stubs (`broken: true`, bare `key_args`); now it holds working items | stale. Answered again. |
+
+Rules for run 3:
+- New output dir. Copy the tagger answers and `stage1_C1.answer.json` only. How the runner treats `StaleAnswer` was not checked, so do not copy C2-C6.
+- C2-C6 get fresh stand-ins that have not seen run 2's answers. A changed request with a new answer keeps the answer-once rule. It is not a rewrite.
+- Not allowed: editing a `request_hash`, switching the hash check off, showing a stand-in its old answer, or editing an answer file.
+- With (a) all 6 would be stale. So (b) keeps the most: 1 of 6 answers and the S8 evidence.
+
+### Tests (test writer, new file `PC/tests/v5/test_p4_fix4_key_args.py`)
+Deterministic. Build a small O in the test with the tools and items of the table above. Do not read `output/`.
+| id | case | assert |
+|---|---|---|
+| K8-1 | The 5 rows above, one draft per chunk shape (C5: 3 rules, 2 questions) through `normalize_draft` | `key_args` equals the item column; one `key_arg_resolved` warning per replaced name; `validate_draft` on the result has no `key_args_*` problem |
+| K8-2 | `cancel_reservation` + `reservation_id` | result is `cancel_reservation__reservation_id`, not `cancel_reservation__target` |
+| K8-3 | Item form given: `transfer_to_human_agents__summary`; `cancel_reservation__target` | unchanged, no warning |
+| K8-4 | `q` used by rules of `update_reservation_flights` and `update_reservation_baggages`, `key_args: ["reservation_id"]` | unchanged; `key_args_kind`; stub `bad key_args` from `draft_checks` |
+| K8-5 | No hit: `summary` on a `book_reservation` rule; bare `date` on `book_reservation`; `q` used by no rule | unchanged; stub `bad key_args` |
+| K8-6 | C1 shape through the `draft_checks` entry (the S29 function) and merge | `request_outside_agent_tools` is not a stub; O item has `key_args == ["transfer_to_human_agents__summary"]` and is not broken; `ontology.validate` is clean |
+| K8-7 | `key_args: [5, None]`; input draft object | no raise; input not mutated |
+| K8-8 | Old pins | `test_draft_c.py:357` (`fines_within_limit`) and `test_draft_checks_c.py:227` (`no_such_name`) stay green, unedited |
+
+### Builder row (one builder, after the tests are red)
+| row | owns | does |
+|---|---|---|
+| D1 | `PC/v5/draft.py` (`normalize_draft` only) | B43b |
+| D1 | `RB/contracts/draft.md` | new row B43b; B29 gets "a bare argument name is resolved first, B43b" |
+| D1 | `RB/contracts/draft_checks.md` | B29: same one-line note |
+The builder does not touch `prompt.py`, `PROMPT_VERSION`, `validate_draft`, `draft_checks/`, `fact_eval.py` or any test file.
+
+### What only the $0 rebuild can show
+- The 5 stubs are gone and the stub rate is under 10%.
+- No later check (placeholder test, B37) hits the 5 questions now that they are live.
+- C2-C6, answered again, still give a build that passes rows 0-14.
+
+### Open, not built
+- Use through a code item: a question that a rule reaches only through a code item is not resolved. It stays a stub as today. None of the 5 cases.
+- Judge text: `render_question` prints the stored name, so the judge reads "The arguments that matter: transfer_to_human_agents__summary." above an action line that says `summary=...`. Old design (B31). Likely harmless. Printing the path is a minor follow-up.
+- Next time the prompt is edited for another reason, add to P10 rule 9: "Write the argument name as the tool lists it, for example `new_slot`." Not worth a version bump alone.
