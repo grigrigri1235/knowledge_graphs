@@ -14,12 +14,12 @@ Done means three things hold (phase 3):
 ## Sources, in order of precedence
 1. `report/report_full.tex` (sections in `report/full/sec_*.tex`) is the spec. The PDF is `report/report_full.pdf`.
 2. `report/design_sheet.md`: the same facts as a list, with status tags. `[decided, not built]` facts are part of the spec.
-3. `specs/O_format.md`, `specs/draft_format.md`, `specs/v4_formats.md`: file formats.
+3. `specs/O_format.md`, `specs/draft_format.md`: file formats.
 4. `decisions.md`: history only. The report wins over it.
 
 Not sources:
-- `report/interface_card.md` describes the old code. Stale.
-- `review/p12_review.md` (92 findings) and `council_valid/agreed.md`: a list of traps for the design to avoid, not a fix list. Design agents may read them. Test agents may not.
+- Every other old doc was deleted on 2026-12-19 (stale-doc sweep). It is at tag `v5-old`. Do not read old docs from there. They describe deleted code.
+- `review/p12_review.md` (92 findings): a list of traps for the design to avoid, not a fix list. Design agents may read them. Test agents may not.
 - Old code at tag `v5-old` (`git show v5-old:<path>`): reference for builders only.
 
 Spec rules that bind every agent:
