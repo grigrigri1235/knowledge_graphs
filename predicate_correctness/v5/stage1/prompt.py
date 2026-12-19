@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from v5.ontology import O
     from v5.splitter import Chunk
 
-PROMPT_VERSION: str = "s1-4"  # bumped on every prompt edit
+PROMPT_VERSION: str = "s1-5"  # bumped on every prompt edit
 
 _P1 = """## Task
 You get one chunk of a policy, the O so far, and the rules written for earlier chunks.
@@ -47,11 +47,14 @@ So an exception waives only the constraint it names.
 Condition: `NOT`, `AND`, `OR`, parentheses, `TRUE`, `FALSE`, and lower-case boolean names from O.
 Action: the name of a tool of O, or `respond`.
 Every part (rule, item, subtype, helper) cites sentence ids of this chunk in `sentences`.
-An exception rule sets `exception_of` (the id of the parent rule) and `exception_subtype` (a subtype of O) together.
+An exception rule sets `exception_of` (the id of the parent rule). It also sets `exception_subtype` (a subtype of O), unless its action names no record; then `exception_subtype` is null. A rule that is not an exception sets both to null.
 The parent has the same action. An exception of an exception is not allowed.
 For a parent in this chunk write its local id (`r1`). For a parent from an earlier chunk write its global id from "Rules from earlier chunks" (`C1.r2`). A bare id always means this chunk.
 Stage 2 rewrites the parent to `(parent) OR (exception_subtype AND exception condition)`. An exception only allows more. Write an extra restriction as its own rule, never as an exception.
-A sentence that says an action is needed or allowed in some case, when an earlier rule already limits that action, is an exception of that rule (its global id), not a new rule. A new rule would only narrow.
+For a sentence that says when an action is allowed or needed, first look for a rule on the same action, in "Rules from earlier chunks" and in this chunk.
+- No such rule: write a rule. This holds for a sentence that states the only case for an action ("only when", "if and only if"). Never drop it because it has no parent.
+- Such a rule exists, and the sentence adds one more allowed case to it: write an exception of that rule (its id), not a new rule. A second rule on the same action would only narrow.
+- Such a rule exists, and the sentence limits the action further: write a new rule.
 For an action that names no record (no argument of the tool refers to a record; `respond` counts), set `exception_subtype` to null. Stage 2 then writes `(parent) OR (exception condition)`."""
 
 _P4_HEAD = """## Names
@@ -69,7 +72,7 @@ _P7 = """## Known limits
 - A bool counts 1 or 0 in `sum`.
 - `date()` gives a date-time at midnight, and `today` has a clock time. So `date(x) == today` is always False.
 - `date()` does not read the stored form with a `T`. `hours_since` does.
-- A time window (within N hours of a stored time) is code: `hours_since(x) <= N`. Do not ask it.
+- A time window (within N hours of a stored time) is code: use `hours_since` as the formula language shows. Do not ask it.
 - `derived_from` is computed by code. List the names you use. A wrong list is only a warning.
 - `args and args['k'] > 5` blocks. Do not write it."""
 
@@ -96,7 +99,7 @@ A `skip` may not name a question item, directly or through a code item.
 
 ## 1. Rules, most important first
 
-1. **If code can know it, do not ask.** Ids, amounts, dates, statuses, kinds and ownership come from O. Put them in `skip` or in the rule, not in the question.
+1. **If code can know it, do not ask.** Ids, amounts, dates, statuses, kinds and ownership come from O. Put them in `skip` or in the rule, not in the question. A time window (within N hours of a stored time) is code too: `hours_since(x) <= N`.
    Why: six old questions were string or database checks; all were moved to code or merged.
 2. **Ask one thing, in one sentence, about one speaker.** Start with "Does the user ...?" or "Does the agent ...?". Never mix two facts in one question.
    Why: one question that checked all details at once caused 11-12 of 17 long-task losses.

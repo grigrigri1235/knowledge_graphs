@@ -6,7 +6,7 @@ Pointers in brackets name the v4 lesson file: "docs" = q_lessons_docs.md, "code"
 
 ## 1. Rules, most important first
 
-1. **If code can know it, do not ask.** Ids, amounts, dates, statuses, kinds and ownership come from O. Put them in `skip` or in the rule, not in the question.
+1. **If code can know it, do not ask.** Ids, amounts, dates, statuses, kinds and ownership come from O. Put them in `skip` or in the rule, not in the question. A time window (within N hours of a stored time) is code too: `hours_since(x) <= N`.
    Why: six old questions were string or database checks; all were moved to code or merged [docs B1, code A2].
 2. **Ask one thing, in one sentence, about one speaker.** Start with "Does the user ...?" or "Does the agent ...?". Never mix two facts in one question.
    Why: one question that checked all details at once caused 11-12 of 17 long-task losses [docs A1, code A1, code G2].
