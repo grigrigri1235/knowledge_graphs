@@ -12,7 +12,7 @@ Cost rules (user): hand off at 120k lead context. Agent reports at most 100 word
 - Stand-in run ($0): build 25 rules exit 0; replay 15 conv, 168 checks, 15 blocks (8 true, 6 false, 1 unclear). Details `RB/session_c/standin_results.md`. Outputs `predicate_correctness/output/v5_rebuild_standin/` (untracked).
 - Wiki `v5_architechture/wiki/rebuild-session-c.md` (part 3), `agent-environment-fixes.md` (740b947). `next_time.md` updated.
 
-## Waiting for user (asked, no answer yet)
+## A3 review items (all resolved 2026-12-19, see log.md part 3)
 From A3 review `RB/session_c/reviews/review_A3_multicall.md` (also in report decision box):
 1. Bad JSON args in call k>0 crash after earlier calls ran (episode.py:145). Lead pick: treat as block, later calls "not run". Test first.
 2. D3 cap per call never fires for [read, blocked write] messages (episode.py:167). Lead pick: count per message (any block +1, no block resets). Changes user-approved D3, so needs yes.
@@ -21,6 +21,7 @@ From A3 review `RB/session_c/reviews/review_A3_multicall.md` (also in report dec
 On yes: test writer (Sonnet) then builder, per brief_fix.md; then one full run via new_failures.sh.
 
 ## Next after that
+- Suite at 9bee849: 4734 pass, 4 skip, footer refused 0. A3 review F1/F2 done (0a16c46).
 - Stand-in top 3 fixes before any paid run (standin_results.md §5): cancel_within_24h from DB not a question; rule 5 add S47 branch + K2 wording/window; K3 window whole chat. These touch the rule builder / question design: recon + short plan (tex+md) + user approval first.
 - Fidelity note for any rerun: stand-ins must answer once, no retry after build errors (C3 stand-in retried once).
 
