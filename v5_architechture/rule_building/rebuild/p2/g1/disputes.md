@@ -18,3 +18,9 @@ Format: `## D-<module>-<n>` then test id, the claim, the spec/contract line, bui
 - Claim: the rename also leaves the `call_arg` item `change_booking__new_fare` pointing at path `new_fare`, which is no longer an arg of the tool. B53 requires that path to be one of the tool's args, so a `reference` problem is correct too. Code reports both `tool` (duplicate path, B42) and `reference` (B53). Fix: the test should expect `"tool" in codes(ps)`, or also drop/repoint the `call_arg` item.
 - Contract line: ontology B42 (code `tool`) vs B53 (code `reference`).
 - Builder: G1 ontology builder (continued). Only failing ontology test (363/364 pass).
+- Ruling (Fable): the test is wrong; the code stays. `BASE_IN` has the `call_arg` item `change_booking__new_fare` with path `new_fare`. The test renames that arg away, so the item's path is no longer an arg of the tool. B53 then gives `reference` (B70), same as ONT-252. `tool` (B42) and `reference` (B53) are both correct for this input.
+  - The test also drifted from its case row. ONT-190 says "two args both with path `new_fare`"; the test made two `booking_id` args instead.
+  - Renaming `args[0]` to `new_fare` does not fix it. That orphans the item `change_booking__booking_id` (B53) and `target_arg` (B44).
+  - New input: keep both args and append a third: `d = base(); tool(d, "change_booking")["args"].append({"path": "new_fare", "value_type": "number", "owner": False})`. Expected stays `ps and codes(ps) == {"tool"}`. Every item still points at a real arg, so only B42 fires.
+  - Change the test `test_ONT_190_duplicate_arg_path` and the ONT-190 row in `RB/cases/ontology.md` (input: "BASE with a third arg `{path: new_fare, value_type: number, owner: False}` appended to `change_booking`").
+  - No user question. The contract is clear and no guard outcome changes.

@@ -271,7 +271,7 @@ BASE_IN = {
 | ONT-187 | B67 | BASE with a read tool (effect absent) | the read tool is not listed | F3.61 |
 | ONT-188 | B41 | BASE with `owner` removed from every arg | `from_dict` ok; every `Arg.owner is False` | F3.40 |
 | ONT-189 | B41 | arg dict with `enum: ["a","b"]`, `refers_to: "booking"` | `Arg.enum == ["a","b"]`, `Arg.refers_to == "booking"` | F3.40 |
-| ONT-190 | B42 | BASE with two args of `change_booking` both with path `new_fare` | problem(code `tool`) | F3.46 |
+| ONT-190 | B42 | BASE with a third arg `{path: new_fare, value_type: number, owner: False}` appended to `change_booking` (changed per D-ontology-1 ruling) | problem(code `tool`) | F3.46 |
 | ONT-191 | B42 | BASE with a bad arg path `"a..b"` | has `code == "tool"` | F3.46 |
 | ONT-192 | B42 | BASE with `get_booking.args[0].refers_to = "nobody"` | has `code == "tool"` | F3.46 |
 | ONT-193 | B42 | BASE with `owner: True` on an arg that has no `refers_to` (`new_fare`) | has `code == "tool"` | F3.46 |

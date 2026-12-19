@@ -34,3 +34,5 @@
 - 2026-12-19 tagger fix r1 committed 354b6e8 (129/129). Reviewer asked for it; lead treats it as accepted (r1 was ACCEPT, fixes were shoulds).
 - 2026-12-19 stage0 tests (160) and draft_checks tests (190) committed and merged. All test files for the 9 G1 modules are in W.
 - 2026-12-19 STOP: usage credits ran out. Ontology builder died mid-run: names.py partly written (uncommitted in W), __init__.py still skeleton; ontology 63/364.
+- 2026-12-19 ontology built f1178e1: 363/364, D-ontology-1 open (ONT-190 expects only 'tool', code also gives 'reference' per B53).
+- 2026-12-19 D-ontology-1 ruled by Fable: test wrong (B53 reference correct). ONT-190 input changed.
