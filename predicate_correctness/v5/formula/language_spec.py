@@ -78,11 +78,11 @@ PROMPT_CLAIMS: tuple[tuple[str, str, str | None], ...] = (
     (_C_FIELD, "args['k'] == 1", None),
     (_C_FIELD, "args.get('k') is None", None),
     (_C_LOOP, "[args for args in [1]] == [1]", "refused_form"),
-    (_C_LOOP, "any(price for price in [True])", "refused_form"),
+    (_C_LOOP, "any(limit for limit in [True])", "refused_form"),
     (_C_LOOP, "any(len for len in [True])", "refused_form"),
-    (_C_HELPER, "is_gold('gold')", None),
-    (_C_HELPER, "is_gold('gold', 1)", "arg_count"),
-    (_C_HELPER, "is_gold == True", "helper_as_value"),
+    (_C_HELPER, "h1('gold')", None),
+    (_C_HELPER, "h1('gold', 1)", "arg_count"),
+    (_C_HELPER, "h1 == True", "helper_as_value"),
     (_C_EVENTS, "len(events(tool='book', ok=True)) > 0", None),
     (_C_EVENTS, "len(events(tool='fly')) > 0", "events_argument"),
     (_C_EVENTS, "len(events(tool='book', ok=1)) > 0", "events_argument"),
@@ -105,8 +105,8 @@ RUNTIME_CLAIMS: tuple[tuple[str, str, Any, "bool | str"], ...] = (
     (_C_GET, "args.get('m') != 'gold'", _env(args={}), True),
     (_C_ZERO, "price / 0 > 1", _env(), "zero_division"),
     (_C_HELPER_NONE, "is_gold(args.get('m'))", _env(args={}), "helper_none_arg"),
-    (_C_GUARD, "args and args['k'] > 5", _env(args={}), "not_bool"),          # B41b: contract text says not_boolean
-    (_C_GUARD, "args and args['k'] > 5", _env(args={"other": 1}), "not_bool"),  # B41b says missing_argument; T54 (dict under and) gives not_bool
+    (_C_GUARD, "args and args['k'] > 5", _env(args={}), "not_bool"),          # B41b, AR-G2-2 ruling: not_bool
+    (_C_GUARD, "args and args['k'] > 5", _env(args={"other": 1}), "not_bool"),  # AR-G2-2 ruling: dict under and (T54) gives not_bool
 )
 
 _ACCEPTED_FORMS: tuple[str, ...] = (
@@ -129,7 +129,7 @@ def _claims_in_order() -> list[str]:
     for row in PROMPT_CLAIMS:
         seen.setdefault(row[0], None)
     for row in RUNTIME_CLAIMS:
-        if row[0] != row[1]:
+        if row[0] != row[1]:  # B41b: the guard example is not printed
             seen.setdefault(row[0], None)
     return list(seen)
 
@@ -155,8 +155,5 @@ def language_section() -> str:
     lines.append("")
     lines.append("Rules:")
     lines.extend(f"- {c}" for c in _claims_in_order())
-    guards = sorted({row[1] for row in RUNTIME_CLAIMS if row[0] == row[1]})
-    for g in guards:
-        lines.append(f"- {g} does not hide absence: it blocks when args is empty or has no 'k'.")
     lines.append(END_MARK)
     return "\n".join(lines)
