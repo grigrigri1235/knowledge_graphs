@@ -36,3 +36,4 @@
 - 2026-12-19 STOP: usage credits ran out. Ontology builder died mid-run: names.py partly written (uncommitted in W), __init__.py still skeleton; ontology 63/364.
 - 2026-12-19 ontology built f1178e1: 363/364, D-ontology-1 open (ONT-190 expects only 'tool', code also gives 'reference' per B53).
 - 2026-12-19 D-ontology-1 ruled by Fable: test wrong (B53 reference correct). ONT-190 input changed.
+- 2026-12-19 ontology 364/364 after ONT-190 fix. FLAKE seen: for about a minute every ontology test file stopped at session start with conftest 'forbidden_read open _llmcache', then passed on rerun with no change. Likely caused by a concurrent process (the stage0 builder was running pytest in W). Cause not found. For Session C: look at the conftest _llmcache tripwire for false hits.
