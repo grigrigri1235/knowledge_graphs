@@ -26,3 +26,39 @@ Reference for a correct fixture of the same shape: `_mixed` in test_fact_eval_e.
 Tests: `test_rp_050_state_error_row`, `test_rp_070_expectations_met`, `test_rp_071_three_outcomes`.
 They treat `step` as the position in `conv.steps` (0, 1, 2). Their fake guard records carry `step.index` (message index), and the test expects `step: 0` and `step: 1` for matches and the error row.
 Contract: `CheckRecord.step` is "`Step.index` of the checked step (message index)" (guard contract), and the replay expectation example uses `"step": 3, 5, 7` (message indices). `check_expectations` (RP-026..RP-039) matches on the row's `step` field. So the code uses `Step.index` for the error row and for matching. Left failing until arbiter rules.
+
+Ruling (arbiter): the tests are wrong. The code stands. `step` is `Step.index` (the message index) everywhere replay writes or matches it. It is never the position in `conv.steps`. No user question: this does not change what the guard blocks, the cost, or the run shape.
+
+Why:
+1. guard contract, `CheckRecord.step`: "`Step.index` of the checked step (message index) [L12]".
+2. replay B17: a check line is `CheckRecord.to_json()` with `conv` prefixed. Replay adds nothing else and rewrites nothing. So `checks.jsonl` `step` is the message index.
+3. replay B27: an expectation is met by "the check line for that conversation and step". The match is on the row's `step` field, so it is the message index too. The expectation file example uses `3, 5, 7`, which are the assistant messages of a user/call/tool trace.
+4. `errors.jsonl` `step` is typed `int | null` and not spelled out. It gets the same meaning as its sibling file: `Step.index` of the step whose check raised. One run must not write two meanings under one key. A reader joins error rows to check rows on `(conv, step)`.
+5. The test file agrees with this against itself. `FakeGuard.check` returns `make_rec(step.index)`. The `msgs()` fixture puts the user message at 0, call `k` at `1 + 2k`, the reply at `1 + 2*n_calls`. So no row can ever carry `step: 0`. `test_rp_050` asserting `[0]` cannot pass under B17 with any code.
+
+Case rows: RP-070 and RP-071 give no step numbers, so they are fine. RP-050 says "step 1" and "step 0". Read them as ordinals (second step, first step). The expected `step` value is the raising step's `Step.index`.
+
+Required change (test writer, `test_replay_b.py`, these three tests only; fakes and fixtures stay):
+- `test_rp_050_state_error_row` (`sconv("A#0", 3)`, steps at message index 1, 3, 5, 7; the guard raises at position 1 = index 3). Replace the two step asserts with:
+  ```python
+  assert errs == [{"conv": "A#0", "step": 3, "error": "StateError", "text": "x"}]
+  assert [r["step"] for r in jl(out / "checks.jsonl")] == [1]
+  ```
+  `assert len(g.calls) == 2` stays.
+- `test_rp_070_expectations_met` (`sconv("A#0")`, steps at index 1, 3):
+  ```python
+  ok = {"expectations": [{"conv": "A#0", "step": 1, "decision": "allow"}]}
+  ```
+- `test_rp_071_three_outcomes` (`sconv("A#0", 2)`, steps at index 1, 3, 5; `d` stays keyed by position 0, 1, 2):
+  ```python
+  exp = {"expectations": [
+      {"conv": "A#0", "step": 1, "decision": "allow"},
+      {"conv": "A#0", "step": 3, "decision": "block", "rule": "2"},
+      {"conv": "A#0", "step": 5, "decision": "allow", "question": "K1", "window": "mention"}]}
+  ```
+
+Not disputed, for the lead:
+- `EXPECT_MISS` (used by RP-062a, RP-062b, RP-069) has `"step": 0`. Those tests still pass, but through the "missing line" path, not the "wrong decision" path. Changing it to `"step": 1` makes them test what their case rows say. Optional.
+- Wording gap: replay contract Files row for `errors.jsonl`, and case row RP-050, should say "`step` = `Step.index` of the raising step". Worth an amendment request and a line in `log.md`.
+
+Builder changes nothing.
