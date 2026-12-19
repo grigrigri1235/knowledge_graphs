@@ -42,7 +42,7 @@ class Guard:
 class EpisodeGuard:                   # online protocol seam (vendor episode loop)
     def __init__(self, guard: Guard, *, make_conversation: Callable[[list[dict]], "Conversation"] = ...): ...
     def new_episode(self) -> dict: ...                                   # fresh state
-    def check(self, state: dict, executed: list[dict], msg: dict, index: int) -> dict: ...  # rec dict
+    def check(self, state: dict, executed: list[dict], msg: dict, index: int, pos: int = 0, replies: "Sequence[dict]" = ()) -> dict: ...  # rec dict (B24)
     def commit(self, state: dict, rec: dict) -> None: ...                # call ran: advance state
 ```
 
@@ -54,6 +54,7 @@ class EpisodeGuard:                   # online protocol seam (vendor episode loo
 |---|---|
 | B1 | `Guard.load(dir, ...)` reads `compiled/` through `stage2.load(dir)` and runs `stage2.check`. A missing file or any check problem → `GuardLoadError` with every problem listed. `Guard.load` raises `GuardLoadError("build not passed")` when `compiled/build_ok.json` is missing. [A1-X22, L8] (G6.14, G2.7, G2.10) |
 | B2 | `load` parses the `logic` of every rule with `formula.parse_condition` after `IMPLIES`. A parse error, or an action in `logic` that differs from the rule's circuit key → `GuardLoadError`. (G6.2, F5.3) |
+| B2a | `load` checks every `circuits` key against the names in `compiled.o.tools`. A key that is not a tool name → problem `circuit '<key>': not a tool of O.json`. A `tools` value that is not a list → problem `compiled O: tools is not a list`. Both end in `GuardLoadError`. The check always runs. The old fallback that skipped it for an O object without `tools` is removed. Reason: a circuit key that is no tool is never selected, so its calls would get `no_rule` allows. (F4-3, f3fd904) |
 | B3 | `load` needs no key, builds no paid client and makes no call. It builds `FactBook(compiled, o, HelperSet.from_o(o))` and keeps the given `backend` and `state_source`. (F2.21, F8.5 via paid_gate) |
 | B4 | Rule ids are digit strings; the guard sorts them as integers and joins them as text. (F5.5) |
 
@@ -130,16 +131,37 @@ Owned by `questions` and `fact_eval`. The guard sees only the final bool. The ta
 
 ### Episode protocol (`EpisodeGuard`)
 
-| # | Rule |
-|---|---|
-| B23 | `new_episode()` returns a fresh state dict `{"records": []}`. [B-X18] Two episodes never share state. (inv a 5.4) |
-| B24 | `EpisodeGuard.check(state, executed, msg, index, pos=0, replies=())` checks one call per run. `msg` is the assistant message cut to calls `0..pos` (call `pos` is the one checked). `executed` is the history before `msg`. `replies` are the tool messages of calls `0..pos-1`, which already ran, in order. It builds `executed + [msg] + replies`, calls `conversation.parse` (no new constructor) and calls `Guard.check`. The checked step is the one with `index == len(executed)` and `pos == pos`, the same (index, pos) as offline replay. The loop calls `check` right before each call runs, so the live DB is re-read for each call (state B5, B5a). [Q4 = C, AR-C2-R5] Return keys: `blocked` (bool; True if the decision is not `allow`), `feedback_text` (the B10 message, else `""`), `decision`, `record` (`CheckRecord.to_json()`). The `several_calls` block is removed (D6); `pos=0` with one call behaves as before. Loop rules, per assistant message with calls `0..N-1`, in order: (D1) calls after a blocked one are not run; each gets the reply "not run: call k was blocked", to `messages` only. (D2) `max_num_steps` counts calls (`env.step`). (D3, superseded 2026-12-19 by review A3 F2) `cap` and `consecutive` count per assistant message: a message with a guard-blocked call adds 1, a message with none resets it to 0; when the count has reached `cap`, the next blocked call runs anyway (override) and the count restarts at 0. (F1, review A3) A call whose arguments are not valid JSON is not run and not sent to the guard; its reply starts "invalid arguments"; calls after it get "not run: call k was blocked"; calls before it stay ran. It is not a guard block: it is not in `n_blocks`, and a message cut short by it leaves `consecutive` as it was. `run_episode` returns the count as `n_invalid_args`. (D4) calls after a mid-list `done` are not run; reply "not run: episode ended"; the loop stops at once on `done`. (D5) `executed` gets the assistant message cut to the calls that ran, plus their replies, and nothing if none ran. Every `tool_call_id` gets exactly one reply, in call order. An assistant message with no tool calls is one reply step (`kind == "reply"`, action `respond`), also when its content is None or `""` (conversation B6). It is checked like any reply: with no `respond` rule it is allowed, reason `no_rule`. Zero steps → `blocked = True`, decision `block`, reason `guard_error`; that happens only when `msg` is not an assistant message. [AR-C4-R10] `executed` holds no blocked step and no feedback message. [B-X16, B-X18] [S47] (G6.32, inv a 5.4) |
-| B24a | `EpisodeGuard.check` catches every `Exception` except `PaidCallRefused`. It returns `blocked = True`, decision `block`, reason `guard_error`, error text in `errors`. [B-X17] |
-| B25 | A `pending` decision in the episode seam is returned as `blocked = True` with `feedback_text` saying the answer is pending. Online runs use a live backend, so this is a fail-closed fallback only. (F1.9) `[1e:17]` |
-| B26 | `commit(state, rec)` appends only `rec["record"]` to `state["records"]`. [B-X18] A blocked call never enters the executed history. (G6.16) |
-| B27 | `cap_override` (`cap` consecutive blocks, then run) is the episode loop's rule. The guard blocks as usual and does not read the cap. (inv a 5.4) |
-| B28 | The vendor key names `blocked` and `feedback_text` are taken from the v4 inventory, not read from code. The builder checks them against `vendor/repro_online/episode.py` after the $0 guard lands. |
-| B28a | Adapter `online_guard(guard, *, make_conversation=...) -> OnlineGuard` (`v5/guard.py`) wraps a real `Guard` in an `EpisodeGuard`. Methods: `new_episode() -> dict`, `check(state, executed, msg, index, pos=0, replies=()) -> dict`, `commit(state, rec) -> None`. `check` returns the B24 keys plus the keys `run_episode` reads: `action_allowed` (`not blocked`), `usage` (`{"cost_usd": 0.0, "n_llm_calls": 0}`, a $0 guard) and `seconds` (float, check wall time). [R5-loop, D1-D6] |
+The Source column holds every tag of a row. The tag kinds are explained at the top of the file.
+
+| # | Rule | Source |
+|---|---|---|
+| B23 | `new_episode()` returns a fresh state dict `{"records": []}`. Two episodes never share state. | B-X18; inv a 5.4 |
+| B24 | `EpisodeGuard.check(state, executed, msg, index, pos=0, replies=())` checks one call per run. `msg` is the assistant message cut to calls `0..pos`. Call `pos` is the one checked. `executed` is the history before `msg`. `replies` are the tool messages of calls `0..pos-1`, in order. Those calls already ran. `check` builds `executed + [msg] + replies`, calls `conversation.parse` (no new constructor) and calls `Guard.check`. The checked step has `index == len(executed)` and the given `pos`. This is the same (index, pos) as offline replay. The loop calls `check` right before each call runs, so the live DB is read again for each call (state B5, B5a). | Q4 = C; AR-C2-R5; R5-loop (837a927); S47; G6.32 |
+| B24a | `EpisodeGuard.check` catches every `Exception` except `PaidCallRefused`. It returns `blocked = True`, decision `block`, reason `guard_error`, error text in `errors`. | B-X17 |
+| B24b | Return keys: `blocked` (bool, True when the decision is not `allow`), `feedback_text` (the B10 message, else `""`), `decision`, `record` (`CheckRecord.to_json()`). `record["step"]` is the `index` argument. A message with several calls is not blocked for that reason. No step at (index, pos) → `blocked = True`, decision `block`, reason `guard_error`. That happens only when `msg` is not an assistant message. | plan_multicall D6; AR-C4-R10; guard.py `EpisodeGuard.check` |
+| B24c | An assistant message with no tool calls is one reply step (`kind == "reply"`, action `respond`). This holds also when its content is None or `""` (conversation B6). It is checked like any reply. With no `respond` rule it is allowed, reason `no_rule`. | AR-C4-R10 |
+| B24d | The episode loop `run_episode` (`vendor/tgr/repro_online/episode.py`) takes the calls of one assistant message in order. It handles each case as in "Episode loop" below. `executed` gets the assistant message cut to the calls that ran, plus their replies. It gets nothing when no call ran. `executed` holds no blocked step and no feedback message. In `messages`, every `tool_call_id` gets exactly one reply, in call order. `max_num_steps` (default 30) counts calls that ran (`env.step`). | plan_multicall D1, D2, D4, D5; review A3 F1 (0a16c46); B-X16; B-X18; inv a 5.4 |
+| B25 | A `pending` decision is returned as `blocked = True` with `feedback_text` = `Guard answer pending: this step cannot be decided until the answer arrives.` Online runs use a live backend, so this is a fail-closed fallback only. | 1e:17; F1.9; guard.py `_PENDING_TEXT` |
+| B26 | `commit(state, rec)` appends only `rec["record"]` to `state["records"]`. A blocked call never enters the executed history. | B-X18; G6.16 |
+| B27 | `cap` (default 3) and `consecutive` count per assistant message. A message with a guard-blocked call adds 1. A message with no guard-blocked call resets the count to 0. A message cut short by invalid arguments, with no guard block, leaves the count as it was. When the count has reached `cap`, the next blocked call runs anyway (`cap_override`), and the count restarts at 0. So a later blocked call of the same message is blocked again. The guard blocks as usual and does not read the cap. | plan_multicall D3; review A3 F2 (0a16c46); inv a 5.4 |
+| B28 | The vendor key names `blocked` and `feedback_text` are taken from the v4 inventory, not read from code. The builder checks them against `vendor/repro_online/episode.py` after the $0 guard lands. | lead |
+| B28a | Adapter `online_guard(guard, *, make_conversation=...) -> OnlineGuard` (`v5/guard.py`) wraps a real `Guard` in an `EpisodeGuard`. Methods: `new_episode() -> dict`, `check(state, executed, msg, index, pos=0, replies=()) -> dict`, `commit(state, rec) -> None`. `check` returns the B24b keys plus the keys `run_episode` reads: `action_allowed` (`not blocked`), `usage` (`{"cost_usd": 0.0, "n_llm_calls": 0}`, a $0 guard) and `seconds` (float, check wall time). | R5-loop; plan_multicall D1-D6 |
+
+### Episode loop (B24d, B27)
+
+One row per case, for one assistant message. `k` is the 1-based position of the blocked or bad call in the message. "Log value" names fields of the `run_episode` result: one `attempts` entry per checked call, and the totals `n_blocks`, `n_cap_overrides`, `n_invalid_args`. Source: `vendor/tgr/repro_online/episode.py` at HEAD (0a16c46); plan_multicall D1, D4; review A3 F1, F2.
+
+| Case | What the loop does | Reply text | Log value |
+|---|---|---|---|
+| reply step (no tool calls), allowed | sends it to the user (`env.step`) | the user's answer | attempt, `blocked` false |
+| reply step, blocked | does not send it. The agent gets the feedback as a system note after its message and writes a new turn | `feedback_text`, or `BLOCKED by policy guardrail.` when it is empty | attempt, `blocked` true, `feedback`; counts in `n_blocks` |
+| call, allowed | runs it (`env.step`) | the tool output | attempt, `blocked` false |
+| call, blocked by the guard | does not run it. Does not run any later call of the message | this call: `feedback_text`, or `BLOCKED by policy guardrail.` when it is empty. Later calls: `not run: call k was blocked` | attempt, `blocked` true, `feedback`; counts in `n_blocks` |
+| call, real name is no O tool | the guard blocks it (decision table, reason `unknown_tool`). The loop then acts as for a blocked call | `BLOCKED by policy guardrail: unknown tool <name>.` | as a blocked call; record `reason` is `unknown_tool` |
+| reply step or call, blocked, count at `cap` | runs it anyway (`env.step`) and calls `guard.commit`. The count restarts at 0 | the user's answer or the tool output | attempt, `cap_override` true, `blocked` false; counts in `n_cap_overrides` |
+| call arguments are not valid JSON | does not run it and does not send it to the guard. Later calls are not run. Earlier calls stay run | this call: `invalid arguments: call k was not run, its arguments are not valid JSON (<error type>: <error text>). Send the call again with valid JSON arguments.` Later calls: `not run: call k was blocked` | no attempt; `n_invalid_args` + 1; not in `n_blocks` |
+| call ends the episode (`done`) | runs no later call. The loop stops after this message | later calls: `not run: episode ended` | `done` true |
+| step limit reached inside a message | runs no later call | later calls: `not run: step limit reached` | no attempt |
 
 ### What the guard does not do
 
@@ -214,7 +236,7 @@ The guard has no exit codes. `replay` and `build` own them.
 | file answers, pending, stale | `backends` |
 | refusing paid calls | `paid_gate` |
 | writing `checks.jsonl`, exit 3, error rows | `replay` |
-| text the agent finally sees, cap override | the online runner (not built) |
+| text the agent finally sees, cap override, replies for calls not run | the episode loop `run_episode` (`vendor/tgr/repro_online/episode.py`); its rules are stated in B24d, B27 and "Episode loop" |
 
 ## Seam requests: settled by S12, S35, S40, S41, S43, S45, S47, S49, S50, S51
 

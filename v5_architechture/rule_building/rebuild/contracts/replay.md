@@ -62,6 +62,7 @@ CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--b
 |---|---|
 | B6 | `load_saved(path)`: `path` is one `episodes.jsonl` file, or a folder searched recursively for `episodes.jsonl`. Files are sorted by path; rows by line number. (G6.15, `data/partner_runs`) |
 | B7 | Each line is one JSON object. `domain` and `arm` come from the folder names `<set>/<domain>/<arm>/episodes.jsonl`. `load_saved(domain=...)` given → a row folder whose domain differs raises `ReplayError` (never relabel); matching rows keep their domain. Else `domain` = the folder two levels above `episodes.jsonl`; fewer than three parent folders under the given root → `ReplayError`. [G3-A4] (G6.15) |
+| B7a | With no `domain` given, a `path` folder that holds `episodes.jsonl` directly is an arm folder. That → `ReplayError`. The message asks for the set root (`<set>/<domain>/<arm>/episodes.jsonl`) or a domain. Reason: set and domain would then come from folders above the given root. (743ba54) |
 | B8 | The conversation is the row's `executed` list when present, else `messages`. Blocked calls never ran, so they are not in `executed`. Arm other than `none` and no `executed` key → `ReplayError`. [B-X35] (G6.16) |
 | B9 | `SavedConv.id` = `<set>/<domain>/<arm>/<task_index>#<row>`. The row number keeps ids unique when a task has several trials. |
 | B10 | `Select.arms` defaults to `("none",)`: the saved run had no guard, so every call ran. Other arms are loaded only when asked for. (U8) |
@@ -84,6 +85,7 @@ CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--b
 | # | Rule |
 |---|---|
 | B19 | With `--backend file`, a question with no answer file yet makes the check `pending` (see guard B-table). The backend records the request; replay only counts. (U7, G6.9) |
+| B19a | With `--backend file`, answers are read from `--answers`, or from `<out>/answers` when `--answers` is not given. A path that exists and is not a folder → `ReplayError`, exit 2. (743ba54) |
 | B20 | A pending check is logged with decision `pending`, counted in `decisions["pending"]`, and its keys go to `pending_keys` and `pending.json`. The loop goes on: later steps are still checked, so one round collects every missing answer. (U7) |
 | B21 | After the answers are filled in, the same command run again gives no `pending`. Same inputs and same answers give the same `checks.jsonl`, byte for byte. (U7) |
 | B22 | A `StaleAnswer` (answer file does not match the question now asked) counts as pending and is listed in `pending_keys` with the suffix `:stale`. (U7) |
@@ -113,6 +115,7 @@ CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--b
 | B31 | `bind_live(inputs, o, env)` returns `state.source_for(inputs, o, live_env=env)`. [S48] It does nothing else. The online runner (not built here) uses it so the guard reads the environment's own DB. (F6.93) |
 | B32 | Replay's own `main` never calls `bind_live`; it uses the rebuilt or empty DB (`state.source_for(inputs, o)`) [S48]. The live path is covered by a test with a fake env object only. It is not tested against a real env. (F6.94, F6.100) |
 | B33 | In `main`: `inputs = envload.load_domain(domain)`. `main` reads O with `v5.ontology.load(<compiled>/O.json)`, through the module attribute at call time, before `state.source_for(inputs, o)` and `Guard.load` [G3-A3]. A missing env package gives the empty DB; any other `EnvLoadError` ends the run with exit 2. `GuardLoadError` → exit 2, every problem printed. Conversation domain differs from compiled O domain → `ReplayError`, exit 2. [B-X34] (F6.95–F6.98, X.4) |
+| B33a | `main` passes the build run folder to `Guard.load`: the parent folder of `--compiled`. `Guard.load` then reads `<parent>/compiled/` (guard B1). `main` reads `O.json` from `--compiled` itself. So `--compiled` is expected to be `<run>/compiled`. With any other folder name, `Guard.load` reads `<parent>/compiled/`, not the given folder. (743ba54) |
 
 ### Stand-in run
 
@@ -130,7 +133,7 @@ Read:
 |---|---|
 | `--data` `…/<set>/<domain>/<arm>/episodes.jsonl` | One JSON object per line. Keys used: `task_index` (int), `executed` (list of chat messages), `messages` (list of chat messages). Other keys (`reward`, `attempts`, `cost`, …) are ignored. |
 | chat message | `role` (`system`/`user`/`assistant`/`tool`), `content` (str or null), `tool_calls` (list, optional), `tool_call_id` (str, tool messages). Parsed by `conversation`. |
-| `--compiled DIR` | `compiled/` of a build run. Read through `Guard.load`. |
+| `--compiled DIR` | `<run>/compiled/` of a build run. `O.json` is read from it. `Guard.load` gets `<run>` (B33a). |
 | `--answers DIR` | Answer files for `FileBackend`. Format owned by `backends`. |
 | `--expect FILE` | JSON, below. |
 

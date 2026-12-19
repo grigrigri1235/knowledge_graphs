@@ -37,7 +37,9 @@ def refuse(what: str) -> NoReturn: ...         # record a refusal and raise Paid
 | B8 | `azure.identity.ManagedIdentityCredential` and `DefaultAzureCredential` construction or `get_token` raises `PaidCallRefused` (`path="client"`). (a §6.3, b P1) |
 | B9 | `litellm.completion`, `litellm.acompletion`, `litellm.responses` and `litellm.text_completion` are replaced by functions that call `refuse("litellm.<name>")` (`path="litellm"`). Replacement happens at import of `litellm`. (a §5.5, §6.2, b P5) |
 | B10 | `install()` sets `os.environ["LITELLM_LOCAL_MODEL_COST_MAP"]="True"` with `setdefault`, so the import of `litellm` does not fetch a price map. (b P5) |
-| B11 | After `install()`, importing or calling the vendor modules `utility.utils`, `policy_pipeline.llm`, `method_tgr.llm`, `repro_runtime.calls`, `repro_core.llm`, `repro_core.taubench_run`, `exp_core.models` raises `PaidCallRefused` (`path="tgr_judge"` for the judge modules, `path="client"` for `utility.utils`). The gate blocks at the import finder, so no module body runs. A module name matches when it equals a listed name or ends with `.<listed name>`. [A1-X30] The finder also refuses import of `grpc`, `pycurl`, `uvloop`. [A1-X33] `install()` with a listed module already in `sys.modules` replaces every public callable of that module with a refuser. [A1-X30] A public class defined in that module is not swapped for a function. Its name stays bound to the class, and the class refuses when it is built and when a public method is called. So `isinstance`, `issubclass` and `except <module>.<Class>` on that name still work and never raise a `TypeError` that hides a `PaidCallRefused`. Only a class that cannot be patched is replaced by a refuser. The same holds for a `grpc`, `pycurl` or `uvloop` loaded before `install()`. [AR-C4-R11, F5-6] (a §5.5, §6.1, b P3) |
+| B11 | After `install()`, importing or calling the vendor modules `utility.utils`, `policy_pipeline.llm`, `method_tgr.llm`, `repro_runtime.calls`, `repro_core.llm`, `repro_core.taubench_run`, `exp_core.models` raises `PaidCallRefused` (`path="tgr_judge"` for the judge modules, `path="client"` for `utility.utils`). The gate blocks at the import finder, so no module body runs. A module name matches when it equals a listed name or ends with `.<listed name>`. [A1-X30] The finder also refuses import of `grpc`, `pycurl`, `uvloop`. [A1-X33] `install()` with a listed module already in `sys.modules` replaces every public callable of that module with a refuser. [A1-X30] (a §5.5, §6.1, b P3) |
+| B11a | A public class defined in a listed module, or in `grpc`, `pycurl` or `uvloop`, loaded before `install()`, stays bound to the class. The class refuses when it is built and when a public method is called. So `isinstance`, `issubclass` and `except <module>.<Class>` on that name still work. Only a class that cannot be patched is replaced by a refuser. [AR-C4-R11] |
+| B11b | The gate also closes the side routes in "Side routes" below. (efcf007) |
 | B12 | The vendor TGR judge entry points `repro_runtime.calls.shared_llm`, `structured` and `method_tgr.llm.structured` raise `PaidCallRefused(path="tgr_judge")` when reached by any route (including an already-imported module). (b P3, 3.2, 1.6) |
 | B13 | The τ-bench user simulator is blocked: `tau_bench.envs.user.completion` and `make_completion("user"/"agent")` raise `PaidCallRefused(path="user_sim")`. (b P2, a §5.5) |
 | B14 | `install()` never imports a vendor or τ-bench module itself. Patches wait for the finder (B6, B9, B11, B13). Reason: no vendor code runs before the guard is live. (common rule) |
@@ -49,6 +51,23 @@ def refuse(what: str) -> NoReturn: ...         # record a refusal and raise Paid
 | B22 | The gate permits file I/O under the repo and `/tmp`, and local `AF_UNIX` sockets used by pytest internals. Only `AF_INET`/`AF_INET6` events are refused by B3. Event args carry the address; a non-tuple address (unix path) passes. Refused audit events: `subprocess.Popen`, `os.system`, `os.posix_spawn`, `os.exec` (`path="subprocess"`) unless `install(allow_subprocess=True)`. [A1-X33] (lead) |
 | B23 | The repo-root `conftest.py` [A1-X34] calls `install(forbid_reads=…)` once at import time of the conftest (session scope, not per test) and exposes the `Gate` as a session fixture `paid_gate`. A per-test fixture may call `reset_counter()`. (b 1.8) |
 | B24 | A test of the gate itself (`tests/v5/test_paid_gate.py`) proves each of B3, B4, B6, B8, B9, B11, B12, B13, B18 with a deliberate bad call and a `PaidCallRefused` assertion. It also tests each refused event of B22. [A1-X33] No call leaves the machine because the hook fires first. (F8.5) |
+
+### Side routes (B11b)
+
+What the gate also blocks after `install()`, by class. This is what is blocked, not how. Source: efcf007, `paid_gate.py` at HEAD.
+
+| Class | What is blocked |
+|---|---|
+| trap bodies | Every reference to a plain function of a listed module refuses, also one taken before `install()`: a dict value, a `functools.partial`, a default argument, a bound method. Stated limit: a function with a closure keeps its body when another reference holds it. |
+| owned classes kept | See B11a. |
+| module keys | A listed module loaded before `install()` is found by its `sys.modules` key. One imported under a bare name (`import llm` from `repro_core/`) is found by its file path. |
+| source and pyc reads | Opening a listed module's source or bytecode file for reading is refused. Bytecode forms: `__pycache__/<mod>.<tag>.pyc`, a sourceless `<mod>.pyc`, and the `PYTHONPYCACHEPREFIX` form. |
+| linecache | Allowed, not blocked: `linecache` may read a vendor source file (tracebacks). That runs no module body. |
+| relative reads | Every relative read is checked against the cwd, missing or not. Only a bare-name `os.open` of a name missing in the cwd is skipped. Stated limit: the `open` audit event carries no `dir_fd`. |
+| forkserver stop | A `multiprocessing` forkserver running at `install()` is stopped. So a later start passes the spawn check (B22). A failed stop fails `install()`. |
+| shell tokenizer | With `install(allow_subprocess=True)`, a command that starts a network tool (`curl`, `wget`, `ssh`, `az` and others) is still refused. Quoted text stays one word. A shell `-c` script, `eval`, wrappers such as `env` or `timeout`, and command substitution are scanned too, nested up to depth 8. |
+| hook depth | An audit event raised inside the gate's own hook (a signal handler, a GC finalizer) is checked like any other. Nesting deeper than 8 is refused. |
+| fragment normpath | `forbid_reads` fragments are stored after `os.path.normpath`. So `./data/facts`, `data//facts` and `data/facts/` match like `data/facts`. |
 
 ## Files
 
