@@ -1,6 +1,6 @@
 # How to write a non-code question
 
-You add a non-code item when a fact needs meaning, not data. The item is a yes/no question. A small, cheap LLM (the judge) answers it. The judge sees a span of chat that code picks, the key arguments of the pending call, and your question. The span starts a little before the last message that names the id of the thing being changed (at most the last 8 messages after the previous change to it). If nothing names it, the span is the last agent message and the last 2 user turns. A second try may use a wider span, from the first message that names it. It answers yes, no or unclear, plus a short exact quote. Code checks the quote. You get one shot: nobody tests or fixes your question before it is used.
+You add a non-code item when a fact needs meaning, not data. The item is a yes/no question. A small, cheap LLM (the judge) answers it. The judge sees a span of chat that code picks, the key arguments of the pending call, and your question. The span starts a little before the last message that names the id of the thing being changed (at most the last 8 messages after the previous change to it). If nothing names it, the span is the last agent message and the last 2 user turns. If the call names no record (no argument refers to one), no id can anchor the span, so it holds the recent user and agent messages, up to a size cap. For a question whose quote comes from the agent, code also adds the agent messages after the previous change, up to the cap. A second try may use a wider span, from the first message that names it. It answers yes, no or unclear, plus a short exact quote. Code checks the quote. You get one shot: nobody tests or fixes your question before it is used.
 
 Pointers in brackets name the v4 lesson file: "docs" = q_lessons_docs.md, "code" = q_lessons_code.md. They are for readers of this file. The Stage 1 prompt pastes the text without them.
 
@@ -22,10 +22,11 @@ Pointers in brackets name the v4 lesson file: "docs" = q_lessons_docs.md, "code"
    Why: half of the old questions carry "a message that asks for nothing new is no", and a test pins it [docs A7, code B3].
 8. **If two parts of the text can clash, say which wins.** For example: "A message that only says X is yes, even if it asks for nothing else."
    Why: a clash between a default and a yes form likely caused 3 yes-side misses [code A8].
-9. **Point at the arguments that matter.** Code shows the judge only the arguments you list in `key_args`, as the action name plus those arguments. It does not show the others. List the one or two the question is about, and do not copy their values into the question.
+9. **Point at the arguments that matter.** Code shows the judge only the arguments you list in `key_args`, as the action name plus those arguments. It does not show the others. List the one or two the question is about, and do not copy their values into the question. For an action whose only arguments are free text, list that argument in `key_args`, so the judge sees what the agent wrote. The quote must still come from the chat.
    Why: showing a whole call made the judge read a detail as a change in 14 cases [docs A9].
 10. **Do not ask what the chat cannot show.** The judge sees only the chat span and the key arguments. If the answer needs a fact from outside, get it from O, or drop the question.
     Why: a question about who owns an account got "unclear" and blocked a login [docs A8, code A10, code G3].
+    Scope: for a question about whether a request is outside what the agent can do, a request that no tool of O can carry out is outside scope, even when the agent words its refusal as a rule. A request a tool can carry out but the policy forbids is inside scope. Name the tools; do not paraphrase them.
 11. **Say "judge only what is written; do not guess".** Facts the message does not give are not there.
     Why: the judge sees no data, so a guess is not grounded; the old questions about ownership and scope carry this line [code A10].
 12. **Handle the time order.** The span can hold several turns. Say that a later message that takes it back counts as no. Say when one yes covers a listed batch.

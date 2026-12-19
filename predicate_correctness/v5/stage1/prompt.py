@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from v5.ontology import O
     from v5.splitter import Chunk
 
-PROMPT_VERSION: str = "s1-3"  # bumped on every prompt edit
+PROMPT_VERSION: str = "s1-4"  # bumped on every prompt edit
 
 _P1 = """## Task
 You get one chunk of a policy, the O so far, and the rules written for earlier chunks.
@@ -50,7 +50,9 @@ Every part (rule, item, subtype, helper) cites sentence ids of this chunk in `se
 An exception rule sets `exception_of` (the id of the parent rule) and `exception_subtype` (a subtype of O) together.
 The parent has the same action. An exception of an exception is not allowed.
 For a parent in this chunk write its local id (`r1`). For a parent from an earlier chunk write its global id from "Rules from earlier chunks" (`C1.r2`). A bare id always means this chunk.
-Stage 2 rewrites the parent to `(parent) OR (exception_subtype AND exception condition)`. An exception only allows more. Write an extra restriction as its own rule, never as an exception."""
+Stage 2 rewrites the parent to `(parent) OR (exception_subtype AND exception condition)`. An exception only allows more. Write an extra restriction as its own rule, never as an exception.
+A sentence that says an action is needed or allowed in some case, when an earlier rule already limits that action, is an exception of that rule (its global id), not a new rule. A new rule would only narrow.
+For an action that names no record (no argument of the tool refers to a record; `respond` counts), set `exception_subtype` to null. Stage 2 then writes `(parent) OR (exception condition)`."""
 
 _P4_HEAD = """## Names
 A name you add is lower case, new to O, not a tool name, and not reserved.
@@ -66,6 +68,8 @@ _P7 = """## Known limits
 - `<` and `<=` on two texts compares letters, not numbers: `'1000' <= '90'` is True. Convert first.
 - A bool counts 1 or 0 in `sum`.
 - `date()` gives a date-time at midnight, and `today` has a clock time. So `date(x) == today` is always False.
+- `date()` does not read the stored form with a `T`. `hours_since` does.
+- A time window (within N hours of a stored time) is code: `hours_since(x) <= N`. Do not ask it.
 - `derived_from` is computed by code. List the names you use. A wrong list is only a warning.
 - `args and args['k'] > 5` blocks. Do not write it."""
 
@@ -74,7 +78,8 @@ For "the tool was called", use the `log_event` item of O.
 A raw tool name inside `events(` must be an action name of O. A wrong name gives an always-empty list.
 Build checks the name. A name that is not an O action makes the item a stub.
 An item that reads `args['k']` serves only actions that have an argument `k`.
-A question about one tool's argument cannot gate another tool."""
+A question about one tool's argument cannot gate another tool.
+A fact about a record the call does not name reads the records shown so far: `shown_all('type')`."""
 
 _P9 = """## Helpers
 Add a helper only when the language lacks the function. Usually `helper_items` is `[]`.
@@ -83,7 +88,7 @@ Every path of a helper used as a test returns True or False.
 Inside a helper, do not catch errors. A raised error already blocks. A caught error hides the fault."""
 
 _P10 = """## Questions
-You add a non-code item when a fact needs meaning, not data. The item is a yes/no question. A small, cheap LLM (the judge) answers it. The judge sees a span of chat that code picks, the key arguments of the pending call, and your question. The span starts a little before the last message that names the id of the thing being changed (at most the last 8 messages after the previous change to it). If nothing names it, the span is the last agent message and the last 2 user turns. A second try may use a wider span, from the first message that names it. It answers yes, no or unclear, plus a short exact quote. Code checks the quote. You get one shot: nobody tests or fixes your question before it is used.
+You add a non-code item when a fact needs meaning, not data. The item is a yes/no question. A small, cheap LLM (the judge) answers it. The judge sees a span of chat that code picks, the key arguments of the pending call, and your question. The span starts a little before the last message that names the id of the thing being changed (at most the last 8 messages after the previous change to it). If nothing names it, the span is the last agent message and the last 2 user turns. If the call names no record (no argument refers to one), no id can anchor the span, so it holds the recent user and agent messages, up to a size cap. For a question whose quote comes from the agent, code also adds the agent messages after the previous change, up to the cap. A second try may use a wider span, from the first message that names it. It answers yes, no or unclear, plus a short exact quote. Code checks the quote. You get one shot: nobody tests or fixes your question before it is used.
 
 Word every question so that "yes" allows the action. Never write `NOT` before a question item in a rule. Never write `not q` inside a code item.
 A `skip` may not name a question item, directly or through a code item.
@@ -107,10 +112,11 @@ A `skip` may not name a question item, directly or through a code item.
    Why: half of the old questions carry "a message that asks for nothing new is no", and a test pins it.
 8. **If two parts of the text can clash, say which wins.** For example: "A message that only says X is yes, even if it asks for nothing else."
    Why: a clash between a default and a yes form likely caused 3 yes-side misses.
-9. **Point at the arguments that matter.** Code shows the judge only the arguments you list in `key_args`, as the action name plus those arguments. It does not show the others. List the one or two the question is about, and do not copy their values into the question.
+9. **Point at the arguments that matter.** Code shows the judge only the arguments you list in `key_args`, as the action name plus those arguments. It does not show the others. List the one or two the question is about, and do not copy their values into the question. For an action whose only arguments are free text, list that argument in `key_args`, so the judge sees what the agent wrote. The quote must still come from the chat.
    Why: showing a whole call made the judge read a detail as a change in 14 cases.
 10. **Do not ask what the chat cannot show.** The judge sees only the chat span and the key arguments. If the answer needs a fact from outside, get it from O, or drop the question.
     Why: a question about who owns an account got "unclear" and blocked a login.
+    Scope: for a question about whether a request is outside what the agent can do, a request that no tool of O can carry out is outside scope, even when the agent words its refusal as a rule. A request a tool can carry out but the policy forbids is inside scope. Name the tools; do not paraphrase them.
 11. **Say "judge only what is written; do not guess".** Facts the message does not give are not there.
     Why: the judge sees no data, so a guess is not grounded; the old questions about ownership and scope carry this line.
 12. **Handle the time order.** The span can hold several turns. Say that a later message that takes it back counts as no. Say when one yes covers a listed batch.
