@@ -48,7 +48,7 @@ def type_name(raw: str, taken: set[str], *, parent: str | None = None) -> str
 def item_name(prefix: str, path: str, taken: set[str]) -> str
 ```
 
-`Type`, `Subtype`, `Tool`, `Arg`, `Field`, `Item` are dataclasses with exactly the keys in Files. `content_check` has no default [A1-X27]: callers pass `formula.content_problems`, or `None` on purpose (stage0 only). It is the seam for the expression, question-wording and helper checks that live in `formula` and `helpers`.
+`Type`, `Subtype`, `Tool`, `Arg`, `Field`, `Item` are dataclasses with exactly the keys in Files. `Item` keeps its kind-specific keys (Item table, e.g. helper `params`, `docstring`, `python`) in `extra` and exposes each as a read-only attribute (`item.params`). A key that is not there raises `AttributeError`. Consumers read the attribute. [AR-G2-1] `content_check` has no default [A1-X27]: callers pass `formula.content_problems`, or `None` on purpose (stage0 only). It is the seam for the expression, question-wording and helper checks that live in `formula` and `helpers`.
 
 ## Behavior
 
@@ -61,7 +61,7 @@ B4. `types`, `subtypes`, `tools`, `items` must be lists; `domain` text; `about` 
 B5. `load` returns one O per file; one file holds one domain. A file that is not valid JSON or not an object → `OntologyFormatError` with one problem. (F3.1, F2.9)
 B6. `OntologyFormatError.problems` lists every shape problem found, not only the first. (F3.10)
 B7. `save` writes keys in the fixed order of the Files tables, `indent=2`, no key sorting, one trailing newline. Saving the same O twice gives identical bytes. (F3.10)
-B8. `load(save(o))` equals `o` for any O that `from_dict` accepts. `save` of a loaded file written by `save` is byte-identical. (F3.10)
+B8. `load(save(o))` equals `o` for any O that `from_dict` accepts and `validate` passes. For an O with problems, `save` may drop keys (B43, B64, B66), so the reloaded O can lose a problem. No caller uses a reloaded O as checked: build validates the final O in memory (build B37). `save` of a loaded file written by `save` is byte-identical. [AR-ontology-3] (F3.10)
 B9. `save` does not call `validate`; it saves a broken-record or invalid-content O too. A write to a missing parent directory raises `OSError`, not `OntologyFormatError`. (F3.10)
 B10. `validate` returns `[]` when fine, else one `OProblem` per problem. [S11] It never raises, even on an O built by hand with wrong types. (F3.10)
 B11. `validate_dict(d)` = `from_dict` then `validate`; a shape error comes back as `OProblem`s (record and field None, `code` `shape`, `text` the shape line), not an exception. [S11] (F3.10)
@@ -72,13 +72,13 @@ B12. Unused items are never a problem; they stay in O and in the file. (F3.5, F2
 B13. Every type, subtype and item name matches `^[a-z][a-z0-9_]*$` (lower case, letter first). Upper case or other characters → problem. (F3.8, F2.9, C3.1)
 B14. Reserved names are `args today db db_all shown shown_all events date len sum any all item get self this`, every Python keyword, and `AND OR NOT`. A type, subtype or item with a reserved name → problem. (F3.23)
 B15. Types, subtypes and items share one namespace; a repeated name → problem naming both kinds. (F3.9)
-B16. Tool names are unique among tools and lower case. A tool is not checked against the item namespace and is not usable in expressions. A tool `name` equal to another tool's `original` → problem. [A1-X26] (F3.9, F3.7)
+B16. Tool names are unique among tools and lower case. A tool is not checked against the item namespace and is not usable in expressions. A tool `name` equal to another tool's `original` → problem. [A1-X26] The generic `respond` tool (kind respond, no real name) is exempt from this check. [AR-stage0-1, UQ-G1-1] (F3.9, F3.7)
 B17. `safe_name(s)`: camelCase → camel_case, every other non-alphanumeric character → `_`, lower case, `n_` in front when the result does not start with a letter; ASCII only [A1-X24]. `getUserDetails` → `get_user_details`. (F3.32)
 B18. `safe_name` of an all-upper run does not split it letter by letter: the camel split goes between a lower-case or digit and a following upper-case letter, and between an upper-case run and an upper-case letter followed by lower case (`getURLNow` → `get_url_now`). [lead] [A1-X24]
 B19. `tool_names(real_names)` returns real → safe for every real name, in schema order. (F3.32, G3.7)
 B20. In `tool_names`, every real name is reserved before any safe name is given out, so a safe name never equals the real name of another tool. (F3.35, G3.18)
 B21. In `tool_names`, a safe name that is a Python keyword, a reserved expression word, or `respond` gets `_tool` after it. A tool whose safe name is `respond` becomes `respond_tool`. (F3.33, F3.26, G3.18)
-B22. In `tool_names`, a clash after B17–B21 gets `_2`, then `_3`. The tool earlier in schema order keeps the plain name. (F3.34, G3.8, G3.18)
+B22. In `tool_names`, a clash after B17–B21 gets `_2`, then `_3`. Real names reserved by B20 count as taken. The tool earlier in schema order keeps the plain name; this applies only between safe names that are not real names of other tools. [AR-ontology-2] (F3.34, G3.8, G3.18)
 B23. `type_name(raw, taken, parent=None)`: apply `safe_name` first (n_ rule included), then `singular`, then the clash rule. (F3.22, G3.11)
 B24. `singular`: `ies`→`y`; `sses`→`ss`; `xes|ches|shes`→ drop `es`; ends `ss|us|is` unchanged; else drop one trailing `s`. A word with no match is unchanged. (F3.22, G3.2)
 B25. `type_name` when the singular name is reserved or taken: nested type (`parent` given) → `<parent>_<name>`; top-level → `t_<name>`. If that is still taken → `_2`, then `_3`. (F3.22, G3.10, C3.8)
@@ -127,7 +127,7 @@ B55. `code` items: `value_type` valid. (F3.1)
 B56. `derived_from` of a `code` item equals exactly the O names its `expr` uses; helpers called and `key_args` are not listed. This is computed with `content_check`; with `content_check=None`, `validate` does not run it. [A1-X27] (F3.97)
 B57. `validate(o, content_check=f)` appends the `OProblem`s of `f(o)` to its own, after the structure problems. [A1-X28] `validate` passes the whole O to `f` and appends its result unfiltered; `f` skips broken records. [A1-X28] There is no default for `content_check`; callers pass `formula.content_problems`, or `None` on purpose (stage0 only). [A1-X27, L5] Expression syntax, helper calls, helper static check, and the `derived_from` = names-used test are `f`'s job. (F3.97, F7.11)
 B58. A reference cycle over `subtype_of`, `derived_from` and subtype-test references → problem naming the cycle. (F3.95)
-B59. `edges()` returns `(edge kind, from, to)` for `subtype_of`, `derived_from` and subtype-test references, in file order. (F3.95)
+B59. `edges()` returns `(edge kind, from, to)` with edge kind `subtype_of`, `derived_from` or `subtype_test` (a subtype whose test is `{"item": name}`), in file order. [AR-ontology-4] (F3.95)
 B60. `value_type(name)` is the field type for a `db_field`, the arg type for `call_arg` and `target_id`, `boolean` for `log_event`, `non_code` and subtypes, the item's own `value_type` for `code`, and None for a helper or an unknown name. A name in an item's `derived_from` is not looked up here. (F3.1)
 B61. `wording_warnings(o)` returns one `OProblem` (`field="second"`) per `non_code` item whose `second` equals `question` (case and spacing ignored) or is not shorter. These are warnings only; `validate` does not list them. [S11] (F3.1)
 
@@ -135,9 +135,9 @@ B61. `wording_warnings(o)` returns one `OProblem` (`field="second"`) per `non_co
 
 B62. A `code` item, a `non_code` item or a subtype may carry `broken: true` and a non-empty `broken_reason` (text; null otherwise). Broken without a reason → problem. (F7.10)
 B63. On a broken record `expr`, `value_type`, `question`, `second`, `quote_from`, `test` may be missing or null; `from_dict` accepts that. (F7.10)
-B64. A helper or a layer-0 item with `broken: true` → problem. (F7.10)
+B64. `broken` and `broken_reason` are listed keys on every item kind. `from_dict` accepts them on any item. `validate` reports a `broken` problem on a helper or a layer-0 item with `broken: true`. `save` still omits them there (B66). [AR-ontology-1] (F7.10)
 B65. `validate` skips content checks of a broken record: expression, question, `second`, `quote_from`, helper calls, `derived_from` = names used, `value_type`, `test`. It still checks name, provenance, sentences, parent, that `derived_from` names exist, and cycles. (F7.11)
-B70. [A1-X23] `OProblem.code` map: `shape`: B11. `name`: B13, B14. `namespace`: B15, B16 (including the tool `name` = other tool's `original` check). `type`: B30, B31, B32. `reference`: B33, B34, B48, B53. `tool`: B36, B38, B42–B46. `item`: B49–B52, B54, B55. `cycle`: B58. `broken`: B62, B64. Codes from `content_check` are set by formula B45 (`Problem.kind`, `helper_static`, or `derived_from`) [L2].
+B70. [A1-X23] `OProblem.code` map: `shape`: B11. `name`: B13, B14. `namespace`: B15, B16 (including the tool `name` = other tool's `original` check). `type`: B30, B31, B32. `reference`: B33, B34, B48, B53. `tool`: B36, B38, B42–B46. `item`: B49–B52, B54, B55. `cycle`: B58. `broken`: B62, B64. Codes from `content_check` are set by formula B45 (`Problem.kind`, `helper_static`, `derived_from`, or `bad_record`) [L2].
 B66. `broken` is false and `broken_reason` null when absent. `save` writes both on subtypes, `code` and `non_code` items, and omits them elsewhere. (F7.10)
 
 ## Files
@@ -173,6 +173,7 @@ One file: `<run>/O.json` (written by `build`/`stage0`, read by every later modul
 | `helper` | `params`, `docstring`, `python` |
 
 `skip` null with `skip_value` a bool is valid (cleared skip). [S10]
+Every kind also accepts `broken` and `broken_reason` (B64); only `code` and `non_code` list them as own keys and save them. [AR-ontology-1]
 
 Layer-0 item names (made by `stage0` through `names.item_name`): `db_field` `{type}__{path}`, `call_arg` `{tool}__{path}`, `target_id` `{tool}__target`, `log_event` `{tool}__ok_call` or `{tool}__{arg}_ok_call`. (F3.90)
 

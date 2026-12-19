@@ -34,9 +34,9 @@ class ReplayResult:
     mismatches: list[str]        # from check_expectations; [] when none given
     exit_code: int               # 0, 1, 2, 3
 
-def load_saved(path: str, *, select: Select | None = None) -> list[SavedConv]: ...  # read episodes.jsonl files
+def load_saved(path: str, *, select: Select | None = None, domain: str | None = None) -> list[SavedConv]: ...  # read episodes.jsonl files
 def replay(convs: list[SavedConv], guard: "Guard", *, out_dir: str,
-           expect: dict | None = None) -> ReplayResult: ...              # run every check, write files
+           expect: dict | None = None, set_answers: Mapping[str, str] = {}) -> ReplayResult: ...              # run every check, write files
 def check_expectations(rows: list[dict], expect: dict) -> list[str]: ...  # [] = all met
 def bind_live(inputs: "DomainInputs", o: "Ontology", env: object) -> "StateSource": ...  # [S48]  # online seam: live-DB state source
 def main(argv: list[str] | None = None) -> int: ...                      # CLI, returns exit code
@@ -54,14 +54,14 @@ CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--b
 | B2 | `--backend` accepts only `file` and `fake`. Any other value, including `real`, exits 2 at argument parsing. `replay.py` never imports or names `RealBackend`, never builds an OpenAI/Azure client, never imports `litellm`, never opens a socket. (U9, F8.5) |
 | B3 | A `PaidCallRefused` raised anywhere stops the run at once with exit 2. It is never caught as an error row. (F8.5) |
 | B4 | Replay reads only `--data`, `--compiled`, `--answers`, `--expect` and the domain's env data. It reads nothing under `data/facts`, `data/rule_tables`, `data/rules`, `data/questions`, `data/tool_table.json`. (G8.3) |
-| B5 | `summary.json` carries `gate_refused` = `Gate.refused()`. At a normal end it is 0. A non-zero value ends the run with exit 2. (F8.5) |
+| B5 | `summary.json` carries `gate_refused` = `Gate.count()` at the end minus `Gate.count()` at the start of this run (only this run's refusals; the gate is process-wide). At a normal end it is 0. A non-zero value ends the run with exit 2. (F8.5) |
 
 ### Loading saved conversations
 
 | # | Rule |
 |---|---|
 | B6 | `load_saved(path)`: `path` is one `episodes.jsonl` file, or a folder searched recursively for `episodes.jsonl`. Files are sorted by path; rows by line number. (G6.15, `data/partner_runs`) |
-| B7 | Each line is one JSON object. `domain` and `arm` come from the folder names `<set>/<domain>/<arm>/episodes.jsonl`. `--domain` overrides `domain` when the path has no such folder. (G6.15) |
+| B7 | Each line is one JSON object. `domain` and `arm` come from the folder names `<set>/<domain>/<arm>/episodes.jsonl`. `load_saved(domain=...)` given → sets `SavedConv.domain` (and the id) for every row. Else `domain` = the folder two levels above `episodes.jsonl`; fewer than three parent folders under the given root → `ReplayError`. [G3-A4] (G6.15) |
 | B8 | The conversation is the row's `executed` list when present, else `messages`. Blocked calls never ran, so they are not in `executed`. Arm other than `none` and no `executed` key → `ReplayError`. [B-X35] (G6.16) |
 | B9 | `SavedConv.id` = `<set>/<domain>/<arm>/<task_index>#<row>`. The row number keeps ids unique when a task has several trials. |
 | B10 | `Select.arms` defaults to `("none",)`: the saved run had no guard, so every call ran. Other arms are loaded only when asked for. (U8) |
@@ -87,7 +87,7 @@ CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--b
 | B20 | A pending check is logged with decision `pending`, counted in `decisions["pending"]`, and its keys go to `pending_keys` and `pending.json`. The loop goes on: later steps are still checked, so one round collects every missing answer. (U7) |
 | B21 | After the answers are filled in, the same command run again gives no `pending`. Same inputs and same answers give the same `checks.jsonl`, byte for byte. (U7) |
 | B22 | A `StaleAnswer` (answer file does not match the question now asked) counts as pending and is listed in `pending_keys` with the suffix `:stale`. (U7) |
-| B23 | `--backend fake` uses `FakeBackend({}, default=<callable built from --policy>)` [S3]; `--policy` is `allow`, `block` or `unclear`, default `allow`. It never gives `pending`. The exact raw reply per policy: `unclear` → `{"answer":"unclear"}`. Other policies use set answers (guard `set_answers`) stored as `block`/`allow` per question; NOT never flips them. `--policy` takes `allow|block|unclear`. [B-X36] `[1e:19]` (G8.1) |
+| B23 | `--backend fake` uses `FakeBackend({}, default=<callable built from --policy>)` [S3]; `--policy` is `allow`, `block` or `unclear`, default `allow`. It never gives `pending`. The exact raw reply per policy: `unclear` → `{"answer":"unclear"}`. `allow`/`block`: `main` builds `set_answers = {qid: policy for qid in guard.compiled.questions["questions"]}`, passed unchanged to every `guard.check`; NOT never flips them. `unclear`: `set_answers={}` and the FakeBackend default `{"answer":"unclear"}`. [G3-A5] `--policy` takes `allow|block|unclear`. [B-X36] `[1e:19]` (G8.1) |
 
 ### Exit codes
 
@@ -112,7 +112,7 @@ CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--b
 |---|---|
 | B31 | `bind_live(inputs, o, env)` returns `state.source_for(inputs, o, live_env=env)`. [S48] It does nothing else. The online runner (not built here) uses it so the guard reads the environment's own DB. (F6.93) |
 | B32 | Replay's own `main` never calls `bind_live`; it uses the rebuilt or empty DB (`state.source_for(inputs, o)`) [S48]. The live path is covered by a test with a fake env object only. It is not tested against a real env. (F6.94, F6.100) |
-| B33 | In `main`: `inputs = envload.load_domain(domain)`. A missing env package gives the empty DB; any other `EnvLoadError` ends the run with exit 2. `GuardLoadError` → exit 2, every problem printed. Conversation domain differs from compiled O domain → `ReplayError`, exit 2. [B-X34] (F6.95–F6.98, X.4) |
+| B33 | In `main`: `inputs = envload.load_domain(domain)`. `main` reads O with `v5.ontology.load(<compiled>/O.json)`, through the module attribute at call time, before `state.source_for(inputs, o)` and `Guard.load` [G3-A3]. A missing env package gives the empty DB; any other `EnvLoadError` ends the run with exit 2. `GuardLoadError` → exit 2, every problem printed. Conversation domain differs from compiled O domain → `ReplayError`, exit 2. [B-X34] (F6.95–F6.98, X.4) |
 
 ### Stand-in run
 
@@ -148,7 +148,7 @@ Written, all in `--out` (sorted keys, indent 2, trailing newline for JSON files;
 | File | Content |
 |---|---|
 | `checks.jsonl` | One line per check: `{"conv": id, ...CheckRecord.to_json()}`. Keys: `conv, step, tool, action, decision, reason, rules, failing_rules, facts, questions, db, allows, errors, pending, message`. |
-| `errors.jsonl` | One line per error row: `{"conv": id, "step": int \| null, "error": "<ExceptionName>", "text": str}`. |
+| `errors.jsonl` | One line per error row: `{"conv": id, "step": int \| null (the `Step.index` of the step whose check raised, the message index, same as `checks.jsonl`; null when the conversation failed to parse), "error": "<ExceptionName>", "text": str}`. |
 | `pending.json` | `{"count": int, "keys": [str]}`; written only when `count > 0`; deleted otherwise. |
 | `summary.json` | `{"conversations": int, "checks": int, "decisions": {"allow": n, "block": n, "pending": n}, "by_rule": {rule id: failing count}, "error_rows": int, "mismatches": [str], "gate_refused": int, "backend": "file"\|"fake", "exit_code": int}` |
 | `replay.log` | Plain text, one line per conversation: id, steps, allow/block/pending counts. |

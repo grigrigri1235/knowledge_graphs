@@ -6,3 +6,7 @@
 - 2026-12-19: C1.2 done. RB/disputes.md: 21 rows, all "test wrong". Open: D-G2-X3 not applied (smoke fixture dir missing; likely the C0.1 BLD tests). D-G2-1, D-G2-2 contract fixes owed → add to C1.5 apply list. 12 rows have no commit found ("not verified").
 - 2026-12-19: C0.1 done. BLD_22/58/59 already pass. BLD_121 fixed test side (smoke fixture tags.json + C1.json). Full suite 4445 pass, 4 skip, 0 fail. No dispute. This also settles D-G2-X3.
 - 2026-12-19: C1.1 done. trace.md: 543/564 F rows have cases; 49 G facts added; 95 of 689 facts have no case (list in trace.md 'Facts with no case'). Phase 3 reviewers get this list for their slice.
+- 2026-12-19: C1.3 done: 13 G1 items: ADOPT 8, MODIFIED 4, REJECT 1; no code needed; tests SPL-48, SPL-130..132, T2..T8. C1.4 done: ADOPT 18, MODIFIED 6; code: formula/check.py bad_record for non-text subtype; 7 blind tests. User batch: Q4 only (ruler recommends B).
+- 2026-12-19: C2.1 done: RB/cases/e2e.md 51 cases (A17 B8 C7 D19). Agent used 135k tokens (over 100k; retro candidate: too many contracts read). C2.2 Opus case review launched. Batch 2 running: C1.5 contracts, C1.6a/b tests, F4 guard, F5 paid_gate diff, F6 paid_gate rest, Q4 PDF.
+- 2026-12-19: C1.6a done: 13 G1 ruling tests in tests/v5/test_*_sc_ar.py (splitter, ontology, stage0, draft, tagger), all pass (regression only). Cases appended to RB/cases/*.md.
+- 2026-12-19: C1.5 done: 59 contract/module_map edits, 36 rows in RB/amendments.md 'Session C'. Stale lines fixed (O.save, arg names, source_for).

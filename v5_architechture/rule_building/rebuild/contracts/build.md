@@ -36,7 +36,7 @@ class BuildArgError(ValueError): ...
 ```
 
 Fields used from `envload.DomainInputs`: `tool_schemas`, `has_package`. [S7]
-Calls used from other modules (seams, not changed here): `paid_gate.install`, `envload.load_domain`, `tagger.get_tags`, `stage0.build_o`, `ontology.O.save`, `splitter.split`, `stage1.run_stage1`, `stage2.compile/check/write`, `backends.FileBackend/CannedDraftBackend/RealBackend`.
+Calls used from other modules (seams, not changed here): `paid_gate.install`, `envload.load_domain`, `tagger.get_tags`, `stage0.build_o`, `ontology.save`, `ontology.load`, `splitter.split`, `stage1.run_stage1`, `stage2.compile/check/write`, `backends.FileBackend/CannedDraftBackend/RealBackend`.
 
 ## CLI
 
@@ -46,7 +46,7 @@ Calls used from other modules (seams, not changed here): `paid_gate.install`, `e
 | `--out DIR` | `output/build_<domain>_<UTC yyyymmddThhmmssZ>` | run folder; created if missing; a rerun into a finished folder clears the old build files first (B3) |
 | `--policy FILE` | envload default for the domain | policy text file |
 | `--env-root DIR` | envload default | root that holds the domain's DB tables, tool schemas and env code |
-| `--tags FILE` | none (ask the tagger) | tag table JSON `{real tool name: entry}`; with it the tagger is not asked (G3.12). Read in `run_build` after `install()`. Missing file, bad JSON or not an object → exit 2, reason `bad tags file`, before the tagger. [A1-X17] |
+| `--tags FILE` | none (ask the tagger) | tag table JSON `{real tool name: entry}`; with it no tagger model call is made: build calls `tagger.get_tags(domain, tool_schemas, table=<the parsed dict>)` (tagger B1) and passes the returned `TagResult` to Stage 0 [D-G2-1] (G3.12). Read in `run_build` after `install()`. Missing file, bad JSON or not an object → exit 2, reason `bad tags file`, before the tagger. [A1-X17] |
 | `--backend {file,canned,real}` | `file` | `file`: answers are files in `<out>/tagger/` and `<out>/stage1/` (stand-in mode). `canned`: ready-made drafts from `--drafts-dir`. `real`: refused (B6) |
 | `--drafts-dir DIR` | `tests/fixtures/v5_smoke/<domain>` | only with `canned`: `<chunk_id>.json` drafts and `tags.json` |
 | `--max-stub-rate PCT` | `10` | stub-rate limit in percent. A rate exactly at the limit passes (F7.74) |
@@ -60,8 +60,8 @@ No flag names a model, a key, an endpoint or a spend limit. Unknown flags are er
 | code | meaning | `failed` | `pending` | summary written |
 |---|---|---|---|---|
 | 0 | build finished, no gate fired (F7.68) | false | false | yes |
-| 1 | `stage2.check` found a cross-file problem (and nothing higher fired) | true | false | yes |
-| 2 | aborted (backend or network error, `PaidCallRefused`, internal error) or bad arguments | true | false | yes, except for bad arguments (nothing touched) |
+| 1 | `stage2.check` or `ontology.validate` found a problem (and nothing higher fired) | true | false | yes |
+| 2 | aborted (backend or network error, `PaidCallRefused`, internal error) or bad arguments | true | false | yes, except for bad arguments and `out dir is not a build dir` (nothing touched) |
 | 3 | pending: a file answer is missing, blank or stale | false | true | yes |
 | 4 | not used (kept free so 5 and 6 keep their v4 numbers) | | | |
 | 5 | stub rate above the limit | true | false | yes |
@@ -75,13 +75,13 @@ When several gates fire, the highest code wins: 6 over 5 over 1 (F7.77). Codes 2
 |---|---|
 | B1 | Order of work: install `paid_gate`, clear old files, `load_domain`, tags, Stage 0, split, Stage 1, Stage 2 compile, `stage2.check`, write `compiled/`, gates, write `summary.json`, then (exit 0 only) write `compiled/build_ok.json` = `{"exit_code": 0}` as the last step. [A1-X3] Each stage sees O as the stage before left it. (F2.1, F2.2, F2.3, F1.7) |
 | B2 | One run builds one domain. The build makes the rule files once per domain; the guard (Stage 3) is not part of the build and is never run here. (F1.7, F2.1, F2.2) |
-| B3 | Before any stage runs, delete `O.json`, `stage0.log`, `build.log`, `warnings.jsonl`, `summary.json` and every file under `compiled/` (`compiled/build_ok.json` included [A1-X3]). Also delete `tagger/request.json` and `tagger/answer.txt`; keep `<key>.request.json` and `<key>.answer.json` [A1-X16]. Clear `compiled/` only when `--out` is empty or holds `build.log`; otherwise exit 2, reason `out dir is not a build dir` [A1-X15]. Do not delete `tagger/` or `stage1/` (they hold the file answers a stand-in run needs). A failed build therefore never leaves an old pass. (F4.162, F7.79, C7.4) |
+| B3 | Before any stage runs, delete `O.json`, `stage0.log`, `build.log`, `warnings.jsonl`, `summary.json` and every file under `compiled/` (`compiled/build_ok.json` included [A1-X3]). Also delete `tagger/request.json` and `tagger/answer.txt`; keep `<key>.request.json` and `<key>.answer.json` [A1-X16]. Clear `compiled/` only when `--out` is empty or holds `build.log`; otherwise exit 2, reason `out dir is not a build dir` [A1-X15]; on that exit the build writes no file into `--out` [AR-G2-B1]. Do not delete `tagger/` or `stage1/` (they hold the file answers a stand-in run needs). A failed build therefore never leaves an old pass. (F4.162, F7.79, C7.4) |
 | B4 | The build log `build.log` is plain text, one line per notable step: `build: <event>: <detail>`. No timestamps, so the file is the same on every run. Events: `start`, `backend`, `clear`, `tags`, `stage0`, `split`, `stage1`, `stage2`, `check`, `gate`, `end`. (F2.19) |
 | B5 | `paid_gate.install(forbid_reads=…)` runs first, before any file read or backend is built, so a refusal is counted from the start. `forbid_reads` passes the five path fragments of paid_gate B19, listed by name there [A1-X6]. Build takes `Gate.count()` right after `install()` and again at the end. A higher end count → exit 2, reason `paid call refused`, even when no exception reached the build. Summary key `gate_refused` (int) = end minus start. [A1-X5] The refusal count goes to `build.log` at `end`. (F8.5 context, G8.3) |
 | B6 | `--backend real` makes `RealBackend`, whose first call raises `PaidCallRefused` through `paid_gate`. The build catches it, writes the summary and exits 2 with reason `paid call refused`. No network, client or litellm call is made. [1e:22] |
 | B7 | `--backend file`: tagger and Stage 1 answers are read from `<out>/tagger/<key>.answer.json` and `<out>/stage1/<key>.answer.json`; the request is written beside it as `<key>.request.json`. A missing, blank or stale answer raises `AnswerPending` or `StaleAnswer`. (F4.159, F8.1 context, U7) |
 | B8 | On `AnswerPending` or `StaleAnswer` the build stops, writes everything built so far and the summary, prints `PENDING at <chunk>` (`tagger` if it is the tagger), and exits 3. `stage1_status` is `pending at <chunk>`. Pending is not a failure. Stage 1 pending arrives as `Stage1Pending` → B8, exit 3; tagger pending (`AnswerPending`/`StaleAnswer`) → `stage1_status` null, reason `pending at tagger`, stdout `PENDING at tagger`. [A1-X7, A1-X9] (F4.157, F4.159, G7.2) |
-| B9 | Any other backend or network error stops the build, writes the files so far, sets `stage1_status` to `aborted at <chunk>` (or null if Stage 1 had not started), and exits 2. It never counts as a drop and never reaches the gates. Stage 1 abort arrives as `Stage1Aborted` → B9, exit 2; reason `paid call refused` when `__cause__` is `PaidCallRefused`. Tagger abort → reason `aborted at tagger`. [A1-X7, A1-X9] (F7.50, F4.158, G7.2) |
+| B9 | Any other backend or network error stops the build, writes the files so far, sets `stage1_status` to `aborted at <chunk>` (or null if Stage 1 had not started), and exits 2. It never counts as a drop and never reaches the gates. Stage 1 abort arrives as `Stage1Aborted` → B9, exit 2; reason `paid call refused` when `__cause__` is `PaidCallRefused`. Tagger abort → reason `aborted at tagger`, plus `paid call refused` when `__cause__` is `PaidCallRefused` [AR-G2-B2]. [A1-X7, A1-X9] (F7.50, F4.158, G7.2) |
 | B10 | An unexpected exception inside a stage is handled like B9 with reason `internal error: <ExceptionClass>`: exit 2, `failed: true`. This covers `TaggerError`, `Stage0Error`, `Stage2Error`, `DraftCheckError`, `OntologyFormatError` and any other exception. Exit 1 means only a cross-file problem. The build never exits with a bare traceback after the run folder exists. [L1, A1-X8] `[drafter choice]` |
 | B11 | An envload error (`EnvLoadError`) stops the build before any stage. It exits 2 with reason `env load: <message>`; the summary is still written. `has_package` false → stop before the tagger, exit 2, reason `env load: no env package for <domain>`. [A1-X10] [1e:2] (F6.96 context) |
 | B12 | Gates run only when the build reaches its end (Stage 2 and `stage2.check` done). A failed build still writes every file it has. `compiled/build_ok.json` is written only on exit 0, after the summary; a build that does not exit 0 leaves no `compiled/build_ok.json`; that file is what tells the guard. Tests: exit 1, 5, 6 and a crash after the `compiled/` write each leave no `build_ok.json`. [A1-X3] (F7.67) |
@@ -92,7 +92,7 @@ When several gates fire, the highest code wins: 6 over 5 over 1 (F7.77). Codes 2
 | B17 | Gate 5: `stub_rate > max_stub_rate`, compared on the exact value, never a rounded one → exit 5. Prints `STUB RATE <x.xx>% above limit <y.yy>%`. Equal passes. (F7.69, F7.74, F7.75, C7.8) |
 | B18 | `stub_rate` = distinct stubbed added parts (Stage 1 and Stage 2) / (items + subtypes the drafts added) × 100. Numerator: distinct `name`s of Stage 1 stubs plus Stage 2 stubs with `counts_in_rate` true. [A1-X11] Denominator 0 → rate 0. The JSON holds the exact float; the printed line has 2 decimals. (F7.72, F7.73, G7.4, F5.37) |
 | B19 | `--max-stub-rate` that is not a number or not finite (`nan`, `inf`, `abc`) is refused at argument parsing: exit 2, message on stderr, no file touched. A negative value is also refused `[drafter choice]`. It never turns the gate off. (F7.76, G7.3) |
-| B20 | Gate 1: `stage2.check` returns a non-empty problem list → every problem is copied to `problems`, exit 1. Gate 1 fires only when `stage2.check(c)` is non-empty. Unbindable-stub lines in `problems` never fire it (smoke B21 aside). [A1-X12] (G2.10, F7.78) |
+| B20 | Gate 1: `stage2.check` returns a non-empty problem list → every problem is copied to `problems`, exit 1. Gate 1 fires when `stage2.check(c)` is non-empty or `ontology.validate` returned problems (B37). [AR-G2-B3] Unbindable-stub lines in `problems` never fire it (smoke B21 aside). [A1-X12] (G2.10, F7.78) |
 | B21 | Smoke mode (`--smoke`): backend is `canned`, tags come from `<drafts-dir>/tags.json`, `tags.json` is a tagger answer `{"tools": [...]}`, served as key `tag_<domain>`. For each chunk id with sentences and no draft file, build serves `stage1_<id>` the draft `{"rules": [], "no_rule_reason": "smoke: no draft"}` in the `draft_format` shape (not a drop, not a lost chunk). [A1-X13] Any problem, any drop or any stub exits 1 (gate codes 5 and 6 are mapped to 1; `reasons` keeps the real reasons). A clean smoke run exits 0. No model call, no guard. (F8.7, F8.8) |
 | B22 | When gates 1, 5 and 6 all fire the exit code is 6, and `reasons` lists every fired gate, not just the winner. `failed` is true for exit 1, 2, 5 and 6, false for 0 and 3. (F7.77, F7.78) |
 | B23 | `dropped_rules` has one entry per drop: `{id, action, sentences, reason, problems}`. The build prints one `DROPPED RULE <id> <action>: <reason>` line per entry of the merged list of B13. [A1-X4] (F7.82) |
@@ -119,9 +119,9 @@ Run folder `<out>/`:
 
 | path | written by | content |
 |---|---|---|
-| `O.json` | build (via `O.save`) | the ontology from Stage 0, as grown by Stage 1 |
+| `O.json` | build (via `ontology.save`) | the ontology from Stage 0, as grown by Stage 1 |
 | `stage0.log` | build | lines `stage0: <event>: <tool>: <detail>` from `stage0.build_o` |
-| `tagger/` | backends (file) | `<key>.request.json`, `<key>.answer.json`. Build also writes `request.json` (the S1 dict) and `answer.txt` from `TagResult` [S53] |
+| `tagger/` | backends (file) | `<key>.request.json`, `<key>.answer.json`. Build also writes `request.json` (the S1 dict) when `TagResult.request` is not None and `answer.txt` when `TagResult.answer` is not None [S53, Session C seam] |
 | `stage1/` | backends (file) | same, one pair per chunk [A1-X13] |
 | `compiled/` | `stage2.write` | rule files; format owned by `stage2`; the guard reads this folder. `compiled/build_ok.json` = `{"exit_code": 0}` is written by build last, only on exit 0 [A1-X3] |
 | `build.log` | build | see B4 |

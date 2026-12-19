@@ -14,7 +14,7 @@ class Stage1Result:
     rules: list[Rule]            # kept rules (draft.Rule, field `chunk`), global ids, apply order, exception rules included [S27, S34]
     lost_chunks: list[str]       # chunk ids, chunk order [S34]
     lost_sentences: dict[str, list[str]]  # chunk id -> S ids, chunk order [S34]
-    dropped_rules: list[dict]    # {id, action, sentences, reason, problems}, all chunks incl. lost ones (build B23) [S34]
+    dropped_rules: list[dict]    # {id, action, sentences, reason, problems}, `id` = global rule id; all chunks incl. lost ones (build B23) [S34, AR-stage1-2]
     dropped_helpers: list[dict]  # {chunk, name, reason} [S34]
     stubs: list[dict]            # {chunk, kind, name, reason} [S34]
     added_parts: int             # code items + question items + subtypes written to O, stubs included; helpers and dropped parts excluded (stub-rate denominator) [S34] [A2-X45]
@@ -53,7 +53,7 @@ Backend key for chunk `C2`: `stage1_C2`.
 | B4 | Per chunk, in this order: build request → `complete` → `json.loads` (not JSON, or not an object → lost chunk) → `draft_checks.check_and_fix(raw, o, rules, chunk)` → `Outcome`. `Outcome.lost` set → lost chunk; else `Outcome.applied` holds the new `o` and `rules`, which feed the next chunk. Stage 1 calls no other `draft` function except `draft.schema()` for the request. Inside `check_and_fix` (not stage1): `strip_runner_keys`, `from_dict`, `normalize_draft`, check rounds, `apply_draft`. [S29] (F4.13, F2.14) |
 | B5 | A "no rule" draft (`rules` empty, non-empty `no_rule_reason`) may still add items, subtypes and helpers. It is applied like any other draft. It is never a lost chunk. (F7.29, F2.14) |
 | B6 | `chunk_id` is set by `run_stage1`. A `chunk_id` the model wrote is ignored. (F4.13) |
-| B6a | Stage 1 turns events into dicts: `Outcome.warnings` and `Outcome.applied.warnings` through `.to_dict(chunk)`; drops are read from `DropRecord.part.kind`. [S28, S38] |
+| B6a | Stage 1 turns events into dicts: `Outcome.warnings` and `Outcome.applied.warnings` through `.to_dict(chunk)`; drops are read from `DropRecord.part.kind`. Both lists are copied in that order with no dedupe, so the same warning may appear twice in `events` (B35 makes this rare). [S28, S38, AR-stage1-1] |
 | B7 | The input `o` and `rules` are not changed. `Stage1Result.o` is the O after the last chunk. (F4.13) |
 | B8 | Stage 1 never repairs model-written content with a code default. It does not fill a missing field, change a name, or add an item. The only code that touches the draft is `draft` and `draft_checks`. A hole that comes from what the model wrote is closed in the prompt (section "Prompt"). (F7.56, F0.8) |
 

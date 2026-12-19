@@ -46,7 +46,7 @@ def bind_sources(o: O, action: str, type_name: str) -> list[Bind]:
 @dataclass(frozen=True)
 class Bind:
     via: str           # "arg" | "fk"
-    arg: str           # arg path of the action that holds the id (via "arg"), or its target_arg (via "fk")
+    arg: str           # arg path of the action that holds the id (via "arg"), or its target_arg (via "fk"); the same key as `Pending.args`
     field: str | None  # foreign-key field path of the target type (via "fk"), else None
 ```
 
@@ -76,7 +76,7 @@ Order of work in `compile`: (1) sentence-id check, (2) exception checks and fold
 ### Facts
 - B14. A fact is the compiled form of one item or subtype used as an atom (after folding, with twins). Only atoms get facts. Names an expression reaches but no rule uses get no fact. The evaluator reads them from O. (F5.18, F5.19, F5.20)
 - B15. Parts. One part `a` for every kind except those below. `source` by item kind: `db_field` → `database`; `call_arg`, `target_id` → `arguments`; `log_event` → `event`; `code` and `subtype` by what the expression reaches, first match of `question` (reaches a non_code item), `event` (`events(` or a log_event item), `database` (`db`, `db_all`, `shown`, `shown_all` or a db_field item), `arguments` (`args` or call_arg/target_id item), else `structure`. Layer-0 parts have `expr: null`; the item itself is evaluated. (F5.18, F5.20, G5.12)
-- B16. A code item's part holds the item's `expr`. A subtype with a `test.expr` holds that text. A subtype with a `test.item` holds the item's bare name as `expr`; its source is by B15, not `question`. [A2-X51] A subtype whose parent is another subtype adds part `p` (`expr` = parent subtype name, source by B15) and `combine = "p AND a"`. A subtype of a type has only `a`. (F5.18, F5.41, F4.151 context)
+- B16. A code item's part holds the item's `expr`. A subtype with a `test.expr` holds that text. A subtype with a `test.item` holds the item's bare name as `expr`. Its source and `question` come from B15 and B19 like any other part (so `question` and the K id for the `non_code` item that ontology B49 requires). [A2-X51, S2-10] A subtype whose parent is another subtype adds part `p` (`expr` = parent subtype name, source by B15) and `combine = "p AND a"`. A subtype of a type has only `a`. (F5.18, F5.41, F4.151 context)
 - B17. A non_code item's fact has part `a` (source `question`, `question` = its K id, `expr: null`). With a `skip`, part `b` (`expr` = skip text, source by B15, `question: null`, `if_nonexistent: false`) and `combine = "b OR a"` when `skip_value` is true, `"NOT b AND a"` when false. The skip runs first. Without skip, `combine = "a"`. Reason `b.if_nonexistent` is false: a missing row must mean "not skipped", never "skipped". (F5.19, F5.41, F6.81 context, G5.12)
 - B18. A `skip` that reaches a non_code item is refused: the item is a Stage 2 stub (`skip reads a question`). (F5.40, C5.3)
 - B19. A code or subtype part that reaches exactly one non_code item gets that item's K id in `question`; reaching none or several leaves `question: null`. Source is still `question`. (F5.40, G5.15)
@@ -91,7 +91,7 @@ Order of work in `compile`: (1) sentence-id check, (2) exception checks and fold
 - B26. Per rule, per atom, polarity from `formula.polarity(tree)` on the folded condition (tree from `formula.parse_condition`). It returns `"pos"|"neg"|"both"`; Stage 2 maps these to the file words `positive|negative|both` [S20]. `positive` (only under even NOT), `negative`, or `both`. Blocking value is the value that makes the rule false: positive → `false`, negative → `true`. An atom with `both` is split per occurrence by B29/B30, so no `both` and no `[false, true]` reach the rule table. [A2-X53] (F5.23, G5.7, F5.25)
 - B27. Per fact name across all kept rules: if every use needs the same single blocking value, the fact has that `blocking_value`. If uses disagree, the base fact `x` gets `false` and every rule that needs `true` reads the twin `x__bv_true` (blocking `true`). (F5.21, F5.26, G5.7)
 - B28. A twin is a full copy of the base fact (same parts, same `policy`, `item`, `kind`) with its own `blocking_value`, `if_nonexistent`, `missing` and `rules`. It is its own entry in `facts` and `predicates`. (G5.7, G5.17)
-- B29. In a rule where an atom is used both plain and under NOT (polarity `both`), only the occurrences under an odd number of NOT (via `formula.rename_negated`, [L13]) are renamed to `<atom>__bv_true` (blocking value true). The base keeps blocking value false. Neither fact gets an `allow` entry. The `both_polarity` warning stays. No `both` and no `[false,true]` reach the rule table. [A2-X53] (G5.7, F5.39)
+- B29. In a rule where an atom is used both plain and under NOT (polarity `both`), only the occurrences under an odd number of NOT (via `formula.rename_negated`, [L13]) are renamed to `<atom>__bv_true` (blocking value true). The base keeps blocking value false. Neither fact gets an `allow` entry. The `both_polarity` warning stays: Stage 2 adds one `Compiled.warnings` line per (rule, atom): `stage "stage2"`, `chunk` = rule's chunk, `part` = rule's readable id, `kind "both_polarity"`, `detail` names the atom. Warn only. [S2-1, S2-3] No `both` and no `[false,true]` reach the rule table. [A2-X53] (G5.7, F5.39)
 - B30. In `logic`, every occurrence of the atom that needs blocking value true (under an odd number of NOT) is renamed `x__bv_true` by `formula.rename_negated` [L13]; occurrences that need false keep the base name. In a rule where the atom is used both ways, this is B29. `condition` keeps the original text. [A2-X53] A twin name that collides with an O name is a `check` problem. (G5.7)
 - B31. Each question entry stores `allow: {fact: bool}` = `not blocking_value` for every non-stub fact of that item, except a fact (base or twin) from an atom that a rule uses both ways (B29). A fact with unknown polarity, and a question item no rule atom names, gets no entry. (F5.39, G5.13, C6.6)
 
@@ -119,7 +119,7 @@ Order of work in `compile`: (1) sentence-id check, (2) exception checks and fold
 - B48. Rule table, per kept rule: `id`, `rule_id`, `action`, `facts` (sorted logic atoms), `polarity`, `blocking_values`, `cited_sentences` (ids of the rule's `sentences`). Top-level `facts` repeats per fact the `blocking_value`, `rules`, `sentences` (= `policy`). The same three values appear in `facts.json`. (F5.21, F5.25)
 - B49. `rule_set.predicates`: one entry per fact name (twins too): `name`, `description` (the item's `about` or `""`), `source` (the fact's `sources`). (G5.1)
 - B50. `rule_set.flags` = `{"a": true, "b": true, "label": "v5"}`. `rule_set.sentences` = every policy sentence `{id, text}` in order. (G5.1, G5.14)
-- B51. `write` creates `out_dir`, writes six files: `rule_set.json`, `facts.json`, `questions.json`, `rule_table_<domain>.json`, `O.json` (`O.save`), `policy.txt` (`policy_text`). JSON: sorted keys, indent 2, trailing newline, `ensure_ascii=False`. Lists keep their order. Writing the same `Compiled` twice gives identical bytes. (F5.1, C5.1, G5.16, G5.11)
+- B51. `write` creates `out_dir`, writes six files: `rule_set.json`, `facts.json`, `questions.json`, `rule_table_<domain>.json`, `O.json` (`ontology.save(o, path)`), `policy.txt` (`policy_text`). JSON: sorted keys, indent 2, trailing newline, `ensure_ascii=False`. Lists keep their order. Writing the same `Compiled` twice gives identical bytes. (F5.1, C5.1, G5.16, G5.11)
 - B52. `write` writes even when `check(c)` is not empty. The build decides the exit code (exit 1). (G5.10)
 - B53. `load` reads `O.json` first, then the other files. A missing file, bad JSON, or a wrong top-level shape raises `CompiledFormatError`. `load` does not run `check`. (G6.14)
 - B54. `check(c)` returns one string per problem, nothing else, never raises. It replaces the old v4 validators. It tests: (a) exact key sets and types of every file as in Files; (b) every logic atom is a key of `facts` and of `predicates`, and `predicates` = `facts` keys; (c) `logic` is `<action> IMPLIES (<cond>)` with the action in `action_names` and the condition parses with `formula.parse_condition`; (d) rule ids `"1".."n"` unique, `rule_ids` and `circuits` match `rules`; (e) every fact's `rules` = rules of the rule table whose `facts` contain it, `blocking_value` equals the table's, `policy` non-empty and all ids in `sentences`; (f) a fact never needs two blocking values in the table (twins are split); (g) every rule sentence, disposition sentence and `policy` id exists in `sentences`, and every sentence has one disposition; (h) `combine` uses only declared part ids, every declared part is used, every part `source` is in `sources`; (i) every part `question` exists in `questions`, and every question entry's `facts` exist and its `allow` keys are among them; (j) no fact name equals an action name or lower-case violation; (k) every `text_sha256` matches; (l) entry `skip` text equals the fact's skip part (no rewrite, A2-X52). (G2.10, F5.2, C2.2)
@@ -167,7 +167,7 @@ Top: `schema_version` (int 1), `domain` (text), `facts` (object name → Fact). 
 |---|---|---|
 | `item` | text | O item or subtype name (a twin keeps the base name) |
 | `kind` | `db_field\|call_arg\|target_id\|log_event\|code\|non_code\|subtype` | O kind |
-| `sources` | list of text, non-empty | from `database, event, arguments, structure, question`; no repeats; each used by some part |
+| `sources` | list of text, non-empty | from `database, event, arguments, structure, question`; sorted, no repeats; each used by some part |
 | `parts` | object id→Part, non-empty | ids `a`, `b`, `p` |
 | `combine` | text | over part ids with `AND OR NOT ( )`: `a`, `p AND a`, `b OR a`, `NOT b AND a` |
 | `blocking_value` | bool | the value that makes a rule false |
@@ -236,7 +236,7 @@ Rule row keys, all required: `id` (text), `rule_id` (text), `action` (text), `fa
 ```
 
 ### `O.json`, `policy.txt`
-`O.json` is the final O as `O.save` writes it ([contract `ontology`]). `policy.txt` is `splitter.numbered(chunks)` with a trailing newline. Neither is checked by `check` beyond existing.
+`O.json` is the final O as `ontology.save(o, path)` writes it ([contract `ontology`]). `policy.txt` is `splitter.numbered(chunks)` with a trailing newline. Neither is checked by `check` beyond existing.
 
 ## Errors and exit codes
 

@@ -23,11 +23,11 @@ class Stage0Error(ValueError):
 
 Order and purity
 - B1. `build_o` calls no backend and reads no file. It returns O and log lines before any model call of Stage 1. (F3.11, F0.3, F2.6)
-- B2. Same inputs → same O and same log, byte for byte after `O.save`. (F3.10, F3.7 order below)
+- B2. Same inputs → same O and same log, byte for byte after `ontology.save`. (F3.10, F3.7 order below)
 - B3. The result passes `O.validate` (`[]`). If not, `Stage0Error` with those problems (internal bug). (F3.10, F3.46)
 - B4. O top level: `schema_version` 1, `domain` = `inputs.domain`, `about` None, `types`, `subtypes` = `[]`, `tools`, `items`. No other keys. (F3.1, F3.2, F3.3, G3.17)
 - B5. Stage 0 makes no subtype, no `derived_from` entries (`[]` on every item), no `code`/`non_code`/`helper` item, and no item for a policy constant (5 passengers, 24 hours stay literals). Unused items stay. (F3.3, F3.5, F3.6, F2.10, F3.7)
-- B6. Lists are in this order: types = top-level stems in `tables` key order [S6], then nested types (parent order, then field order); tools = schema order, `respond` last; fields and args = first-seen source order; items = per tool in tool order [`target_id`, plain `log_event`, per-arg `log_event`s], then per tool in tool order its `call_arg`s, then `db_field`s by type in type order. (G3.7, F3.92)
+- B6. Lists are in this order: types = top-level stems in `tables` key order [S6], then nested types (parent order, then field order); tools = schema order, `respond` last; fields and args = first-seen source order; for a table with several records, fields go depth-first over the union of the records' keys in first-seen order, and a child field sits right after its container field [AR-stage0-2]; items = per tool in tool order [`target_id`, plain `log_event`, per-arg `log_event`s], then per tool in tool order its `call_arg`s, then `db_field`s by type in type order. (G3.7, F3.92)
 
 Names (all naming rules are in `ontology.names`; stage0 has no `safe_name` or `singular` of its own, and calls `names.safe_name`, `names.singular`, `names.type_name`, `names.item_name`, and `names.tool_names` once with the whole list) [S15]
 - B7. [A1-X39] Safe names use `names.safe_name`; rules in ontology B17–B27. Examples: `getUserDetails` → `get_user_details`; `2fa` → `n_2fa`; `_x` → `n__x`; `getURLNow` → `get_url_now`. (F3.32, G3.11)
@@ -98,7 +98,7 @@ Log (lines appended after `tags.log`)
 ## Files
 
 Reads: nothing from disk. Inputs come from `envload` and `tagger`.
-Writes: nothing from disk. `build` writes `<run>/O.json` (via `O.save`) and `<run>/stage0.log` (one line each, trailing newline).
+Writes: nothing from disk. `build` writes `<run>/O.json` (via `ontology.save`) and `<run>/stage0.log` (one line each, trailing newline).
 
 Item and tool shapes (exact keys). Example slice, airline stand-in (`flights`, `users`, `reservations` tables):
 

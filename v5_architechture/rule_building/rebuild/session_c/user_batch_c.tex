@@ -1,0 +1,53 @@
+\documentclass{article}
+\usepackage{../../style/v5doc}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\begin{document}
+\doctitle{Session C: your answer}{One question. Write the letter in the box. My pick is B.}
+
+\dochead{Q4. Two tool calls in one agent message (live run)}
+Sometimes one agent message holds two tool calls. The guard checks both before either runs. So call 2 is checked against the DB from before call 1. Two calls can each be fine alone but bad together, like two payments or two cancels. Today both pass. Replay is not affected. Not checked: whether the vendor loop runs every call in a message.
+
+\medskip
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,font=\sffamily\small]
+\def\row#1#2#3{%
+ \node[anchor=east] at (-0.2,#1) {\bfseries #2};
+ \draw[thick,black!50] (0,#1) -- (14.8,#1);}
+\row{1.2}{Today}{}
+\row{-0.6}{With B}{}
+% today
+\node[draw=v5blue,fill=v5blue!8,rounded corners,minimum width=2.6cm] at (2,1.2) {guard: call 1};
+\node[draw=v5blue,fill=v5blue!8,rounded corners,minimum width=2.6cm] at (5.2,1.2) {guard: call 2};
+\node[draw=v5amber,fill=v5amber!10,rounded corners,minimum width=2.8cm] at (9.0,1.2) {both run};
+\node[align=left,anchor=west] at (10.6,1.2) {DB seen by both:\\before call 1};
+% B
+\node[draw=v5blue,fill=v5blue!8,rounded corners,minimum width=2.6cm] at (2,-0.6) {guard: call 1};
+\node[draw=v5amber,fill=v5amber!10,rounded corners,minimum width=2.6cm] at (5.2,-0.6) {call 2 blocked};
+\node[align=left,anchor=west] at (7.2,-0.6) {feedback: ``send one\\write per message''};
+\node[align=left,anchor=west] at (11.2,-0.6) {call 1 runs;\\call 2 next turn};
+\draw[->,thick] (3.4,1.2)--(3.8,1.2);
+\draw[->,thick] (3.4,-0.6)--(3.8,-0.6);
+\end{tikzpicture}
+\end{center}
+
+\dochead{Options}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}p{2.9cm}p{5.6cm}p{6.6cm}@{}}
+\toprule
+\hd{Option} & \hd{What it does} & \hd{Effect on block / allow}\\
+\midrule
+A. Keep as is & Check each call against the DB from before the message. Log it as a known gap. & Same verdicts as today. A bad pair of writes can pass.\\
+B. One write per message & If a message has 2+ calls and one is a write, allow only the first. Block the rest. Read-only messages pass. & More blocks, only on batched writes. Closes the gap. Agent loses one turn per batched write.\\
+C. Simulate call 1 & Check call 2 against the DB with call 1's effect applied. & Right in most cases. Needs new code in \code{state} and tests. A wrong guess can block or allow wrongly.\\
+\bottomrule
+\end{tabular}
+
+\bigskip
+\begin{v5box}
+\textbf{Recommend B.} It fails closed with a small, clear rule. It needs no effect model. Read batches stay free. A is a known fail-open. C is costly to build and can be wrong both ways.
+\end{v5box}
+
+\bigskip
+\hfill\textbf{Your answer:} \framebox[1.4cm]{\rule{0pt}{2ex}}
+\end{document}

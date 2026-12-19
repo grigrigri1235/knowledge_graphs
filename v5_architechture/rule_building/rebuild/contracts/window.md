@@ -95,7 +95,7 @@ Inputs from `conversation` [S45, S47]: `conv.talk_before(step.index)` gives `Tal
 | B24 | Update, an earlier same-tool call with no target value counts as a match. (F6.35) |
 | B25 | Create: the last successful earlier call of the same tool, any args. (F6.27) |
 | B26 | Unknown effect: the last successful earlier call of the same tool, any args. This is never earlier than the update floor, since every update-floor candidate is a same-tool call. It is not "the strictest window". (F6.28, F6.60, F7.46, X.8) |
-| B27 | Read: the last successful earlier write call of any tool with one of the match ids in an argument that refers to a type. Match = the arg value equals the id as text, exactly; list values expanded. Match ids are found before the floor, so the floor can use them. A call whose real name is not in O counts as a write for the read and reply floor. `[B-X46]` (F6.29, F6.37, C6.2) |
+| B27 | Read: the last successful earlier write call of any tool with one of the match ids in an argument that refers to a type. Match = the arg value equals the id as text, exactly; list values expanded. For a call not in O every arg counts as type-referring: it matches when any arg value (list values expanded) equals a match id as text. [G3-A6] Match ids are found before the floor, so the floor can use them. A call whose real name is not in O counts as a write for the read and reply floor. `[B-X46]` (F6.29, F6.37, C6.2) |
 | B28 | Reply: same as read, with the reply's match ids (B15). A call whose real name is not in O counts as a write for the read and reply floor. `[B-X46]` (F6.30, F6.37) |
 | B29 | When no call fits, there is no floor: `floor=None`. (F6.36) |
 | B30 | Known limit: with "no" allowing, a later floor can cut a refusal out of the window and the step goes through. With "yes" allowing it only over-blocks. Keep it as is. (F6.59, F7.47, X.10) |
@@ -157,7 +157,7 @@ Inputs from `conversation` [S45, S47]: `conv.talk_before(step.index)` gives `Tal
 | B62 | pending is a reply with no known ids in the text | `match_ids=()`, fallback (B15, B36) (F6.46) |
 | B63 | `pending.reply_text` None or not text on a reply [S43] | `match_ids=()`, fallback. No error. (F3.27) |
 | B64 | user turns fewer than 2 in fallback | take the user messages that exist (B52) (G6.25) |
-| B65 | The module constants are `SPAN`=8, `MIN_KEY_LEN`=4, `FALLBACK_USER_TURNS`=2, `MAX_KEY_ARGS`=2. (F6.25) `[trace]` |
+| B65 | The module constants are `SPAN`=8, `MIN_KEY_LEN`=4, `FALLBACK_USER_TURNS`=2. (F6.25; its `MAX_KEY_ARGS`=2 is enforced by questions B28 and draft B29, not by `window`) `[trace]` |
 
 ## Files
 `window` reads and writes no file, except the optional system word list (read-only).

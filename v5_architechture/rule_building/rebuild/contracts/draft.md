@@ -96,7 +96,7 @@ Rules.
 | B16 | The local `id` matches `^[A-Za-z0-9_-]+$` (no `.`, not empty), else `id_bad`. It is unique in the draft (`id_duplicate`). When `chunk_id` is known and `rules` is given, `<chunk_id>.<id>` is not already an id in `rules` (`global_id_taken`) | F4.23, F4.24 |
 | B17 | `action` is the name of a tool of O, lower case, of kind read, write or `respond`, else `action_unknown` | F4.25 |
 | B18 | `condition` is parsed by `formula.parse_condition`. A parse failure (`IMPLIES`, `ALWAYS`, `EVENTUALLY`, `NEXT`, `UNTIL`, a comparison, a number, a lower-case `and`) → `condition_parse` with the formula's message. `TRUE` and `FALSE` alone are valid. `NOT AND OR`, parentheses, precedence OR < AND < NOT are the grammar | F4.27, F4.28, F4.29 |
-| B19 | Every atom of the condition (from `formula.atoms`) is lower case (`atom_case`), names an O item or subtype or an item of this draft (`atom_unknown`), and has value type boolean (`atom_not_boolean`): a subtype, a question item, a log event, a boolean code item, or a boolean field or argument. A name of a broken record counts as boolean (Stage 2 compiles it to its blocking value) | F4.30, F4.33 |
+| B19 | Every atom of the condition (from `formula.atoms`) names an O item or subtype or an item of this draft (`atom_unknown`), and has value type boolean (`atom_not_boolean`). An atom that is not lower case never reaches this check: formula B29 gives `bad_token`, reported as `condition_parse` (B18). [AR-draft-1] Boolean means: a subtype, a question item, a log event, a boolean code item, or a boolean field or argument. A name of a broken record counts as boolean (Stage 2 compiles it to its blocking value) | F4.30, F4.33 |
 | B20 | `Rule.condition` keeps the model's text word for word (no trimming of inner text, no rewrite). Stage 2 builds `logic` from it | F4.31 |
 | B21 | `exception_of` and `exception_subtype` are both set or both null, else `exception_pair` | F4.26, F4.102 |
 | B22 | The parent in `exception_of` is a local id of an earlier rule in this draft (list order) or the global id of a rule in `rules`; else `exception_parent_missing`. With `rules=None` a global-looking id (contains `.`) is not checked | F4.102, F4.103 |
@@ -190,7 +190,7 @@ Warning kinds written here: `name_in_o`, `name_duplicate`, `bad_speaker`, `bad_o
 |---|---|---|
 | `DraftFormatError(DraftError)` | `from_dict` | B3 |
 | `DraftError` | `apply_draft` | missing `chunk_id`, any problem of B37; `.problems` lists them. `draft_checks` maps it to `DraftCheckError` `[S30]` |
-| none | `merge` | never raises on a draft that `from_dict` accepted `[S30]` |
+| `ontology.OntologyFormatError` | `merge` | when a part's name, parent or a field type cannot form an O record (B54 goes through `ontology.from_dict`). Otherwise never raises on a draft that `from_dict` accepted. `apply_draft` catches it and raises `DraftError`; `draft_checks` rounds catch it too. Other callers validate first or catch it `[S30, AR-draft-2]` |
 | none | `validate_draft`, `normalize_draft`, `strip_runner_keys`, `render_question`, `schema` | never raise (B9, B35) |
 
 No exit codes. Meaning for callers: a `DraftFormatError`, or a problem on part `top` with kind `no_rule_reason`, loses the whole chunk (F7.27, stage 1 decides); every other problem is tied to one part (`draft_checks` stubs or drops it).

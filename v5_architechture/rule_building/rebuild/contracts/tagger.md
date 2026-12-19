@@ -21,7 +21,7 @@ class TagResult:
     log: list[str]         # plain-text lines, format below
     # no fallback_count: build counts `stage0.log` lines in `stage0.FALLBACK_EVENTS` [A1-X46]
     request: dict | None   # the request dict sent: {"system": TAGGER_SYSTEM, "user": <tool list JSON text>} (tagger path only), for the run folder [S1][S53]
-    answer: str | None     # raw model answer (tagger path only), for the run folder
+    answer: str | None     # raw model answer (tagger path only), for the run folder; None when the backend returned a non-text value (B28)
 
 TAGGER_SYSTEM: str         # fixed system text of the prompt (Behavior B12-B14 fix required sentences)
 
@@ -78,7 +78,7 @@ Answer parse (`parse_answer`)
 
 Backend errors
 - B27. Any backend exception (`BackendError`, `AnswerPending`, `StaleAnswer`, network, a missing file answer, an answer written for an earlier version of the request) propagates out of `get_tags` unchanged. No error becomes a tag. The build stops or goes pending. (F3.67)
-- B28. If `backend.complete` returns something that is not text, it counts as `answer unusable` (B16). (lead)
+- B28. If `backend.complete` returns something that is not text, it counts as `answer unusable` (B16), and `TagResult.answer` is None. (lead, Session C seam)
 
 Log and counts
 - B29. Every ignored row and every unclear tool has a log line. [A1-X46] Fallback lines are not counted here: `TagResult.fallback_count` is deleted, and build B27 counts `stage0.log` lines in `FALLBACK_EVENTS` only. [A1-X46] (F3.76, F3.78)

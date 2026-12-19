@@ -81,6 +81,7 @@ No file is written.
 ## Seam requests: settled by S5, S6, S7, S8
 
 - `state`, `stage0`, `tagger` use these names: `tool_schemas`, `has_package`, `fresh_db()`, `run_tool(db, real_name, args)`. `[S7]`
+- Tests in other modules fake `DomainInputs` by duck typing: any object with `domain`, `policy_text`, `has_package`, `tables`, `tool_schemas`, `fresh_db()` and `run_tool(db, real_name, args)`. The `_tools` field is private and not part of this contract. A real `DomainInputs` built with 5 fields answers `Unknown action <name>` for every tool (B12). [Session C seam]
 - `today` is parsed by `state` from `policy_text`: first line matching `The current time is YYYY-MM-DD HH:MM:SS`; the time-zone word is ignored; no match → None. `[S8]`
 - Table order is this module's (B8, stems sorted). Stage 0 "file order" for tables means `tables` key order. `[S6]`
 - Open: with no package, `tool_schemas=[]`, so stage0 has no tools. Spec F6.95 gives only an empty DB. Not decided by the seam judge.

@@ -8,4 +8,42 @@ Only the lead edits this file. Every change to contracts after freeze goes here 
 - A3 (A2-X58): F4.153 (rewrite O tool name to real name inside `events()`) is not done. Events carry `tool` (O name) and `real` (state B23). `events(tool=)` matches the O name. Same outcome, no rewrite. [1e:9]
 
 ## Post-freeze (contracts v1 frozen 2026-12-19, end of session A)
-- (none yet)
+
+## Session C (2026-12-19)
+- AR-splitter-1 (2026-12-19): `splitter` B5: list-item rule joins both options. Source: ar_rulings_g1 E1.
+- AR-ontology-1 (2026-12-19): `ontology` B64, kind table: broken keys accepted on every kind. Source: ar_rulings_g1 E2.
+- AR-ontology-2 (2026-12-19): `ontology` B22: real names reserved by B20 count as taken. Source: ar_rulings_g1 E3.
+- AR-ontology-3 (2026-12-19): `ontology` B8: round trip scoped to O that validate passes. Source: ar_rulings_g1 E4.
+- AR-ontology-4 (2026-12-19): `ontology` B59: edges() kind subtype_test named. Source: ar_rulings_g1 E5.
+- AR-stage0-1 (2026-12-19): `ontology` B16: respond tool exempt from name = original check. Source: ar_rulings_g1 E6, UQ-G1-1.
+- AR-stage0-2 (2026-12-19): `stage0` B6: multi-record field order depth-first. Source: ar_rulings_g1 E7.
+- AR-stage1-1 (2026-12-19): `stage1` B6a: warning lists copied with no dedupe. Source: ar_rulings_g1 E8.
+- AR-stage1-2 (2026-12-19): `stage1` Result: dropped_rules id = global rule id. Source: ar_rulings_g1 E9.
+- AR-draft-1 (2026-12-19): `draft` B19: atom_case removed; upper-case atom gives condition_parse. Source: ar_rulings_g1 E10.
+- AR-draft-2 (2026-12-19): `draft` Errors (merge): merge may raise OntologyFormatError. Source: ar_rulings_g1 E11.
+- Seam envload (2026-12-19): `envload` Seam requests: DomainInputs duck typing, _tools private. Source: ar_rulings_g1 E12.
+- Seam tagger (2026-12-19): `tagger, build` Result, B28, files row: non-text answer gives TagResult.answer None; build writes answer.txt only if set. Source: ar_rulings_g1 E13.
+- AR-G2-1 (2026-12-19): `ontology` Interface (Item): Item exposes extra keys as attributes. Source: ar_rulings_g23 G2.
+- AR-G2-B1 (2026-12-19): `build` exit table 2, B3: refused out dir writes nothing. Source: ar_rulings_g23 G2.
+- AR-G2-B2 (2026-12-19): `build` B9: tagger PaidCallRefused cause adds reason. Source: ar_rulings_g23 G2.
+- AR-G2-B3 (2026-12-19): `build` B20, exit table 1: gate 1 also fires on ontology.validate problems. Source: ar_rulings_g23 G2.
+- AR-G2-2 (2026-12-19): `formula` B41b: both rows give not_bool. Source: ar_rulings_g23 G2.
+- AR-G2-F1 (2026-12-19): `formula` B12: events(X) positional arg allowed. Source: ar_rulings_g23 G2.
+- AR-G2-H1 (2026-12-19): `helpers` B10: every attribute store or delete is module_attr_write. Source: ar_rulings_g23 G2.
+- S2-1/S2-3 (2026-12-19): `stage2` Fact table sources, B29: sources sorted; both_polarity warning line defined. Source: ar_rulings_g23 G2.
+- S2-9 / D-G2-2 (2026-12-19): `stage2, build, stage0` B51, O.json notes, calls list: O.save becomes ontology.save(o, path). Source: ar_rulings_g23 G2; p2/g2/disputes D-G2-2.
+- S2-10 (2026-12-19): `stage2` B16: test.item subtype source and question by B15/B19. Source: ar_rulings_g23 G2.
+- D-G2-1 (2026-12-19): `build` CLI --tags: --tags passes raw dict to tagger.get_tags. Source: ar_rulings_g23 G2; p2/g2/disputes D-G2-1.
+- formula bad_record (2026-12-19): `formula, ontology` B45, B46, docstring, ontology B70: bad_record code for non-text name or bad params. Source: ar_rulings_g23 G2.
+- formula LOW (2026-12-19): `formula` B46: already says does not raise; code fix only, no text change. Source: ar_rulings_g23 G2.
+- G3-A1 (2026-12-19): `questions, fact_eval` questions B17, fact_eval B19: set answers map to unclear_block/allow; fact_eval skips ask. Source: ar_rulings_g23 G3.
+- G3-A2 (2026-12-19): `questions` B27: json fence info string tolerated. Source: ar_rulings_g23 G3.
+- G3-A3 (2026-12-19): `replay` B33: main reads O with ontology.load. Source: ar_rulings_g23 G3.
+- G3-A4 (2026-12-19): `replay` signature, B7: load_saved gets domain= arg. Source: ar_rulings_g23 G3.
+- G3-A5 (2026-12-19): `replay` signature, B23: replay() takes set_answers; --policy builds them. Source: ar_rulings_g23 G3.
+- G3-A6 (2026-12-19): `window` B27: call not in O: every arg type-referring. Source: ar_rulings_g23 G3.
+- G3-A7 (2026-12-19): `window` B65: MAX_KEY_ARGS removed from window constants. Source: ar_rulings_g23 G3.
+- replay B5 (2026-12-19): `replay` B5: gate_refused = count delta for this run. Source: ar_rulings_g23 G3.
+- replay errors step (2026-12-19): `replay` errors.jsonl row: step = Step.index. Source: ar_rulings_g23 G3.
+- Arg path key (2026-12-19): `guard, state, fact_eval, questions, stage2` guard B31, state B22, fact_eval B24, questions Pending, Bind.arg: args keyed by arg path, not name. Source: ar_rulings_g23 G3.
+- module_map (2026-12-19): `module_map` rows 1, 16: source_for takes o; assert_tgr_safe dropped, Gate.count added. Source: ar_rulings_g23 G3.
