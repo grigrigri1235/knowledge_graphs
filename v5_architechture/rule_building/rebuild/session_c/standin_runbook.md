@@ -17,6 +17,7 @@ No agent imports or runs `vendor/`, `third_party/`, `v5-old`. Do not set any API
 Run dir: `OUT=output/v5_rebuild_standin/airline_build` (build clears only its own files: O.json, stage0.log, build.log, warnings.jsonl, summary.json; `tagger/` and `stage1/` answers stay). `compiled/` is deleted on every build (`build.py:120-122`). It holds outputs, not answers.
 ```
 PY=~/.venvs/v5/bin/python
+export TAU_BENCH_DIR=/home/azureuser/opt/tau-bench-59a200c/tau_bench/envs   # required (envload B4); unset -> exit 2
 OUT=output/v5_rebuild_standin/airline_build
 $PY -m v5.build --domain airline --out $OUT      # exit 3 = pending, request written
 ```
