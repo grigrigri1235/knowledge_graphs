@@ -10,3 +10,8 @@ Read `brief_analysis_p5.md` (same dir) first: root, rules, inputs, verdict key, 
 168 checks, 157 allow, 11 block, 0 errors, gate_refused 0. Blocks:
 6#0 s22 transfer r5; 4#1 s22 transfer r5; 21#2 s20 transfer r5; 19#7 s26 book_reservation r12; 4#8 s18 update_reservation_flights r2 (NEW); 4#8 s22 transfer r5; 8#9 s48 transfer r5; 6#10 s22 update_reservation_flights r2; 6#10 s24 transfer r5; 19#11 s12 transfer r5; 8#12 s24 book_reservation r12+r14.
 Run 3 blocks now allowed: 26#4 s12, 26#13 s14 (intended), 29#5 s22 transfer (R9 key guard, a true block lost).
+
+## Tool shapes (added part 7)
+- `python3 PC/scripts/block_view.py <replay_dir>` lists blocks. Add `29#5:22 26#4:12` for detail. Add `--vs <other_replay_dir>` for decisions side by side (CHANGED marks a flip).
+- `compiled/rule_set.json`: `.rules[]` (each has `.id`, `.condition`); `.sentences[]` is a list of objects with `.id`.
+- If a block looks like an engine bug, name the step and stop. Do not read `v5/*.py`.
