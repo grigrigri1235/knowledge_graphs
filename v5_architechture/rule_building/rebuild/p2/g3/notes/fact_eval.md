@@ -1,0 +1,13 @@
+# fact_eval notes (case reviewer)
+
+No AMENDMENT and no QUESTION. No case is blocked.
+
+LEAD-1 (bare names, B30). The fault kind for a bare name is the resolver's (`missing_record`, `missing_field`, `unbound_source`), never the formula's lookup kind. Suggested build: a lazy `env.names` Mapping that resolves on `__getitem__`, records the fault on the side, then raises `KeyError`; after `formula.evaluate` returns, a recorded fault wins over `EvalResult.kind`. Pre-resolving via the part's names also passes. Same idea for a subtype name whose fact faults (FE-087) and for code item names (FE-088). Suggest a one-line contract note in the final merge: "a resolver fault overrides the formula's kind".
+
+LEAD-2 (B21 helper names, B8 stub). No seam lists the helper names a part calls (`formula.names_used` leaves helpers out). Suggested build: stdlib `ast.parse(expr, mode="eval")`, collect `Call` nodes whose `func` is a `Name`, drop names in `formula.FUNCTIONS` and `v5_broken`, require `helpers.has(name)`. `formula.FUNCTIONS` is `{}` in this branch, so tests make `has` True for every name except the one under test. Stub part: detect `v5_broken(...)` in the expr (or bind a callable that records a `broken_item` fault) and report kind `broken_item`; the real formula would say `refused`.
+
+LEAD-3 (set answers). Ruling in cases open point 2: block → part `a` = bv, allow → part `a` = not bv, how `combine`, no fault, no backend, no window. The skeleton `questions.ask(set_answer: Answer)` hint says yes/no/unclear; questions B17/B18a say block/allow. The questions lane owns that fix; fact_eval passes `"block"`/`"allow"` if it calls `ask`.
+
+LEAD-4 (Env scope and O lookups). `formula.Env` needs `scope`; the contract does not name its source. Suggested: `formula.Scope.from_o(o)` once in `FactBook.__init__`. Tests patch `v5.formula.check.Scope.from_o`. The contract also does not name the O lookups for bare names and `log_event` args; tests give a fake `o` with both the dataclass lists and the lookup methods (`item`, `kind`, `tool`, ...). Suggest the final merge add both to the contract's seam list (formula.Scope, ontology `O.item`/`O.tool`).
+
+LEAD-5 (monkeypatch paths). `v5.formula.evaluate` is the function, not the submodule (the package re-exports it). Patch the submodule through `sys.modules["v5.formula.evaluate"]`. Every patched name exists at fcfaef6: `v5.formula.{evaluate, parse_condition, eval_condition, Scope.from_o}`, `v5.questions.ask`, `v5.stage2.bind_sources`. Contract use: evaluate (B11), parse_condition/eval_condition (B13), ask (B19), bind_sources (B30, S36); `Scope.from_o` is LEAD-4.
