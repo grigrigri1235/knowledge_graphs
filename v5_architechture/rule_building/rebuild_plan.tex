@@ -43,7 +43,7 @@
 \node[llm] (d) at (7.8,-0.7) {1d council\\Fable + Opus $\parallel$};
 \node[data] (e) at (10.4,0) {1e user batch\\gaps only};
 \node[code] (f) at (13.0,0) {1f freeze +\\skeleton};
-\node[llm] (a2) at (2.6,-0.7) {1a' v4 inventory\\2 Opus $\parallel$};
+\node[llm] (a2) at (2.6,-0.7) {1a' v4 inventory\\3--4 Sonnet + Opus review};
 \draw[arr] (s0)--(a); \draw[arr] (s0)--(a2); \draw[arr] (a2)--(b); \draw[arr] (a)--(b);
 \draw[arr] (b)--(c); \draw[arr] (b)--(d);
 \draw[arr] (c)--(e); \draw[arr] (d)--(e); \draw[arr] (e)--(f);
@@ -52,9 +52,9 @@
 \end{scope}
 % Session B
 \node[code] (pg) at (1.4,-6.6) {paid gate lane first};
-\node[llm] (des) at (1.4,-5.2) {designer\\Opus};
+\node[llm] (des) at (1.4,-5.2) {designer\\Sonnet};
 \node[llm] (wr) at (4.6,-4.6) {writers\\Sonnet $\times$2--4};
-\node[llm] (bu) at (4.6,-5.8) {builder\\Opus};
+\node[llm] (bu) at (4.6,-5.8) {builder Sonnet\\$\to$ Opus review};
 \node[llm] (e2e) at (8.2,-6.9) {e2e lane: designer, writers, builder};
 \node[code] (mer) at (12.4,-5.2) {lead merges\\green lanes};
 \draw[arr] (des)--(wr); \draw[arr] (des)--(bu);
@@ -105,14 +105,16 @@ Spec rules that bind every agent:
 \hd{Role} & \hd{Model} & \hd{Reads} & \hd{Never reads} \\
 \midrule
 spec reader & Sonnet medium & one spec section, its sheet section, formats & code, \code{review/} \\
-v4 inventory & Opus medium & \code{v5-old} outside extract, \code{vendor/tgr} & --- \\
+v4 inventory & Sonnet medium (3--4), Opus medium reviewer & \code{v5-old} outside extract, \code{vendor/tgr} & --- \\
 design lead & Opus high (the session) & facts, the two deep-module skills & code \\
 contract drafter & Sonnet medium & facts, lead's module map & code \\
 trap checker & Sonnet low & 92 findings, contracts & code \\
 council & Fable xhigh, Opus xhigh & spec, facts, contracts, traps & code \\
-test designer & Opus medium & contracts, facts, \code{tdd} & code, \code{v5-old}, \code{review/} \\
+test designer & Sonnet medium & contracts, facts, \code{tdd} & code, \code{v5-old}, \code{review/} \\
 test writer & Sonnet medium/low & one case list, contracts, skeleton signatures & code bodies, \code{v5-old}, \code{review/} \\
-builder & Opus medium (low if short) & contracts, facts, tests, \code{v5-old} & never edits \code{tests/} \\
+builder & Sonnet medium (low if short); Opus for 2--3 marked modules & contracts, facts, tests, \code{v5-old} & never edits \code{tests/} \\
+code reviewer & Opus medium & contract, facts, diff, test results & writes no code \\
+case reviewer & Opus medium & contracts, facts, case list & --- \\
 arbiter & Fable high & spec, contracts, the disputed test & code \\
 spec-gap reviewer & Fable xhigh & spec, new code & old code, \code{review/} \\
 \bottomrule
@@ -130,6 +132,7 @@ Council & Fable xhigh + Opus 5.5 xhigh, nobody else. Fable wins a disagreement. 
 \bottomrule
 \end{tabularx}
 \begin{itemize}
+\item Writing big stuff is done by Sonnet. The bigger agents (Opus, Fable) supervise and review, with the final call. Reason: big models are expensive on output, while reading (input, mostly cache reads) is cheap. So Opus and Fable read and judge, and Sonnet writes. When Sonnet disagrees with a review, they debate, and the reviewer makes the final call.
 \item Shorter task means lower effort.
 \item Use many subagents in parallel in every step, not one.
 \item Sonnet may say ``I don't agree'' to the Opus lead. They debate. The lead makes the final call.
@@ -155,9 +158,9 @@ Other walls:
 
 \textbf{1a. Spec readers} (6 Sonnet medium, parallel), one per section: 3 Stage 0, 4 Stage 1, 5 Stage 2, 6 Stage 3 guard, 7 failures and gates and one for sections 1, 2, 8 and 9 (section 9 says which v4 parts v5 kept). Each writes \code{rebuild/facts/sec\_N.md}: numbered facts \code{F<sec>.<n>} with source lines, gaps, and contradictions between report, sheet and formats.
 
-\textbf{1a'. v4 inventory} (2 Opus medium, parallel, same time as the readers). v4 was about 31,000 lines in \code{tracker/} outside \code{extract/}. They read \code{v5-old} outside \code{tracker/extract/}, and where \code{vendor/tgr} calls into it. Output \code{rebuild/v4\_inventory.md}: per piece, what it does, its interface, and which spec stage needs it (guard host, formula language, fact eval, state, runner, offline replay, env loader). Interfaces only, no code. Only the lead and the council read it.
+\textbf{1a'. v4 inventory} (3--4 Sonnet medium writers, parallel, same time as the readers; they split the v4 folders). One Opus medium reviewer checks it and merges the parts. v4 was about 31,000 lines in \code{tracker/} outside \code{extract/}. They read \code{v5-old} outside \code{tracker/extract/}, and where \code{vendor/tgr} calls into it. Output \code{rebuild/v4\_inventory.md}: per piece, what it does, its interface, and which spec stage needs it (guard host, formula language, fact eval, state, runner, offline replay, env loader). Interfaces only, no code. Only the lead and the council read it.
 
-\textbf{1b. Module map and contracts.} The Opus lead reads all facts and the two deep-module skills (as criteria only, no HTML report). It writes the module map: modules, the facts each owns, where the code lives. The old guard sat in v4's \code{guard/}, \code{facts/}, \code{state/}, which are deleted. So the map names every v4 piece the spec needs and its new home. Sonnet drafters (one per module, parallel) write each contract: functions, inputs and outputs, file formats, errors, exit codes, covered fact ids. The lead merges them into \code{rebuild/contracts.md}. The contracts must include, as the user decided: a \$0 guard (network block, judge stub, refusal of every paid call), and a run-time backend that reads answers from files, so Haiku can answer as luna in phase 3.
+\textbf{1b. Module map and contracts.} The Opus lead reads all facts and the two deep-module skills (as criteria only, no HTML report). It writes only the short module map: modules, the facts each owns, where the code lives. It also marks the 2--3 subtle modules that keep an Opus builder (likely the formula checker, the guard's block/allow logic, the paid gate). The old guard sat in v4's \code{guard/}, \code{facts/}, \code{state/}, which are deleted. So the map names every v4 piece the spec needs and its new home. Sonnet drafters (one per module, parallel) write each contract: functions, inputs and outputs, file formats, errors, exit codes, covered fact ids. Sonnet writes the contract text. The lead only merges them into \code{rebuild/contracts.md}. The contracts must include, as the user decided: a \$0 guard (network block, judge stub, refusal of every paid call), and a run-time backend that reads answers from files, so Haiku can answer as luna in phase 3.
 
 \textbf{1c. Trap check} (3--4 Sonnet low, parallel, split the 92 findings). Each finding is: covered by contract X, not covered, or no longer applies. Output \code{rebuild/traps.md}.
 
@@ -170,11 +173,11 @@ Other walls:
 \dochead{6. Session B: phase 2 (tests and build)}
 One lane per module from the map, plus one end-to-end lane. The first lane is the paid gate: every paid call path, \code{vendor/tgr} included, refuses unless approved. It lands before any agent runs guard code outside pytest. The v4 ports make this phase big: plan for 2--3 sessions. The lead orders lanes so Stage 0 to Stage 2 finish first. Each lane has its own worktree and owns its files. Per lane, all at once:
 \begin{enumerate}
-\item \textbf{Test designer} (Opus medium) writes \code{rebuild/cases/<module>.md}: case id, input, expected output or error, source fact id. Public interface only (per \code{tdd}). It fills its rows in \code{trace.md}.
+\item \textbf{Test designer} (Sonnet medium) drafts \code{rebuild/cases/<module>.md}: case id, input, expected output or error, source fact id. Public interface only (per \code{tdd}). It fills its rows in \code{trace.md}. An Opus medium \textbf{case reviewer} checks the draft against contracts and facts (missing behaviors, wrong expectations) and has the final call.
 \item \textbf{Test writers} (2--4 Sonnet medium/low) each take a slice and write \code{tests/v5/test\_<module>\_*.py}. Every test must fail against the skeleton with \code{NotImplementedError}, not an import error.
-\item \textbf{Builder} (Opus medium) starts from the contracts at the same time and may read \code{v5-old}. When tests land, it makes them pass in case-list order.
+\item \textbf{Builder} (Sonnet medium, low if short) starts from the contracts at the same time and may read \code{v5-old}. When tests land, it writes code until they pass, in case-list order. An Opus medium \textbf{code reviewer} reads the diff against contract and facts and accepts it or returns a fix list. The reviewer writes no code. The 2--3 modules the lead marks subtle keep an Opus builder, still with an Opus review.
 \end{enumerate}
-\textbf{End-to-end lane.} An Opus medium designer writes cases from Stage 0 to the guard. It uses a made-up domain written from the spec, plus the airline and retail policies with canned drafts that Sonnet writers produce from the policy text.
+\textbf{End-to-end lane.} A Sonnet medium designer (with an Opus case reviewer) writes cases from Stage 0 to the guard. It uses a made-up domain written from the spec, plus the airline and retail policies with canned drafts that Sonnet writers produce from the policy text.
 
 Rules:
 \begin{itemize}
@@ -190,7 +193,7 @@ Rules:
 \begin{itemize}
 \item \textbf{3a. Spec-gap review.} 2 Fable xhigh agents: sections 3--5, and 6--7. Each reads the spec and the new code. Output: gaps tagged blocker or minor. A blocker goes back as a phase-2 case plus fix, then the review reruns on the changed parts.
 \item \textbf{3b. Stand-in run on airline.} Sonnet 5.5 medium plays gpt-5.3-codex. It writes the tagger and Stage 1 answers into files, with many agents in parallel. Haiku 5.5 plays gpt-6-luna. It answers the run-time questions from the request files, many agents in parallel. Output goes to \code{output/v5\_rebuild\_standin/}. Size: about 10 airline dev conversations (user agreed, details later).
-\item \textbf{3c. Report.} A short \code{.tex} to PDF, plus an artifact: what was built, test counts, gaps, run results, checked page by page.
+\item \textbf{3c. Report.} Sonnet writes it and Opus reviews it. A short \code{.tex} to PDF, plus an artifact: what was built, test counts, gaps, run results, checked page by page.
 \end{itemize}
 \textbf{Gate:} the three goal conditions hold.
 

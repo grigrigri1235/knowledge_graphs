@@ -37,6 +37,7 @@ Spec rules that bind every agent:
 | subtle, mistakes are costly | Fable, high or xhigh |
 | council | Fable xhigh + Opus 5.5 xhigh, nobody else. When they disagree, Fable wins. |
 
+- Writing big stuff is done by Sonnet. The bigger agents (Opus, Fable) supervise and review, with the final call. Reason: big models are expensive on output, while reading (input, mostly cache reads) is cheap. So Opus and Fable read and judge, and Sonnet writes. When Sonnet disagrees with a review, they debate, and the reviewer makes the final call.
 - Shorter task means lower effort.
 - Use many subagents in parallel in every step, not one.
 - Sonnet may say "I don't agree" to the Opus lead. They debate. The lead makes the final call.
@@ -49,9 +50,11 @@ Spec rules that bind every agent:
 | contract drafter | Sonnet medium | facts, lead's module map | code |
 | trap checker | Sonnet low | `review/p12_review.md`, contracts | code |
 | council | Fable xhigh, Opus xhigh | spec, facts, contracts, traps | code |
-| test designer | Opus medium | contracts, facts, `tdd` SKILL.md | code, `v5-old`, `review/` |
+| test designer | Sonnet medium | contracts, facts, `tdd` SKILL.md | code, `v5-old`, `review/` |
+| case reviewer | Opus medium | contracts, facts, case list | — |
 | test writer | Sonnet medium/low | one case list, contracts, skeleton signatures | code bodies, `v5-old`, `review/` |
-| builder | Opus medium (low if short) | contracts, facts, tests, `v5-old` as reference | never edits `tests/` |
+| builder | Sonnet medium (low if short); Opus medium for the 2-3 modules the lead marks subtle | contracts, facts, tests, `v5-old` as reference | never edits `tests/` |
+| code reviewer | Opus medium | contract, facts, diff, test results | writes no code |
 | arbiter | Fable high | spec, contracts, the disputed test | code |
 | spec-gap reviewer | Fable xhigh | spec, new code | old code, `review/` |
 
@@ -82,10 +85,10 @@ Each session ends with the `handoff` steps: append to `decisions.md`, rewrite `n
 - gaps: behavior the spec does not state
 - contradictions between report, sheet and formats
 
-**1a'. v4 inventory** (2 Opus medium, parallel, same time as the readers). v4 was about 31,000 lines in `tracker/` outside `extract/` (scoring, runner, guard, facts, questions, view, state, env). They read `v5-old` outside `tracker/extract/`, and where `vendor/tgr` calls into it. Output `rebuild/v4_inventory.md`: per piece, what it does, its interface, and which spec stage needs it (guard host, formula language, fact eval, state, runner, offline replay, env loader). Interfaces only, no code. Only the lead and the council read it.
+**1a'. v4 inventory** (3-4 Sonnet medium writers, parallel, same time as the readers; they split the v4 folders between them). v4 was about 31,000 lines in `tracker/` outside `extract/` (scoring, runner, guard, facts, questions, view, state, env). They read `v5-old` outside `tracker/extract/`, and where `vendor/tgr` calls into it. Output `rebuild/v4_inventory.md`: per piece, what it does, its interface, and which spec stage needs it (guard host, formula language, fact eval, state, runner, offline replay, env loader). Interfaces only, no code. One Opus medium reviewer checks it and merges the parts. Only the lead and the council read it.
 Rule: a needed piece the spec does not describe is a spec gap. It still gets a contract. Unclear behavior goes to the 1e batch.
 
-**1b. Module map and contracts.** The Opus lead reads all facts files and the deep-module rules in `~/.claude/skills/codebase-design/SKILL.md` and `~/.claude/skills/improve-codebase-architecture/SKILL.md` (used as criteria only, no HTML report). It writes the module map: modules, which spec facts each owns, where the code lives. The old guard (section 6) sat in v4's `guard/`, `facts/`, `state/`. Those are deleted. So the map names every v4 piece the spec needs and where its new home is. Then Sonnet drafters (one per module, parallel) write each module's contract: functions, inputs and outputs, file formats, errors, exit codes. Each contract lists the fact ids it covers. The lead merges them into `rebuild/contracts.md`.
+**1b. Module map and contracts.** The Opus lead reads all facts files and the deep-module rules in `~/.claude/skills/codebase-design/SKILL.md` and `~/.claude/skills/improve-codebase-architecture/SKILL.md` (used as criteria only, no HTML report). It writes only the short module map: modules, which spec facts each owns, where the code lives. It also marks the 2-3 subtle modules that keep an Opus builder (likely the formula checker, the guard's block/allow logic, the paid gate). The old guard (section 6) sat in v4's `guard/`, `facts/`, `state/`. Those are deleted. So the map names every v4 piece the spec needs and where its new home is. Then Sonnet drafters (one per module, parallel) write each module's contract: functions, inputs and outputs, file formats, errors, exit codes. Each contract lists the fact ids it covers. Sonnet writes the contract text. The lead only merges them into `rebuild/contracts.md`.
 The contracts must include these, decided by the user:
 - a $0 guard: network block, judge stub, refusal of every paid call
 - a run-time backend that reads answers from files, so Haiku can answer as luna in phase 3
@@ -107,11 +110,11 @@ Lanes: one per module from the module map, plus one end-to-end lane. The first l
 Size: the v4 ports make this phase big. Plan for 2-3 sessions. The lead orders lanes so Stage 0 to Stage 2 finish first. Each lane gets its own worktree and owns its files.
 
 Per lane, all at once:
-1. **Test designer** (Opus medium) writes `rebuild/cases/<module>.md`: case id, input, expected output or error, source fact id. Behavior through the public interface only (per `tdd`). It fills its rows in `trace.md`.
+1. **Test designer** (Sonnet medium) drafts `rebuild/cases/<module>.md`: case id, input, expected output or error, source fact id. Behavior through the public interface only (per `tdd`). It fills its rows in `trace.md`. An **Opus medium case reviewer** checks the draft against the contracts and facts (missing behaviors, wrong expectations) and has the final call.
 2. **Test writers** (2-4 Sonnet medium/low) each take a slice of the case list and write `tests/v5/test_<module>_*.py`. Every test must fail against the skeleton with `NotImplementedError`, not with an import error.
-3. **Builder** (Opus medium) starts from the contracts at the same time. It may read `v5-old` code. When the tests land, it makes them pass in case-list order.
+3. **Builder** (Sonnet medium, low for short tasks) starts from the contracts at the same time. It may read `v5-old` code. When the tests land, it writes the code until they pass, in case-list order. Then an **Opus medium code reviewer** reads the diff against the contract and spec facts and accepts it or returns a fix list. The reviewer writes no code. Exception: the 2-3 modules the lead marks subtle keep an Opus builder, still with an Opus review.
 
-End-to-end lane: an Opus medium designer writes cases from Stage 0 to the guard. It uses a made-up domain (a new one, written from the spec) and the airline and retail policies with canned drafts that Sonnet writers produce from the policy text.
+End-to-end lane: a Sonnet medium designer (with an Opus case reviewer) writes cases from Stage 0 to the guard. It uses a made-up domain (a new one, written from the spec) and the airline and retail policies with canned drafts that Sonnet writers produce from the policy text.
 
 Rules:
 - Disputes go to `rebuild/disputes.md` → arbiter (Fable high). Unclear spec → user.
@@ -125,7 +128,7 @@ Done when: every test in `tests/v5/` passes at $0.
 Parallel:
 - **3a. Spec-gap review.** 2 Fable xhigh agents, one for sections 3-5, one for 6-7. Each reads the spec and the new code. Output: gaps tagged blocker or minor. A blocker goes back as a phase-2 case + fix (designer adds the case, builder fixes it), then the review runs again on the changed parts.
 - **3b. Stand-in run on airline.** Sonnet 5.5 medium plays gpt-5.3-codex. It writes the tagger and Stage 1 answers into files, with many agents in parallel, each taking some chunks. Haiku 5.5 plays gpt-6-luna. It answers the run-time questions from the request files, many agents in parallel. Output goes to a new `predicate_correctness/output/v5_rebuild_standin/`. Size: about 10 airline dev conversations (user agreed, details decided later).
-- **3c. Report.** A short `.tex` → PDF + artifact for the user: what was built, test counts, gaps, run results, checked page by page.
+- **3c. Report.** Sonnet writes a short `.tex` → PDF + artifact for the user, and Opus reviews it: what was built, test counts, gaps, run results, checked page by page.
 
 Done when: the three goal conditions hold.
 
