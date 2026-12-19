@@ -39,10 +39,13 @@ Scope: every BLOCKER and SHOULD in the listed reviews. NITs are skipped. Items m
 | FX-S1 | 1de8f58, 6 fail | pass (2 commits) | clean |
 | FX-CW | 1 fail | 3526fde pass | clean |
 | FX-S0 | 05037ef, 8 fail | running | |
-| FX-S2 | 42085d9 + 44e88ea, 14 fail | running | |
+| FX-S2 | 42085d9 + 44e88ea | a3d7f59 pass 15/15 | clean |
 | FX-HL | 6 fail + 2 guards | pass 8/8 (3 commits) | clean |
 | FX-S0 | 05037ef, 8 fail | 38f66a6 pass | clean |
 | FX-FM | 50711ac | 647e154 pass 31/31 | clean |
-| FX-ON | 11 fail + 3 guards | running | |
-| FX-ST | de53b1a + 5011603, 7 fail + 6 guards | running | |
-| FX-GD | 6938072, 5 fail + 4 guards | waits FX-E2E | |
+| FX-ON | 11 fail + 3 guards | 51efed9 pass | clean |
+| FX-ST | de53b1a + 5011603 | 9006f30 pass 13/13 | clean |
+| FX-GD | 6938072 + gd_119 | 080250e pass 9/9 | clean |
+| FX-E2E | e2e A/BC | f5dea36: 6/7 pass, 016 disputed | clean |
+| FX-PG | PG-101..113 | efcf007: 15/16, pg_106 disputed | clean |
+| FX-FE | c596fa8 + df031b7 | 3b82584: 13/14, O14 test disputed | clean |
