@@ -5,6 +5,7 @@ import ast
 import builtins
 import copy
 import math
+from math import isfinite as _isfinite
 from typing import Any, Iterable, Mapping, Sequence
 
 MAX_LINES: int = 80
@@ -96,6 +97,8 @@ def _check(src: Any, name: Any, params: Any) -> list[str]:
                 for a in st.names:
                     if "." in a.name or a.name not in ALLOWED_MODULES:
                         add(_pos(st), "import", f"module {a.name!r} not allowed")
+                    elif a.asname and _bad_name(a.asname):
+                        add(_pos(st), "refused_name", a.asname)
                     else:
                         aliases.add(a.asname or a.name)
             else:
@@ -106,6 +109,8 @@ def _check(src: Any, name: Any, params: Any) -> list[str]:
                         add(_pos(st), "import", "star import")
                     elif _bad_name(a.name) or _bad_attr(a.name) or a.name in ("sys", "os"):
                         add(_pos(st), "import", f"name {a.name!r} not allowed")
+                    elif a.asname and _bad_name(a.asname):
+                        add(_pos(st), "refused_name", a.asname)
                     else:
                         aliases.add(a.asname or a.name)
         else:
@@ -163,7 +168,7 @@ def _check(src: Any, name: Any, params: Any) -> list[str]:
         elif isinstance(n, ast.Attribute):
             if _bad_attr(n.attr):
                 add(p, "refused_attr", n.attr)
-            if isinstance(n.ctx, ast.Store) and _root(n) in aliases:
+            if isinstance(n.ctx, (ast.Store, ast.Del)):
                 add(p, "module_attr_write", n.attr)
         elif isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Store) and _root(n) in aliases:
             add(p, "module_attr_write", "subscript of module name")
@@ -215,7 +220,7 @@ def _check_plain(v: Any) -> None:
     if v is None or t in (bool, int, str):
         return
     if t is float:
-        if not math.isfinite(v):
+        if not _isfinite(v):
             raise HelperError("non-finite number in result", "non_finite")
         return
     if t is list:
@@ -252,12 +257,23 @@ class HelperSet:
         self._funcs: dict[str, Any] = {}
         for it in items:
             name = _field(it, "name")
-            params = list(_field(it, "params") or [])
+            raw = _field(it, "params")
             src = _field(it, "python")
+            bad = []
+            if not isinstance(name, str):
+                bad.append("function: name is not text")
+                name = str(name)
+            if raw is None:
+                raw = []
+            if isinstance(raw, (list, tuple)):
+                params = list(raw)
+            else:
+                params = []
+                bad.append("params: params is not a list")
             if name not in self._params:
                 self._names.append(name)
             self._params[name] = tuple(params)
-            probs = check_helper(src, name, params)
+            probs = bad or check_helper(src, name, params)
             if probs:
                 self._problems[name] = probs
                 self._funcs.pop(name, None)
@@ -294,7 +310,7 @@ class HelperSet:
 
     def call(self, name: str, args: Sequence[Any]) -> Any:
         """Run one helper on deep copies of args; any failure raises HelperError."""
-        if name not in self._params:
+        if not isinstance(name, str) or name not in self._params:
             raise HelperError(f"unknown helper {name!r}", "unknown")
         if len(args) != len(self._params[name]):
             raise HelperError(f"{name} takes {len(self._params[name])} arguments, got {len(args)}", "arg_count")
