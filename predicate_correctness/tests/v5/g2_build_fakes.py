@@ -373,6 +373,13 @@ def log_events(out: Path) -> list[str]:
     return [m.group(1) for line in read_log(out) if (m := re.match(r"build: (\w+)", line))]
 
 
+def real_env_root() -> Path:
+    """tau-bench v1 envs root for XG tests (envload B4: tests always pass env_root).
+    TAU_BENCH_DIR if set, else the v1 root named in seam_decisions S5."""
+    import os
+    return Path(os.environ.get("TAU_BENCH_DIR") or "/home/azureuser/opt/tau-bench-59a200c/tau_bench/envs")
+
+
 def run_main(argv, capsys):
     """Call v5.build.main(argv); return (exit_code, stdout_lines, stderr_text)."""
     from v5 import build
