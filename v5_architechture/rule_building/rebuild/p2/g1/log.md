@@ -32,3 +32,5 @@
 - 2026-12-19 envload fix r1 and backends fix r1 committed (123/123; 133/139 with 6 on G3). draft tests (314) committed, merged; all fail on skeletons (draft + G2 formula/helpers).
 - 2026-12-19 review r2: envload ACCEPT (0/0); backends ACCEPT (0 must, 1 should: fake answer values not type-checked at construction; only wrong test fakes hit it; lead skips). Seam note for Session C: envload `_tools` private field gives other groups no way to build a runnable fake DomainInputs (state/replay tests).
 - 2026-12-19 tagger fix r1 committed 354b6e8 (129/129). Reviewer asked for it; lead treats it as accepted (r1 was ACCEPT, fixes were shoulds).
+- 2026-12-19 stage0 tests (160) and draft_checks tests (190) committed and merged. All test files for the 9 G1 modules are in W.
+- 2026-12-19 STOP: usage credits ran out. Ontology builder died mid-run: names.py partly written (uncommitted in W), __init__.py still skeleton; ontology 63/364.
