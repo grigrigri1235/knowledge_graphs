@@ -36,3 +36,12 @@ Sources: `RB/session_c/log.md` (parts 4, 5), `handoff_part5.md`, `report_part4.t
 - Work ran in worktree `.claude/worktrees/session-c-p5`, because background jobs cannot edit the main checkout.
 - Commits on `v5-extract-p5` (`grigrigri1235/knowledge_graphs@...`): retro_part5 fixes (block_view, rule_map, brief lines) `18fe15d`; report `8421f39` (`report_part4.tex`); replay run 3 analysis, R9-R11, retro `dc0c170`.
 
+
+## Part 6/7 (2026-12-19)
+Sources: `git log 7d63336..HEAD`, `RB/session_c/replay_fix_diff.md`, `retro_part6.md`, `report_part6.tex`, `analysis_p6_blocks.md`.
+- 2026-12-19, 19#7 s26 false block: runtime bug. `formula.evaluate` accepted only bools. The integer helper `free_baggage_allowance` gave `not_bool`, so r12 blocked every book call. Fix `v5-extract-p5@77c128e` (bare names allowed in `fact_eval`). No new build.
+- Replay re-run `v5-extract-p5@a0705d1`, 2026-12-19: 168 checks, 158 allow, 10 block. Only 19#7 s26 changed (`replay_fix_diff.md`).
+- 2026-12-19, 4#8 s18 false block: Fable ruled note-only. Cause is build/Haiku variance on an old gap (the confirm question shows no call args). Not M1 or M2. Open item.
+- Retro part 6: `v5-extract-p5@9998c4a`. Env fixes in [agent-environment-fixes](agent-environment-fixes.md).
+- Report: `RB/session_c/report_part6.pdf` (`v5-extract-p5@0168016`, `v5-extract-p5@5846d5a`).
+- Parked as of 2026-12-19: M1, M2 (Fable pick b); merge `v5-extract-p5` into `v5-extract` (ff-only) and push, both by the user.

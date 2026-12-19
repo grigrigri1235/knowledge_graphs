@@ -25,3 +25,8 @@ Not applied as of 2026-12-19: persistent spec text copy with a section index (re
 - The `retro` skill is not installed under `~/.claude/skills/` (checked 2026-12-19). Retros run by hand from transcripts.
 
 - 2026-12-19: retro_part5 fixes at `grigrigri1235/knowledge_graphs@18fe15d`: `block_view.py` and rule map script for analysts, plus brief lines (`window_type` in checks.jsonl, rule_set.json shape). Source: `rule_building/rebuild/session_c/retro_part5.md`.
+
+## Part 6 retro (2026-12-19)
+Source: `rule_building/rebuild/session_c/retro_part6.md` (`v5-extract-p5@9998c4a`).
+- 2026-12-19: `block_view --vs` and new analysis brief lines, `v5-extract-p5@47d822e`.
+- 2026-12-19: `build.py` exits 2 before clearing `compiled/` when `TAU_BENCH_DIR` is unset, `v5-extract-p5@69e288d`. A conftest autouse fixture sets `TAU_BENCH_DIR` for tests.

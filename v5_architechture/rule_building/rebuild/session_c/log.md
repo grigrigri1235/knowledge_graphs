@@ -118,3 +118,14 @@
 - 8421f39 report_part4.
 - dc0c170 replay run 3 analysis, rulings R9-R11 (Fable, minor), retro_part5. M1 parked for user.
 - Work done in worktree session-c-p5 (background jobs cannot edit main checkout).
+
+## 2026-12-19 part 6
+- 19#7 s26 false block: runtime bug (formula.evaluate bools only; integer helper free_baggage_allowance -> not_bool; r12 blocked every book call). Fix 77c128e (bare names allowed in fact_eval). No new build.
+- 4#8 s18 false block: Fable ruled note-only (build/Haiku variance on old gap; confirm question shows no call args). Not M1/M2. Open item.
+- 9998c4a retro part 6. 47d822e block_view --vs + analysis brief lines.
+
+## 2026-12-19 part 7
+- a0705d1 run 4 replay after 19#7 fix: 168 checks, 158 allow, 10 block; only 19#7 s26 changed (replay_fix_diff.md).
+- 69e288d build.py exits 2 before clearing compiled/ when TAU_BENCH_DIR unset; conftest autouse fixture sets it for tests.
+- Report report_part6.pdf: 0168016, 5846d5a.
+- Parked for user: M1, M2 (Fable pick b); merge v5-extract-p5 -> v5-extract (ff-only); push.
