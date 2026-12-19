@@ -149,15 +149,22 @@ def test_pg_105_f5_5_preloaded_grpc_instance_method(tmp_path):
 
 
 def test_pg_106_f5_6_preloaded_class_stays_a_class(tmp_path):
+    fakes = {"grpc.py": GRPC["grpc.py"] + "class RpcError(Exception): pass\n"}
     body = (
-        "import grpc\ninst()\n"
+        "import grpc\nch = grpc.insecure_channel('x')\ninst()\n"
         "def f():\n"
         "    try: grpc.insecure_channel('z')\n"
-        "    except grpc.Channel: pass\n"
+        "    except grpc.RpcError: pass\n"
         "R['r'] = attempt(f)\n"
+        "R['cls'] = isinstance(grpc.Channel, type) and isinstance(grpc.RpcError, type)\n"
+        "R['inst'] = isinstance(ch, grpc.Channel)\n"
+        "R['sub'] = issubclass(grpc.RpcError, Exception)\n"
     )
-    r = runw(tmp_path, body, GRPC)["res"]
+    r = runw(tmp_path, body, fakes)["res"]
     refused(r["r"], "other")
+    assert r["cls"] is True
+    assert r["inst"] is True
+    assert r["sub"] is True
 
 
 def test_pg_107_f5_7_running_forkserver_child_refused(tmp_path):

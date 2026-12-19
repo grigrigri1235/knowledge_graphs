@@ -430,7 +430,12 @@ def test_e2e_016_episode_guard(base, paid_gate):
     assert rec2["feedback_text"] == ""
     eg.commit(st, rec2)
     assert st["records"] == [rec2["record"]]
-    zero = eg.check(st, l1, {"role": "assistant", "content": None}, len(l1))
+    empty = eg.check(st, l1, {"role": "assistant", "content": None}, len(l1))
+    assert empty["blocked"] is False
+    assert empty["decision"] == "allow"
+    assert empty["feedback_text"] == ""
+    assert empty["record"]["reason"] == "no_rule"
+    zero = eg.check(st, l1, {"role": "user", "content": "hi"}, len(l1))
     assert zero["blocked"] is True
     assert zero["decision"] == "block"
     st2 = eg.new_episode()
