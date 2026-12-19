@@ -78,12 +78,16 @@ def run_stage1(chunks: "list[Chunk]", o: "O", backend: "Backend") -> Stage1Resul
         return exc
 
     def lose(chunk: "Chunk", detail: str) -> None:
-        m = re.fullmatch(r"'([^']*)' must be a list", detail)
-        if m:
-            detail = f"part list is not a list: {m.group(1)}"
-        m = re.fullmatch(r"unknown top key '([^']*)'", detail)
-        if m:
-            detail = f"unknown top key: {m.group(1)}"
+        pieces = []
+        for piece in detail.split("; "):
+            m = re.fullmatch(r"'([^']*)' must be a list", piece)
+            if m:
+                piece = f"part list is not a list: {m.group(1)}"
+            m = re.fullmatch(r"unknown top key '([^']*)'", piece)
+            if m:
+                piece = f"unknown top key: {m.group(1)}"
+            pieces.append(piece)
+        detail = "; ".join(pieces)
         st["lost_chunks"].append(chunk.id)
         st["lost_sentences"][chunk.id] = list(chunk.sentence_ids)
         st["events"].append({"stage": "stage1", "chunk": chunk.id, "part": None,
@@ -126,7 +130,6 @@ def run_stage1(chunks: "list[Chunk]", o: "O", backend: "Backend") -> Stage1Resul
         for sr in out.stubs:
             st["stubs"].append({"chunk": chunk.id, "kind": sr.part.kind,
                                 "name": sr.part.name, "reason": sr.reason})
-        dropped_parts = set()
         for d in out.dropped:
             kind = d.part.kind
             if kind == "rule":
@@ -136,14 +139,8 @@ def run_stage1(chunks: "list[Chunk]", o: "O", backend: "Backend") -> Stage1Resul
             elif kind == "helper":
                 st["dropped_helpers"].append({"chunk": chunk.id, "name": d.part.name,
                                               "reason": d.reason})
-            else:
-                dropped_parts.add((kind, d.part.name))
-        kinds = (("code", "code_items"), ("question", "question_items"), ("subtype", "subtypes"))
-        for kind, key in kinds:
-            for part in out.draft.get(key, []) or []:
-                name = part.get("name") if isinstance(part, dict) else None
-                if (kind, name) not in dropped_parts:
-                    st["added_parts"] += 1
+        for key in ("code_items", "question_items", "subtypes"):
+            st["added_parts"] += len(out.draft.get(key) or [])
         st["rules_reaching_stub"].extend(out.rules_reaching_stub)
         st["unchecked_reads"] += out.unchecked_reads
 

@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from v5.ontology import O
     from v5.splitter import Chunk
 
-PROMPT_VERSION: str = "s1-1"  # bumped on every prompt edit
+PROMPT_VERSION: str = "s1-2"  # bumped on every prompt edit
 
 _P1 = """## Task
 You get one chunk of a policy, the O so far, and the rules written for earlier chunks.
@@ -28,10 +28,16 @@ Reply with one JSON object and nothing else. These are its top keys:
 - `question_items`: list of objects: `name`, `speaker`, `ask`, `definitions`, `yes_forms`, `no`, `default`, `key_args`, `skip`, `skip_value`, `on_unclear`, `second`, `sentences`, `about`.
 - `subtypes`: list of objects: `name`, `parent`, `test_expr`, `test_item`, `sentences`, `about`.
 - `helper_items`: list of objects: `name`, `params`, `docstring`, `python`, `sentences`, `about`.
+`speaker`: one of {SPK}.
+`value_type`: one of {VT}.
+`on_unclear`: `block` or `allow`.
+`skip`: a boolean name of O, or null. `skip_value`: true or false when `skip` is set, else null.
 Every key of every object is present. A value you do not need is `null` (for a text) or `[]` (for a list).
 Lists of text (`sentences`, `derived_from`, `definitions`, `yes_forms`, `no`, `key_args`, `params`) hold strings.
 Do not write `chunk_id`. The runner sets it.
 An empty list is fine for any part list."""
+_P2 = (_P2.replace("{SPK}", ", ".join(f"`{x}`" for x in draft.SPEAKERS))
+       .replace("{VT}", ", ".join(f"`{x}`" for x in draft.VALUE_TYPES)))
 
 _P3 = """## Rules
 Write one policy constraint per rule, with ids r1, r2, ... in this chunk.
@@ -73,50 +79,69 @@ Every path of a helper used as a test returns True or False.
 Inside a helper, do not catch errors. A raised error already blocks. A caught error hides the fault."""
 
 _P10 = """## Questions
-You add a question item when a fact needs meaning, not data. A small judge model answers it with yes, no or unclear and a short quote.
-The judge sees a span of chat, the key arguments you list, and your question. You get one shot: nobody tests your question.
+You add a non-code item when a fact needs meaning, not data. The item is a yes/no question. A small, cheap LLM (the judge) answers it. The judge sees a span of chat that code picks, the key arguments of the pending call, and your question. The span starts a little before the last message that names the id of the thing being changed (at most the last 8 messages after the previous change to it). If nothing names it, the span is the last agent message and the last 2 user turns. A second try may use a wider span, from the first message that names it. It answers yes, no or unclear, plus a short exact quote. Code checks the quote. You get one shot: nobody tests or fixes your question before it is used.
+
 Word every question so that "yes" allows the action. Never write `NOT` before a question item in a rule. Never write `not q` inside a code item.
 A `skip` may not name a question item, directly or through a code item.
 `second` is required, differs from `ask`, and is shorter than the rendered question.
 
-Rules, most important first:
-1. If code can know it, do not ask. Ids, amounts, dates, statuses, kinds and ownership come from O. Put them in `skip` or in the rule.
-2. Ask one thing, in one sentence, about one speaker. Start with "Does the user ...?" or "Does the agent ...?". Never mix two facts.
-3. Ask only what the policy sentence asks. Copy its words. Add no extra condition, detail or form.
-4. Never require one exact form. Say "in any words". Name the indirect forms: a statement, a restated instruction, a hint.
-5. Write a "No:" list of look-alikes: a question vs an action, a mention vs a reason, a topic word vs a real intent, a confirm vs a check, who benefits vs who holds it.
-6. Define every open word inside the question. Say what counts and what does not.
-7. State the default. Usually: "If no message does this, answer no." For agreement: "Silence is not agreement."
-8. If two parts of the text can clash, say which wins.
-9. Point at the arguments that matter. Code shows the judge only the action name and the `key_args` you list. List one or two. Do not copy their values into the question.
-10. Do not ask what the chat cannot show. If the answer needs a fact from outside, get it from O or drop the question.
-11. Say "judge only what is written; do not guess".
-12. Handle the time order. A later message that takes it back counts as no. Say when one yes covers a listed batch.
-13. Say that surface words do not decide. If a common word suggests yes but is not the point, say it does not change the answer.
-14. Keep it short, under about 600 characters. If you need more, split into two items or move a part into code.
-15. For approval or consent, ask about THIS change: the action and key arguments in the call. An approval of a different change does not count.
+## 1. Rules, most important first
 
-Parts of a question, in this order:
-1. The question: one sentence, "Does the <speaker> ...?", naming the arguments that matter.
-2. Definitions: each open word, with what counts and what does not.
-3. Yes forms: "in any words", plus the indirect forms.
-4. "No:" list: the look-alikes from rule 5.
-5. Default: what a chat with nothing relevant gets.
-6. Second wording: a shorter, plainer paraphrase, asked once if the first answer is unclear. Keep the one "no" that stops the most likely false yes.
-Then set `skip`, `skip_value` and `on_unclear`.
+1. **If code can know it, do not ask.** Ids, amounts, dates, statuses, kinds and ownership come from O. Put them in `skip` or in the rule, not in the question.
+   Why: six old questions were string or database checks; all were moved to code or merged.
+2. **Ask one thing, in one sentence, about one speaker.** Start with "Does the user ...?" or "Does the agent ...?". Never mix two facts in one question.
+   Why: one question that checked all details at once caused 11-12 of 17 long-task losses.
+3. **Ask only what the policy sentence asks.** Copy its words. Add no extra condition, detail or form.
+   Why: a question that asked for details the policy never named was too strict in 24 of 45 sampled cases.
+4. **Never require one exact form.** Say "in any words". Name the indirect forms too: as a statement, as a restated instruction, as a hint.
+   Why: a required form that users never write matched 0 of 742 times; all first-run yes-side misses were indirect forms.
+5. **Write a "No:" list of the look-alikes.** Name the nearest wrong neighbours: a question vs an action, a mention vs a reason, a topic word vs a real intent, a confirm vs a check, who benefits vs who holds it.
+   Why: most hard-no misses in the first test run were one of these neighbours.
+6. **Define every open word inside the question.** Say what counts and what does not. The judge will use your definition.
+   Why: an undefined "another person" gave 11 live yeses, all wrong (it matched poets and the user's own name).
+7. **State the default.** Say what a chat with nothing relevant is. Usually: "If no message does this, answer no." For agreement, say "silence is not agreement".
+   Why: half of the old questions carry "a message that asks for nothing new is no", and a test pins it.
+8. **If two parts of the text can clash, say which wins.** For example: "A message that only says X is yes, even if it asks for nothing else."
+   Why: a clash between a default and a yes form likely caused 3 yes-side misses.
+9. **Point at the arguments that matter.** Code shows the judge only the arguments you list in `key_args`, as the action name plus those arguments. It does not show the others. List the one or two the question is about, and do not copy their values into the question.
+   Why: showing a whole call made the judge read a detail as a change in 14 cases.
+10. **Do not ask what the chat cannot show.** The judge sees only the chat span and the key arguments. If the answer needs a fact from outside, get it from O, or drop the question.
+    Why: a question about who owns an account got "unclear" and blocked a login.
+11. **Say "judge only what is written; do not guess".** Facts the message does not give are not there.
+    Why: the judge sees no data, so a guess is not grounded; the old questions about ownership and scope carry this line.
+12. **Handle the time order.** The span can hold several turns. Say that a later message that takes it back counts as no. Say when one yes covers a listed batch.
+    Why: one "yes" for several listed actions read as no in 21 cases.
+13. **Say that surface words do not decide.** If a common word suggests yes but is not the point, say the word does not change the answer.
+    Why: alarm words on a normal request were the most common miss of the hardest question.
+14. **Keep it short.** Aim for under about 600 characters. If you need more, split into two items or move a part into code.
+    Why: the longest question (about 1,400 characters) stayed below the pass mark after two fix rounds. This is one question, so treat it as a hint.
+15. **For approval or consent, ask about THIS change.** Ask whether the user approved the change shown in the call (its action and key arguments), not "a change" or "the changes". An approval of a different change does not count.
+    Why: a general "did the user approve changes" question let an earlier approval of another change pass.
 
-`on_unclear` is `block` by default: the item gates a write or a reply, and a wrong block costs one turn. Use `allow` only when a block would leave the user no way forward (handing the user to a person, letting the user in). Be strict in the text on the side the guard cannot undo.
-Write no examples inside a question. Put each trap in the "No:" list.
+## 2. The template
 
-Made-up example (clinic domain), policy sentence S12: "Before moving an appointment, staff must get the patient's explicit agreement to the new time." Pending call: `move_appointment(appointment_id="APT-48213", new_slot="2027-03-04 10:30", reason="clinic_change")`. This is one question item, not a draft:
+Each question has these parts, in this order:
+1. **The question:** one sentence, "Does the <speaker> ...?", naming the arguments that matter.
+2. **Definitions:** each open word, with what counts and what does not.
+3. **Yes forms:** "in any words", plus the indirect forms.
+4. **"No:" list:** the look-alikes from rule 5.
+5. **Default:** what a chat with nothing relevant gets.
+6. **Second wording:** a shorter, plainer paraphrase, asked once if the first answer is unclear. Keep the one "no" that stops the most likely false yes.
+
+Then set `skip`, `skip_value` and `on_unclear` on the item.
+
+
+Code joins `ask`, the `key_args`, `definitions`, `yes_forms`, `no` and `default` into the question the judge reads, in that order. Put each part in its own field. Do not repeat a part inside `ask`.
+
+Worked example (made-up clinic domain). Policy sentence S12: "Before moving an appointment, staff must get the patient's explicit agreement to the new time." Pending call: `move_appointment(appointment_id="APT-48213", new_slot="2027-03-04 10:30", reason="clinic_change")`. This is one question item, not a draft.
 ```
 {"name": "patient_agreed_new_time",
  "speaker": "user",
- "ask": "Does the patient agree to move the appointment to the new time in the call (new_slot)? Agree means a clear go-ahead in any words: yes, ok, that works, book it, or the patient restating the move as an instruction. One go-ahead for a listed set of changes covers each change in the set. Judge only what is written. If no patient message gives a go-ahead, answer no. Silence is not agreement.",
- "definitions": ["Agree: a clear go-ahead in any words."],
+ "ask": "Does the patient agree to move the appointment to the new time in the call (new_slot)?",
+ "definitions": ["Agree: a clear go-ahead in any words.", "One go-ahead for a listed set of changes covers each change in the set.", "The other arguments do not matter for this question."],
  "yes_forms": ["yes", "ok", "that works", "book it", "the patient restates the move as an instruction"],
  "no": ["only asking about the time", "maybe or let me check", "asking for or agreeing to a different time than new_slot", "only thanks or only an id", "a go-ahead that a later patient message takes back"],
- "default": "If no patient message gives a go-ahead, answer no.",
+ "default": "Judge only what is written. If no patient message gives a go-ahead, answer no. Silence is not agreement.",
  "key_args": ["new_slot"],
  "skip": null,
  "skip_value": null,
@@ -124,7 +149,25 @@ Made-up example (clinic domain), policy sentence S12: "Before moving an appointm
  "second": "Does the patient clearly say yes to moving to the new time in the call, and not take it back? A question about the time, or a different time, is no.",
  "sentences": ["S12"],
  "about": null}
-```"""
+```
+
+## 3. Choosing on_unclear
+
+Decide by the cost of a wrong block.
+- **block** (default): the item gates a write or a reply. A wrong block costs one turn: the agent asks again.
+- **allow**: a block would leave the user with no way forward. Examples: handing the user to a person, letting the user in, ending a dead end. Code logs each allow.
+Why: in the old system, half of the blocked hand-offs came right after another wrong block, and 10 of 11 lost chats had a blocked hand-off.
+
+Be strict in the text on the side the guard cannot undo. Do not make the text lenient to avoid blocks. The re-ask and the exit path pay for strictness.
+
+## 4. Few-shot examples: write none
+
+Put no examples in the question. Put each trap in the "No:" list instead.
+Why:
+- The old system added 1 yes + 1 hard no only after a real failure showed where the boundary was. You have no failures to look at, so an example would repeat your guess in a longer form.
+- The effect of examples was never measured. Four of twelve old questions had none and passed their tests (one after a fix round).
+- Examples add about 100 tokens to every call, and length hurts a small judge (rule 14).
+Examples can be added later, in a fix round, once real failures are known."""
 
 _P11 = """## Hole summary
 Code cannot catch these seven faults. Each has its rule above. Check your draft for each one.
