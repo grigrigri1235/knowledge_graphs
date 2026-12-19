@@ -47,7 +47,8 @@ class Scope:
             else:
                 names.add(name)
         for st in o.subtypes or []:
-            names.add(st.name)
+            if isinstance(st.name, str):
+                names.add(st.name)  # [B45] non-text name: skipped, never raises
         actions = frozenset(_action_name(a) for a in o.actions())
         return cls(types=types, names=frozenset(names), helpers=dict(helpers), actions=actions)
 
@@ -441,6 +442,9 @@ def content_problems(o: "O") -> list["OProblem"]:
             for msg in check_helper(src, name, list(params)):
                 out.append(OProblem(name, "python", "helper_static", str(msg)))
     for st in o.subtypes or []:
+        if not isinstance(st.name, str):
+            out.append(OProblem(str(st.name), "name", "bad_record", "subtype name is not text"))
+            continue  # [B45]
         if getattr(st, "broken", False) is True:
             continue
         test = st.test if isinstance(st.test, dict) else {}
