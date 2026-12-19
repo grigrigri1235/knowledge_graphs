@@ -18,3 +18,8 @@ Source: `RB/session_c/retro_part3.md` (written 2026-12-19), `RB/session_c/log.md
 | C4 | Sizing convention: rulers get 2-3 rulings; rows over about 60k expected work split in halves | convention in `log.md`, no code |
 
 Not applied as of 2026-12-19: persistent spec text copy with a section index (retro rank 5).
+
+## Part 4 retro (2026-12-19)
+- On 2026-12-19 a test writer (T1) never opened the contract it was pointed at and took a ruling's expected value as a return value. Fix at `v5-extract@e3e94b8` ("Session C part 4 retro"): `brief_fix.md` now makes test writers quote the contract row of each public function they call; `contracts/formula.md` header states evaluate returns bool or blocks. Source: `rule_building/rebuild/session_c/retro_part4.md`.
+- On 2026-12-19 a stand-in build exited 2 with no reason (out dir had files but no `build.log`). Runbook §2 now says how to start a fresh dir; code fix to print the reason is round 2 (P4-R2).
+- The `retro` skill is not installed under `~/.claude/skills/` (checked 2026-12-19). Retros run by hand from transcripts.
