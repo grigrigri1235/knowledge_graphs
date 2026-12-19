@@ -32,3 +32,9 @@ Worktree `/home/azureuser/code_projects/.claude/worktrees/session-c-p5`, branch 
 
 ## Suggested skills
 - `chief-of-staff` (coordinate), `handoff` at the end.
+
+## Late notes (part 8 lead, after start of part 9)
+- LOG edit list done fb59644 (2 groups, 20 edits; L1 amendments.md, L2 others). Implement it. D-G2-X3 marked applied (968c079), deviation from fixes_general, accepted.
+- P3 rows all fixed (17; p25 space kept). The P3 fixer's edits landed inside the lead's commit c5b113e, because the lead used `git commit -a`. Retro lesson: the lead never uses `commit -a` while agents edit the same worktree.
+- LOG concretizer used 148k (over budget, same cause as other concretizers).
+- Still in flight: SHEET concretizer, P1 row fixer.
