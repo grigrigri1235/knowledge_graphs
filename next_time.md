@@ -18,6 +18,13 @@ We only build code. No real-model runs. Every test and run is $0.
 - `v5_architechture/rule_building/specs/question_style.md` restored from `v5-old` (Stage 1 prompt asset, stage1 P10).
 - Skeleton placeholders are not contract. Builders replace them (`fix_log.md` "Step 1f"): guessed field names (ontology `Item.extra`: check `specs/O_format.md`; formula `Cond` nodes), empty tables (`FUNCTIONS`, `REFUSED_FORMS`, `PROMPT_CLAIMS`, `RUNTIME_CLAIMS`), `PROMPT_VERSION="0"`, stage2 submodule split, approximate B numbers in error text.
 
+## Phase 2 DONE (2026-12-19, end of day)
+- All three groups merged into `v5-extract` (last merge `d7d76bb`). Suite: 4444 pass, 1 fail, a few skips. The one failure is BLD-121: it needs the canned airline drafts fixture `tests/fixtures/v5_smoke/airline/`. That belongs to the Session C end-to-end lane.
+- Group handoffs with their open items: `next_time_g1.md`, `next_time_g2.md`, `next_time_g3.md` (repo root). Read only their "open" sections.
+- Arbiter batch for Session C (one Opus arbiter; it reads the spec, the contract and the test, never the code). Tests were changed on the test side after builder-side diagnoses, so check each change was right: G2 `372161e` (6 tests), G2 D-G2-X1..X3 (BLD-22/58/59 setup), G3 `a804c61` (tests fixed against the real backends).
+- paid_gate merged with no Fable re-review (user said continue). Its 7 fixes are in `RB/p2/g3/reviews/paid_gate_fixes.md`. Session C's Fable spec-gap pass on paid_gate covers them.
+- Next: Session C, using the first message below under "After phase 2". Apply "Revised cuts". Start in a fresh session at the next 5-hour window.
+
 ## Speed changes (user, 2026-12-19, from the planning session)
 - No more design rounds on the contracts. No second council. (Done: fixes and 1e answers applied, frozen.)
 - Keep the test case design round in phase 2 (Sonnet drafts the case list, Opus reviews it).
