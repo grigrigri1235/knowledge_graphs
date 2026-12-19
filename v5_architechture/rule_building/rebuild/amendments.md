@@ -70,3 +70,4 @@ Only the lead edits this file. Every change to contracts after freeze goes here 
 - SC-T-STG2-74 (2026-12-19): `stage2`: test stg2_74 was wrong, superseded by R2; updated to R2. Source: lead, session_c/log.md; b60264f.
 - SC-T-GD-080 (2026-12-19): `guard` F4-4 / B31: test gd_080 (reply args `{}`) was wrong; updated to F4-4. Source: lead, session_c/log.md; a26a303.
 - SC-T-FE-O14 (2026-12-19): `fact_eval` (D-FE-O14): after R6 a subtype never allows, so the O14 test was wrong; rewritten per R6 (inner holds nested code facts only). Source: lead, session_c/log.md; 3b82584, 545b962.
+- R5-loop (2026-12-19): `guard, state` guard B24, B28a, state B5a: live loop checks every call of a message (`EpisodeGuard.check(pos=, replies=)`, `online_guard`); `several_calls` block removed; D1-D6 (D1 = skip calls after a blocked one). User ruling Q4 = C + D1 skip. Source: plan_multicall.md; 8c63c0d.
