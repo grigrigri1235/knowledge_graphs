@@ -64,7 +64,8 @@ def _check_info(info: Any, path: Path) -> None:
     if ok:
         fn = info.get("function")
         ok = (isinstance(fn, dict) and isinstance(fn.get("name"), str)
-              and "description" in fn and "parameters" in fn)
+              and bool(fn["name"])
+              and "description" in fn and isinstance(fn.get("parameters"), dict))
     if not ok:
         raise EnvLoadError(f"bad get_info() shape in {path}")
 
@@ -140,7 +141,7 @@ def _load_tables(data_dir: Path) -> dict[str, dict[str, Any]]:
 def load_domain(domain: str, *, env_root: Path | None = None,
                 policy_path: Path | None = None) -> DomainInputs:
     """Read policy, tables, tool schemas and tool code once; return everything frozen."""
-    if not isinstance(domain, str) or not _DOMAIN_RE.match(domain):
+    if not isinstance(domain, str) or not _DOMAIN_RE.fullmatch(domain):
         raise EnvLoadError(f"bad domain name: {domain!r}")
     pp = Path(policy_path) if policy_path is not None else _POLICY_DIR / f"{domain}_wiki.txt"
     try:
@@ -159,7 +160,7 @@ def load_domain(domain: str, *, env_root: Path | None = None,
         raise EnvLoadError(f"env root is not a directory: {env_root}")
 
     pkg = env_root / domain
-    if not pkg.exists():
+    if not os.path.lexists(pkg):
         return DomainInputs(domain, policy_text, False, {}, [])
     if not pkg.is_dir():
         raise EnvLoadError(f"not a directory: {pkg}")
