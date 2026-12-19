@@ -215,6 +215,6 @@ def test_R4_log_only_decision_unchanged(monkeypatch, tmp_path):
     inner = _nested("is_x", _q("K7"))
     base = make_guard(monkeypatch, tmp_path, results={"a": fr("a", False), "b": fr("b", True), "c": fr("c", True)})
     d0 = _book(base).decision
-    e = make_guard(monkeypatch, tmp_path / "2" if False else tmp_path,
+    e = make_guard(monkeypatch, tmp_path / "2",
                    results={"a": _outer("a", [inner], value=False), "b": fr("b", True), "c": fr("c", True)})
     assert _book(e).decision == d0 == "block"

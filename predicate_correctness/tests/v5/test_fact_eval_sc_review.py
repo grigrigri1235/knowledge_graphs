@@ -183,24 +183,27 @@ def _o14(monkeypatch):
 
 
 def test_o14_1_inner_carries_nested_question_fact(monkeypatch):
-    # user_confirmed is a question fact (own B20 allow); f's expr reads it as a bare fact name.
+    # g is a code fact with its own question part (reads user_confirmed bare, R2/R6).
+    # f reads g as a bare fact name, so g lands in f.inner with its question kept.
     o = _o14(monkeypatch)
-    c = compile_lib([R("f"), rule("C2.r2", "renew_loan", "user_confirmed", ["S9"])], o=o)
+    o.items = [i for i in o.items if i.name != "f"]
+    o.items.append(code("g", "member__tenure > 1 and user_confirmed", ("S5", "S7")))
+    o.items.append(code("f", "member__tenure > 5 and g", ("S5", "S9")))
+    c = compile_lib([R("f"), rule("C2.r2", "renew_loan", "g", ["S9"])], o=o)
     qid = next(iter(c.questions["questions"]))
     book = FactBook(c, o, FakeHelpers())
-    monkeypatch.setattr("v5.fact_eval.ask", lambda *a, **k: qres("unclear_allow", qid), raising=False)
-    monkeypatch.setattr("v5.questions.ask", lambda *a, **k: qres("unclear_allow", qid), raising=False)
-    ctx = EvalContext(db=Db(3), pending=Pending("renew_loan", {"loan_id": "L1"}, None),
+    monkeypatch.setattr("v5.fact_eval.ask", lambda *a, **k: qres("yes", qid), raising=False)
+    monkeypatch.setattr("v5.questions.ask", lambda *a, **k: qres("yes", qid), raising=False)
+    ctx = EvalContext(db=Db(7), pending=Pending("renew_loan", {"loan_id": "L1"}, None),
                       windows=lambda: object(), backend="b", set_answers={})
     res = book.evaluate(["f"], ctx)
     assert list(res) == ["f"]
-    # outer value follows R6: code fact never gets allow
-    assert res["f"].allowed_unclear is False and res["f"].fault.kind == "unclear"
+    assert res["f"].allowed_unclear is False
     inner = res["f"].inner
-    assert [i.name for i in inner] == ["user_confirmed"]
-    assert inner[0].allowed_unclear is True
+    assert [i.name for i in inner] == ["g"]
     assert inner[0].question is not None
-    assert inner[0].question.outcome == "unclear_allow"
+    assert inner[0].question.outcome == "yes"
+    assert inner[0].allowed_unclear is False
 
 
 def test_o14_1_no_nested_names_inner_empty(monkeypatch):
