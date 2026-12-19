@@ -54,6 +54,8 @@ SYSTEM_PROMPT: str                 # text in "Files"
 
 ## Behavior
 
+### Two-call flow
+
 | # | Call 1 (wording 1, first window) | Retry window exists? | Call 2 | Final answer | Calls |
 |---|---|---|---|---|---|
 | T1 | yes, quote passes | any | none | yes | 1 |
@@ -73,6 +75,9 @@ B6. T4: call 1 unresolved with a retry window → call 2 sends `second` on `wind
 B7. T5: call 1 unresolved without a retry window → call 2 sends `second` on `windows.first`. Branch `second`. (F6.74)
 B8. After T4/T5, call 2 `yes` (quote ok) → `yes`, `no` → `no`, any unresolved result → answer `unclear`. (F6.73, F6.74)
 B9. Call 2 is sent as is even when `second` equals `question`. An empty `second` cannot reach run time (Stage 1 stubs that item); if one does, raise `QuestionEntryError` at the call. (G6.33, U10)
+
+### Unclear answers (`on_unclear`)
+
 B10. Answer `unclear` is turned into an outcome by `on_unclear` (rows below). `yes` → outcome `yes`, `no` → outcome `no`, no `on_unclear` involved. (F6.75)
 
 | on_unclear | `allow` has a bool for every name in `entry["facts"]` [S37] | outcome | Logged |
@@ -85,12 +90,21 @@ B10. Answer `unclear` is turned into an outcome by `on_unclear` (rows below). `y
 B11. `on_unclear` rows above apply to answer `unclear` from call table rows T4/T5 only. (F6.76, F6.77, F6.78, F6.79, F7.39, F7.40)
 B12. No allow entry means no allow, so `unclear` blocks even when `on_unclear` is `allow`. This holds on the `on_unclear` path only, never on the empty window. (F6.78, F7.41)
 B13. Allow polarity: `questions` does not read `allow` values and never computes polarity. It only checks the entry has an `allow` mapping with a bool for each name in `facts`; a malformed `allow` → `unclear_block`. [S37] (F6.80, F7.40, F7.42)
+
+### Empty window
+
 B14. [B-X28] [1e:20] Empty window: `windows.first` holds no message and the step is not a `respond` with non-empty reply text → no backend call, answer `no`, outcome `no`, branch `empty_window`, `calls == ()`. `on_unclear` does not apply. If a retry window exists it is ignored. A `respond` step with non-empty reply text is never `empty_window`: call 1 is sent with the `pending reply:` block and zero window lines, so the judge sees only the pending reply. [1e:20] (F6.88, F6.89)
 B15. The empty-window `no` blocks only when "yes" allows. When "no" allows the step goes through. This is a documented limit, and `questions` must not add a belt. (F6.90, F7.43)
 B16. For the empty-window rule (B14), only `Window.msgs` count as messages, except that a `respond` step with non-empty reply text is never `empty_window` (B14). [B-X28] [1e:20] [S44] (F6.88, G6.26)
-B17. Set answers: `set_answer` is `block` or `allow` (B18a) → no backend call, no quote check, no cache use. `block` → outcome `unclear_block`; `allow` → outcome `unclear_allow`. Both: `answer` None, detail `set answer`, branch `set_answer`, `calls` (), `quote` None. [G3-A1] `[1e:19]` It beats the empty-window rule (checked first). Any other `set_answer` value → `QuestionEntryError`. (F6.91)
+
+### Set answers
+
+B17. Set answers: `set_answer` is `block`, `allow` or None. A set answer gives no backend call, no quote check and no cache use. `block` → outcome `unclear_block`. `allow` → outcome `unclear_allow`, with no check of the entry's `allow` map. Both: `answer` None, detail `set answer`, branch `set_answer`, `calls` (), `quote` None. The set answer is checked first, so it beats no backend and the empty-window rule (B42). Any other `set_answer` value → `QuestionEntryError`. [G3-A1] `[1e:19]` (F6.91)
 B18. A set answer is never inverted by `questions`. A `NOT` around the question in the rule is applied by the formula to the fact value, not to the set answer, so a saved block still blocks. [1e:19] (F6.92)
-B18a. [1e:19] Set answers are stored per question as `block` or `allow`, never `yes`/`no`; `NOT` never flips them. `replay --policy` takes `allow|block|unclear`. This replaces the `yes`/`no` set values in B17.
+B18a. Set answers are stored per question as `block` or `allow`, never `yes` or `no`. `replay --policy` takes `allow`, `block` or `unclear` (replay owns how each maps). [1e:19]
+
+### Quote check
+
 B19. Quote check applies to every `yes` from a backend call (both calls) and to nothing else. A `no` or `unclear` carries no quote check. (F6.7, F6.82)
 B20. `quote_ok` passes when the normalized quote is non-empty and is a substring of the normalized text of ONE message whose speaker matches `entry["quote_from"]` [S44], taken from the window that call read. A quote that spans two messages fails. The quote must also start and end on a word boundary, so `es` does not pass from `yes`. There is no v4 whole-span pre-check. [1e:15] (F6.82)
 B21. Normalization (both quote and message): lower case; runs of whitespace → one space; strip ends; curly quotes `‘ ’ “ ”` → `' "`; remove `*` and backtick; nothing else. `_`, `#`, `-` stay. [1e:15] (F6.82)
@@ -99,18 +113,33 @@ B23. For a `respond` step the pending reply text counts as one more agent messag
 B24. A quote that is only a speaker label fails. After normalization and stripping a trailing `:`, the quote equals `user` or `agent`. (F6.86)
 B25. A `yes` with an empty quote string fails the quote check (unresolved). (F6.7, G6.8)
 B26. Quote check uses the window that call read: call 1 → `first`; call 2 → `retry` (T3/T4) or `first` (T5). (F6.82)
-B27. `parse_answer`: raw must be one JSON object. Keys allowed: `answer`, `quote`, `missing`. `answer` required and one of `yes|no|unclear`; `quote` and `missing` optional strings (default `""`). Bad JSON, a non-object, an extra key, a wrong type, or an answer outside the set → `None` → status `invalid`. Leading/trailing whitespace and one surrounding ```` ``` ```` fence, whose opening may carry the info string `json` followed by whitespace, is tolerated; nothing else. [G3-A2] (G6.8, G6.12)
-B28. Key arguments: the user text names the action and the entry's `key_args`, each as `name=value` from `pending.args`. In `name=value`, a `str` value is written as is. Others: `json.dumps(v, ensure_ascii=False, separators=(",", ":"))`. [B-X29] `key_args` has 0 to 2 names. A name absent from `pending.args` renders `name=<missing>`. More than 2 names → `QuestionEntryError`. Each name in the entry `ask` receives is an arg path, a key of `pending.args`, and is shown as it is. `ask` does no mapping from O item names. `questions.json` holds O item names; fact_eval maps them to arg paths before it calls `ask` (fact_eval B19b). A direct caller passes arg paths. [AR-C4-R12] (F6.61, F6.64)
+
+### Reply parsing
+
+B27. `parse_answer`: raw must be one JSON object. Keys allowed: `answer`, `quote`, `missing`. `answer` is required and one of `yes|no|unclear`. `quote` and `missing` are optional strings (default `""`). Bad JSON, a non-object, an extra key, a repeated key, a wrong type, or an answer outside the set → `None` → status `invalid`. Leading and trailing whitespace is tolerated. One surrounding ```` ``` ```` fence is tolerated too. Its opening may carry the info string `json` followed by whitespace. Nothing else is tolerated. [G3-A2] (bf5c5cf) (G6.8, G6.12)
+
+### Request text
+
+B28. Key arguments: the user text names the action and the entry's `key_args`, each as `name=value` from `pending.args`. `key_args` has 0 to 2 names. More than 2 names → `QuestionEntryError`. Each name is an arg path, a key of `pending.args`, and is shown as it is. `ask` does no mapping from O item names. `questions.json` holds O item names, and fact_eval maps them to arg paths before it calls `ask` (fact_eval B19b). A direct caller passes arg paths. A `str` value is written as is. Other values: `json.dumps(v, ensure_ascii=False, separators=(",", ":"))`. A name absent from `pending.args` renders `name=<missing>`. [B-X29] [AR-C4-R12] (F6.61, F6.64)
 B29. A question with `key_args == []` names no key argument: its action line is only the action name (the confirmation question). (F6.63)
 B30. Only the action name and `key_args` values are shown. The full call arguments are never shown. (F6.61)
 B31. For `respond`, the action line is `respond` and the user text carries a separate block `pending reply:` with the reply text. Other actions have no such block. (F6.62, G6.26)
 B32. Window messages render as lines `user: <text>` / `agent: <text>` in conversation order, text unchanged, no truncation. Tool calls and outputs never appear (the window already dropped them). (G6.10)
+
+### Cache
+
 B33. Cache: when `cache` is not None, `cache[key]` holds the raw backend text. A hit skips `backend.complete`, still counts as a call in `calls` (`cached=True`), and is parsed and quote-checked again. Only successful raw replies are stored. Errors, `AnswerPending`, `StaleAnswer` are never stored. (G6.11)
 B34. `request_key` = sha256 hex of `json.dumps([qid, wording, system, user], ensure_ascii=False, separators=(",", ":"))`. The same string is passed as `key` to `backend.complete(key, request)`. (G6.11)
+
+### No backend and backend errors
+
 B35. No backend: `backend is None` and no `set_answer` → no call (checked after the set answer, before the empty window, see B42) [B-X27], outcome `error`, branch `error`, detail `no backend`. The caller turns that into the blocking value. (F7.38)
 B36. `AnswerPending` and `StaleAnswer` from the backend are not caught. They pass up so the check can be marked pending (replay exits 3 with a count). [1e:17] (G6.9)
 B37. `PaidCallRefused` from `backend.complete` is re-raised unchanged. Other exceptions → `error`. [B-X31] Any other `BackendError` (or any `Exception` from `backend.complete`) → outcome `error`, branch `error`, detail = exception text, `answer=None`. It is not retried and not cached. The caller turns it into the blocking value and logs it. [1e:17] (G6.9, F6.80)
 B38. A backend error in call 2 after a valid call 1 still gives `error` (not the call 1 answer). (F6.80)
+
+### Other rules
+
 B39. Questions in one check run one after another; `ask` keeps no state between calls except `cache`. (G6.27)
 B40. A condition about the conversation goes to the LLM as a yes/no question; the step is then allowed or blocked by the rule. `questions` only supplies the yes/no/unclear outcome. (F2.23)
 B41. `QResult.window_kind` = `windows.kind`; [S44] for an empty-window or set-answer result it is still copied. `ask` first calls `window.widen(windows, entry["quote_from"])`. `QResult.window_type` = `"wide_chat"` if `windows.wide=="chat"`, `"wide_agent"` if `"agent"`, else `"generic_v5"`; the log entry carries it plus `window_kind`. [B-X32] (F6.15, G6.28)
