@@ -322,7 +322,7 @@ def _stage0_error(w):
 
 def _tagger_pending(w):
     from v5.backends import AnswerPending
-    w.raise_in["get_tags"] = AnswerPending("x")
+    w.raise_in["get_tags"] = AnswerPending("tag_airline", __import__("pathlib").Path("x"))
     return 3
 
 

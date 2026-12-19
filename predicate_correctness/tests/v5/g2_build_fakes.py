@@ -68,7 +68,9 @@ class FakeRule:
 
 
 def make_rule(rid="C1.r1", chunk="C1", action="A", sentences=("S1",)) -> FakeRule:
-    return FakeRule(rid, chunk, action, list(sentences))
+    from v5.draft import Rule
+    return Rule(id=rid, chunk=chunk, action=action, condition="ok_item", sentences=list(sentences),
+                description=None, exception_of=None, exception_subtype=None)
 
 
 def make_o(domain: str = "airline", tag: str = "o0"):
@@ -81,6 +83,11 @@ def make_o(domain: str = "airline", tag: str = "o0"):
             object.__setattr__(o, k, v)
         except Exception:  # pragma: no cover
             pass
+    from v5.ontology import Item, Tool
+    o.tools.append(Tool(name="A", writes=False, kind="respond", args=[]))
+    o.items.append(Item(name="ok_item", kind="code", provenance="added", sentences=["S1"], derived_from=[],
+                        extra={"expr": "True", "value_type": "boolean", "broken": False,
+                               "broken_reason": None}))
     return o
 
 

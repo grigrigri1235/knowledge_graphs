@@ -22,7 +22,11 @@ def _check(res, out, *, disk=True):
 
 
 def _exc(cls, msg="x", **attrs):
-    e = cls(msg)
+    from pathlib import Path
+    try:
+        e = cls(msg)
+    except TypeError:
+        e = cls(msg, Path(msg))
     for k, v in attrs.items():
         setattr(e, k, v)
     return e

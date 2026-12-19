@@ -30,7 +30,11 @@ def test_BLD_121_full_airline_smoke(tmp_path, capsys):
 
 def test_BLD_124_stage2_stub_kind_from_O(monkeypatch, tmp_path):
     w = install_default_fakes(monkeypatch, tmp_path)
-    w.compiled = make_compiled(stubs=[make_stub("added_sub", "unbound name added_sub", True)])
+    from g2_build_fakes import make_o
+    from v5.ontology import Item
+    o = make_o(tag="o2")
+    o.items.append(Item(name="added_sub", kind="code", provenance="x", sentences=[], derived_from=[]))
+    w.compiled = make_compiled(o=o, stubs=[make_stub("added_sub", "unbound name added_sub", True)])
     from v5.build import run_build
     r = run_build(make_cfg(tmp_path))
     row = [s for s in r.summary["stubs"] if s["stage"] == 2][0]

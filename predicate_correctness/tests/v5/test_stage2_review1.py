@@ -76,7 +76,7 @@ def _attr_o():
                         broken=True, broken_reason="bad expr"))
     for it in o.items:
         for k, v in list(it.extra.items()):
-            setattr(it, k, v)
+            object.__setattr__(it, k, v)
         it.extra = {}
     return o
 
