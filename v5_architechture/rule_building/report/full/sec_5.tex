@@ -25,18 +25,17 @@ It sets each missing-row value to the blocking value.
 {\tcbset{v5base/.append style={unbreakable}}%
 \begin{v5box}
 \textbf{The baggage rule as the guard reads it}, as compiled in the test.
-
+\par\smallskip
 \textbf{The rule}, in the rule file:\\
 \code{update\_reservation\_baggages IMPLIES}\\
 \code{\ \ (baggage\_update\_count\_correct)}
-
-\textbf{Fact} \code{baggage\_update\_count\_correct}, in the fact file:
-
-\begin{tabularx}{\linewidth}{@{}L{4.6cm}Y L{2.0cm}@{}}
+\par\smallskip
+\textbf{Fact} \code{baggage\_update\_count\_correct}, in the fact file:\par\smallskip
+\begin{tabularx}{\linewidth}{@{}L{3.0cm}Y L{3.4cm}@{}}
 \toprule
 \hd{Field} & \hd{Value} & \hd{Written by} \\
 \midrule
-fact part a & Read from the database. Its expression is the code item's expression from section 4. & model \\
+fact part a & Runs the code item's expression from section~4 at each check. The expression reads the database, so the part's source is \code{database}. & model \\
 combine & a: the fact is the value of fact part a. & code \\
 blocking value & false & code \\
 missing-row value & false & code \\
@@ -44,7 +43,7 @@ sentences & the ids of the three baggage sentences & model, copied by code \\
 rules & the guard's number for this rule & code \\
 \bottomrule
 \end{tabularx}
-
+\par\medskip
 \textbf{Rule table:} the fact blocks when it is false.
 \end{v5box}}
 \end{figure}
@@ -57,13 +56,61 @@ Each rule also keeps its \emph{readable id}: the chunk id, then the model's loca
 A map at the top of the rule file links each integer id to its readable id.
 
 \textbf{Stubs.}
+% stage2.md B18, B19, B32, B33, B35, B37, B38, B39; reason texts from stage2/__init__.py
 A stub compiles to a fact with one fact part.
 That part always gives the blocking value.
-A fact whose expression reaches a stub, at any depth, compiles as a stub whole.
+A stub can come from Stage~1, or Stage~2 can make one.
+The table gives each cause.
+
+\begin{xltabular}{\linewidth}{@{}Y L{5.4cm}@{}}
+\toprule
+\hd{Cause} & \hd{Reason in the fact file} \\
+\midrule
+\endhead
+The item or subtype is already a stub from Stage~1. & Its Stage~1 reason. \\
+The fact reaches a Stage~1 stub, at any depth. & \code{reaches broken <name>} \\
+The item's skip reaches a question item. & \code{skip reads a question} \\
+One part reaches two or more question items, or two parts each reach one. & \code{reaches several questions} \\
+A field or subtype the fact reads cannot be tied to exactly one record of the rule's call. & \code{unbound name} \\
+A condition name is not an O item or subtype. & \code{unknown name} \\
+A cleared skip kept a value that equals the fact's blocking value. & \code{kept skip value is blocking} \\
+The fact reaches a Stage~2 stub from the rows above. & \code{reaches stub <name>} \\
+\bottomrule
+\end{xltabular}
+
+A rule that reads a stub stays, so it blocks its action.
+A rule on \code{respond} that reads a Stage~2 stub is dropped instead, because a stub would block every reply (section~7).
+
+\textbf{Question parts.}
+% stage2.md B16, B17, B19 (AR-C2-R2), B31 (AR-C3-R6); fact_eval.md B19a, B30
+A fact has at most one question part.
+A question item's own fact has part \code{a}, which asks the question.
+With a skip, part \code{b} runs the skip first.
+The combine is then \code{b OR a} for a skip value of true, and \code{NOT b AND a} for false.
+A code item or subtype can also reach one question item \code{q}.
+Its part then has the source \code{question}.
+It still runs its own expression.
+Inside that expression, the name \code{q} reads the answer: yes is True, no is False.
+An unclear answer blocks such a fact, even when \code{q} lets an unclear answer through.
+Reason: only the facts of \code{q} itself carry that permission.
 
 \textbf{Exceptions.}
-Stage~2 rewrites the condition of each exception's parent rule to this:\par\nopagebreak[4]\smallskip
-\code{(parent condition) OR (subtype AND (exception condition))}
+% stage2.md B9, B10 (ar_rulings_part4 R2)
+Stage~2 rewrites the condition of each exception's parent rule.
+The form depends on the exception's subtype.\par\nopagebreak[4]\smallskip
+
+\begin{tabularx}{\linewidth}{@{}L{4.4cm}Y@{}}
+\toprule
+\hd{Exception subtype} & \hd{Parent condition after the rewrite} \\
+\midrule
+set & \code{(parent condition) OR (subtype AND (exception condition))} \\
+null, only on a record-free action (section~4) & \code{(parent condition) OR (exception condition)} \\
+\bottomrule
+\end{tabularx}
+
+Two exceptions on one parent nest left to right.
+A null subtype on any other action fails the check.
+Stage~2 then drops the exception, and the parent stays in force.
 
 The exception rule is then not a rule of its own.
 A rule with no \code{exception\_of} link stays a plain rule.
@@ -74,7 +121,9 @@ A parent with condition \code{under\_renewal\_limit} and a staff exception with 
 
 \code{(under\_renewal\_limit) OR (staff\_member AND (TRUE))}
 
-In this form, an exception waives the parent's whole condition for its subtype.
+In both forms, an exception waives the parent's whole condition.
+With a subtype, it does so for that subtype.
+With a null subtype, it does so whenever its own condition holds.
 So the prompt asks the model for one policy constraint per rule.
 Then an exception waives only the constraint it names.
 
