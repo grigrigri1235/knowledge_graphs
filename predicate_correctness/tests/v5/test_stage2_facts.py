@@ -216,8 +216,10 @@ def test_stg2_73_one_question_reached():
 def test_stg2_74_two_questions_reached():
     o = lib_o()
     o.items.append(code("x", "user_confirmed and user_asked_renew"))
-    a = F(compile_lib([R("x")], o=o), "x")["parts"]["a"]
-    assert a["question"] is None and a["source"] == "question"
+    c = compile_lib([R("x")], o=o)
+    st = [s for s in c.stubs if s.name == "x"]
+    assert len(st) == 1 and st[0].reason.startswith("reaches several questions")
+    assert Q(c, "x") == []
 
 
 def test_stg2_75_no_question_reached():
