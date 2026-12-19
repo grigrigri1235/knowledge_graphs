@@ -445,22 +445,19 @@ def test_e2e_016_episode_guard(base, paid_gate):
 
 
 # ---------------------------------------------------------------- 017
-def test_e2e_017_real_backend_refused(tmp_path, paid_gate):
+def test_e2e_017_real_backend_refused(tmp_path, paid_gate, drop_deliberate_refusals):
     n0 = paid_gate.count()
     from v5.paid_gate import PaidCallRefused
-    try:
-        env_root = K.write_library_env(tmp_path)
-        pol = K.write_policy(tmp_path / "policy.txt", P1)
-        tags = K.write_tags(tmp_path / "tags.json")
-        out = tmp_path / "out_real"
-        res = K.build(K.LIB, env_root, pol, None, tags, out, backend="real")
-        assert res.exit_code == 2
-        assert "paid call refused" in res.summary["reasons"]
-        assert res.summary["gate_refused"] >= 1
-        assert not (out / "compiled" / "build_ok.json").exists()
-        decoy = tmp_path / "data" / "rules" / "x.json"
-        with pytest.raises(PaidCallRefused):
-            open(decoy).read()
-        assert paid_gate.count() > n0
-    finally:
-        paid_gate.reset_counter()
+    env_root = K.write_library_env(tmp_path)
+    pol = K.write_policy(tmp_path / "policy.txt", P1)
+    tags = K.write_tags(tmp_path / "tags.json")
+    out = tmp_path / "out_real"
+    res = K.build(K.LIB, env_root, pol, None, tags, out, backend="real")
+    assert res.exit_code == 2
+    assert "paid call refused" in res.summary["reasons"]
+    assert res.summary["gate_refused"] >= 1
+    assert not (out / "compiled" / "build_ok.json").exists()
+    decoy = tmp_path / "data" / "rules" / "x.json"
+    with pytest.raises(PaidCallRefused):
+        open(decoy).read()
+    assert paid_gate.count() > n0

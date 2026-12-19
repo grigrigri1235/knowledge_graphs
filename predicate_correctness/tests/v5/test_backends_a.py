@@ -131,11 +131,11 @@ def test_BAK_13_new_pending_empty(D):
 
 
 def test_BAK_14_no_network(D, paid_gate):
-    paid_gate.reset_counter()
+    n0 = paid_gate.count()
     b = FileBackend(D)
     with pytest.raises(AnswerPending):
         b.complete("tag_library", REQ_A)
-    assert paid_gate.count() == 0
+    assert paid_gate.count() == n0
 
 
 # ---- answer hit ----

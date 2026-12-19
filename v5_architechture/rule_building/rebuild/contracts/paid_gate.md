@@ -12,6 +12,8 @@ class Gate:
     def refused(self) -> list[Refusal]: ...    # every refusal so far, in order (counter)
     def count(self) -> int: ...                # len(refused())
     def reset_counter(self) -> None: ...       # clears the list only; guards stay on
+    def snapshot(self) -> tuple[Refusal, ...]: ...  # opaque copy of the list, only for restore()
+    def restore(self, snap) -> None: ...       # list back to snap: later refusals dropped, earlier kept (also after reset_counter()); guards stay on; seq keeps counting
 
 @dataclass(frozen=True)
 class Refusal:

@@ -458,6 +458,49 @@ def test_pg_052_reset_does_not_disarm(tmp_path):
     assert out["count"] == 1
 
 
+def test_pg_052a_snapshot_restore_keeps_earlier_drops_new(tmp_path):
+    out = run_child(tmp_path, '''
+        attempt(bad_connect); attempt(bad_connect)
+        snap = G.snapshot()
+        attempt(bad_connect)
+        OUT["mid"] = G.count()
+        G.restore(snap)
+        OUT["after"] = refusals()
+        attempt(bad_connect)
+        OUT["seqs"] = [r[0] for r in refusals()]
+    ''')
+    assert out["mid"] == 3
+    assert [r[0] for r in out["after"]] == [1, 2]
+    # guards stay on and seq keeps counting: seq 3 was dropped, not reused
+    assert out["seqs"] == [1, 2, 4]
+
+
+def test_pg_052b_restore_after_reset_brings_earlier_back(tmp_path):
+    out = run_child(tmp_path, '''
+        attempt(bad_connect)
+        snap = G.snapshot()
+        G.reset_counter()
+        attempt(bad_connect)
+        G.restore(snap)
+        OUT["seqs"] = [r[0] for r in refusals()]
+    ''')
+    assert out["seqs"] == [1]
+
+
+def test_pg_052c_snapshot_is_a_copy(tmp_path):
+    out = run_child(tmp_path, '''
+        attempt(bad_connect)
+        snap = G.snapshot()
+        attempt(bad_connect)
+        OUT["snap_len"] = len(snap)
+        G.restore(snap)
+        G.restore(snap)
+        OUT["count"] = G.count()
+    ''')
+    assert out["snap_len"] == 1
+    assert out["count"] == 1
+
+
 def test_pg_053_refusal_is_frozen(tmp_path):
     out = run_child(tmp_path, '''
         attempt(bad_connect)

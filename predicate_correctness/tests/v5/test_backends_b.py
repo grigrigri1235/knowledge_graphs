@@ -333,7 +333,7 @@ def test_BAK_124_missing_answer_returns_at_once(D):
 
 
 def test_BAK_125_zero_paid_calls(D, paid_gate):
-    paid_gate.reset_counter()
+    n0 = paid_gate.count()
     write_answer(D, "hit", H_A, "t")
     write_answer(D, "stale", H_A, "old")
     fb = FileBackend(D)
@@ -342,7 +342,7 @@ def test_BAK_125_zero_paid_calls(D, paid_gate):
         fb.complete("pend", REQ_A)
     with pytest.raises(StaleAnswer):
         fb.complete("stale", REQ_B)
-    assert paid_gate.count() == 0
+    assert paid_gate.count() == n0
 
 
 def test_BAK_126_stale_then_fixed(D):

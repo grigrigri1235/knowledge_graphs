@@ -493,12 +493,14 @@ def test_pg_085_fixture_is_v5_gate_and_install_idempotent(paid_gate):
     assert pg.install() is paid_gate
 
 
+@pytest.mark.usefixtures("drop_deliberate_refusals")
 def test_pg_086_fixture_reset_counter(paid_gate):
     assert isinstance(paid_gate, pg.Gate), "conftest does not use v5.paid_gate yet"
     paid_gate.reset_counter()
     assert paid_gate.count() == 0
 
 
+@pytest.mark.usefixtures("drop_deliberate_refusals")
 def test_pg_087_llmcache_read_counted(paid_gate, tmp_path):
     assert isinstance(paid_gate, pg.Gate), "conftest does not use v5.paid_gate yet"
     paid_gate.reset_counter()

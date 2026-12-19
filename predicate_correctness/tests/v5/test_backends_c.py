@@ -182,10 +182,10 @@ def test_BAK_92_fresh_calls_empty():
 
 def test_BAK_93_no_files_no_paid(tmp_path, monkeypatch, paid_gate):
     monkeypatch.chdir(tmp_path)
-    paid_gate.reset_counter()
+    n0 = paid_gate.count()
     b = FakeBackend({"k": "v"})
     assert b.complete("k", REQ_A) == "v"
-    assert paid_gate.count() == 0
+    assert paid_gate.count() == n0
     assert list(tmp_path.iterdir()) == []
 
 
@@ -250,11 +250,11 @@ def test_BAK_102_empty_sequence():
 
 def test_BAK_103_no_files_no_paid(tmp_path, monkeypatch, paid_gate):
     monkeypatch.chdir(tmp_path)
-    paid_gate.reset_counter()
+    n0 = paid_gate.count()
     b = CannedDraftBackend({"k": "v"})
     assert b.complete("k", REQ_A) == "v"
     assert list(tmp_path.iterdir()) == []
-    assert paid_gate.count() == 0
+    assert paid_gate.count() == n0
 
 
 def test_BAK_105_no_calls_attribute():

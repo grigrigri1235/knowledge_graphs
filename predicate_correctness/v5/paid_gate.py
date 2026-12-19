@@ -141,6 +141,18 @@ class Gate:
         with self._lock:
             self._refusals.clear()
 
+    def snapshot(self) -> tuple[Refusal, ...]:
+        """Opaque copy of the list, only for `restore()`."""
+        with self._lock:
+            return tuple(self._refusals)
+
+    def restore(self, snap: tuple[Refusal, ...]) -> None:
+        """Puts the list back to `snap`: refusals recorded after it are dropped,
+        earlier ones are kept (also after a `reset_counter()`). Guards stay on.
+        `seq` keeps counting."""
+        with self._lock:
+            self._refusals[:] = snap
+
     # internal ---------------------------------------------------------------
     def _record(self, path: str, detail: str) -> None:
         with self._lock:

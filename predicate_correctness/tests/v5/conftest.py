@@ -43,16 +43,12 @@ def drop_deliberate_refusals():
     refusals stay out of the terminal footer, and a refusal recorded by an
     earlier test (a real leak) stays in. A footer above 0 means a refusal
     nobody asked for.
-
-    `Gate` has no public way to put refusals back, so this writes the private
-    list under the gate's own lock.
     """
-    earlier = _GATE.refused()
+    earlier = _GATE.snapshot()
     try:
         yield
     finally:
-        with _GATE._lock:
-            _GATE._refusals[:] = earlier
+        _GATE.restore(earlier)
 
 
 def pytest_terminal_summary(terminalreporter, exitstatus, config) -> None:

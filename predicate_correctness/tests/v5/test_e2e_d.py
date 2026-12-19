@@ -298,16 +298,14 @@ def test_e2e_046_cache_lifetime(dr2):
 
 
 # ---------------------------------------------------------------- 047
-def test_e2e_047_real_backend_refused(dr2, paid_gate):
+def test_e2e_047_real_backend_refused(dr2, paid_gate, drop_deliberate_refusals):
     from v5.backends import RealBackend
     from v5.paid_gate import PaidCallRefused
-    try:
-        g = dr2.guard(backend=RealBackend())
-        with pytest.raises(PaidCallRefused):
-            K.check_last(g, leave_conv())
-        assert paid_gate.count() >= 1
-    finally:
-        paid_gate.reset_counter()
+    n0 = paid_gate.count()
+    g = dr2.guard(backend=RealBackend())
+    with pytest.raises(PaidCallRefused):
+        K.check_last(g, leave_conv())
+    assert paid_gate.count() > n0
 
 
 # ---------------------------------------------------------------- 048
