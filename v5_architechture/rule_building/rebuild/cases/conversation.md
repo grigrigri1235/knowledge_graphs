@@ -85,7 +85,7 @@ Notation. `U(t)` = `{"role":"user","content":t}`. `A(t)` = `{"role":"assistant",
 | CV-102 | call `c1`, then tool message `T(c1, None)` (content None) | `output is None`, `executed=True`, `done=True` (None is a real output; B14 None→"" is for talk text only) | B2, B8, B-X4 |
 | CV-104 | null-id call, then tool message with `tool_call_id="zzz"` (matches no call) | `parse` raises `ConversationError` (B8 is unconditional; B9 pool is null-id tool messages only) | B8, B9 |
 | CV-106 | `AC("c1","get_user_details","{}")`, then tool message `tool_call_id="c1"`, `name="other"` | `Call.name=="get_user_details"` (from `function.name`; tool `name` ignored); output matched by id | B4, B8 |
-| CV-109 | BLOCKED (notes LEAD-1). `[T("c1","x"), AC("c1","f","{}")]` (tool message before the call) | suggested: `ConversationError`. Do not write until the lead rules. | B8 |
+| CV-109 | Ruled (notes LEAD-1). `[T("c1","x"), AC("c1","f","{}")]` (tool message before the call) | `ConversationError`. | B8 |
 
 ## Slice C: executed_before, errors, purity
 
