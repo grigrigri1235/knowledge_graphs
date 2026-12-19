@@ -52,3 +52,4 @@ Hand off at 120k lead context. Subagent reports at most 100 words; details go in
 - Tests must never leave real `_llmcache` paths in pytest's shared tmp: the gate then refuses pytest's own cleanup in every group's runs. Use `--basetemp=$(mktemp -d)`.
 - One builder ran `git stash` in the shared worktree. The lane brief now forbids stash/checkout/reset/restore.
 - Agents could not see `lead_rulings.md` until it was committed and merged; commit rulings before you point agents at them.
+- FE-049 ruled (arbiter): the test is wrong. A tests-worktree writer fixes only that test, as `disputes.md` says. The builder changes nothing.
