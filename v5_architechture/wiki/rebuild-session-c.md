@@ -51,3 +51,7 @@ Sources: `git log 7d63336..HEAD`, `RB/session_c/replay_fix_diff.md`, `retro_part
 - Supersedes "Parked as of 2026-12-19: M1, M2" above. Merge and push still wait for the user.
 ## Known limits
 - Rule building is not perfect. A sentence about two actions (S47: cancel not allowed, transfer needed if a segment was flown) is not reliably split into one rule per action. Run 3: 2 false transfer blocks (26#4, 26#13). Run 4: 29#5 wrong allow (fact reads any shown record). Open by user decision M2 a. Name it in the final report.
+## Phase 3 final report (2026-12-19)
+- Notes piles: `session_c/final_notes_gaps.md` (`v5-extract-p5@85274f4`): 17 blockers found, 17 fixed; 61 shoulds, 58 fixed, 2 ruled not a bug, 1 open (O6-2). `session_c/final_notes_build.md` (`@e1fc510`): suite 4782 pass, 4 skip, 0 fail, $0.
+- Report `session_c/final_report.pdf`: draft `@27331b1`, Opus review 14 fixes `@b606fb8` (`session_c/review_final_report.md`). Condition 2 stated as "met by count only": one review per module, no second review of fixes.
+- Lesson: an agent told to add a line to `index.md` appended it to every history line. Fixed `@63313e5`. Give index edits as the exact line.

@@ -11,6 +11,7 @@ User rules: as in `RB/session_c/handoff_part5.md` "User rules" (Fable for minor,
 - Report `RB/session_c/report_part6.pdf` (sent to user). Wiki and log e9fdecb.
 
 ## Open
+- 2026-12-19 later: phase 3 final report done (`session_c/final_report.pdf`, b606fb8). All three plan goal conditions recorded as met (condition 2 by count only). Merge df5391a done by user.
 - The planned part 6 work is done. Nothing runs without a user decision.
 - Decided 2026-12-19: M1 defer (tool result is a fact), M2 a (leave it, prompt s1-6 stays). Known limit for the final report: two-action sentences (S47) not reliably split per action (26#4, 26#13 run 3; 29#5 run 4).
 - Merge: user runs `git merge --ff-only v5-extract-p5` on `v5-extract` in the main checkout, then pushes.

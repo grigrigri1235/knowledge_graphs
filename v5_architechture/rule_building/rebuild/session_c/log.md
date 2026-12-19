@@ -130,3 +130,4 @@
 - Report report_part6.pdf: 0168016, 5846d5a.
 - Parked for user: M1, M2 (Fable pick b); merge v5-extract-p5 -> v5-extract (ff-only); push.
 - 2026-12-19 user decisions: M1 defer (tool result is a fact; facts read records). M2 a, leave it; prompt s1-6 stays. Known limit: two-action sentences (S47) not reliably split per action (26#4, 26#13 in run 3; 29#5 in run 4). See ar_rulings_part4.md.
+- 2026-12-19 phase 3 final report: notes 85274f4 (gaps), e1fc510 (build); draft 27331b1; Opus review b606fb8 (14 fixes). Sent to user. Index slip fixed 63313e5.
