@@ -273,3 +273,27 @@ Final call. Changes:
 - Added 149 (from_o fake with a failed helper), 150 (`extra` fallback with the real `ontology.Item`), 151 (extra dict keys ignored), 152 (item without `python` does not break the build), 153 (generator input).
 
 Not tested, on purpose: compile-once (B20) and the run-time builtins limit (B20) are not visible through the public interface, since the static check already refuses those names. Order between `not_runnable`, `arg_count` and `none_arg` is not in the contract, so no case mixes them. `datetime.strptime` is not used anywhere: it imports `_strptime` at call time, and through the helper's import hook that may fail. Likely a real limit for helper authors; not a contract question for G2.
+
+## Review-1 additions (lead, 2026-12-19)
+
+Source: AR-G2-H1 (any attribute store or delete is `module_attr_write`), B19, B11, B21. Tests in `test_helpers_review1.py`.
+
+| id | input | expected | source |
+|---|---|---|---|
+| HELPERS-154 | `check_helper` on `m = math; m.isfinite = bool` (with `import math`) | `module_attr_write` | AR-G2-H1, B10 |
+| HELPERS-155 | `[math][0].pi = 0` | `module_attr_write` | AR-G2-H1 |
+| HELPERS-156 | `(m := math).pi = 0` | `module_attr_write` | AR-G2-H1 |
+| HELPERS-157 | `for m in [math]: m.pi = 0` | `module_attr_write` | AR-G2-H1 |
+| HELPERS-158 | `x.a += 1` | `module_attr_write` | AR-G2-H1 |
+| HELPERS-159 | `del x.a` | `module_attr_write` (contract B7 says `refused_syntax` for `del`; assert only that `module_attr_write` is present per AR) | AR-G2-H1 |
+| HELPERS-160 | plain local object attribute store `x = [1]; x.a = 1` | `module_attr_write` | AR-G2-H1 |
+| HELPERS-161 | HelperSet from the alias-write helpers, `call` tried | `HelperError`; `math.isfinite is` original, `math.pi` unchanged | AR-G2-H1, B19 |
+| HELPERS-162 | `from_items` with `params` = int | build returns; in `problems()`; `call` raises HelperError | B19 |
+| HELPERS-163 | `params` = `"ab"` | not split into names; problem; `call` raises HelperError | B19 |
+| HELPERS-164 | `name` = list | build returns; problem; `call` raises HelperError | B19 |
+| HELPERS-165 | same three through `from_o` fake | same as 162-164 | B19, B29 |
+| HELPERS-166 | `import math as eval` | `refused_name` | B11 |
+| HELPERS-167 | `import math as __builtins__` | `refused_name` | B11 |
+| HELPERS-168 | `call([...], [])` unhashable name | `HelperError` (not TypeError-only: must have `.kind`) | B21 |
+
+Contract gaps: 162-165 name no problem code, so tests assert only non-empty. 159 asserts `module_attr_write` is present (AR reading); `refused_syntax` may also appear.
