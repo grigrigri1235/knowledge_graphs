@@ -43,3 +43,6 @@ Format: `## AR-<module>-<n>`: contract line, the change, the reason, what it blo
 
 ## AR-ontology-4 (2026-12-19, wording)
 - B59: name the subtype-test edge kind `subtype_test` (the builder's choice; the contract names no kind). Blocks nothing.
+
+## AR-stage0-2 (2026-12-19, Opus code reviewer, stage0 r1)
+- stage0 B6: pin the field order for a table with several records. Built (8423b33): depth-first over the union of record keys in first-seen order; a child field sits right after its container. Blocks nothing.
