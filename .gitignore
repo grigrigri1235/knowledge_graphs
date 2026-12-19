@@ -31,3 +31,11 @@ predicate_correctness/output/logs/*
 
 # P3.1: editable-install metadata
 predicate_correctness/tracker.egg-info/
+
+# LaTeX build files under the v5 docs (added 2026-12-19, session A)
+v5_architechture/**/*.aux
+v5_architechture/**/*.log
+v5_architechture/**/*.toc
+v5_architechture/**/*.fls
+v5_architechture/**/*.fdb_latexmk
+v5_architechture/**/*.synctex.gz
