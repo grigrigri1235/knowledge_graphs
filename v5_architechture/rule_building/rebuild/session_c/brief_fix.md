@@ -1,3 +1,5 @@
+Read this whole file before starting.
+
 # Session C fix brief (test writers and builders, 2026-12-19)
 
 **pytest exists only in `~/.venvs/v5`. Always run `cd /home/azureuser/code_projects/predicate_correctness && ~/.venvs/v5/bin/python -m pytest tests/v5/<file> -q`. Never stub pytest or skip running tests.**
@@ -9,6 +11,7 @@ Run Python only as `~/.venvs/v5/bin/python`. Pytest: `cd predicate_correctness &
 Report at most 100 words. Stay under 100k tokens.
 
 ## Test writer
+- Run: `cd /home/azureuser/code_projects/predicate_correctness && ~/.venvs/v5/bin/python -m pytest tests/v5/<file> -q`. Only `~/.venvs/v5` has pytest. Never stub it.
 - Read `~/.claude/skills/tdd/SKILL.md` first.
 - Read: the review files of your row, the module contract `RB/contracts/<module>.md`, rulings in `RB/session_c/ar_rulings_*.md` that name your module. Never read code bodies under `predicate_correctness/v5/`. Signatures you need are in the contract.
 - One test per BLOCKER and SHOULD, named `test_<findingid>_<short>` (e.g. `test_O7_1_...`). Use the review's blind test case. Test through the public interface.
@@ -17,9 +20,10 @@ Report at most 100 words. Stay under 100k tokens.
 - Write `predicate_correctness/tests/v5/test_<name>_sc_review.py`. Commit only that file: `Session C tests FX-xx`.
 
 ## Builder
+- Run: `cd /home/azureuser/code_projects/predicate_correctness && ~/.venvs/v5/bin/python -m pytest tests/v5/<file> -q`. Only `~/.venvs/v5` has pytest. Never stub it.
 - If your row is an e2e or seam failure, read `~/.claude/skills/diagnosing-bugs/SKILL.md` first.
 - Read: the review files of your row, the test file, the module contract. Code is wrong by default.
 - Edit only the code files of your row. Never edit anything under `predicate_correctness/tests/`.
 - A test you think is wrong: append a row to `RB/session_c/disputes.md` and move on.
-- Done: your test file passes, and `tests/v5` passes except failures in other rows' files (another agent may be mid-edit; list them, do not fix them).
+- Done: your test file passes. Run `predicate_correctness/scripts/new_failures.sh`. Done when it shows no new failure outside your row's files. Never debug a failure on `tests/v5/known_failures.txt` or in another row's file.
 - Commit only your code files: `Session C fix FX-xx: <one line>`.
