@@ -81,7 +81,7 @@ def test_STG2_145():
 
 def test_STG2_146():
     o = lib_o()
-    o.items.append(code("needs_q", "user_asked_renew AND loan__renewals < 2", ("S5",)))
+    o.items.append(code("needs_q", "user_asked_renew and loan__renewals < 2", ("S5",)))
     c = compile_lib([R("needs_q")], o=o)
     assert len(Q(c, "user_asked_renew")) == 1
 
@@ -642,8 +642,8 @@ def test_STG2_207(monkeypatch, tmp_path):
     assert "O.json" in e.value.problems[0]
 
 
-def test_STG2_208(tmp_path):
-    ok()
+def test_STG2_208(monkeypatch, tmp_path):
+    patch_o_io(monkeypatch)
     with pytest.raises(stage2.CompiledFormatError):
         stage2.load(tmp_path / "nope")
 
