@@ -42,3 +42,4 @@
 - 2026-12-19 ontology fix r1 c2644f6; review r2 ACCEPT (1 small should: a key from another kind set on an Item is dropped by to_dict with no error. This happened before the fix too. Lead skips for now and lists it in the handoff).
 - 2026-12-19 stage0 review r1: ACCEPT, 3 should. Lead sends 2 to a fix round: enum with a null member dropped silently; tool_schemas None -> zero tools. AR-stage0-2 filed for the B6 field order.
 - 2026-12-19 stage0 fix r1 aed87fc (160/160). Lead accepts without r2 (r1 was ACCEPT; small should fixes). Enum: null members dropped, rest kept (B25 silent).
+- 2026-12-19 Planning session (user's words): no handoff, continue in this session. UQ-G1-1 = yes (exempt generic respond). Order: G2 merges formula+helpers into v5-extract when green, then G1 merges v5-extract into W. Reports at most 100 words from now on.
