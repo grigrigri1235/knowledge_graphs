@@ -23,3 +23,4 @@
   - Still running at pause: Fable paid_gate review (reviews/paid_gate_1.md), Fable guard review (guard_1.md), Fable arbiter RP-050/070/071 (disputes.md), Opus fact_eval review (fact_eval_1.md), Opus replay review (replay_1.md).
   - On resume: read those 5 files; fix batch; merge paid_gate into v5-extract first and tell "G1 stages 0-1 rebuild"; then the rest.
 - RP-050/070/071 ruled (arbiter): the tests are wrong; step = Step.index. On resume a tests-worktree writer fixes those three tests per the ruling in disputes.md. Amendment for Session C: errors.jsonl `step` wording and case row RP-050.
+- replay review 1: FIX (3: forbid_reads fragments to install, gate_refused = count delta, set_answers try/except fails open). Lead: take all 3; B5 wording to amendment_requests on resume. Case ideas RP-102..106 (ids clash with existing RP-102..104; renumber RP-105..109).
