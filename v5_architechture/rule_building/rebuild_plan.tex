@@ -28,7 +28,7 @@
 \item Tests are blind to code. A test agent sees only signatures in the skeleton.
 \item Builders never edit \code{tests/}. Each builder commit is checked with \code{git diff --name-only}.
 \item If a test and the code disagree, the code is wrong by default.
-\item Every test and run is \$0. Sessions B and C run with the API keys unset.
+\item Every test and run is \$0. Sessions B and C run with the API keys unset. That is not enough alone: on this VM \code{vendor/tgr} gets an OpenAI client through Azure Managed Identity with no key. So the \$0 guard also blocks building any LLM client, \code{litellm}, sockets, and the IMDS / Managed Identity token endpoint. No agent runs \code{vendor/tgr} code before that guard lands.
 \end{itemize}
 \end{v5warn}
 

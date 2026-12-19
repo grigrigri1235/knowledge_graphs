@@ -10,3 +10,4 @@ The plan is `RB/rebuild_plan.md`. Read its sections "Sources", "Spec rules that 
 - Write plain English: one idea per sentence, no filler.
 - Budget: about 100k tokens. If you need more, stop and say what is left.
 - Final reply to the lead: 5 lines max. Output path, counts, the top 3 things the lead must know.
+- Never import, run or `python -c` anything from `predicate_correctness/vendor/`, `third_party/` or `v5-old` until the $0 guard (conftest) lands. Reading files is fine. Reason: Azure Managed Identity lets paid calls work with no API key on this VM.

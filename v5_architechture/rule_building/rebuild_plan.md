@@ -26,7 +26,7 @@ Spec rules that bind every agent:
 - Limits the report documents are specified behavior. Example: section 7 rows, such as `'1000' <= '90'` being True. Builders must not "fix" them.
 - A hole caused by what the model writes is fixed in the Stage 1 prompt only. No code default covers for the model.
 - The sheet section "Outline blocks the sources contradict" goes into the user question batch (phase 1e).
-- Every test and run is $0. No paid call. No `--backend real`. Sessions B and C run with the API keys unset.
+- Every test and run is $0. No paid call. No `--backend real`. Sessions B and C run with the API keys unset. That is not enough alone: on this VM `vendor/tgr` gets an OpenAI client through Azure Managed Identity with no key (`rebuild/v4_inventory_a.md` section 6, 2026-12-19). So the $0 guard also blocks building any LLM client, `litellm`, sockets, and the IMDS / Managed Identity token endpoint. No agent runs `vendor/tgr` code before that guard lands.
 - Void spec lines: the section 8 "proof gates" and "validators carried over from v4" no longer apply, because v4 is deleted. Readers and reviewers do not flag them as gaps.
 
 ## Model rules (user, session 4)
