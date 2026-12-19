@@ -1,0 +1,24 @@
+# PDF review P1: report_full.pdf pages 1-8 (sec 0-3)
+
+Reviewed at commit 482a7c6 (HEAD c1496d6). RR = `v5_architechture/rule_building/`.
+
+Facts checked against `fixes_general.md` section 2 and `final_report.tex`. These hold: commit 69e288d, 4782 tests, four stand-in runs with runs 3 and 4 end to end, paid calls 0 (F8). The point box sends the reader to section 8 for the limits. Section 8 names S47 and R10 and the paid-run OK (lines 13, 104, 117). "Seven faults" matches sec_7:61. "A broken rule makes the guard use none of the rules" matches exit 6 on a dropped rule (sec_7 exit table). No repeated paragraphs and no dangling "see above" in sec 0-3.
+
+| page | fault | kind | sev | owning file | suggested fix |
+|---|---|---|---|---|---|
+| 7 | Bottom 45% of the page is empty. The "From tag to effect" heading and table sit in an unbreakable `minipage` (sec_3:206-220). Then a `[H]` figure follows. Both jump to page 8. | layout | med | `RR/report/full/sec_3.tex` | Drop the `minipage`. Put `\Needspace{6\baselineskip}` before the heading. Make the table an `xltabular` so it can start on page 7. Or move the "Both type checks..." and "owner" paragraphs above the table so they fill page 7. |
+| 2 | Bottom 30% of the page is empty. The stage table (sec_2:17-28, `tabularx`) cannot break, so it moves to page 3 after the `[H]` pipeline figure. | layout | med | `RR/report/full/sec_2.tex` | Make the table an `xltabular` with `\endhead`, so its first rows stay on page 2. Or move the "The build also writes a log..." and "Run time is later..." paragraphs (sec_2:30-40) above the table. |
+| 8 | The flow figure repeats the tag-to-effect table above it (the source comment says "the table above as a flow"). The reader gets the same four cases twice on one page. | style | low | `RR/report/full/sec_3.tex` | Keep one. Suggest keep the figure and cut the table to the update row's five checks. Or drop the figure. |
+| 8 | Table and figure disagree on create. Figure: "Owner argument when exactly one fits." Table: "No target argument." No owner. | fact | low | `RR/report/full/sec_3.tex` | Table create result: "Write tool with effect create. No target argument. An owner argument when exactly one fits (below)." |
+| 2 | The pipeline figure has no arrow from Object map O to Stage 2. The stage table says Stage 2 reads "The drafts and O". | fact | low | fig `RR/report/fig/pipeline.tex` | Add an arrow from Object map O down to Stage 2. |
+| 1 | Sec 1 names over-blocking. Terms and sec 6-8 use "false block" for the same thing. "over-blocking" is not in Terms. | flow | low | `RR/report/full/sec_1.tex` | After "We call that over-blocking." add: "Each such block is a false block." Or add "over-blocking" to `terms.tex`. |
+| 2-3 | Terms lists "layer 0". The report body never uses it (only a source comment). | flow | low | `RR/report/full/terms.tex` | Drop the "layer 0" row. Or use it once in sec 3 Items: "These are the layer 0 items." |
+| 3 | "Each LLM call goes through a backend..." ends the paragraph on the code/LLM split. It is a new idea. | flow | low | `RR/report/full/sec_2.tex` | Put the backend sentence in its own paragraph after "That happens in three places...". Or move it to the end of the paragraph on run time. |
+| 3-4 | The S22-S24 quote block breaks across pages. S24 is split. | layout | low | `RR/report/full/sec_2.tex` | Put `\Needspace{8\baselineskip}` before the quote block, or wrap it in a `minipage`. |
+| 5 | "What Stage 0 makes. Stage 0 reads the database files and the tool schemas." Sec 2 says Stage 0 also reads the tags. | fact | low | `RR/report/full/sec_3.tex` | "Stage 0 reads the database files, the tool schemas and the tags." |
+| 6 | The note under the name-order figure repeats the sentence "A name points to a type when..." from the paragraph above it. | flow | low | `RR/report/full/sec_3.tex` | Cut the first line of the note. Keep "An arrow to the right: ...". |
+| 6 | "A type name that is such a word, or is taken, gets its parent type's name in front if it is nested, else t_." Three ideas in one sentence. | style | low | `RR/report/full/sec_3.tex` | "A type name can be such a word, or already taken. Then a nested type gets its parent type's name in front. Any other type gets t_ in front." |
+| 7 | "Code accepts an update or create tag only when it passes a check... Every other tool is a write with unknown effect." Read literally, "every other tool" includes read tools. | style | low | `RR/report/full/sec_3.tex` | "A tool with any other tag, or with a failed check, is a write with unknown effect." |
+| 4 | Tool box title breaks as "update_reservation_ / baggages". So its header is taller than the two type boxes. | layout | low | fig `RR/report/fig/oslice.tex` | Widen the tool box, or set the name in `\small`, so it fits on one line. |
+
+Counts: high 0, med 2, low 12.
