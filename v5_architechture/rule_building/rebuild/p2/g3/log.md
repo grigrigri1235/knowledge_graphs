@@ -16,3 +16,4 @@
 - window review 1: FIX (has_id Unicode). Lead ruled L-a (F6.48 key filter as written), L-b (try next file), L-c; cases WN-193..200 added via tests worktree lead_rulings.md.
 - state review 1: FIX. Fixes 1-3 taken (copy cost, weak refs, non-dict/list table → ReadUnknown). Fix 4 deferred (Arg.name gap). Cases ST-119..124 added. Conftest switched to v5.paid_gate (991c075).
 - 2026-12-19 handoff: lead context past the new 120k limit. next_time_g3.md written. Running at handoff: Fable paid_gate review, Fable FE-049 arbiter.
+- 2026-12-19: user answered Q1-Q3 yes. Continue in this session (no handoff). Priority: merge paid_gate into v5-extract once accepted, tell G1.
