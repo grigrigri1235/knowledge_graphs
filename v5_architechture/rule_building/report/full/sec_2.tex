@@ -1,31 +1,32 @@
 \dochead{2. The pipeline}
 
 % block 2.1 [S]
-The pipeline runs in six \emph{stages}: the tagger, Stage 0, the splitter, Stage 1, Stage 2 and the guard.
-Four stages are numbered, 0 to 3.
+The pipeline has six \emph{stages}: the tagger, Stage 0, the splitter, Stage 1, Stage 2 and the guard.
+Four of them carry a number, 0 to 3.
 The guard is Stage 3.
+The tagger and the splitter have no number.
+Each is a small step that feeds a numbered stage: the tagger feeds Stage 0, and the splitter feeds Stage 1.
 \begin{figure}[H]
 \input{fig/pipeline}
 \end{figure}
 
 % block 2.2 [S]
-The figure shows the stages.
 Every stage before the guard belongs to the build.
-The \emph{tagger} is one LLM call.
-It gives each tool a \emph{tag}: read, update, create or unclear.
-Stage 0 is code.
-It turns the database records, the tool schemas and the tags into the \emph{object map} O.
-O lists the record types with their fields, and the tools with their arguments.
-The \emph{splitter} is code.
-It cuts the policy into \emph{chunks}, the passages the model reads one at a time.
-It numbers every sentence.
-Stage 1 makes one LLM call per chunk.
-It reads the chunk and O.
-It writes rules in O's terms.
-It also adds to O what the chunk needs and O lacks.
-Stage 2 is code.
-It compiles what Stage 1 wrote into the rule files the guard reads.
-The file validators carried over from v4, the version before this one, check them.
+The table gives each stage's input and output, and says whether code or an LLM does the work.
+
+\begin{tabularx}{\linewidth}{@{}L{2.2cm}YYL{2.5cm}L{0.8cm}@{}}
+\toprule
+\hd{Stage} & \hd{Input} & \hd{Output} & \hd{Done by} & \hd{Sec.} \\
+\midrule
+Tagger & The tool schemas. & A \emph{tag} for each tool: read, update, create or unclear. & LLM, one call & 3 \\
+Stage 0 & The database records, the tool schemas and the tags. & The \emph{object map} O: the record types with their fields, and the tools with their arguments. & code & 3 \\
+Splitter & The policy text. & \emph{Chunks}, the passages the model reads one at a time. Every sentence gets a number. & code & 4 \\
+Stage 1 & One chunk and O. & A draft: rules in O's terms, plus what the chunk needs and O lacks. & LLM, one call per chunk & 4 \\
+Stage 2 & The drafts and O. & The rule files the guard reads. & code & 5 \\
+Guard (Stage 3) & The pending step, the rule files and the live database. & Allow or block. & code, plus LLM yes/no questions & 6 \\
+\bottomrule
+\end{tabularx}
+
 The build also writes a \emph{log}, with one line per notable step.
 The \emph{build summary} is one more file, with the build's counts, lists and result.
 
@@ -46,7 +47,7 @@ Each LLM call goes through a \emph{backend}: the connection that sends the call 
 
 % block 2.4 [S]
 The report follows one example through every stage.
-It comes from a test of the pipeline on an airline policy (section~8).
+It comes from the airline policy that the stand-in runs used (section~8).
 The policy gives the free checked-bag allowance in three sentences, S22 to S24:
 \begin{quote}
 \textbf{S22} ``Checked bag allowance: If the booking user is a regular member, 0 free checked bag for each basic economy passenger, 1 free checked bag for each economy passenger, and 2 free checked bags for each business passenger.''

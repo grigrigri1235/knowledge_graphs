@@ -1,0 +1,69 @@
+\dochead{10. Terms}
+
+% block 10.1 [S] source: design_sheet.md term list (lines 24-75), updated to fixes_general.md section 2 (F1, F2, F3, F4, F10) and ruling r3. Issue SA-44 (glossary), ruling r12.
+Each term is defined where it first appears.
+This table collects them in the order of the report.
+
+\begin{xltabular}{\linewidth}{@{}L{4.2cm}Y@{}}
+\toprule
+\hd{Term} & \hd{Meaning} \\
+\midrule
+\endhead
+domain & One policy with its database and tools, such as an airline's. \\
+guard & Code that checks each agent step before it runs. It can block the step. \\
+agent step, action & One tool call (read or write) or one reply to the user. The reply is the action \code{respond}. \\
+pending step & The step the guard is checking now. \\
+rule & ``Before action A, condition C must hold.'' Code compiles it to \code{A IMPLIES (C)}. \\
+build & The run that makes the rule files from the policy, once per domain. \\
+fail closed & A fault blocks the step or fails the build. It never lets the step through. \\
+fail open & A fault lets through a step that a rule meant to block. \\
+stage & One step of the pipeline. There are six: the tagger, Stage~0, the splitter, Stage~1, Stage~2 and the guard (Stage~3). \\
+log & The build's file with one line per notable step. \\
+build summary & The build's file with its counts, lists and result. \\
+run time & Later, while the agent serves a customer. The guard checks each step then. \\
+backend & The connection that sends an LLM call and returns the model's answer. \\
+O, the object map & One JSON file of types, fields, tools, arguments and items. Code builds it from the database and the tool schemas. Stage~1 then adds to it. \\
+item & One named thing in O that a rule can use, such as a database field or a call argument. \\
+type & A kind of database record in O, such as user or reservation. \\
+subtype & A type narrowed by a test, such as gold member under user. Rules on the parent reach it. \\
+derived from & The link from an item to the O names its expression uses. Code computes it. \\
+layer 0 & The items Stage~0 makes by code: fields, call arguments, target ids and log events. \\
+tagger & One LLM call that labels each tool read, update, create or unclear. \\
+effect & What a tool does to stored data: read, update, create or unknown. \\
+target argument, target type & For an update: the argument that holds the changed row's id, and that row's type. \\
+unknown effect & A write tool whose tag failed code's checks. It gets no target and the unknown-effect window. \\
+splitter & Code that cuts the policy into chunks and numbers every sentence. It keeps numbered list items. \\
+chunk & One part of the policy that the model reads at a time. \\
+sentence id & The number code gives each policy sentence, such as S22. Rules cite these. \\
+draft & What the model writes for one chunk: rules, new items, subtypes and helpers. \\
+code item & A new item defined by one expression over O. Code checks it. \\
+question item & A new item that is a yes/no question about the conversation. An LLM answers it at run time. \\
+helper & A small pure Python function the model writes. A code item calls it. \\
+skip, skip value & An optional code test on a question item. When the test is true, the item takes the skip value without asking. \\
+bad skip & A skip whose expression fails code's check. \\
+formula language & The small, whitelisted expression language of code items. It is not Python. \\
+exception rule & A looser rule that names its parent rule. It names a subtype too, unless its action touches no record, such as \code{respond}. \\
+fact & The compiled form of an item, as the guard evaluates it. \\
+rule table & Code's table of each fact's blocking value, rules and sentences. \\
+readable id, integer id & \code{C3.r5} (chunk and local rule id), and the digit id \code{"17"} that the guard files use. \\
+live database & The database at the moment of the check. The guard reads it at run time. \\
+window & The part of the conversation a question item is answered on. Code picks it by matching ids. \\
+floor & The point the window never reaches back past: the last successful earlier call of the same tool on the same row. \\
+fallback window & The window used when no id matches. Its base is the last agent message and the last 2 user turns. Two cases widen it (section~6). \\
+key arguments & The 0 to 2 call arguments a question shows the judge. \\
+quote check & A yes counts only with a word-for-word quote. The quote must sit inside one message of the right speaker in the window. \\
+merged retry & At most one second question call, on a wider window or with shorter wording. \\
+blocking value & The value of a fact that makes the guard stop the step. \\
+stub & A placeholder item that replaces a broken one. It always takes the blocking value. \\
+dropped rule & A rule that failed code's checks and was removed. Its action is then not checked by it. \\
+lost chunk & A chunk whose draft has a fault tied to no single part. The whole chunk is dropped and its sentences are listed. The build exits 6. \\
+allow polarity, allow map & For each question, the answer that makes its fact differ from the blocking value. Code stores it. \\
+stub rate & Stubbed items over the items and subtypes the drafts added, in percent. Above 10\%, the build exits 5. \\
+uncited sentence & A policy sentence that no kept rule cites. A person must sort it. \\
+stand-in & A Claude subagent that wrote a model's answers into files. Sonnet stood in for the build model. Haiku answered the run-time questions. \\
+fake backend & Code that gives set answers in place of a model. The tests use it. \\
+paid gate & Code that refuses network use, paid API clients and reads of v4 per-domain files. Every test run installs it first. \\
+false block & A block the policy does not call for. \\
+wrong allow & A step the policy forbids and the guard allows. \\
+\bottomrule
+\end{xltabular}

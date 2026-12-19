@@ -17,6 +17,20 @@ The step the guard is checking is the \emph{pending} step.
 The guard checks steps against rules.
 A \emph{rule} says: before action A, condition C must hold.
 If C does not hold, the guard blocks the step.
+\begin{center}
+\begin{tikzpicture}[node distance=5mm and 10mm,
+  rbox/.style={draw=v5blue,rounded corners=3pt,fill=v5blue!12,align=center,minimum height=11mm,text width=4.2cm,font=\small},
+  rdat/.style={draw=black!55,fill=black!6,align=center,minimum height=9mm,text width=3.4cm,font=\small},
+  rarr/.style={-{Stealth[length=2.4mm]},thick,color=black!75}]
+\node[rdat] (step) {\textbf{Pending step}\\ action A};
+\node[rbox,right=of step] (chk) {\textbf{Guard}\\ Does condition C hold?};
+\node[rdat,right=16mm of chk,yshift=8mm] (run) {The step runs};
+\node[rdat,right=16mm of chk,yshift=-8mm] (blk) {The step is blocked};
+\draw[rarr] (step)--(chk);
+\draw[rarr] (chk.east) -- ++(5mm,0) |- node[pos=0.75,above,font=\small]{yes} (run.west);
+\draw[rarr] (chk.east) -- ++(5mm,0) |- node[pos=0.75,below,font=\small]{no} (blk.west);
+\end{tikzpicture}
+\end{center}
 
 % block 1.2 [S]
 The guard needs rules it can check.
