@@ -210,7 +210,7 @@ def test_ONT_189_arg_enum_refers_to():
 # ---- B42 ----
 
 def test_ONT_190_duplicate_arg_path():
-    d = base(); tool(d, "change_booking")["args"][1]["path"] = "booking_id"
+    d = base(); tool(d, "change_booking")["args"].append({"path": "new_fare", "value_type": "number", "owner": False})
     ps = V(d)
     assert ps and codes(ps) == {"tool"}
 
