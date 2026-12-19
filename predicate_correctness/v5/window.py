@@ -86,9 +86,10 @@ def has_id(text: str, id_: str) -> bool:
     """True when `id_` is a whole token in `text`, case ignored."""
     if not id_ or not isinstance(text, str):
         return False
-    for m in re.finditer(re.escape(id_), text, re.IGNORECASE):
+    for m in re.finditer("(?=" + re.escape(id_) + ")", text, re.IGNORECASE):
         before = text[m.start() - 1] if m.start() > 0 else ""
-        after = text[m.end()] if m.end() < len(text) else ""
+        end = m.start() + len(id_)
+        after = text[end] if end < len(text) else ""
         if not _word_char(before) and not _word_char(after):
             return True
     return False
