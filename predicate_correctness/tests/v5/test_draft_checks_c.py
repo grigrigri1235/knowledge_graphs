@@ -180,7 +180,7 @@ def test_CK_6_cycle_of_three():
 def test_CK_7_subtype_chain_no_false_cycle():
     d = D0()
     d["code_items"].append(CI("cx", "agent_confirmed", "boolean"))
-    d["subtypes"] = [ST0(name="s1", test_item="cx")]
+    d["subtypes"] = [ST0(name="s1", test_item=None, test_expr="cx")]
     out = CF(d)
     assert_clean(out)
 

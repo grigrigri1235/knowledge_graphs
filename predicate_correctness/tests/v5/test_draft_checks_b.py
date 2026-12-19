@@ -353,7 +353,7 @@ def test_FT_41_respond_rule_stub_through_derived_from():
 
 
 def test_FT_42_respond_rule_no_stub_kept():
-    raw = d0()
+    raw = d0(code_items=[CI("fare_positive_now", "1 == 1", "boolean")])
     raw["rules"] = [R("r1", "fare_positive_now", action="respond")]
     out = CF(raw)
     assert out.dropped == []
