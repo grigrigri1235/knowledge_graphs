@@ -74,11 +74,13 @@ def make_rule(rid="C1.r1", chunk="C1", action="A", sentences=("S1",)) -> FakeRul
 def make_o(domain: str = "airline", tag: str = "o0"):
     """Real (empty) O. `tag` marks which stage returned it (tests compare identity)."""
     from v5.ontology import O
-    o = O(schema_version=1, domain=domain, about=None, types=[], subtypes=[], tools=[], items=[])
-    try:
-        object.__setattr__(o, "_tag", tag)
-    except Exception:  # pragma: no cover
-        pass
+    o = O.__new__(O)  # no ctor call: skeleton O has none
+    for k, v in dict(schema_version=1, domain=domain, about=None, types=[], subtypes=[],
+                     tools=[], items=[], _tag=tag).items():
+        try:
+            object.__setattr__(o, k, v)
+        except Exception:  # pragma: no cover
+            pass
     return o
 
 
