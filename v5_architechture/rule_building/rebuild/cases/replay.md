@@ -166,3 +166,10 @@ Seams: monkeypatch `v5.guard.Guard.load`, `v5.envload.load_domain`, `v5.state.so
 - OP8 `out_dir` missing: LEAD. Create it (RP-067).
 - OP9/OP10 allow/block policy: AMENDMENT A3. Blocks RP-085.
 - New, reviewer: how `main` gets O (needed by `source_for(inputs, o)` before `Guard.load`, and by the domain check): AMENDMENT A1. Provisional seam `v5.ontology.load(<compiled>/O.json)`.
+
+## Session C amendment tests (`test_replay_sc_ar.py`)
+
+| id | case | expected | source |
+|---|---|---|---|
+| RP-SC-1 | main, gate with count 1 at start and end, clean run | `gate_refused` 0, exit not 2 | B5 delta |
+| RP-SC-2 | StateError at third step | errors row `step` == `Step.index` (not list position) | errors.jsonl step |

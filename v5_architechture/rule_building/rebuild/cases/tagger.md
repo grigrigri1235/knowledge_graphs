@@ -257,3 +257,8 @@ Counts: fixed 20, added 1, removed 2.
 - TAG-127 added: empty tool list, tagger path, one call, `tags=={}` (B2, B15).
 - Table section note: `...` means the other tools map to `"read"`.
 - Trace updated (F3.63, F3.76, inputs).
+
+## Session C additions (tests in `test_tagger_sc_ar.py`)
+| id | rule | input | expected | fact |
+|---|---|---|---|---|
+| TAG-sc-T8 | B28, B16 | backend `complete` returns `{"tools": []}` (dict) | every tool `Tag("unclear", None, None, "answer unusable")`; `TagResult.answer is None` | lead |

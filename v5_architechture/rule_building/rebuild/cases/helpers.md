@@ -297,3 +297,10 @@ Source: AR-G2-H1 (any attribute store or delete is `module_attr_write`), B19, B1
 | HELPERS-168 | `call([...], [])` unhashable name | `HelperError` (not TypeError-only: must have `.kind`) | B21 |
 
 Contract gaps: 162-165 name no problem code, so tests assert only non-empty. 159 asserts `module_attr_write` is present (AR reading); `refused_syntax` may also appear.
+
+## Session C amendment tests (`test_helpers_sc_ar.py`)
+
+| id | case | expected | source |
+|---|---|---|---|
+| HELPERS-SC-1 | `m = math; m.isfinite = bool` / `del x.a` / walrus alias store | `module_attr_write` present | AR-G2-H1 |
+| HELPERS-SC-2 | XG: real `ontology.Item(kind="helper", extra={params, python})`; `HelperSet.from_o` | `item.params` readable; `call` works | AR-G2-1 |

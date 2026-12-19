@@ -528,3 +528,10 @@ Writer slices (cut at fixture seams):
 - W1: DRF-1..DRF-91 (from_dict, schema, strip, shape, top, sentences, names, rule ids, action, condition, atoms). Fixtures O_LIB, R_BASE, CH2, CH1, D_OK, D_NONE.
 - W2: DRF-92..DRF-180 (exceptions, items, questions, render, subtypes, helpers, not-checked list, normalize B35-B39). 89 ids.
 - W3: DRF-181..DRF-269 (B40-B43 fix-ups, warnings, apply, merge, stubs, records, library example, structural lists, extras). 89 ids, 2 removed.
+
+## Session C additions (tests in `test_draft_sc_ar.py`)
+| id | rule | input | expected | fact |
+|---|---|---|---|---|
+| DRF-sc-T6 | B19, B18 | rule condition `Is_member` | a `condition_parse` problem on `rule:r1`; no `atom_case` kind | S30 |
+| DRF-sc-T7a | Errors (merge) | `merge` on a draft whose subtype `parent` is a list | raises `ontology.OntologyFormatError` | S30 |
+| DRF-sc-T7b | Errors (merge), B37 | `apply_draft` on the same draft | raises `DraftError` | S30 |

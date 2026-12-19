@@ -432,3 +432,8 @@ AIR fixture rechecked by hand against B6, B16-B21, B26-B27, B35, B37-B41: 4 type
 - Added ST0-152 (blocked by Q13), ST0-153 (B13 item vs type name), ST0-154 (ticket fixture, exact tables for ST0-139..144).
 
 Open contract gaps: Q13 (respond name vs ontology B16). Field order of the depth-first walk (container then its children right after, as in AIR) is read from B16 "then their children"; not stated as depth-first in words.
+
+## Session C additions (tests in `test_stage0_sc_ar.py`)
+| id | rule | input | expected | fact |
+|---|---|---|---|---|
+| ST0-sc-T5 | B6 | table `t` = `{"a": {"id":1,"addr":{"city":"x"}}, "b": {"id":2,"zip":"y","addr":{"city":"x","street":"z"}}}` | field paths in order `id, addr, addr.city, addr.street, zip` | G3.7 |

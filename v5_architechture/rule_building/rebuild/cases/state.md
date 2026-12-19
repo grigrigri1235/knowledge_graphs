@@ -160,3 +160,10 @@ F6.5 -> ST-008, 009, 064â€“068; F6.93 -> ST-001, 002, 110; F6.94 -> ST-003, 041â
 5. Shown from failed calls: RULED yes, every executed call (ST-083), per B20 text.
 6. B-X49/L8 `<type>_id`: RULED it applies to DB rows, not shown. stage0 B20: "The added field's value is the record key; `state` serves it with each row." So a dict-table record (or nested map entry) lacking its `id_field` is served with `id_field: <record key>` (ST-086). LEAD in notes for how state detects it.
 7. Malformed current-time date: LEAD ruling `None` (ST-107).
+
+## Session C amendment tests (`test_state_sc_ar.py`)
+
+| id | case | expected | source |
+|---|---|---|---|
+| ST-SC-1 | real `Arg("a.b")` (no name); event args | key `a.b` | arg path rule |
+| ST-SC-2 | stage2 `log_event` over arg path `loan.id` | `Bind`/fact `arg` == `loan.id` (guard `Pending.args` side not tested) | arg path rule |

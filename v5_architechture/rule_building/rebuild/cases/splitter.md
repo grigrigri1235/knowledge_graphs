@@ -253,3 +253,11 @@ Amendment request (lead files in `RB/p2/g1/amendment_requests.md`):
 - Q: B19, a chunk with `title=""` and `sentences=()` (only hand-built; `split` never makes one) has no defined output. (blocks: none.)
 - Q: B2, are the end-character tests run on the stripped line? (blocks: none; SPL-58 now avoids it.)
 - Numbered line right after a B6 continuation (`- Item` / `more` / `3. x.`): covered by the amendment text; no case until ruled.
+
+## Session C additions (AR-splitter-1, B5)
+| id | rule | input | expected | fact |
+|---|---|---|---|---|
+| SPL-48 | B5 | `split("# T\n- The fee is\n25. Refunds are allowed.")` | sentences `["The fee is 25.", "Refunds are allowed."]` (restored) | F4.6, F4.10 |
+| SPL-130 | B5 | `split("# T\n1. First step\n2. Second step")` | sentences `["First step", "Second step"]` | F4.6 |
+| SPL-131 | B5 | `split("# T\n- Item.\n3. Next.")` | sentences `["Item.", "Next."]` | F4.6 |
+| SPL-132 | B5 | `split("# T\n- You may refund\nat most\n4. Fees apply.")` | sentences `["You may refund at most 4.", "Fees apply."]` | F4.10 |

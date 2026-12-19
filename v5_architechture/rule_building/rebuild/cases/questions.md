@@ -217,3 +217,10 @@ F6.6 -> QS-062..064, 101..102, 126, 173 · F6.7 -> QS-166..168, 173, 174 · F6.1
 6. ```` ```json ```` fence: B27 says "one surrounding ``` fence; nothing else". Not tested either way. Notes AMENDMENT 2.
 7. Test fakes: tests use their own fake backend. Exceptions come from the skeleton: `BackendError`, `AnswerPending`, `StaleAnswer` from `v5.backends`; `PaidCallRefused` from `v5.paid_gate`. Construct them directly; no other code from those modules is used.
 8. QS-102 tests SYSTEM_PROMPT through `render_request` so it fails on the skeleton (the skeleton already holds the constant).
+
+## Session C amendment tests (`test_questions_sc_ar.py`)
+
+| id | case | expected | source |
+|---|---|---|---|
+| QS-SC-1 | `set_answer` block / allow (QS-045/046/051 asserts) | outcome `unclear_block` / `unclear_allow`, answer None, detail `set answer`, branch `set_answer`, calls (), quote None; same with `NOT` in question | G3-A1 |
+| QS-SC-2 | ```` ```json ```` fence around valid answer; ```` ```jsonx ```` | parses; `None` | G3-A2 |

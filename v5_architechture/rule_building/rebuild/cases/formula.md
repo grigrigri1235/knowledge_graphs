@@ -617,3 +617,10 @@ Test file: `tests/v5/test_formula_review1.py`. "blocked" = `blocked=True, value=
 | FORMULA-433 | helper item with attribute `.params = ['a','b']` (nothing in `extra`) | `Scope.from_o(o).helpers['h1'] == 2`; a code item `h1(1, 2) == 1` has no problem | AR-G2-1 |
 | FORMULA-434 | `Scope.from_o` / `content_problems` on O with a helper whose `params` is the int `5` | no raise; `content_problems` non-empty (kind not named) | B46 |
 | FORMULA-435 | same, helper whose name is the list `['h']` | no raise; `content_problems` non-empty (kind not named) | B46 |
+
+## Session C amendment tests (`test_formula_sc_ar.py`)
+
+| id | case | expected | source |
+|---|---|---|---|
+| FORMULA-SC-1 | XG: real `Item` helper with `extra` params | `Scope.from_o(o).helpers['h1'] == 2`, no problems | AR-G2-1 |
+| FORMULA-SC-2 | subtype `name=['s']` and `name=None` | `Scope.from_o`, `content_problems` do not raise; `None` not in `Scope.names`; one `bad_record` problem with `field` `name` | AR-G2 LOW, B45/B46 |

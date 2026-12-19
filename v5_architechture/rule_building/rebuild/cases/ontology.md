@@ -535,3 +535,10 @@ Counts: 29 fixed, 4 added (ONT-352..355), 0 removed. 353 cases.
 - ONT-355: missing `on_unclear` reads as `block` (B54).
 Open gaps: Q5 (B1 vs B64 contradiction), Q2 (arg `value_type` code), Q4 (test edge kind), Q7 (`str` with None parts). None changes block/allow, cost or run shape.
 Writer slices (all share `BASE_IN`, `BASE_CANON`, `NOOP_CC`, `SPY_CC`, `BROKEN_CODE`): W1 ONT-1..110 (shape, load/save, names in validate, `is_name`, `safe_name`, `tool_names`; 110 cases); W2 ONT-111..236 (`singular`, `type_name`, `item_name`, types, tools, subtypes, sentences; 124 cases); W3 ONT-237..355 (`derived_from`, provenance, kind refs, non_code, content_check seam, cycles, edges, lookups, wording, broken, `to_dict`, `OProblem`; 119 cases).
+
+## Session C additions (tests in `test_ontology_sc_ar.py`)
+| id | rule | input | expected | fact |
+|---|---|---|---|---|
+| ONT-sc-T2 | B64 | BASE with `broken: true` on helper `hours_between`, or on layer-0 `booking__fare` | `from_dict` does not raise; `validate_dict` has no `shape` problem and exactly one `broken` problem | F7.10 |
+| ONT-sc-T3 | B8 | BASE, read tool `get_booking` with `effect: "update"` + target_* set | `validate` gives a `tool` problem; after `save`/`load`, no `tool` problem | F3.10 |
+| ONT-sc-T4 | B59 | BASE, subtype `vip_member` with `test: {"item": "user_approved_fare_increase"}` | `edges()` contains `("subtype_test", "vip_member", "user_approved_fare_increase")` | F3.95 |
