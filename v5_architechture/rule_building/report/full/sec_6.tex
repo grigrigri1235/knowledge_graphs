@@ -14,6 +14,11 @@ In the worked example, the bag-update call raises two checks.
 The baggage rule is code only.
 The confirmation rule needs an LLM call for its question item, the \emph{confirmation question}.
 The figure shows the conversation and both checks.
+It is one saved check from an earlier test (airline 5/0, check 11).
+It shows how the guard reaches its decision.
+It is not a measured result.
+In stand-in runs 1 to 4, stand-in models answered the questions (section~8).
+No paid model has answered them.
 
 The baggage rule blocks the call.
 The block rests on the cabin stored in the database.
@@ -78,12 +83,19 @@ With no floor, it takes the last 8 messages of the whole conversation.
 
 \item \textbf{Match ids.}
 Code takes the match ids from the pending call, by the table.
-A match id is ignored when one of three tests holds.
-It is shorter than 4 characters.
-Or it has letters only (no digit, ``\_'' or ``-'') and is not all upper case.
-Or it is in the system's word list, when the machine has one.
-So ``refund'' and ``Premium'' count as words.
-But ``ABCDEF'', ``BK7731'' and ``mia\_li\_3468'' count as ids.
+A match id is ignored when one of three tests in the table holds.
+
+\begin{tabularx}{\linewidth}{@{}L{6.4cm}Y Y@{}}
+\toprule
+\hd{Ignored when the id \ldots} & \hd{Ignored} & \hd{Kept} \\
+\midrule
+is shorter than 4 characters & ``L1'' & ``BK7731'' \\
+has letters only (no digit, ``\_'' or ``-'') and is not all upper case & ``refund'', ``Premium'' & ``ABCDEF'', ``mia\_li\_3468'' \\
+is in the system's word list, case ignored, when the machine has one & ``GOLD'' (the word ``gold'') & ``ABCDEF'' \\
+\bottomrule
+\end{tabularx}
+\smallskip
+
 With no word list, the first two tests alone decide.
 A message \emph{mentions} a match id when it holds the id as a whole token, case ignored.
 Whole token means no letter, digit or ``\_'' right before or after the id.
@@ -106,12 +118,40 @@ It exists only when it differs from the first window.
 The question rules below say when it is used.
 
 \item \textbf{Fallback.}
-With no mention, code uses the \emph{fallback window}: the last agent message and the last 2 user turns.
+With no mention, code uses the \emph{fallback window}.
 There is no retry window then.
+The fallback window has three cases (table below).
+It takes its messages from all user and agent messages after the floor, not only the last 8.
 \end{enumerate}
 
-The figure below shows the window rule in three cases.
-Panel 3 is the example.
+\textbf{The three window cases.}
+The base case is the fallback rule of step~6.
+Two cases add messages to a window.
+Each adds them newest first.
+It stops at the first message that does not fit under the cap.
+The cap is 12,000 characters of added text.
+The base messages are always kept and do not count toward the cap.
+No window holds a tool call or a tool output, in any case.
+The guard logs the case as \code{window\_type}, next to \code{window\_kind} (mention, fallback or empty).
+
+\begin{xltabular}{\linewidth}{@{}L{1.7cm}Y Y L{1.5cm}L{2.5cm}@{}}
+\toprule
+\hd{Case} & \hd{When} & \hd{What the window holds} & \hd{Cap} & \hd{\code{window\_type}} \\
+\midrule
+\endhead
+Base & No mention, and neither row below applies. & The last agent message and the last 2 user messages after the floor. & none & \code{generic\_v5} \\
+Wide chat & No mention, and the pending call is a write with no argument that refers to a type (today: transfer). No message can ever mention such a call's match ids. & The base messages, plus earlier user and agent messages after the floor. & 12,000 characters & \code{wide\_chat} \\
+Wide agent & The question quotes the agent. The window was found by a mention or is a fallback. Never for a reply step. Never on top of wide chat. & The first window and the retry window, each plus agent messages after the floor. & 12,000 characters & \code{wide\_agent} \\
+\bottomrule
+\end{xltabular}
+
+A mention window that is not widened is also logged as \code{generic\_v5}.
+A question that quotes the user, or either speaker, is never widened.
+
+The figure below shows the window rule.
+Strip 1 is a window found by a mention.
+Strip 2 shows the three fallback cases.
+Strip 3 is the example.
 
 \begin{figure}[H]
 \input{fig/window}
@@ -131,6 +171,7 @@ A question gets at most 2 LLM calls per check.
 Call 1 uses the item's question, its \code{ask} field (section~4), on the first window.
 Call 2 is the \emph{merged retry}.
 It uses a wider window, the item's shorter second wording (its \code{second} field), or both.
+For a question that quotes the agent, code widens both windows before call~1 (wide agent, above).
 Reason: one call alone blocks too often on unclear answers.
 An answer is \emph{unresolved} when it is unclear, fails the quote check (below), or is not a valid answer.
 
@@ -154,6 +195,9 @@ Section 7 covers a fact with no stored allow value.
 
 \textbf{Quote check.}
 The quote of a yes must appear word for word inside one message of the item's speaker (section~4), in the window that call read.
+Code checks only that one message.
+No check over the whole window runs first.
+In a widened window, the quote may come from an added message.
 A quote from the wrong speaker fails.
 If a speaker value other than user, agent or either reaches the guard, every quote fails.
 For a reply step, the pending reply counts as an agent message.
@@ -172,13 +216,29 @@ A NOT around the question does not flip a set answer.
 So a saved block still blocks.
 
 % block 6.7 [F]
+\Needspace{16\baselineskip}
 \textbf{Where the live database comes from.}
+The \emph{environment} is the program that holds the domain's database and runs its tools.
+The guard gets its database from one of three sources.
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 5mm]
+\node[data,text width=4.5cm] (on1) {\textbf{Online}\\ the environment's own database};
+\node[data,text width=4.5cm,right=of on1] (off1) {\textbf{Offline}\\ a saved conversation};
+\node[data,text width=4.5cm,right=of off1] (np1) {\textbf{No package}\\ the domain's environment folder does not exist};
+\node[code,text width=4.5cm,below=of on1] (on2) {read again right before each call runs};
+\node[code,text width=4.5cm,below=of off1] (off2) {replay the saved tool calls with the environment's own tool code};
+\node[code,text width=4.5cm,below=of np1] (np2) {start from an empty database};
+\node[data,text width=4.5cm,below=of on2] (on3) {live database: a later call sees the effect of an earlier one};
+\node[data,text width=4.5cm,below=of off2] (off3) {recreated database};
+\node[data,text width=4.5cm,below=of np2] (np3) {only the objects shown in the messages};
+\foreach \a/\b in {on1/on2,on2/on3,off1/off2,off2/off3,np1/np2,np2/np3} \draw[arr] (\a)--(\b);
+\end{tikzpicture}
+\end{center}
+
 Online, the guard reads the environment's own database.
-If one assistant message holds several tool calls, the loop checks them one at a time, in order.
-The guard reads the database again right before each call runs, so a later call sees the effect of an earlier one.
-A call after a blocked call is not run.
-% updated 2026-12-19, R5-loop
-The environment is the program that holds the domain's database and runs its tools.
+It reads it again right before each call runs.
+So a later call sees the effect of an earlier one.
 
 Offline, the guard checks a saved conversation.
 Code recreates the database by replaying the saved conversation's tool calls with the environment's own tool code.
@@ -188,3 +248,29 @@ A domain with no environment package gets an empty database.
 The guard then holds only the objects shown in the messages.
 Any other load error stops the guard with an error.
 A missing file inside an existing environment package is such an error.
+
+% block 6.8 [F]
+\textbf{Several calls in one message, and other quiet cases.}
+One assistant message can hold several tool calls.
+The online loop checks them one at a time, in order.
+Every call gets exactly one reply, in call order.
+The table gives the cases the loop handles without a rule.
+Here \emph{k} is the number of the call that stopped the message, counted from 1.
+
+\begin{xltabular}{\linewidth}{@{}L{5.0cm}Y@{}}
+\toprule
+\hd{Case} & \hd{What happens} \\
+\midrule
+\endhead
+A call after a blocked call & Not run. Its reply is ``not run: call k was blocked''. \\
+A call whose arguments are not valid JSON & Not run and not sent to the guard. Its reply starts with ``invalid arguments''. The calls after it get ``not run: call k was blocked''. It is not a guard block. The count of blocks in a row stays as it was. \\
+A call after one that ends the episode & Not run. Its reply is ``not run: episode ended''. The loop stops. \\
+A call after the step limit is reached & Not run. Its reply is ``not run: step limit reached''. The step limit counts executed steps: each call that ran and each reply that was sent. A blocked step never counts. \\
+A call whose name is not an O tool, or a call named like the reply action \code{respond} & Blocked. The guard logs the reason \code{unknown\_tool}. A call named \code{respond} is not a reply. \\
+An assistant message with no tool calls, also one with empty or no text & One reply step, action \code{respond}. It is checked like any reply. With no \code{respond} rule it is allowed, reason \code{no\_rule}. \\
+Blocks in a row (the cap) & The loop counts per assistant message. A message with a blocked call adds 1. A message with none resets the count to 0. When the count has reached the cap, the next blocked call runs anyway. The count then restarts at 0. \\
+\bottomrule
+\end{xltabular}
+
+The executed history holds only the calls that ran, with their replies.
+Blocked calls and feedback go only to the messages the agent sees.

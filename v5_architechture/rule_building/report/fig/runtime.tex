@@ -1,5 +1,5 @@
 % fig/runtime.tex (block 6.2): the worked example at run time. Fragment: needs tikz with positioning, arrows.meta, calc.
-% Conversation text as saved (airline 5/0, check 11). The window of the confirmation question is worked out from the window rule: the test did not save it.
+% Conversation text as saved (airline 5/0, check 11). The window of the confirmation question is worked out from the window rule: the saved check did not store it.
 \begin{center}
 \begin{tikzpicture}[
   rmsg/.style={draw=black!55,fill=black!6,align=left,text width=8.0cm,inner sep=4pt,anchor=north},
@@ -31,7 +31,7 @@
 % guard side
 \node[rllm] (k2) at ($(12.75,0 |- m3.north)+(0,1.25)$) {\textbf{Confirmation question} (LLM call)\\[2pt]
   Does the user explicitly confirm with a yes that the agent should go ahead with the action the agent just listed?\\[2pt]
-  It reads only its window. No model answered it in the test.};
+  It reads only its window. It is still asked and logged. The figure leaves out its answer: the baggage rule blocks the call either way.};
 \node[rcode,anchor=south] (r5) at (12.75,0 |- call.south) {\textbf{Baggage rule} (code)\\[2pt]
   Reads the live database: gold member, 1~passenger, cabin \code{basic\_economy}.\\[2pt]
   Free bags: 1 passenger \texttimes\ 2 = 2 (gold, basic economy: 2 each).\\[2pt]

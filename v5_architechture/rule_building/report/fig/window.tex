@@ -1,11 +1,12 @@
 % fig/window.tex (block 6.4, full version only): the window rule on a message timeline.
-% Strips 1 and 2 are schematic. Strip 3 is the example call (the confirmation question, check 11): no floor; window rebuilt from the rule.
+% Strips 1 and 2 are schematic. Strip 2 shows the three fallback cases (window.md B50, B50w, B50x; R4 in ar_rulings_part4.md). Strip 3 is the example call (the confirmation question, check 11): no floor; window rebuilt from the rule.
 % Fragment: needs tikz with positioning, arrows.meta, calc.
 \begin{center}
 \begin{tikzpicture}[
   every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
   wmsg/.style={draw=black!55,fill=black!6,minimum width=1.15cm,minimum height=0.75cm,inner sep=1pt},
   wold/.style={draw=black!25,fill=white,text=black!40,minimum width=1.15cm,minimum height=0.75cm,inner sep=1pt},
+  wadd/.style={draw=v5amber,thick,fill=v5amber!25,minimum width=1.15cm,minimum height=0.75cm,inner sep=1pt},
   wcall/.style={draw=black!85,thick,fill=white,align=center,minimum width=1.3cm,minimum height=0.75cm,inner sep=2pt},
   wpend/.style={draw=black!85,very thick,fill=black!12,align=center,minimum width=1.5cm,minimum height=0.75cm,inner xsep=5pt,inner ysep=2pt},
   wid/.style={fill=v5amber!25,draw=v5amber,rounded corners=2pt,inner sep=1.5pt,anchor=south},
@@ -20,7 +21,7 @@
 \node[wlab,anchor=south,color=black!45,align=center] at ($(p1.north)+(0,0.05)$) {never\\ read};
 \node[wcall] (f) at (1.4,0) {earlier\\ call};
 \draw[black!85,very thick] (2.2,-0.6)--(2.2,0.6);
-\node[wlab,anchor=north east,text width=2.6cm,align=right] at (2.1,-0.6) {\textbf{floor}: the last successful call of the same tool on the same id};
+\node[wlab,anchor=north east,text width=3.0cm,align=right] at (2.1,-0.6) {\textbf{floor}: the last successful call of the same tool on the same id};
 \node[wold] (o1) at (2.95,0) {user};
 \node[wlab,anchor=south,color=black!45,align=center] at ($(o1.north)+(0.2,0.05)$) {not\\ searched};
 \foreach \r/\m [count=\i] in {agent/0,user/0,agent/1,user/0,agent/0,user/0,agent/1,user/0}{
@@ -32,18 +33,46 @@
 \node[wlab,anchor=south] at ($(a1.north west)!0.5!(a8.north east)+(0,0.8)$) {the last 8 user and agent messages after the floor (tool calls left out)};
 \draw[wwin] ($(a6.south west)+(0,-0.15)$)--++(0,-0.25)-|($(a8.south east)+(0,-0.15)$);
 \node[wlab,anchor=north east,color=v5amber,text width=7.0cm,align=right] at ($(a8.south east)+(0,-0.5)$) {\textbf{window}: from one message before the latest mention, up to now};
-% ---------- strip 2: schematic, no mention ----------
-\node[wtitle] at (-0.6,-4.10) {2. Schematic: no message names the id};
-\node[wcall] (g) at (1.4,-5.05) {earlier\\ call};
-\draw[black!85,very thick] (2.2,-5.65)--(2.2,-4.45);
-\node[wlab,anchor=east] at (0.65,-5.05) {floor};
-\foreach \r [count=\i] in {agent,user,agent,user,agent,user,agent,user}{
-  \node[wmsg] (b\i) at ({4.25+(\i-1)*1.3},-5.05) {\r};
+% ---------- strip 2: schematic, no mention, three cases ----------
+\node[wtitle] at (-0.6,-3.6) {2. Schematic: no message names the id. Three cases.};
+% 2a: base fallback (B50)
+\node[wlab,anchor=south west] at (-0.6,-4.25) {\textbf{2a.} Base case. Logged as \code{generic\_v5}.};
+\draw[black!85,very thick] (3.45,-5.25)--(3.45,-4.35);
+\node[wlab,anchor=east] at (3.35,-4.80) {floor};
+\foreach \r/\st [count=\i] in {agent/2,user/2,agent/2,user/2,agent/2,user/2,agent/2,user/2}{
+  \ifnum\st=0 \node[wold] (b\i) at ({4.25+(\i-1)*1.3},-4.80) {\r}; \fi
+  \ifnum\st=1 \node[wadd] (b\i) at ({4.25+(\i-1)*1.3},-4.80) {\r}; \fi
+  \ifnum\st=2 \node[wmsg] (b\i) at ({4.25+(\i-1)*1.3},-4.80) {\r}; \fi
 }
-\node[wpend] at (14.75,-5.05) {pending\\ call};
+\node[wpend] at (14.75,-4.80) {pending\\ call};
 \draw[wwin] ($(b6.south west)+(0,-0.15)$)--++(0,-0.25)-|($(b8.south east)+(0,-0.15)$);
-\node[wlab,anchor=north east,color=v5amber,text width=9.2cm,align=right] at ($(b8.south east)+(0,-0.5)$) {\textbf{fallback window}: the last agent message and the last 2~user turns. There is no retry window.};
-% ---------- strip 3: the example call ----------
+\node[wlab,anchor=north east,color=v5amber,text width=12.5cm,align=flush right] at ($(b8.south east)+(0,-0.5)$) {\textbf{fallback window}: the last agent message and the last 2~user turns};
+% 2b: a write with no id argument (W2, B50w)
+\node[wlab,anchor=south west] at (-0.6,-7.25) {\textbf{2b.} The pending call is a write with no id argument, such as transfer. Logged as \code{wide\_chat}.};
+\draw[black!85,very thick] (3.45,-8.25)--(3.45,-7.35);
+\node[wlab,anchor=east] at (3.35,-7.80) {floor};
+\foreach \r/\st [count=\i] in {agent/0,user/0,agent/1,user/1,agent/1,user/2,agent/2,user/2}{
+  \ifnum\st=0 \node[wold] (d\i) at ({4.25+(\i-1)*1.3},-7.80) {\r}; \fi
+  \ifnum\st=1 \node[wadd] (d\i) at ({4.25+(\i-1)*1.3},-7.80) {\r}; \fi
+  \ifnum\st=2 \node[wmsg] (d\i) at ({4.25+(\i-1)*1.3},-7.80) {\r}; \fi
+}
+\node[wpend] at (14.75,-7.80) {pending\\ call};
+\draw[wwin] ($(d6.south west)+(0,-0.15)$)--++(0,-0.25)-|($(d8.south east)+(0,-0.15)$);
+\node[wlab,anchor=north east,color=v5amber,text width=12.5cm,align=flush right] at ($(d8.south east)+(0,-0.5)$) {\textbf{wide chat}: the base messages plus earlier messages, newest first, up to 12,000 characters. The two oldest do not fit.};
+% 2c: a question that quotes the agent (W1, B50x)
+\node[wlab,anchor=south west] at (-0.6,-10.25) {\textbf{2c.} The question quotes the agent. Logged as \code{wide\_agent}.};
+\draw[black!85,very thick] (3.45,-11.25)--(3.45,-10.35);
+\node[wlab,anchor=east] at (3.35,-10.80) {floor};
+\foreach \r/\st [count=\i] in {agent/1,user/2,agent/1,user/2,agent/1,user/2,agent/2,user/2}{
+  \ifnum\st=0 \node[wold] (e\i) at ({4.25+(\i-1)*1.3},-10.80) {\r}; \fi
+  \ifnum\st=1 \node[wadd] (e\i) at ({4.25+(\i-1)*1.3},-10.80) {\r}; \fi
+  \ifnum\st=2 \node[wmsg] (e\i) at ({4.25+(\i-1)*1.3},-10.80) {\r}; \fi
+}
+\node[wpend] at (14.75,-10.80) {pending\\ call};
+\draw[wwin] ($(e6.south west)+(0,-0.15)$)--++(0,-0.25)-|($(e8.south east)+(0,-0.15)$);
+\node[wlab,anchor=north east,color=v5amber,text width=12.5cm,align=flush right] at ($(e8.south east)+(0,-0.5)$) {\textbf{wide agent}: the base messages plus every agent message after the floor, same cap. A mention window widens the same way.};
+% ---------- strip 3: the example call (moved down by the strip 2 rows) ----------
+\begin{scope}[yshift=-5.55cm]
 \node[wtitle] at (-0.6,-7.85) {3. The example: the confirmation question at the bag-update call on FQ8APE};
 \foreach \r/\m [count=\i] in {user/0,agent/0,user/0,agent/1,user/0,agent/1,user/0}{
   \node[wmsg] (c\i) at ({13.35-(7-\i)*1.3},-9.00) {\r};
@@ -58,6 +87,8 @@
 % ---------- key ----------
 \node[wlab,anchor=north west,text width=15.3cm] at (-0.6,-12.0) {%
   \tikz[baseline=-0.6ex]\node[wid,anchor=center]{id}; a message that names the pending call's id (step~3).\\
-  Pale boxes: messages the rule does not read. One is before the floor. The other is older than the last 8 messages, so it is not searched.};
+  \tikz[baseline=-0.6ex]\node[wadd,minimum width=0.6cm,minimum height=0.4cm,anchor=center]{}; a message added by widening (table below). The cap counts only these.\\
+  Pale boxes: messages the rule does not read. In strip~1, one is before the floor and one is older than the last 8 messages. In strip~2b, the two oldest do not fit under the cap.};
+\end{scope}
 \end{tikzpicture}
 \end{center}
