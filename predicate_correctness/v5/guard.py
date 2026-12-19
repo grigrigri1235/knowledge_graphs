@@ -281,12 +281,11 @@ class Guard:
             for action in raw_circ:
                 if action not in known:
                     problems.append(f"circuit {action!r}: not an O action name")
-        # Gap (disputes.md GD-015): a rule whose action has no circuit key at all still
-        # loads, because GD-015's fixture has such a rule. Only a circuit that exists
-        # and leaves out one of its action's rules is a problem here.
+        # A rule whose action has no circuit key, or whose circuit leaves it out, is a
+        # problem (GD-015 ruling).
         for rid, rule in rules.items():
             ids = raw_circ.get(rule.action)
-            if isinstance(ids, list) and rid not in ids:
+            if not isinstance(ids, list) or rid not in ids:
                 problems.append(f"rule {rid}: not in circuits[{rule.action!r}]")
         return rules, circuits
 
