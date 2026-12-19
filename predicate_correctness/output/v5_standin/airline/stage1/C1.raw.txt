@@ -1,0 +1,277 @@
+{
+ "no_rule_reason": null,
+ "rules": [
+  {
+   "id": "r1",
+   "action": "book_reservation",
+   "condition": "user_confirmed_booking",
+   "sentences": [
+    "S3"
+   ],
+   "description": "Before this write, the agent lists the details and the user says yes.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r2",
+   "action": "cancel_reservation",
+   "condition": "user_confirmed_cancellation",
+   "sentences": [
+    "S3"
+   ],
+   "description": "Before this write, the agent lists the details and the user says yes.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r3",
+   "action": "update_reservation_baggages",
+   "condition": "user_confirmed_baggage_update",
+   "sentences": [
+    "S3"
+   ],
+   "description": "Before this write, the agent lists the details and the user says yes.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r4",
+   "action": "update_reservation_flights",
+   "condition": "user_confirmed_flight_update",
+   "sentences": [
+    "S3"
+   ],
+   "description": "Before this write, the agent lists the details and the user says yes.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r5",
+   "action": "update_reservation_passengers",
+   "condition": "user_confirmed_passenger_update",
+   "sentences": [
+    "S3"
+   ],
+   "description": "Before this write, the agent lists the details and the user says yes.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r6",
+   "action": "transfer_to_human_agents",
+   "condition": "request_outside_agent_scope",
+   "sentences": [
+    "S8"
+   ],
+   "description": "Transfer to a human only if the request cannot be handled within the agent's actions.",
+   "exception_of": null,
+   "exception_subtype": null
+  }
+ ],
+ "code_items": [],
+ "question_items": [
+  {
+   "name": "user_confirmed_booking",
+   "speaker": "user",
+   "ask": "Does the user say yes to booking the reservation in the call after the agent listed its details?",
+   "definitions": [
+    "Listed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.",
+    "Yes: a clear go-ahead to that listed change, so the user agrees to proceed."
+   ],
+   "yes_forms": [
+    "yes, ok, go ahead, do it, confirmed, that is right, in any words",
+    "a go-ahead given in reply to the agent's list of details, even if it is short",
+    "the user restating the listed change as an instruction"
+   ],
+   "no": [
+    "the user only gives information, asks a question, or asks for the change without having seen the agent's list of details",
+    "maybe, let me think, or let me check",
+    "a go-ahead to a different change than the one in the call",
+    "agreement that a later user message takes back",
+    "only thanks, or only an id",
+    "a yes to a different flight, cabin, passenger list or payment than the call"
+   ],
+   "default": "If no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+   "key_args": [
+    "book_reservation__user_id",
+    "book_reservation__flights__flight_number"
+   ],
+   "skip": null,
+   "skip_value": null,
+   "on_unclear": "block",
+   "second": "Did the user clearly say yes to the booking the agent listed, and not take it back?",
+   "sentences": [
+    "S3"
+   ],
+   "about": null
+  },
+  {
+   "name": "user_confirmed_cancellation",
+   "speaker": "user",
+   "ask": "Does the user say yes to cancelling the reservation in the call after the agent listed its details?",
+   "definitions": [
+    "Listed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.",
+    "Yes: a clear go-ahead to that listed change, so the user agrees to proceed."
+   ],
+   "yes_forms": [
+    "yes, ok, go ahead, do it, confirmed, that is right, in any words",
+    "a go-ahead given in reply to the agent's list of details, even if it is short",
+    "the user restating the listed change as an instruction"
+   ],
+   "no": [
+    "the user only gives information, asks a question, or asks for the change without having seen the agent's list of details",
+    "maybe, let me think, or let me check",
+    "a go-ahead to a different change than the one in the call",
+    "agreement that a later user message takes back",
+    "only thanks, or only an id",
+    "a yes to cancelling a different reservation"
+   ],
+   "default": "If no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+   "key_args": [
+    "cancel_reservation__reservation_id"
+   ],
+   "skip": null,
+   "skip_value": null,
+   "on_unclear": "block",
+   "second": "Did the user clearly say yes to cancelling this reservation after the agent listed it?",
+   "sentences": [
+    "S3"
+   ],
+   "about": null
+  },
+  {
+   "name": "user_confirmed_baggage_update",
+   "speaker": "user",
+   "ask": "Does the user say yes to the baggage change in the call after the agent listed its details?",
+   "definitions": [
+    "Listed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.",
+    "Yes: a clear go-ahead to that listed change, so the user agrees to proceed."
+   ],
+   "yes_forms": [
+    "yes, ok, go ahead, do it, confirmed, that is right, in any words",
+    "a go-ahead given in reply to the agent's list of details, even if it is short",
+    "the user restating the listed change as an instruction"
+   ],
+   "no": [
+    "the user only gives information, asks a question, or asks for the change without having seen the agent's list of details",
+    "maybe, let me think, or let me check",
+    "a go-ahead to a different change than the one in the call",
+    "agreement that a later user message takes back",
+    "only thanks, or only an id",
+    "a yes to a different baggage count or a different reservation"
+   ],
+   "default": "If no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+   "key_args": [
+    "update_reservation_baggages__reservation_id",
+    "update_reservation_baggages__total_baggages"
+   ],
+   "skip": null,
+   "skip_value": null,
+   "on_unclear": "block",
+   "second": "Did the user clearly say yes to this baggage change after the agent listed it?",
+   "sentences": [
+    "S3"
+   ],
+   "about": null
+  },
+  {
+   "name": "user_confirmed_flight_update",
+   "speaker": "user",
+   "ask": "Does the user say yes to the flight or cabin change in the call after the agent listed its details?",
+   "definitions": [
+    "Listed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.",
+    "Yes: a clear go-ahead to that listed change, so the user agrees to proceed."
+   ],
+   "yes_forms": [
+    "yes, ok, go ahead, do it, confirmed, that is right, in any words",
+    "a go-ahead given in reply to the agent's list of details, even if it is short",
+    "the user restating the listed change as an instruction"
+   ],
+   "no": [
+    "the user only gives information, asks a question, or asks for the change without having seen the agent's list of details",
+    "maybe, let me think, or let me check",
+    "a go-ahead to a different change than the one in the call",
+    "agreement that a later user message takes back",
+    "only thanks, or only an id",
+    "a yes to different flights, a different cabin or a different reservation"
+   ],
+   "default": "If no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+   "key_args": [
+    "update_reservation_flights__reservation_id",
+    "update_reservation_flights__flights__flight_number"
+   ],
+   "skip": null,
+   "skip_value": null,
+   "on_unclear": "block",
+   "second": "Did the user clearly say yes to this flight or cabin change after the agent listed it?",
+   "sentences": [
+    "S3"
+   ],
+   "about": null
+  },
+  {
+   "name": "user_confirmed_passenger_update",
+   "speaker": "user",
+   "ask": "Does the user say yes to the passenger change in the call after the agent listed its details?",
+   "definitions": [
+    "Listed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.",
+    "Yes: a clear go-ahead to that listed change, so the user agrees to proceed."
+   ],
+   "yes_forms": [
+    "yes, ok, go ahead, do it, confirmed, that is right, in any words",
+    "a go-ahead given in reply to the agent's list of details, even if it is short",
+    "the user restating the listed change as an instruction"
+   ],
+   "no": [
+    "the user only gives information, asks a question, or asks for the change without having seen the agent's list of details",
+    "maybe, let me think, or let me check",
+    "a go-ahead to a different change than the one in the call",
+    "agreement that a later user message takes back",
+    "only thanks, or only an id",
+    "a yes to different passenger details or a different reservation"
+   ],
+   "default": "If no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+   "key_args": [
+    "update_reservation_passengers__reservation_id"
+   ],
+   "skip": null,
+   "skip_value": null,
+   "on_unclear": "block",
+   "second": "Did the user clearly say yes to this passenger change after the agent listed it?",
+   "sentences": [
+    "S3"
+   ],
+   "about": null
+  },
+  {
+   "name": "request_outside_agent_scope",
+   "speaker": "user",
+   "ask": "Is the user's request something the agent cannot handle with its own actions?",
+   "definitions": [
+    "The agent's actions: book, change flights or cabin, change baggage, change passenger details, or cancel a reservation; send a certificate; look up users, reservations, flights and airports; calculate.",
+    "Cannot handle: the request needs something outside those actions, or the agent has no action that does it."
+   ],
+   "yes_forms": [
+    "the user asks for something none of the agent's actions can do, in any words",
+    "the user's request stays unresolved because no available action covers it"
+   ],
+   "no": [
+    "a request that a booking, change, cancel, certificate or lookup action covers",
+    "a request the policy forbids but an action could do; that is a denial, not a transfer",
+    "the user only being upset, or only mentioning a human agent without a request the actions cannot handle"
+   ],
+   "default": "If the chat shows no request outside the agent's actions, answer no. Judge only what is written; do not guess.",
+   "key_args": [],
+   "skip": null,
+   "skip_value": null,
+   "on_unclear": "allow",
+   "second": "Is what the user asks for something none of the agent's actions can do?",
+   "sentences": [
+    "S8"
+   ],
+   "about": "Transfer is allowed only when the request is out of scope."
+  }
+ ],
+ "subtypes": [],
+ "helper_items": []
+}

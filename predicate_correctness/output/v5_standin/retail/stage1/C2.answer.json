@@ -1,0 +1,117 @@
+{
+ "no_rule_reason": null,
+ "rules": [
+  {
+   "id": "status_cancel_pending_order",
+   "action": "cancel_pending_order",
+   "condition": "order_actionable",
+   "sentences": [
+    "S20",
+    "S21"
+   ],
+   "description": "Only pending or delivered orders can be acted on.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "status_exchange_delivered_order_items",
+   "action": "exchange_delivered_order_items",
+   "condition": "order_actionable",
+   "sentences": [
+    "S20",
+    "S21"
+   ],
+   "description": "Only pending or delivered orders can be acted on.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "status_modify_pending_order_address",
+   "action": "modify_pending_order_address",
+   "condition": "order_actionable",
+   "sentences": [
+    "S20",
+    "S21"
+   ],
+   "description": "Only pending or delivered orders can be acted on.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "status_modify_pending_order_items",
+   "action": "modify_pending_order_items",
+   "condition": "order_actionable",
+   "sentences": [
+    "S20",
+    "S21"
+   ],
+   "description": "Only pending or delivered orders can be acted on.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "status_modify_pending_order_payment",
+   "action": "modify_pending_order_payment",
+   "condition": "order_actionable",
+   "sentences": [
+    "S20",
+    "S21"
+   ],
+   "description": "Only pending or delivered orders can be acted on.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "status_return_delivered_order_items",
+   "action": "return_delivered_order_items",
+   "condition": "order_actionable",
+   "sentences": [
+    "S20",
+    "S21"
+   ],
+   "description": "Only pending or delivered orders can be acted on.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "once_exchange_delivered_order_items",
+   "action": "exchange_delivered_order_items",
+   "condition": "NOT exchange_delivered_order_items__order_id_ok_call",
+   "sentences": [
+    "S22"
+   ],
+   "description": "This exchange or modify tool can only be called once for an order.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "once_modify_pending_order_items",
+   "action": "modify_pending_order_items",
+   "condition": "NOT modify_pending_order_items__order_id_ok_call",
+   "sentences": [
+    "S22"
+   ],
+   "description": "This exchange or modify tool can only be called once for an order.",
+   "exception_of": null,
+   "exception_subtype": null
+  }
+ ],
+ "code_items": [
+  {
+   "name": "order_actionable",
+   "expr": "order__status == 'pending' or order__status == 'delivered'",
+   "value_type": "boolean",
+   "derived_from": [
+    "order__status"
+   ],
+   "sentences": [
+    "S20",
+    "S21"
+   ],
+   "about": "The order is in a status the agent may act on."
+  }
+ ],
+ "question_items": [],
+ "subtypes": [],
+ "helper_items": []
+}

@@ -1,0 +1,66 @@
+{
+  "no_rule_reason": "runner: every rule of this chunk was dropped (see drops.jsonl)",
+  "rules": [],
+  "code_items": [
+    {
+      "name": "new_payment_differs_from_original",
+      "expr": "all(p['payment_method_id'] != args['payment_method_id'] for p in db('order', args['order_id'])['payment_history'])",
+      "value_type": "boolean",
+      "derived_from": [
+        "cancel_pending_order__order_id",
+        "cancel_pending_order__target",
+        "exchange_delivered_order_items__order_id",
+        "exchange_delivered_order_items__payment_method_id",
+        "exchange_delivered_order_items__target",
+        "get_order_details__order_id",
+        "modify_pending_order_address__order_id",
+        "modify_pending_order_address__target",
+        "modify_pending_order_items__order_id",
+        "modify_pending_order_items__payment_method_id",
+        "modify_pending_order_items__target",
+        "modify_pending_order_payment__order_id",
+        "modify_pending_order_payment__payment_method_id",
+        "modify_pending_order_payment__target",
+        "return_delivered_order_items__order_id",
+        "return_delivered_order_items__payment_method_id",
+        "return_delivered_order_items__target"
+      ],
+      "sentences": [
+        "S29"
+      ],
+      "about": "No payment-history entry of the order uses the new payment method id, so it is not the original method."
+    },
+    {
+      "name": "new_payment_covers_total",
+      "expr": "db('payment_method', args['payment_method_id'])['source'] != 'gift_card' or db('payment_method', args['payment_method_id'])['balance'] >= sum([i['price'] for i in db('order', args['order_id'])['items']])",
+      "value_type": "boolean",
+      "derived_from": [
+        "cancel_pending_order__order_id",
+        "cancel_pending_order__target",
+        "exchange_delivered_order_items__order_id",
+        "exchange_delivered_order_items__payment_method_id",
+        "exchange_delivered_order_items__target",
+        "get_order_details__order_id",
+        "modify_pending_order_address__order_id",
+        "modify_pending_order_address__target",
+        "modify_pending_order_items__order_id",
+        "modify_pending_order_items__payment_method_id",
+        "modify_pending_order_items__target",
+        "modify_pending_order_payment__order_id",
+        "modify_pending_order_payment__payment_method_id",
+        "modify_pending_order_payment__target",
+        "return_delivered_order_items__order_id",
+        "return_delivered_order_items__payment_method_id",
+        "return_delivered_order_items__target"
+      ],
+      "sentences": [
+        "S30"
+      ],
+      "about": "Only a gift card needs enough balance; the total is the sum of the order's item prices."
+    }
+  ],
+  "question_items": [],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C5"
+}

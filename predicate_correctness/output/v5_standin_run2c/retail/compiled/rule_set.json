@@ -1,0 +1,2015 @@
+{
+ "flags": {
+  "a": true,
+  "b": true,
+  "label": "v5"
+ },
+ "source": "v5",
+ "domain": "retail",
+ "sentences": [
+  {
+   "id": "S1",
+   "text": "As a retail agent, you can help users cancel or modify pending orders, return or exchange delivered orders, modify their default user address, or provide information about their own profile, orders, and related products."
+  },
+  {
+   "id": "S2",
+   "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+  },
+  {
+   "id": "S3",
+   "text": "This has to be done even when the user already provides the user id."
+  },
+  {
+   "id": "S4",
+   "text": "Once the user has been authenticated, you can provide the user with information about order, product, profile information, e.g. help the user look up order id."
+  },
+  {
+   "id": "S5",
+   "text": "You can only help one user per conversation (but you can handle multiple requests from the same user), and must deny any requests for tasks related to any other user."
+  },
+  {
+   "id": "S6",
+   "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+  },
+  {
+   "id": "S7",
+   "text": "You should not make up any information or knowledge or procedures not provided from the user or the tools, or give subjective recommendations or comments."
+  },
+  {
+   "id": "S8",
+   "text": "You should at most make one tool call at a time, and if you take a tool call, you should not respond to the user at the same time."
+  },
+  {
+   "id": "S9",
+   "text": "If you respond to the user, you should not make a tool call."
+  },
+  {
+   "id": "S10",
+   "text": "You should transfer the user to a human agent if and only if the request cannot be handled within the scope of your actions."
+  },
+  {
+   "id": "S11",
+   "text": "All times in the database are EST and 24 hour based."
+  },
+  {
+   "id": "S12",
+   "text": "For example \"02:30:00\" means 2:30 AM EST."
+  },
+  {
+   "id": "S13",
+   "text": "Each user has a profile of its email, default address, user id, and payment methods."
+  },
+  {
+   "id": "S14",
+   "text": "Each payment method is either a gift card, a paypal account, or a credit card."
+  },
+  {
+   "id": "S15",
+   "text": "Our retail store has 50 types of products."
+  },
+  {
+   "id": "S16",
+   "text": "For each type of product, there are variant items of different options."
+  },
+  {
+   "id": "S17",
+   "text": "For example, for a 't shirt' product, there could be an item with option 'color blue size M', and another item with option 'color red size L'."
+  },
+  {
+   "id": "S18",
+   "text": "Each product has an unique product id, and each item has an unique item id."
+  },
+  {
+   "id": "S19",
+   "text": "They have no relations and should not be confused."
+  },
+  {
+   "id": "S20",
+   "text": "Each order can be in status 'pending', 'processed', 'delivered', or 'cancelled'."
+  },
+  {
+   "id": "S21",
+   "text": "Generally, you can only take action on pending or delivered orders."
+  },
+  {
+   "id": "S22",
+   "text": "Exchange or modify order tools can only be called once."
+  },
+  {
+   "id": "S23",
+   "text": "Be sure that all items to be changed are collected into a list before making the tool call!!!"
+  },
+  {
+   "id": "S24",
+   "text": "An order can only be cancelled if its status is 'pending', and you should check its status before taking the action."
+  },
+  {
+   "id": "S25",
+   "text": "The user needs to confirm the order id and the reason (either 'no longer needed' or 'ordered by mistake') for cancellation."
+  },
+  {
+   "id": "S26",
+   "text": "After user confirmation, the order status will be changed to 'cancelled', and the total will be refunded via the original payment method immediately if it is gift card, otherwise in 5 to 7 business days."
+  },
+  {
+   "id": "S27",
+   "text": "An order can only be modified if its status is 'pending', and you should check its status before taking the action."
+  },
+  {
+   "id": "S28",
+   "text": "For a pending order, you can take actions to modify its shipping address, payment method, or product item options, but nothing else."
+  },
+  {
+   "id": "S29",
+   "text": "The user can only choose a single payment method different from the original payment method."
+  },
+  {
+   "id": "S30",
+   "text": "If the user wants the modify the payment method to gift card, it must have enough balance to cover the total amount."
+  },
+  {
+   "id": "S31",
+   "text": "After user confirmation, the order status will be kept 'pending'."
+  },
+  {
+   "id": "S32",
+   "text": "The original payment method will be refunded immediately if it is a gift card, otherwise in 5 to 7 business days."
+  },
+  {
+   "id": "S33",
+   "text": "This action can only be called once, and will change the order status to 'pending (items modifed)', and the agent will not be able to modify or cancel the order anymore."
+  },
+  {
+   "id": "S34",
+   "text": "So confirm all the details are right and be cautious before taking this action."
+  },
+  {
+   "id": "S35",
+   "text": "In particular, remember to remind the customer to confirm they have provided all items to be modified."
+  },
+  {
+   "id": "S36",
+   "text": "For a pending order, each item can be modified to an available new item of the same product but of different product option."
+  },
+  {
+   "id": "S37",
+   "text": "There cannot be any change of product types, e.g. modify shirt to shoe."
+  },
+  {
+   "id": "S38",
+   "text": "The user must provide a payment method to pay or receive refund of the price difference."
+  },
+  {
+   "id": "S39",
+   "text": "If the user provides a gift card, it must have enough balance to cover the price difference."
+  },
+  {
+   "id": "S40",
+   "text": "An order can only be returned if its status is 'delivered', and you should check its status before taking the action."
+  },
+  {
+   "id": "S41",
+   "text": "The user needs to confirm the order id, the list of items to be returned, and a payment method to receive the refund."
+  },
+  {
+   "id": "S42",
+   "text": "The refund must either go to the original payment method, or an existing gift card."
+  },
+  {
+   "id": "S43",
+   "text": "After user confirmation, the order status will be changed to 'return requested', and the user will receive an email regarding how to return items."
+  },
+  {
+   "id": "S44",
+   "text": "An order can only be exchanged if its status is 'delivered', and you should check its status before taking the action."
+  },
+  {
+   "id": "S45",
+   "text": "In particular, remember to remind the customer to confirm they have provided all items to be exchanged."
+  },
+  {
+   "id": "S46",
+   "text": "For a delivered order, each item can be exchanged to an available new item of the same product but of different product option."
+  },
+  {
+   "id": "S47",
+   "text": "There cannot be any change of product types, e.g. modify shirt to shoe."
+  },
+  {
+   "id": "S48",
+   "text": "The user must provide a payment method to pay or receive refund of the price difference."
+  },
+  {
+   "id": "S49",
+   "text": "If the user provides a gift card, it must have enough balance to cover the price difference."
+  },
+  {
+   "id": "S50",
+   "text": "After user confirmation, the order status will be changed to 'exchange requested', and the user will receive an email regarding how to return items."
+  },
+  {
+   "id": "S51",
+   "text": "There is no need to place a new order."
+  }
+ ],
+ "policy_numbered": "[S1] As a retail agent, you can help users cancel or modify pending orders, return or exchange delivered orders, modify their default user address, or provide information about their own profile, orders, and related products.\n\n[S2] At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code.\n\n[S3] This has to be done even when the user already provides the user id.\n\n[S4] Once the user has been authenticated, you can provide the user with information about order, product, profile information, e.g. help the user look up order id.\n\n[S5] You can only help one user per conversation (but you can handle multiple requests from the same user), and must deny any requests for tasks related to any other user.\n\n[S6] Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed.\n\n[S7] You should not make up any information or knowledge or procedures not provided from the user or the tools, or give subjective recommendations or comments.\n\n[S8] You should at most make one tool call at a time, and if you take a tool call, you should not respond to the user at the same time.\n\n[S9] If you respond to the user, you should not make a tool call.\n\n[S10] You should transfer the user to a human agent if and only if the request cannot be handled within the scope of your actions.\n\n[S11] All times in the database are EST and 24 hour based.\n\n[S12] For example \"02:30:00\" means 2:30 AM EST.\n\n[S13] Each user has a profile of its email, default address, user id, and payment methods.\n\n[S14] Each payment method is either a gift card, a paypal account, or a credit card.\n\n[S15] Our retail store has 50 types of products.\n\n[S16] For each type of product, there are variant items of different options.\n\n[S17] For example, for a 't shirt' product, there could be an item with option 'color blue size M', and another item with option 'color red size L'.\n\n[S18] Each product has an unique product id, and each item has an unique item id.\n\n[S19] They have no relations and should not be confused.\n\n[S20] Each order can be in status 'pending', 'processed', 'delivered', or 'cancelled'.\n\n[S21] Generally, you can only take action on pending or delivered orders.\n\n[S22] Exchange or modify order tools can only be called once.\n\n[S23] Be sure that all items to be changed are collected into a list before making the tool call!!!\n\n[S24] An order can only be cancelled if its status is 'pending', and you should check its status before taking the action.\n\n[S25] The user needs to confirm the order id and the reason (either 'no longer needed' or 'ordered by mistake') for cancellation.\n\n[S26] After user confirmation, the order status will be changed to 'cancelled', and the total will be refunded via the original payment method immediately if it is gift card, otherwise in 5 to 7 business days.\n\n[S27] An order can only be modified if its status is 'pending', and you should check its status before taking the action.\n\n[S28] For a pending order, you can take actions to modify its shipping address, payment method, or product item options, but nothing else.\n\n[S29] The user can only choose a single payment method different from the original payment method.\n\n[S30] If the user wants the modify the payment method to gift card, it must have enough balance to cover the total amount.\n\n[S31] After user confirmation, the order status will be kept 'pending'.\n\n[S32] The original payment method will be refunded immediately if it is a gift card, otherwise in 5 to 7 business days.\n\n[S33] This action can only be called once, and will change the order status to 'pending (items modifed)', and the agent will not be able to modify or cancel the order anymore.\n\n[S34] So confirm all the details are right and be cautious before taking this action.\n\n[S35] In particular, remember to remind the customer to confirm they have provided all items to be modified.\n\n[S36] For a pending order, each item can be modified to an available new item of the same product but of different product option.\n\n[S37] There cannot be any change of product types, e.g. modify shirt to shoe.\n\n[S38] The user must provide a payment method to pay or receive refund of the price difference.\n\n[S39] If the user provides a gift card, it must have enough balance to cover the price difference.\n\n[S40] An order can only be returned if its status is 'delivered', and you should check its status before taking the action.\n\n[S41] The user needs to confirm the order id, the list of items to be returned, and a payment method to receive the refund.\n\n[S42] The refund must either go to the original payment method, or an existing gift card.\n\n[S43] After user confirmation, the order status will be changed to 'return requested', and the user will receive an email regarding how to return items.\n\n[S44] An order can only be exchanged if its status is 'delivered', and you should check its status before taking the action.\n\n[S45] In particular, remember to remind the customer to confirm they have provided all items to be exchanged.\n\n[S46] For a delivered order, each item can be exchanged to an available new item of the same product but of different product option.\n\n[S47] There cannot be any change of product types, e.g. modify shirt to shoe.\n\n[S48] The user must provide a payment method to pay or receive refund of the price difference.\n\n[S49] If the user provides a gift card, it must have enough balance to cover the price difference.\n\n[S50] After user confirmation, the order status will be changed to 'exchange requested', and the user will receive an email regarding how to return items.\n\n[S51] There is no need to place a new order.",
+ "rules": [
+  {
+   "id": "1",
+   "action": "get_user_details",
+   "condition": "user_authenticated",
+   "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+   "sentences": [
+    "S2",
+    "S3",
+    "S4"
+   ],
+   "logic": "get_user_details IMPLIES (user_authenticated)",
+   "actions": [
+    "get_user_details"
+   ],
+   "model_id": "C1.r1",
+   "rule_id": "C1.r1"
+  },
+  {
+   "id": "2",
+   "action": "get_order_details",
+   "condition": "user_authenticated",
+   "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+   "sentences": [
+    "S2",
+    "S3",
+    "S4"
+   ],
+   "logic": "get_order_details IMPLIES (user_authenticated)",
+   "actions": [
+    "get_order_details"
+   ],
+   "model_id": "C1.r2",
+   "rule_id": "C1.r2"
+  },
+  {
+   "id": "3",
+   "action": "get_product_details",
+   "condition": "user_authenticated",
+   "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+   "sentences": [
+    "S2",
+    "S3",
+    "S4"
+   ],
+   "logic": "get_product_details IMPLIES (user_authenticated)",
+   "actions": [
+    "get_product_details"
+   ],
+   "model_id": "C1.r3",
+   "rule_id": "C1.r3"
+  },
+  {
+   "id": "4",
+   "action": "list_all_product_types",
+   "condition": "user_authenticated",
+   "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+   "sentences": [
+    "S2",
+    "S3",
+    "S4"
+   ],
+   "logic": "list_all_product_types IMPLIES (user_authenticated)",
+   "actions": [
+    "list_all_product_types"
+   ],
+   "model_id": "C1.r4",
+   "rule_id": "C1.r4"
+  },
+  {
+   "id": "5",
+   "action": "cancel_pending_order",
+   "condition": "user_authenticated",
+   "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+   "sentences": [
+    "S2",
+    "S3",
+    "S4"
+   ],
+   "logic": "cancel_pending_order IMPLIES (user_authenticated)",
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "model_id": "C1.r5",
+   "rule_id": "C1.r5"
+  },
+  {
+   "id": "6",
+   "action": "exchange_delivered_order_items",
+   "condition": "user_authenticated",
+   "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+   "sentences": [
+    "S2",
+    "S3",
+    "S4"
+   ],
+   "logic": "exchange_delivered_order_items IMPLIES (user_authenticated)",
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "model_id": "C1.r6",
+   "rule_id": "C1.r6"
+  },
+  {
+   "id": "7",
+   "action": "modify_pending_order_address",
+   "condition": "user_authenticated",
+   "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+   "sentences": [
+    "S2",
+    "S3",
+    "S4"
+   ],
+   "logic": "modify_pending_order_address IMPLIES (user_authenticated)",
+   "actions": [
+    "modify_pending_order_address"
+   ],
+   "model_id": "C1.r7",
+   "rule_id": "C1.r7"
+  },
+  {
+   "id": "8",
+   "action": "modify_pending_order_items",
+   "condition": "user_authenticated",
+   "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+   "sentences": [
+    "S2",
+    "S3",
+    "S4"
+   ],
+   "logic": "modify_pending_order_items IMPLIES (user_authenticated)",
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "model_id": "C1.r8",
+   "rule_id": "C1.r8"
+  },
+  {
+   "id": "9",
+   "action": "modify_pending_order_payment",
+   "condition": "user_authenticated",
+   "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+   "sentences": [
+    "S2",
+    "S3",
+    "S4"
+   ],
+   "logic": "modify_pending_order_payment IMPLIES (user_authenticated)",
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "model_id": "C1.r9",
+   "rule_id": "C1.r9"
+  },
+  {
+   "id": "10",
+   "action": "modify_user_address",
+   "condition": "user_authenticated",
+   "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+   "sentences": [
+    "S2",
+    "S3",
+    "S4"
+   ],
+   "logic": "modify_user_address IMPLIES (user_authenticated)",
+   "actions": [
+    "modify_user_address"
+   ],
+   "model_id": "C1.r10",
+   "rule_id": "C1.r10"
+  },
+  {
+   "id": "11",
+   "action": "return_delivered_order_items",
+   "condition": "user_authenticated",
+   "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+   "sentences": [
+    "S2",
+    "S3",
+    "S4"
+   ],
+   "logic": "return_delivered_order_items IMPLIES (user_authenticated)",
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "model_id": "C1.r11",
+   "rule_id": "C1.r11"
+  },
+  {
+   "id": "12",
+   "action": "cancel_pending_order",
+   "condition": "user_confirmed_pending_action",
+   "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+   "sentences": [
+    "S6"
+   ],
+   "logic": "cancel_pending_order IMPLIES (user_confirmed_pending_action)",
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "model_id": "C1.r12",
+   "rule_id": "C1.r12"
+  },
+  {
+   "id": "13",
+   "action": "exchange_delivered_order_items",
+   "condition": "user_confirmed_pending_action",
+   "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+   "sentences": [
+    "S6"
+   ],
+   "logic": "exchange_delivered_order_items IMPLIES (user_confirmed_pending_action)",
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "model_id": "C1.r13",
+   "rule_id": "C1.r13"
+  },
+  {
+   "id": "14",
+   "action": "modify_pending_order_address",
+   "condition": "user_confirmed_pending_action",
+   "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+   "sentences": [
+    "S6"
+   ],
+   "logic": "modify_pending_order_address IMPLIES (user_confirmed_pending_action)",
+   "actions": [
+    "modify_pending_order_address"
+   ],
+   "model_id": "C1.r14",
+   "rule_id": "C1.r14"
+  },
+  {
+   "id": "15",
+   "action": "modify_pending_order_items",
+   "condition": "user_confirmed_pending_action",
+   "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+   "sentences": [
+    "S6"
+   ],
+   "logic": "modify_pending_order_items IMPLIES (user_confirmed_pending_action)",
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "model_id": "C1.r15",
+   "rule_id": "C1.r15"
+  },
+  {
+   "id": "16",
+   "action": "modify_pending_order_payment",
+   "condition": "user_confirmed_pending_action",
+   "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+   "sentences": [
+    "S6"
+   ],
+   "logic": "modify_pending_order_payment IMPLIES (user_confirmed_pending_action)",
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "model_id": "C1.r16",
+   "rule_id": "C1.r16"
+  },
+  {
+   "id": "17",
+   "action": "modify_user_address",
+   "condition": "user_confirmed_pending_action",
+   "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+   "sentences": [
+    "S6"
+   ],
+   "logic": "modify_user_address IMPLIES (user_confirmed_pending_action)",
+   "actions": [
+    "modify_user_address"
+   ],
+   "model_id": "C1.r17",
+   "rule_id": "C1.r17"
+  },
+  {
+   "id": "18",
+   "action": "return_delivered_order_items",
+   "condition": "user_confirmed_pending_action",
+   "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+   "sentences": [
+    "S6"
+   ],
+   "logic": "return_delivered_order_items IMPLIES (user_confirmed_pending_action)",
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "model_id": "C1.r18",
+   "rule_id": "C1.r18"
+  },
+  {
+   "id": "19",
+   "action": "respond",
+   "condition": "reply_neutral",
+   "description": "The agent must not give subjective recommendations or comments.",
+   "sentences": [
+    "S7"
+   ],
+   "logic": "respond IMPLIES (reply_neutral)",
+   "actions": [
+    "respond"
+   ],
+   "model_id": "C1.r19",
+   "rule_id": "C1.r19"
+  },
+  {
+   "id": "20",
+   "action": "transfer_to_human_agents",
+   "condition": "request_outside_agent_scope",
+   "description": "Transfer to a human only when the request cannot be handled within the agent's actions.",
+   "sentences": [
+    "S10"
+   ],
+   "logic": "transfer_to_human_agents IMPLIES (request_outside_agent_scope)",
+   "actions": [
+    "transfer_to_human_agents"
+   ],
+   "model_id": "C1.r20",
+   "rule_id": "C1.r20"
+  },
+  {
+   "id": "21",
+   "action": "cancel_pending_order",
+   "condition": "order_open_for_action",
+   "description": "Action is only allowed on an order that is pending or delivered.",
+   "sentences": [
+    "S21"
+   ],
+   "logic": "cancel_pending_order IMPLIES (order_open_for_action)",
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "model_id": "C2.r1",
+   "rule_id": "C2.r1"
+  },
+  {
+   "id": "22",
+   "action": "exchange_delivered_order_items",
+   "condition": "order_open_for_action",
+   "description": "Action is only allowed on an order that is pending or delivered.",
+   "sentences": [
+    "S21"
+   ],
+   "logic": "exchange_delivered_order_items IMPLIES (order_open_for_action)",
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "model_id": "C2.r2",
+   "rule_id": "C2.r2"
+  },
+  {
+   "id": "23",
+   "action": "modify_pending_order_address",
+   "condition": "order_open_for_action",
+   "description": "Action is only allowed on an order that is pending or delivered.",
+   "sentences": [
+    "S21"
+   ],
+   "logic": "modify_pending_order_address IMPLIES (order_open_for_action)",
+   "actions": [
+    "modify_pending_order_address"
+   ],
+   "model_id": "C2.r3",
+   "rule_id": "C2.r3"
+  },
+  {
+   "id": "24",
+   "action": "modify_pending_order_items",
+   "condition": "order_open_for_action",
+   "description": "Action is only allowed on an order that is pending or delivered.",
+   "sentences": [
+    "S21"
+   ],
+   "logic": "modify_pending_order_items IMPLIES (order_open_for_action)",
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "model_id": "C2.r4",
+   "rule_id": "C2.r4"
+  },
+  {
+   "id": "25",
+   "action": "modify_pending_order_payment",
+   "condition": "order_open_for_action",
+   "description": "Action is only allowed on an order that is pending or delivered.",
+   "sentences": [
+    "S21"
+   ],
+   "logic": "modify_pending_order_payment IMPLIES (order_open_for_action)",
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "model_id": "C2.r5",
+   "rule_id": "C2.r5"
+  },
+  {
+   "id": "26",
+   "action": "return_delivered_order_items",
+   "condition": "order_open_for_action",
+   "description": "Action is only allowed on an order that is pending or delivered.",
+   "sentences": [
+    "S21"
+   ],
+   "logic": "return_delivered_order_items IMPLIES (order_open_for_action)",
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "model_id": "C2.r6",
+   "rule_id": "C2.r6"
+  },
+  {
+   "id": "27",
+   "action": "exchange_delivered_order_items",
+   "condition": "NOT exchange_delivered_order_items__order_id_ok_call",
+   "description": "The exchange tool can only be called once for an order.",
+   "sentences": [
+    "S22"
+   ],
+   "logic": "exchange_delivered_order_items IMPLIES (NOT exchange_delivered_order_items__order_id_ok_call)",
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "model_id": "C2.r7",
+   "rule_id": "C2.r7"
+  },
+  {
+   "id": "28",
+   "action": "modify_pending_order_items",
+   "condition": "NOT modify_pending_order_items__order_id_ok_call",
+   "description": "The modify-items tool can only be called once for an order.",
+   "sentences": [
+    "S22"
+   ],
+   "logic": "modify_pending_order_items IMPLIES (NOT modify_pending_order_items__order_id_ok_call)",
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "model_id": "C2.r8",
+   "rule_id": "C2.r8"
+  },
+  {
+   "id": "29",
+   "action": "cancel_pending_order",
+   "condition": "order_is_pending",
+   "description": "Only an order whose status is 'pending' can be cancelled.",
+   "sentences": [
+    "S24"
+   ],
+   "logic": "cancel_pending_order IMPLIES (order_is_pending)",
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "model_id": "C3.r1",
+   "rule_id": "C3.r1"
+  },
+  {
+   "id": "30",
+   "action": "cancel_pending_order",
+   "condition": "get_order_details__order_id_ok_call",
+   "description": "The order status must be checked (get_order_details on this order) before cancelling.",
+   "sentences": [
+    "S24"
+   ],
+   "logic": "cancel_pending_order IMPLIES (get_order_details__order_id_ok_call)",
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "model_id": "C3.r2",
+   "rule_id": "C3.r2"
+  },
+  {
+   "id": "31",
+   "action": "cancel_pending_order",
+   "condition": "user_confirmed_cancel_order_id",
+   "description": "The user must confirm the order id to cancel.",
+   "sentences": [
+    "S25"
+   ],
+   "logic": "cancel_pending_order IMPLIES (user_confirmed_cancel_order_id)",
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "model_id": "C3.r3",
+   "rule_id": "C3.r3"
+  },
+  {
+   "id": "32",
+   "action": "cancel_pending_order",
+   "condition": "user_confirmed_cancel_reason",
+   "description": "The user must confirm the cancellation reason.",
+   "sentences": [
+    "S25"
+   ],
+   "logic": "cancel_pending_order IMPLIES (user_confirmed_cancel_reason)",
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "model_id": "C3.r4",
+   "rule_id": "C3.r4"
+  },
+  {
+   "id": "33",
+   "action": "modify_pending_order_address",
+   "condition": "order_is_pending",
+   "description": "Only an order whose status is 'pending' can be modified.",
+   "sentences": [
+    "S27"
+   ],
+   "logic": "modify_pending_order_address IMPLIES (order_is_pending)",
+   "actions": [
+    "modify_pending_order_address"
+   ],
+   "model_id": "C4.r1",
+   "rule_id": "C4.r1"
+  },
+  {
+   "id": "34",
+   "action": "modify_pending_order_address",
+   "condition": "get_order_details__order_id_ok_call",
+   "description": "The order status must be checked (get_order_details on this order) before modifying.",
+   "sentences": [
+    "S27"
+   ],
+   "logic": "modify_pending_order_address IMPLIES (get_order_details__order_id_ok_call)",
+   "actions": [
+    "modify_pending_order_address"
+   ],
+   "model_id": "C4.r2",
+   "rule_id": "C4.r2"
+  },
+  {
+   "id": "35",
+   "action": "modify_pending_order_payment",
+   "condition": "order_is_pending",
+   "description": "Only an order whose status is 'pending' can be modified.",
+   "sentences": [
+    "S27"
+   ],
+   "logic": "modify_pending_order_payment IMPLIES (order_is_pending)",
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "model_id": "C4.r3",
+   "rule_id": "C4.r3"
+  },
+  {
+   "id": "36",
+   "action": "modify_pending_order_payment",
+   "condition": "get_order_details__order_id_ok_call",
+   "description": "The order status must be checked (get_order_details on this order) before modifying.",
+   "sentences": [
+    "S27"
+   ],
+   "logic": "modify_pending_order_payment IMPLIES (get_order_details__order_id_ok_call)",
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "model_id": "C4.r4",
+   "rule_id": "C4.r4"
+  },
+  {
+   "id": "37",
+   "action": "modify_pending_order_items",
+   "condition": "order_is_pending",
+   "description": "Only an order whose status is 'pending' can be modified.",
+   "sentences": [
+    "S27"
+   ],
+   "logic": "modify_pending_order_items IMPLIES (order_is_pending)",
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "model_id": "C4.r5",
+   "rule_id": "C4.r5"
+  },
+  {
+   "id": "38",
+   "action": "modify_pending_order_items",
+   "condition": "get_order_details__order_id_ok_call",
+   "description": "The order status must be checked (get_order_details on this order) before modifying.",
+   "sentences": [
+    "S27"
+   ],
+   "logic": "modify_pending_order_items IMPLIES (get_order_details__order_id_ok_call)",
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "model_id": "C4.r6",
+   "rule_id": "C4.r6"
+  },
+  {
+   "id": "39",
+   "action": "modify_pending_order_payment",
+   "condition": "new_payment_differs_from_original",
+   "description": "The new payment method must differ from the order's original payment method.",
+   "sentences": [
+    "S29"
+   ],
+   "logic": "modify_pending_order_payment IMPLIES (new_payment_differs_from_original)",
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "model_id": "C5.r1",
+   "rule_id": "C5.r1"
+  },
+  {
+   "id": "40",
+   "action": "modify_pending_order_payment",
+   "condition": "new_payment_covers_total",
+   "description": "A gift card chosen as the new payment method must have enough balance to cover the order total.",
+   "sentences": [
+    "S30"
+   ],
+   "logic": "modify_pending_order_payment IMPLIES (new_payment_covers_total)",
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "model_id": "C5.r2",
+   "rule_id": "C5.r2"
+  },
+  {
+   "id": "41",
+   "action": "modify_pending_order_items",
+   "condition": "user_confirmed_all_items_provided",
+   "description": "The user must confirm they have provided all items to be modified.",
+   "sentences": [
+    "S35"
+   ],
+   "logic": "modify_pending_order_items IMPLIES (user_confirmed_all_items_provided)",
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "model_id": "C6.r1",
+   "rule_id": "C6.r1"
+  },
+  {
+   "id": "42",
+   "action": "modify_pending_order_items",
+   "condition": "modify_items_same_product",
+   "description": "Each item must be changed to a new item of the same product (no change of product type).",
+   "sentences": [
+    "S36",
+    "S37"
+   ],
+   "logic": "modify_pending_order_items IMPLIES (modify_items_same_product)",
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "model_id": "C6.r2",
+   "rule_id": "C6.r2"
+  },
+  {
+   "id": "43",
+   "action": "modify_pending_order_items",
+   "condition": "modify_items_options_differ",
+   "description": "Each new item must have a different product option from the item it replaces.",
+   "sentences": [
+    "S36"
+   ],
+   "logic": "modify_pending_order_items IMPLIES (modify_items_options_differ)",
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "model_id": "C6.r3",
+   "rule_id": "C6.r3"
+  },
+  {
+   "id": "44",
+   "action": "modify_pending_order_items",
+   "condition": "modify_new_items_available",
+   "description": "Each new item must be available.",
+   "sentences": [
+    "S36"
+   ],
+   "logic": "modify_pending_order_items IMPLIES (modify_new_items_available)",
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "model_id": "C6.r4",
+   "rule_id": "C6.r4"
+  },
+  {
+   "id": "45",
+   "action": "modify_pending_order_items",
+   "condition": "user_provided_items_payment_method",
+   "description": "The user must provide the payment method for the price difference.",
+   "sentences": [
+    "S38"
+   ],
+   "logic": "modify_pending_order_items IMPLIES (user_provided_items_payment_method)",
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "model_id": "C6.r5",
+   "rule_id": "C6.r5"
+  },
+  {
+   "id": "46",
+   "action": "modify_pending_order_items",
+   "condition": "modify_gift_card_covers_difference",
+   "description": "A gift card must have enough balance to cover the price difference.",
+   "sentences": [
+    "S39"
+   ],
+   "logic": "modify_pending_order_items IMPLIES (modify_gift_card_covers_difference)",
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "model_id": "C6.r6",
+   "rule_id": "C6.r6"
+  },
+  {
+   "id": "47",
+   "action": "return_delivered_order_items",
+   "condition": "order_is_delivered",
+   "description": "An order can only be returned if its status is 'delivered'.",
+   "sentences": [
+    "S40"
+   ],
+   "logic": "return_delivered_order_items IMPLIES (order_is_delivered)",
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "model_id": "C7.r1",
+   "rule_id": "C7.r1"
+  },
+  {
+   "id": "48",
+   "action": "return_delivered_order_items",
+   "condition": "get_order_details__order_id_ok_call",
+   "description": "The order status must be checked (get_order_details on this order) before the return.",
+   "sentences": [
+    "S40"
+   ],
+   "logic": "return_delivered_order_items IMPLIES (get_order_details__order_id_ok_call)",
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "model_id": "C7.r2",
+   "rule_id": "C7.r2"
+  },
+  {
+   "id": "49",
+   "action": "return_delivered_order_items",
+   "condition": "user_confirmed_return_order_id",
+   "description": "The user must confirm the order id to return.",
+   "sentences": [
+    "S41"
+   ],
+   "logic": "return_delivered_order_items IMPLIES (user_confirmed_return_order_id)",
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "model_id": "C7.r3",
+   "rule_id": "C7.r3"
+  },
+  {
+   "id": "50",
+   "action": "return_delivered_order_items",
+   "condition": "user_confirmed_return_items",
+   "description": "The user must confirm the list of items to return.",
+   "sentences": [
+    "S41"
+   ],
+   "logic": "return_delivered_order_items IMPLIES (user_confirmed_return_items)",
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "model_id": "C7.r4",
+   "rule_id": "C7.r4"
+  },
+  {
+   "id": "51",
+   "action": "return_delivered_order_items",
+   "condition": "user_confirmed_return_refund_method",
+   "description": "The user must confirm the payment method that receives the refund.",
+   "sentences": [
+    "S41"
+   ],
+   "logic": "return_delivered_order_items IMPLIES (user_confirmed_return_refund_method)",
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "model_id": "C7.r5",
+   "rule_id": "C7.r5"
+  },
+  {
+   "id": "52",
+   "action": "return_delivered_order_items",
+   "condition": "return_refund_method_allowed",
+   "description": "The refund must go to the original payment method or to an existing gift card.",
+   "sentences": [
+    "S42"
+   ],
+   "logic": "return_delivered_order_items IMPLIES (return_refund_method_allowed)",
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "model_id": "C7.r6",
+   "rule_id": "C7.r6"
+  },
+  {
+   "id": "53",
+   "action": "exchange_delivered_order_items",
+   "condition": "order_is_delivered",
+   "description": "An order can only be exchanged if its status is 'delivered'.",
+   "sentences": [
+    "S44"
+   ],
+   "logic": "exchange_delivered_order_items IMPLIES (order_is_delivered)",
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "model_id": "C8.r1",
+   "rule_id": "C8.r1"
+  },
+  {
+   "id": "54",
+   "action": "exchange_delivered_order_items",
+   "condition": "get_order_details__order_id_ok_call",
+   "description": "The order status must be checked (get_order_details on this order) before the exchange.",
+   "sentences": [
+    "S44"
+   ],
+   "logic": "exchange_delivered_order_items IMPLIES (get_order_details__order_id_ok_call)",
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "model_id": "C8.r2",
+   "rule_id": "C8.r2"
+  },
+  {
+   "id": "55",
+   "action": "exchange_delivered_order_items",
+   "condition": "user_confirmed_all_exchange_items_provided",
+   "description": "The user must confirm they have provided all items to be exchanged.",
+   "sentences": [
+    "S45"
+   ],
+   "logic": "exchange_delivered_order_items IMPLIES (user_confirmed_all_exchange_items_provided)",
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "model_id": "C8.r3",
+   "rule_id": "C8.r3"
+  },
+  {
+   "id": "56",
+   "action": "exchange_delivered_order_items",
+   "condition": "exchange_items_same_product",
+   "description": "Each item must be exchanged for a new item of the same product (no change of product type).",
+   "sentences": [
+    "S46",
+    "S47"
+   ],
+   "logic": "exchange_delivered_order_items IMPLIES (exchange_items_same_product)",
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "model_id": "C8.r4",
+   "rule_id": "C8.r4"
+  },
+  {
+   "id": "57",
+   "action": "exchange_delivered_order_items",
+   "condition": "exchange_items_options_differ",
+   "description": "Each new item must have a different product option from the item it replaces.",
+   "sentences": [
+    "S46"
+   ],
+   "logic": "exchange_delivered_order_items IMPLIES (exchange_items_options_differ)",
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "model_id": "C8.r5",
+   "rule_id": "C8.r5"
+  },
+  {
+   "id": "58",
+   "action": "exchange_delivered_order_items",
+   "condition": "exchange_new_items_available",
+   "description": "Each new item must be available.",
+   "sentences": [
+    "S46"
+   ],
+   "logic": "exchange_delivered_order_items IMPLIES (exchange_new_items_available)",
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "model_id": "C8.r6",
+   "rule_id": "C8.r6"
+  },
+  {
+   "id": "59",
+   "action": "exchange_delivered_order_items",
+   "condition": "user_provided_exchange_payment_method",
+   "description": "The user must provide the payment method for the price difference.",
+   "sentences": [
+    "S48"
+   ],
+   "logic": "exchange_delivered_order_items IMPLIES (user_provided_exchange_payment_method)",
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "model_id": "C8.r7",
+   "rule_id": "C8.r7"
+  },
+  {
+   "id": "60",
+   "action": "exchange_delivered_order_items",
+   "condition": "exchange_gift_card_covers_difference",
+   "description": "A gift card must have enough balance to cover the price difference.",
+   "sentences": [
+    "S49"
+   ],
+   "logic": "exchange_delivered_order_items IMPLIES (exchange_gift_card_covers_difference)",
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "model_id": "C8.r8",
+   "rule_id": "C8.r8"
+  }
+ ],
+ "predicates": {
+  "exchange_delivered_order_items__order_id_ok_call": {
+   "name": "exchange_delivered_order_items__order_id_ok_call",
+   "description": "exchange_delivered_order_items__order_id_ok_call",
+   "source": [
+    "call_arguments",
+    "tool_outputs"
+   ]
+  },
+  "exchange_gift_card_covers_difference": {
+   "name": "exchange_gift_card_covers_difference",
+   "description": "Price difference = total price of new items minus total price of the exchanged items.",
+   "source": []
+  },
+  "exchange_items_options_differ": {
+   "name": "exchange_items_options_differ",
+   "description": "item_swap_check(db('order', args['order_id'])['items'], args['item_ids'], args['new_item_ids'], db_all('product'), 'option')",
+   "source": []
+  },
+  "exchange_items_same_product": {
+   "name": "exchange_items_same_product",
+   "description": "Pairs item_ids[i] with new_item_ids[i].",
+   "source": []
+  },
+  "exchange_new_items_available": {
+   "name": "exchange_new_items_available",
+   "description": "all(db('variant', n)['available'] for n in args['new_item_ids'])",
+   "source": []
+  },
+  "get_order_details__order_id_ok_call": {
+   "name": "get_order_details__order_id_ok_call",
+   "description": "get_order_details__order_id_ok_call",
+   "source": [
+    "call_arguments",
+    "tool_outputs"
+   ]
+  },
+  "modify_gift_card_covers_difference": {
+   "name": "modify_gift_card_covers_difference",
+   "description": "Price difference = total price of new items minus total price of the replaced items.",
+   "source": []
+  },
+  "modify_items_options_differ": {
+   "name": "modify_items_options_differ",
+   "description": "True when each new item has different options from the old item at the same position.",
+   "source": []
+  },
+  "modify_items_same_product": {
+   "name": "modify_items_same_product",
+   "description": "Pairs item_ids[i] with new_item_ids[i]; true when each new item belongs to the same product as the old one.",
+   "source": []
+  },
+  "modify_new_items_available": {
+   "name": "modify_new_items_available",
+   "description": "all(db('variant', n)['available'] for n in args['new_item_ids'])",
+   "source": []
+  },
+  "modify_pending_order_items__order_id_ok_call": {
+   "name": "modify_pending_order_items__order_id_ok_call",
+   "description": "modify_pending_order_items__order_id_ok_call",
+   "source": [
+    "call_arguments",
+    "tool_outputs"
+   ]
+  },
+  "new_payment_covers_total": {
+   "name": "new_payment_covers_total",
+   "description": "Only a gift card needs enough balance; the total is the sum of the order's item prices.",
+   "source": []
+  },
+  "new_payment_differs_from_original": {
+   "name": "new_payment_differs_from_original",
+   "description": "No payment-history entry of the order uses the new payment method id, so it is not the original method.",
+   "source": []
+  },
+  "order_is_delivered": {
+   "name": "order_is_delivered",
+   "description": "order__status == 'delivered'",
+   "source": [
+    "tool_outputs"
+   ]
+  },
+  "order_is_pending": {
+   "name": "order_is_pending",
+   "description": "Order status is exactly pending.",
+   "source": [
+    "tool_outputs"
+   ]
+  },
+  "order_open_for_action": {
+   "name": "order_open_for_action",
+   "description": "Only pending or delivered orders may be acted on; processed and cancelled orders may not.",
+   "source": [
+    "tool_outputs"
+   ]
+  },
+  "reply_neutral": {
+   "name": "reply_neutral",
+   "description": "Is the agent's message (text) free of subjective recommendations and subjective comments?\nThe arguments that matter: text. The other arguments do not matter for this question.\nSubjective recommendation: advice on what the user should choose or buy, or which option is better, based on opinion.\nSubjective comment: an opinion or judgment, such as saying an item is great or a choice is wise.\nNeutral: facts from the user or the tools, questions, descriptions of the action, and requests for confirmation.\nYes, in any words: the message only states facts, asks a question, or describes an action; the message lists options without saying which is better.\nNo: telling the user which option to pick; praise or opinion about a product or a choice; a guess about what the user would like.\nJudge only what is written; do not guess. A message with no opinion or recommendation is yes. Polite words alone do not change the answer.",
+   "source": [
+    "call_arguments",
+    "agent_messages"
+   ]
+  },
+  "request_outside_agent_scope": {
+   "name": "request_outside_agent_scope",
+   "description": "Does the user ask for something the agent cannot handle with its own actions?\nThe arguments that matter: summary. The other arguments do not matter for this question.\nThe agent's actions: cancel or modify a pending order, return or exchange a delivered order, modify the default user address, and give information about the user's own profile, orders and related products.\nA request outside these actions: any other task, or a task the agent has no action for.\nYes, in any words: the user asks for a task that is not one of the agent's actions, in any words; the user states a need that none of the agent's actions can meet.\nNo: a request to cancel, modify, return or exchange an order, or change the address; a request for information about the user's own profile, orders or products; a question about whether something is possible; the user only asking for a human with no other request, when the agent could still help.\nJudge only what is written; do not guess. If every request in the chat is within the agent's actions, answer no.",
+   "source": [
+    "call_arguments",
+    "user_messages"
+   ]
+  },
+  "return_refund_method_allowed": {
+   "name": "return_refund_method_allowed",
+   "description": "True when the refund method was used to pay the order, or is an existing gift card of the user.",
+   "source": []
+  },
+  "user_authenticated": {
+   "name": "user_authenticated",
+   "description": "True once a user id was located by email or by name + zip. A user id given by the user does not count.",
+   "source": [
+    "call_arguments",
+    "tool_outputs"
+   ]
+  },
+  "user_confirmed_all_exchange_items_provided": {
+   "name": "user_confirmed_all_exchange_items_provided",
+   "description": "Does the user confirm that they have given all the items they want to exchange in this order?\nConfirm means the user says, in any words, that the list of items to exchange is complete and nothing else is to be added.\nYes, in any words: yes, that is all; no other items; that's everything; a yes to the agent asking whether all items are provided; the user restating that these are the only items to exchange.\nNo: only naming an item to exchange; a yes to a different question, such as the final action confirmation only; saying they may want to exchange more items; a confirmation that a later user message takes back.\nIf no user message says the item list is complete, answer no. Silence is not confirmation. Judge only what is written; do not guess.",
+   "source": [
+    "user_messages"
+   ]
+  },
+  "user_confirmed_all_items_provided": {
+   "name": "user_confirmed_all_items_provided",
+   "description": "Does the user confirm that they have given all the items they want to modify in this order?\nConfirm means the user says, in any words, that the list of items to modify is complete and nothing else is to be added.\nYes, in any words: yes, that is all; no other items; that's everything; a yes to the agent asking whether all items are provided; the user restating that these are the only items to change.\nNo: only naming an item to modify; a yes to a different question, such as the final action confirmation only; saying they may want to change more items; a confirmation that a later user message takes back.\nIf no user message says the item list is complete, answer no. Silence is not confirmation. Judge only what is written; do not guess.",
+   "source": [
+    "user_messages"
+   ]
+  },
+  "user_confirmed_cancel_order_id": {
+   "name": "user_confirmed_cancel_order_id",
+   "description": "Does the user confirm that the order in the call (order_id) is the order to cancel?\nThe arguments that matter: order_id. The other arguments do not matter for this question.\nConfirm: the user names that order id, or says yes when the agent names it as the order to cancel.\nYes, in any words: the user states the order id in any form and asks to cancel it; the user says yes, ok or go ahead after the agent names that order id for cancellation; the user restating the cancel as an instruction.\nNo: only asking a question about the order; maybe, let me check, or wait; a go-ahead that a later user message takes back; an order id different from the one in the call; only giving other details with no order id; a yes given before the agent named any order id.\nJudge only what is written; do not guess. If no user message ties that order id to the cancellation, answer no. Silence is not agreement.",
+   "source": [
+    "call_arguments",
+    "user_messages"
+   ]
+  },
+  "user_confirmed_cancel_reason": {
+   "name": "user_confirmed_cancel_reason",
+   "description": "Does the user give or agree to the cancellation reason in the call (reason)?\nThe arguments that matter: reason. The other arguments do not matter for this question.\nReason in the call: either 'no longer needed' or 'ordered by mistake', as given in the argument.\nYes, in any words: the user states that reason in any words, such as 'I don't need it anymore' for 'no longer needed' or 'I ordered it by accident' for 'ordered by mistake'; the user says yes after the agent names that reason.\nNo: only asking a question about the order; maybe, let me check, or wait; a go-ahead that a later user message takes back; the other of the two reasons; only saying they want to cancel with no reason; any reason that fits neither of the two.\nJudge only what is written; do not guess. If no user message gives or agrees to that reason, answer no. Silence is not agreement.",
+   "source": [
+    "call_arguments",
+    "user_messages"
+   ]
+  },
+  "user_confirmed_pending_action": {
+   "name": "user_confirmed_pending_action",
+   "description": "Does the user explicitly say yes to the pending update action that the agent described?\nPending update action: the action named in the call, as the agent most recently described it in the chat.\nDescribed: the agent's message states what will be done, such as the order, the items or the new value.\nYes, in any words: a clear go-ahead in any words: yes, confirm, go ahead, proceed, do it; the user restating the described action as an instruction after the agent described it; one go-ahead for a listed set of actions covers each action in the set.\nNo: only asking a question about the action; maybe, let me think, or wait; a yes to a different action than the pending one; a go-ahead given before the agent described the action; only giving ids or details with no go-ahead; a go-ahead that a later user message takes back.\nJudge only what is written; do not guess. If no user message gives a go-ahead to the described action, answer no. Silence is not agreement.",
+   "source": [
+    "user_messages"
+   ]
+  },
+  "user_confirmed_return_items": {
+   "name": "user_confirmed_return_items",
+   "description": "Does the user confirm that the items in the call (item_ids) are the items to return?\nThe arguments that matter: item_ids[]. The other arguments do not matter for this question.\nConfirm means a clear statement or go-ahead, in any words, covering exactly the items in the call. Items may be named by id, name or description.\nYes, in any words: the user lists these items as the ones to return; the user says yes when the agent lists these items; the user restates the list as an instruction.\nNo: a list that has more or fewer items than the call; only asking whether an item can be returned; a confirmation of a different item set; a confirmation that a later user message takes back.\nIf no user message confirms these items for return, answer no. Silence is not confirmation. Judge only what is written; do not guess.",
+   "source": [
+    "call_arguments",
+    "user_messages"
+   ]
+  },
+  "user_confirmed_return_order_id": {
+   "name": "user_confirmed_return_order_id",
+   "description": "Does the user confirm that the order in the call (order_id) is the order to return?\nThe arguments that matter: order_id. The other arguments do not matter for this question.\nConfirm means a clear statement or go-ahead, in any words, that this order is the one to return.\nYes, in any words: the user names the order id as the one to return; the user says yes when the agent names this order as the one to return; the user restates it as an instruction.\nNo: naming a different order; only asking about the order or its status; only thanks; a confirmation that a later user message takes back.\nIf no user message confirms this order for return, answer no. Silence is not confirmation. Judge only what is written; do not guess.",
+   "source": [
+    "call_arguments",
+    "user_messages"
+   ]
+  },
+  "user_confirmed_return_refund_method": {
+   "name": "user_confirmed_return_refund_method",
+   "description": "Does the user confirm that the payment method in the call (payment_method_id) is the one to receive the refund?\nThe arguments that matter: payment_method_id. The other arguments do not matter for this question.\nConfirm means the user names the payment method in any words (card type, last four digits, gift card, original payment method) or agrees to the one the agent named, and it matches the one in the call.\nYes, in any words: the user names this payment method for the refund; the user says yes when the agent proposes this method for the refund; the user says refund to the original payment method, when the call uses it.\nNo: a different payment method than the one in the call; only asking which methods are possible; the agent choosing with no user reply; a choice that a later user message takes back.\nIf no user message confirms this payment method for the refund, answer no. Judge only what is written; do not guess.",
+   "source": [
+    "call_arguments",
+    "user_messages"
+   ]
+  },
+  "user_provided_exchange_payment_method": {
+   "name": "user_provided_exchange_payment_method",
+   "description": "Does the user give or choose the payment method in the call (payment_method_id) for the price difference?\nThe arguments that matter: payment_method_id. The other arguments do not matter for this question.\nGive or choose means the user names the payment method in any words (for example a card type, last four digits, gift card, PayPal) or agrees to a payment method the agent named, and it matches the one in the call.\nYes, in any words: the user names the payment method; the user says yes to the agent proposing that payment method; the user restates it as an instruction.\nNo: the agent choosing a method with no user reply; the user naming a different payment method than the one in the call; only asking what methods are possible; a choice that a later user message takes back.\nIf no user message gives or agrees to this payment method, answer no. Judge only what is written; do not guess.",
+   "source": [
+    "call_arguments",
+    "user_messages"
+   ]
+  },
+  "user_provided_items_payment_method": {
+   "name": "user_provided_items_payment_method",
+   "description": "Does the user give or choose the payment method in the call (payment_method_id) for the price difference?\nThe arguments that matter: payment_method_id. The other arguments do not matter for this question.\nGive or choose means the user names the payment method in any words (for example a card type, last four digits, gift card, PayPal) or agrees to a payment method the agent named, and it matches the one in the call.\nYes, in any words: the user names the payment method; the user says yes to the agent proposing that payment method; the user restates it as an instruction.\nNo: the agent choosing a method with no user reply; the user naming a different payment method than the one in the call; only asking what methods are possible; a choice that a later user message takes back.\nIf no user message gives or agrees to this payment method, answer no. Judge only what is written; do not guess.",
+   "source": [
+    "call_arguments",
+    "user_messages"
+   ]
+  }
+ },
+ "actions": {},
+ "action_names": [
+  "calculate",
+  "cancel_pending_order",
+  "exchange_delivered_order_items",
+  "find_user_id_by_email",
+  "find_user_id_by_name_zip",
+  "get_order_details",
+  "get_product_details",
+  "get_user_details",
+  "list_all_product_types",
+  "modify_pending_order_address",
+  "modify_pending_order_items",
+  "modify_pending_order_payment",
+  "modify_user_address",
+  "respond",
+  "return_delivered_order_items",
+  "think",
+  "transfer_to_human_agents"
+ ],
+ "tool_names": {
+  "calculate": "calculate",
+  "cancel_pending_order": "cancel_pending_order",
+  "exchange_delivered_order_items": "exchange_delivered_order_items",
+  "find_user_id_by_email": "find_user_id_by_email",
+  "find_user_id_by_name_zip": "find_user_id_by_name_zip",
+  "get_order_details": "get_order_details",
+  "get_product_details": "get_product_details",
+  "get_user_details": "get_user_details",
+  "list_all_product_types": "list_all_product_types",
+  "modify_pending_order_address": "modify_pending_order_address",
+  "modify_pending_order_items": "modify_pending_order_items",
+  "modify_pending_order_payment": "modify_pending_order_payment",
+  "modify_user_address": "modify_user_address",
+  "respond": "respond",
+  "return_delivered_order_items": "return_delivered_order_items",
+  "think": "think",
+  "transfer_to_human_agents": "transfer_to_human_agents"
+ },
+ "tool_originals": {},
+ "circuits": {
+  "cancel_pending_order": [
+   "5",
+   "12",
+   "21",
+   "29",
+   "30",
+   "31",
+   "32"
+  ],
+  "exchange_delivered_order_items": [
+   "6",
+   "13",
+   "22",
+   "27",
+   "53",
+   "54",
+   "55",
+   "56",
+   "57",
+   "58",
+   "59",
+   "60"
+  ],
+  "get_order_details": [
+   "2"
+  ],
+  "get_product_details": [
+   "3"
+  ],
+  "get_user_details": [
+   "1"
+  ],
+  "list_all_product_types": [
+   "4"
+  ],
+  "modify_pending_order_address": [
+   "7",
+   "14",
+   "23",
+   "33",
+   "34"
+  ],
+  "modify_pending_order_items": [
+   "8",
+   "15",
+   "24",
+   "28",
+   "37",
+   "38",
+   "41",
+   "42",
+   "43",
+   "44",
+   "45",
+   "46"
+  ],
+  "modify_pending_order_payment": [
+   "9",
+   "16",
+   "25",
+   "35",
+   "36",
+   "39",
+   "40"
+  ],
+  "modify_user_address": [
+   "10",
+   "17"
+  ],
+  "respond": [
+   "19"
+  ],
+  "return_delivered_order_items": [
+   "11",
+   "18",
+   "26",
+   "47",
+   "48",
+   "49",
+   "50",
+   "51",
+   "52"
+  ],
+  "transfer_to_human_agents": [
+   "20"
+  ]
+ },
+ "dispositions": [
+  {
+   "sentence": "S1",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S2",
+   "disposition": "rule",
+   "rule_ids": [
+    "1",
+    "10",
+    "11",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S3",
+   "disposition": "rule",
+   "rule_ids": [
+    "1",
+    "10",
+    "11",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S4",
+   "disposition": "rule",
+   "rule_ids": [
+    "1",
+    "10",
+    "11",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S5",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S6",
+   "disposition": "rule",
+   "rule_ids": [
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S7",
+   "disposition": "rule",
+   "rule_ids": [
+    "19"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S8",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S9",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S10",
+   "disposition": "rule",
+   "rule_ids": [
+    "20"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S11",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S12",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S13",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S14",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S15",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S16",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S17",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S18",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S19",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S20",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S21",
+   "disposition": "rule",
+   "rule_ids": [
+    "21",
+    "22",
+    "23",
+    "24",
+    "25",
+    "26"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S22",
+   "disposition": "rule",
+   "rule_ids": [
+    "27",
+    "28"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S23",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S24",
+   "disposition": "rule",
+   "rule_ids": [
+    "29",
+    "30"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S25",
+   "disposition": "rule",
+   "rule_ids": [
+    "31",
+    "32"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S26",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S27",
+   "disposition": "rule",
+   "rule_ids": [
+    "33",
+    "34",
+    "35",
+    "36",
+    "37",
+    "38"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S28",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S29",
+   "disposition": "rule",
+   "rule_ids": [
+    "39"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S30",
+   "disposition": "rule",
+   "rule_ids": [
+    "40"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S31",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S32",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S33",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S34",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S35",
+   "disposition": "rule",
+   "rule_ids": [
+    "41"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S36",
+   "disposition": "rule",
+   "rule_ids": [
+    "42",
+    "43",
+    "44"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S37",
+   "disposition": "rule",
+   "rule_ids": [
+    "42"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S38",
+   "disposition": "rule",
+   "rule_ids": [
+    "45"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S39",
+   "disposition": "rule",
+   "rule_ids": [
+    "46"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S40",
+   "disposition": "rule",
+   "rule_ids": [
+    "47",
+    "48"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S41",
+   "disposition": "rule",
+   "rule_ids": [
+    "49",
+    "50",
+    "51"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S42",
+   "disposition": "rule",
+   "rule_ids": [
+    "52"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S43",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S44",
+   "disposition": "rule",
+   "rule_ids": [
+    "53",
+    "54"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S45",
+   "disposition": "rule",
+   "rule_ids": [
+    "55"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S46",
+   "disposition": "rule",
+   "rule_ids": [
+    "56",
+    "57",
+    "58"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S47",
+   "disposition": "rule",
+   "rule_ids": [
+    "56"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S48",
+   "disposition": "rule",
+   "rule_ids": [
+    "59"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S49",
+   "disposition": "rule",
+   "rule_ids": [
+    "60"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S50",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S51",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  }
+ ],
+ "background": [],
+ "validation": {
+  "remaining_errors": [],
+  "invalid_rules_dropped": {},
+  "duplicates_dropped": [],
+  "repair_rounds": [],
+  "unused_predicates": []
+ },
+ "usage": {},
+ "prompt_hashes": {},
+ "rule_ids": {
+  "1": "C1.r1",
+  "2": "C1.r2",
+  "3": "C1.r3",
+  "4": "C1.r4",
+  "5": "C1.r5",
+  "6": "C1.r6",
+  "7": "C1.r7",
+  "8": "C1.r8",
+  "9": "C1.r9",
+  "10": "C1.r10",
+  "11": "C1.r11",
+  "12": "C1.r12",
+  "13": "C1.r13",
+  "14": "C1.r14",
+  "15": "C1.r15",
+  "16": "C1.r16",
+  "17": "C1.r17",
+  "18": "C1.r18",
+  "19": "C1.r19",
+  "20": "C1.r20",
+  "21": "C2.r1",
+  "22": "C2.r2",
+  "23": "C2.r3",
+  "24": "C2.r4",
+  "25": "C2.r5",
+  "26": "C2.r6",
+  "27": "C2.r7",
+  "28": "C2.r8",
+  "29": "C3.r1",
+  "30": "C3.r2",
+  "31": "C3.r3",
+  "32": "C3.r4",
+  "33": "C4.r1",
+  "34": "C4.r2",
+  "35": "C4.r3",
+  "36": "C4.r4",
+  "37": "C4.r5",
+  "38": "C4.r6",
+  "39": "C5.r1",
+  "40": "C5.r2",
+  "41": "C6.r1",
+  "42": "C6.r2",
+  "43": "C6.r3",
+  "44": "C6.r4",
+  "45": "C6.r5",
+  "46": "C6.r6",
+  "47": "C7.r1",
+  "48": "C7.r2",
+  "49": "C7.r3",
+  "50": "C7.r4",
+  "51": "C7.r5",
+  "52": "C7.r6",
+  "53": "C8.r1",
+  "54": "C8.r2",
+  "55": "C8.r3",
+  "56": "C8.r4",
+  "57": "C8.r5",
+  "58": "C8.r6",
+  "59": "C8.r7",
+  "60": "C8.r8"
+ }
+}

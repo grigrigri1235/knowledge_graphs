@@ -1,0 +1,200 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "modify_pending_order_items",
+      "condition": "user_confirmed_all_items_provided",
+      "sentences": [
+        "S35"
+      ],
+      "description": "The user must confirm they have provided all items to be modified.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "modify_pending_order_items",
+      "condition": "modify_items_same_product",
+      "sentences": [
+        "S36",
+        "S37"
+      ],
+      "description": "Each item must be changed to a new item of the same product (no change of product type).",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r3",
+      "action": "modify_pending_order_items",
+      "condition": "modify_items_options_differ",
+      "sentences": [
+        "S36"
+      ],
+      "description": "Each new item must have a different product option from the item it replaces.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r4",
+      "action": "modify_pending_order_items",
+      "condition": "modify_new_items_available",
+      "sentences": [
+        "S36"
+      ],
+      "description": "Each new item must be available.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r5",
+      "action": "modify_pending_order_items",
+      "condition": "user_provided_items_payment_method",
+      "sentences": [
+        "S38"
+      ],
+      "description": "The user must provide the payment method for the price difference.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r6",
+      "action": "modify_pending_order_items",
+      "condition": "modify_gift_card_covers_difference",
+      "sentences": [
+        "S39"
+      ],
+      "description": "A gift card must have enough balance to cover the price difference.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "modify_items_same_product",
+      "expr": "item_swap_check(db('order', args['order_id'])['items'], args['item_ids'], args['new_item_ids'], db_all('product'), 'product')",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S36",
+        "S37"
+      ],
+      "about": "Pairs item_ids[i] with new_item_ids[i]; true when each new item belongs to the same product as the old one."
+    },
+    {
+      "name": "modify_items_options_differ",
+      "expr": "item_swap_check(db('order', args['order_id'])['items'], args['item_ids'], args['new_item_ids'], db_all('product'), 'option')",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S36"
+      ],
+      "about": "True when each new item has different options from the old item at the same position."
+    },
+    {
+      "name": "modify_new_items_available",
+      "expr": "all(db('variant', n)['available'] for n in args['new_item_ids'])",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S36"
+      ],
+      "about": null
+    },
+    {
+      "name": "modify_gift_card_covers_difference",
+      "expr": "db('payment_method', args['payment_method_id'])['source'] != 'gift_card' or db('payment_method', args['payment_method_id'])['balance'] >= sum([db('variant', n)['price'] for n in args['new_item_ids']]) - sum([i['price'] for i in db('order', args['order_id'])['items'] if i['item_id'] in args['item_ids']])",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S39"
+      ],
+      "about": "Price difference = total price of new items minus total price of the replaced items."
+    }
+  ],
+  "question_items": [
+    {
+      "name": "user_confirmed_all_items_provided",
+      "speaker": "user",
+      "ask": "Does the user confirm that they have given all the items they want to modify in this order?",
+      "definitions": [
+        "Confirm means the user says, in any words, that the list of items to modify is complete and nothing else is to be added."
+      ],
+      "yes_forms": [
+        "yes, that is all",
+        "no other items",
+        "that's everything",
+        "a yes to the agent asking whether all items are provided",
+        "the user restating that these are the only items to change"
+      ],
+      "no": [
+        "only naming an item to modify",
+        "a yes to a different question, such as the final action confirmation only",
+        "saying they may want to change more items",
+        "a confirmation that a later user message takes back"
+      ],
+      "default": "If no user message says the item list is complete, answer no. Silence is not confirmation. Judge only what is written; do not guess.",
+      "key_args": [],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user say that the list of items to modify is complete, and not take it back?",
+      "sentences": [
+        "S35"
+      ],
+      "about": null
+    },
+    {
+      "name": "user_provided_items_payment_method",
+      "speaker": "user",
+      "ask": "Does the user give or choose the payment method in the call (payment_method_id) for the price difference?",
+      "definitions": [
+        "Give or choose means the user names the payment method in any words (for example a card type, last four digits, gift card, PayPal) or agrees to a payment method the agent named, and it matches the one in the call."
+      ],
+      "yes_forms": [
+        "the user names the payment method",
+        "the user says yes to the agent proposing that payment method",
+        "the user restates it as an instruction"
+      ],
+      "no": [
+        "the agent choosing a method with no user reply",
+        "the user naming a different payment method than the one in the call",
+        "only asking what methods are possible",
+        "a choice that a later user message takes back"
+      ],
+      "default": "If no user message gives or agrees to this payment method, answer no. Judge only what is written; do not guess.",
+      "key_args": [
+        "modify_pending_order_items__payment_method_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user clearly choose or agree to the payment method in the call?",
+      "sentences": [
+        "S38"
+      ],
+      "about": null
+    }
+  ],
+  "subtypes": [],
+  "helper_items": [
+    {
+      "name": "item_swap_check",
+      "params": [
+        "order_items",
+        "item_ids",
+        "new_item_ids",
+        "products",
+        "mode"
+      ],
+      "docstring": "Checks each item swap. item_ids[i] is replaced by new_item_ids[i]. order_items is the list of order item records, products is the list of all product records. mode 'product': True when every new item belongs to the same product as the old item. Any other mode: True when every new item has options different from the old item. Returns False on a length mismatch or an unknown item id.",
+      "python": "def item_swap_check(order_items, item_ids, new_item_ids, products, mode):\n    if len(item_ids) != len(new_item_ids):\n        return False\n    old = {}\n    for it in order_items:\n        old[it['item_id']] = it\n    new = {}\n    for p in products:\n        variants = p['variants']\n        if isinstance(variants, dict):\n            vals = list(variants.values())\n        else:\n            vals = list(variants)\n        for v in vals:\n            new[v['item_id']] = (p['product_id'], v)\n    for i in range(len(item_ids)):\n        o = old.get(item_ids[i])\n        n = new.get(new_item_ids[i])\n        if o is None or n is None:\n            return False\n        if mode == 'product':\n            if o['product_id'] != n[0]:\n                return False\n        else:\n            if o['options'] == n[1]['options']:\n                return False\n    return True\n",
+      "sentences": [
+        "S36",
+        "S37"
+      ],
+      "about": "Pairs old and new items by position."
+    }
+  ],
+  "chunk_id": "C6"
+}

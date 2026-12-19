@@ -1,0 +1,18 @@
+{"tools":[
+{"tool":"calculate","tag":"read","target_arg":null,"target_type":null,"reason":"Computes a result from a given expression."},
+{"tool":"cancel_pending_order","tag":"update","target_arg":"order_id","target_type":"order","reason":"Status changed to 'cancelled' and payment refunded; order_id names the order."},
+{"tool":"exchange_delivered_order_items","tag":"update","target_arg":"order_id","target_type":"order","reason":"Exchanges items in a delivered order; order_id names the order."},
+{"tool":"find_user_id_by_email","tag":"read","target_arg":null,"target_type":null,"reason":"Find user id by email, a lookup."},
+{"tool":"find_user_id_by_name_zip","tag":"read","target_arg":null,"target_type":null,"reason":"Find user id by name and zip, a lookup."},
+{"tool":"get_order_details","tag":"read","target_arg":null,"target_type":null,"reason":"Get the status and details of an order."},
+{"tool":"get_product_details","tag":"read","target_arg":null,"target_type":null,"reason":"Get the inventory details of a product."},
+{"tool":"get_user_details","tag":"read","target_arg":null,"target_type":null,"reason":"Get the details of a user."},
+{"tool":"list_all_product_types","tag":"read","target_arg":null,"target_type":null,"reason":"Lists product types."},
+{"tool":"modify_pending_order_address","tag":"update","target_arg":"order_id","target_type":"order","reason":"Modify the shipping address of a pending order."},
+{"tool":"modify_pending_order_items","tag":"update","target_arg":"order_id","target_type":"order","reason":"Modify items in a pending order."},
+{"tool":"modify_pending_order_payment","tag":"update","target_arg":"order_id","target_type":"order","reason":"Modify the payment method of a pending order."},
+{"tool":"modify_user_address","tag":"update","target_arg":"user_id","target_type":"user","reason":"Modify the default address of a user."},
+{"tool":"return_delivered_order_items","tag":"update","target_arg":"order_id","target_type":"order","reason":"Order status changed to 'return requested'."},
+{"tool":"think","tag":"read","target_arg":null,"target_type":null,"reason":"Says it will not obtain new information or change the database."},
+{"tool":"transfer_to_human_agents","tag":"unclear","target_arg":null,"target_type":null,"reason":"Transfers the user with a summary; no row id argument and effect on stored data not stated."}
+]}

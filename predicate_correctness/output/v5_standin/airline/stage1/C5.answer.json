@@ -1,0 +1,132 @@
+{
+ "no_rule_reason": null,
+ "rules": [
+  {
+   "id": "r1",
+   "action": "cancel_reservation",
+   "condition": "booked_within_24_hours OR airline_cancelled_a_flight OR reservation_is_business OR (reservation_has_insurance AND cancel_reason_health_or_weather)",
+   "sentences": [
+    "S42",
+    "S43",
+    "S44"
+   ],
+   "description": "Cancel only within 24 hours of booking, if the airline cancelled a flight, if business, or if insured and the reason is covered.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r2",
+   "action": "cancel_reservation",
+   "condition": "no_segment_flown",
+   "sentences": [
+    "S46",
+    "S47"
+   ],
+   "description": "Only a whole trip with no flown segment can be cancelled.",
+   "exception_of": null,
+   "exception_subtype": null
+  }
+ ],
+ "code_items": [
+  {
+   "name": "booked_within_24_hours",
+   "expr": "booked_within_hours((db('reservation', args['reservation_id']) or {}).get('created_at'), '2024-05-15 15:00:00', 24)",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S42"
+   ],
+   "about": "Reservation was created at most 24 hours before the policy's current time 2024-05-15 15:00:00."
+  },
+  {
+   "name": "airline_cancelled_a_flight",
+   "expr": "any(((db('flight', f['flight_number']) or {}).get('dates') or {}).get(f['date'], {}).get('status') == 'cancelled' for f in ((db('reservation', args['reservation_id']) or {}).get('flights') or []))",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S42"
+   ],
+   "about": "Some flight of the reservation has status cancelled on its date."
+  },
+  {
+   "name": "reservation_is_business",
+   "expr": "(db('reservation', args['reservation_id']) or {}).get('cabin') == 'business'",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S43"
+   ],
+   "about": "Business reservations can always be cancelled."
+  },
+  {
+   "name": "reservation_has_insurance",
+   "expr": "(db('reservation', args['reservation_id']) or {}).get('insurance') == 'yes'",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S43"
+   ],
+   "about": "Travel insurance was bought."
+  },
+  {
+   "name": "no_segment_flown",
+   "expr": "all((((db('flight', f['flight_number']) or {}).get('dates') or {}).get(f['date'], {}).get('status') != 'landed' and ((db('flight', f['flight_number']) or {}).get('dates') or {}).get(f['date'], {}).get('status') != 'flying') for f in ((db('reservation', args['reservation_id']) or {}).get('flights') or []))",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S46",
+    "S47"
+   ],
+   "about": "No segment of the reservation has taken off (status flying or landed)."
+  }
+ ],
+ "question_items": [
+  {
+   "name": "cancel_reason_health_or_weather",
+   "speaker": "user",
+   "ask": "Does the user give health or weather as the reason for cancelling this reservation?",
+   "definitions": [
+    "Health reason: the user or a travel companion is ill, injured or has a medical problem. Weather reason: bad weather affects the trip."
+   ],
+   "yes_forms": [
+    "the user says, in any words, that sickness, injury, a medical issue or bad weather is why they cancel",
+    "the user restates such a reason after the agent asks for the reason"
+   ],
+   "no": [
+    "change of plans, work, money or personal reasons",
+    "the airline cancelled the flight",
+    "a user who only says they have a good reason without saying what it is",
+    "a health or weather reason about something other than this cancellation, or one a later user message takes back"
+   ],
+   "default": "If no user message gives health or weather as the reason, answer no. Judge only what is written; do not guess.",
+   "key_args": [
+    "cancel_reservation__reservation_id"
+   ],
+   "skip": null,
+   "skip_value": null,
+   "on_unclear": "block",
+   "second": "Is the user's reason for cancelling a health problem or bad weather?",
+   "sentences": [
+    "S43"
+   ],
+   "about": null
+  }
+ ],
+ "subtypes": [],
+ "helper_items": [
+  {
+   "name": "booked_within_hours",
+   "params": [
+    "created_at",
+    "now_text",
+    "hours"
+   ],
+   "docstring": "True when the booking time is at most the given number of hours before the given current time. created_at and now_text are date-time texts like '2024-05-14T03:50:00' or '2024-05-14 03:50:00'; hours is a number. Returns a boolean.",
+   "python": "import datetime\n\ndef booked_within_hours(created_at, now_text, hours):\n    start = datetime.datetime.fromisoformat(str(created_at).replace(' ', 'T')[:19])\n    now = datetime.datetime.fromisoformat(str(now_text).replace(' ', 'T')[:19])\n    diff = (now - start).total_seconds() / 3600\n    return diff <= hours\n",
+   "sentences": [
+    "S42"
+   ],
+   "about": "Used with the policy time 2024-05-15 15:00:00 (S1 of chunk C1)."
+  }
+ ]
+}

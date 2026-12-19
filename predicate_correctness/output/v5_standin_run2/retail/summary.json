@@ -1,0 +1,99 @@
+{
+  "domain": "retail",
+  "status": "complete",
+  "rules": 60,
+  "facts": 30,
+  "questions": 12,
+  "helpers": 1,
+  "drops": {
+    "chunk": 0,
+    "rule": 0,
+    "code_item": 0,
+    "question_item": 0,
+    "subtype": 0,
+    "helper_item": 0,
+    "no_rule_reason": 0,
+    "stub": 9
+  },
+  "unexpected_drops": 9,
+  "dropped_rules": [],
+  "stubs": [
+    {
+      "name": "modify_items_same_product",
+      "rules": [
+        "C6.r2"
+      ],
+      "reason": "O after merge: item 'modify_items_same_product': derived_from ['modify_pending_order_items__item_ids', 'modify_pending_order_items__new_item_ids', 'modify_pending_order_items__order_id'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "modify_items_options_differ",
+      "rules": [
+        "C6.r3"
+      ],
+      "reason": "O after merge: item 'modify_items_options_differ': derived_from ['modify_pending_order_items__item_ids', 'modify_pending_order_items__new_item_ids', 'modify_pending_order_items__order_id'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "modify_new_items_available",
+      "rules": [
+        "C6.r4"
+      ],
+      "reason": "O after merge: item 'modify_new_items_available': derived_from ['modify_pending_order_items__new_item_ids'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "modify_gift_card_covers_difference",
+      "rules": [
+        "C6.r6"
+      ],
+      "reason": "O after merge: item 'modify_gift_card_covers_difference': derived_from ['modify_pending_order_items__item_ids', 'modify_pending_order_items__new_item_ids', 'modify_pending_order_items__order_id', 'modify_pending_order_items__payment_method_id'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "return_refund_method_allowed",
+      "rules": [
+        "C7.r6"
+      ],
+      "reason": "O after merge: item 'return_refund_method_allowed': derived_from ['return_delivered_order_items__order_id', 'return_delivered_order_items__payment_method_id'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "exchange_items_same_product",
+      "rules": [
+        "C8.r4"
+      ],
+      "reason": "O after merge: item 'exchange_items_same_product': derived_from ['exchange_delivered_order_items__item_ids', 'exchange_delivered_order_items__new_item_ids', 'exchange_delivered_order_items__order_id'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "exchange_items_options_differ",
+      "rules": [
+        "C8.r5"
+      ],
+      "reason": "O after merge: item 'exchange_items_options_differ': derived_from ['exchange_delivered_order_items__item_ids', 'exchange_delivered_order_items__new_item_ids', 'exchange_delivered_order_items__order_id'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "exchange_new_items_available",
+      "rules": [
+        "C8.r6"
+      ],
+      "reason": "O after merge: item 'exchange_new_items_available': derived_from ['exchange_delivered_order_items__new_item_ids'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "exchange_gift_card_covers_difference",
+      "rules": [
+        "C8.r8"
+      ],
+      "reason": "O after merge: item 'exchange_gift_card_covers_difference': derived_from ['exchange_delivered_order_items__item_ids', 'exchange_delivered_order_items__new_item_ids', 'exchange_delivered_order_items__order_id', 'exchange_delivered_order_items__payment_method_id'] must equal the O names the expr uses []"
+    }
+  ],
+  "stub_rate": 32.1,
+  "rules_reaching_stub": 15.0,
+  "max_stub_rate": 10.0,
+  "failed": true,
+  "warnings": {
+    "wording": 3,
+    "field": 0
+  },
+  "lost_sentences": [],
+  "unknown_effect_tools": [
+    "transfer_to_human_agents"
+  ],
+  "problems": [],
+  "compiled_dir": "/home/azureuser/code_projects/predicate_correctness/output/v5_standin_run2/retail/compiled"
+}

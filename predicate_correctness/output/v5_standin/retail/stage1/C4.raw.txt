@@ -1,0 +1,75 @@
+{
+ "no_rule_reason": null,
+ "rules": [
+  {
+   "id": "pending_modify_pending_order_address",
+   "action": "modify_pending_order_address",
+   "condition": "order_is_pending",
+   "sentences": [
+    "S27"
+   ],
+   "description": "An order can only be modified if its status is 'pending'.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "checked_modify_pending_order_address",
+   "action": "modify_pending_order_address",
+   "condition": "get_order_details__order_id_ok_call",
+   "sentences": [
+    "S27"
+   ],
+   "description": "The order status must have been checked (order details looked up) before modifying.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "pending_modify_pending_order_items",
+   "action": "modify_pending_order_items",
+   "condition": "order_is_pending",
+   "sentences": [
+    "S27"
+   ],
+   "description": "An order can only be modified if its status is 'pending'.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "checked_modify_pending_order_items",
+   "action": "modify_pending_order_items",
+   "condition": "get_order_details__order_id_ok_call",
+   "sentences": [
+    "S27"
+   ],
+   "description": "The order status must have been checked (order details looked up) before modifying.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "pending_modify_pending_order_payment",
+   "action": "modify_pending_order_payment",
+   "condition": "order_is_pending",
+   "sentences": [
+    "S27"
+   ],
+   "description": "An order can only be modified if its status is 'pending'.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "checked_modify_pending_order_payment",
+   "action": "modify_pending_order_payment",
+   "condition": "get_order_details__order_id_ok_call",
+   "sentences": [
+    "S27"
+   ],
+   "description": "The order status must have been checked (order details looked up) before modifying.",
+   "exception_of": null,
+   "exception_subtype": null
+  }
+ ],
+ "code_items": [],
+ "question_items": [],
+ "subtypes": [],
+ "helper_items": []
+}

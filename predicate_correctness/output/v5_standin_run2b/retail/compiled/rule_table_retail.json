@@ -1,0 +1,3760 @@
+{
+ "counts": {
+  "cannot_hold_rules": [],
+  "fact_rule_pairs": 47,
+  "facts": 17,
+  "facts_negated_in_one_rule_and_not_in_another": [],
+  "facts_with_different_blocking_values_across_rules": [],
+  "failing_rows": 47,
+  "flip_sets": 47,
+  "flip_sets_by_size": {
+   "1": 47
+  },
+  "pairs_that_never_block": [],
+  "pairs_with_both_polarities": [],
+  "pairs_with_two_blocking_values": [],
+  "rows": 94,
+  "rules": 47,
+  "rules_by_fact_count": {
+   "1": 47
+  },
+  "rules_in_no_circuit": [],
+  "rules_with_an_exception_disposition": [],
+  "rules_with_missing_sentence_ids": [],
+  "rules_without_cited_sentences": [],
+  "rules_without_dispositions": [],
+  "skipped_rules": 0
+ },
+ "row_order": "actions sorted; per action every combination of the facts (sorted names), the first fact as the most significant bit, all-false first",
+ "rules": [
+  {
+   "actions": [
+    "get_user_details"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    },
+    {
+     "id": "S4",
+     "text": "Once the user has been authenticated, you can provide the user with information about order, product, profile information, e.g. help the user look up order id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S4"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "1",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "get_user_details",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "get_user_details",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "get_user_details",
+    "actions": [
+     "get_user_details"
+    ],
+    "condition": "user_authenticated",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "id": "1",
+    "logic": "get_user_details IMPLIES (user_authenticated)",
+    "model_id": "C1.r1",
+    "rule_id": "C1.r1",
+    "sentences": [
+     "S2",
+     "S3",
+     "S4"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "get_order_details"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    },
+    {
+     "id": "S4",
+     "text": "Once the user has been authenticated, you can provide the user with information about order, product, profile information, e.g. help the user look up order id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S4"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "2",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "get_order_details",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "get_order_details",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "get_order_details",
+    "actions": [
+     "get_order_details"
+    ],
+    "condition": "user_authenticated",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "id": "2",
+    "logic": "get_order_details IMPLIES (user_authenticated)",
+    "model_id": "C1.r2",
+    "rule_id": "C1.r2",
+    "sentences": [
+     "S2",
+     "S3",
+     "S4"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "get_product_details"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    },
+    {
+     "id": "S4",
+     "text": "Once the user has been authenticated, you can provide the user with information about order, product, profile information, e.g. help the user look up order id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S4"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "3",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "get_product_details",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "get_product_details",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "get_product_details",
+    "actions": [
+     "get_product_details"
+    ],
+    "condition": "user_authenticated",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "id": "3",
+    "logic": "get_product_details IMPLIES (user_authenticated)",
+    "model_id": "C1.r3",
+    "rule_id": "C1.r3",
+    "sentences": [
+     "S2",
+     "S3",
+     "S4"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "list_all_product_types"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    },
+    {
+     "id": "S4",
+     "text": "Once the user has been authenticated, you can provide the user with information about order, product, profile information, e.g. help the user look up order id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S4"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "4",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "list_all_product_types",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "list_all_product_types",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "list_all_product_types",
+    "actions": [
+     "list_all_product_types"
+    ],
+    "condition": "user_authenticated",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "id": "4",
+    "logic": "list_all_product_types IMPLIES (user_authenticated)",
+    "model_id": "C1.r4",
+    "rule_id": "C1.r4",
+    "sentences": [
+     "S2",
+     "S3",
+     "S4"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    },
+    {
+     "id": "S4",
+     "text": "Once the user has been authenticated, you can provide the user with information about order, product, profile information, e.g. help the user look up order id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S4"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "5",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_pending_order",
+    "actions": [
+     "cancel_pending_order"
+    ],
+    "condition": "user_authenticated",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "id": "5",
+    "logic": "cancel_pending_order IMPLIES (user_authenticated)",
+    "model_id": "C1.r5",
+    "rule_id": "C1.r5",
+    "sentences": [
+     "S2",
+     "S3",
+     "S4"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    },
+    {
+     "id": "S4",
+     "text": "Once the user has been authenticated, you can provide the user with information about order, product, profile information, e.g. help the user look up order id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S4"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "6",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "exchange_delivered_order_items",
+    "actions": [
+     "exchange_delivered_order_items"
+    ],
+    "condition": "user_authenticated",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "id": "6",
+    "logic": "exchange_delivered_order_items IMPLIES (user_authenticated)",
+    "model_id": "C1.r6",
+    "rule_id": "C1.r6",
+    "sentences": [
+     "S2",
+     "S3",
+     "S4"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_address"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    },
+    {
+     "id": "S4",
+     "text": "Once the user has been authenticated, you can provide the user with information about order, product, profile information, e.g. help the user look up order id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S4"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "7",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_address",
+    "actions": [
+     "modify_pending_order_address"
+    ],
+    "condition": "user_authenticated",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "id": "7",
+    "logic": "modify_pending_order_address IMPLIES (user_authenticated)",
+    "model_id": "C1.r7",
+    "rule_id": "C1.r7",
+    "sentences": [
+     "S2",
+     "S3",
+     "S4"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    },
+    {
+     "id": "S4",
+     "text": "Once the user has been authenticated, you can provide the user with information about order, product, profile information, e.g. help the user look up order id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S4"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "8",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_items",
+    "actions": [
+     "modify_pending_order_items"
+    ],
+    "condition": "user_authenticated",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "id": "8",
+    "logic": "modify_pending_order_items IMPLIES (user_authenticated)",
+    "model_id": "C1.r8",
+    "rule_id": "C1.r8",
+    "sentences": [
+     "S2",
+     "S3",
+     "S4"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    },
+    {
+     "id": "S4",
+     "text": "Once the user has been authenticated, you can provide the user with information about order, product, profile information, e.g. help the user look up order id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S4"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "9",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_payment",
+    "actions": [
+     "modify_pending_order_payment"
+    ],
+    "condition": "user_authenticated",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "id": "9",
+    "logic": "modify_pending_order_payment IMPLIES (user_authenticated)",
+    "model_id": "C1.r9",
+    "rule_id": "C1.r9",
+    "sentences": [
+     "S2",
+     "S3",
+     "S4"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_user_address"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    },
+    {
+     "id": "S4",
+     "text": "Once the user has been authenticated, you can provide the user with information about order, product, profile information, e.g. help the user look up order id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S4"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "10",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_user_address",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "modify_user_address",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_user_address",
+    "actions": [
+     "modify_user_address"
+    ],
+    "condition": "user_authenticated",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "id": "10",
+    "logic": "modify_user_address IMPLIES (user_authenticated)",
+    "model_id": "C1.r10",
+    "rule_id": "C1.r10",
+    "sentences": [
+     "S2",
+     "S3",
+     "S4"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "user_authenticated": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    },
+    {
+     "id": "S3",
+     "text": "This has to be done even when the user already provides the user id."
+    },
+    {
+     "id": "S4",
+     "text": "Once the user has been authenticated, you can provide the user with information about order, product, profile information, e.g. help the user look up order id."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S3"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S4"
+    }
+   ],
+   "facts": [
+    "user_authenticated"
+   ],
+   "id": "11",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_authenticated": "positive"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "user_authenticated"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_authenticated"
+     ],
+     "values": {
+      "user_authenticated": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_authenticated": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "user_authenticated",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "id": "11",
+    "logic": "return_delivered_order_items IMPLIES (user_authenticated)",
+    "model_id": "C1.r11",
+    "rule_id": "C1.r11",
+    "sentences": [
+     "S2",
+     "S3",
+     "S4"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "blocking_values": {
+    "user_confirmed_pending_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "user_confirmed_pending_action"
+   ],
+   "id": "12",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_pending_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [
+      [
+       "user_confirmed_pending_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_pending_action"
+     ],
+     "values": {
+      "user_confirmed_pending_action": false
+     }
+    },
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_pending_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_pending_order",
+    "actions": [
+     "cancel_pending_order"
+    ],
+    "condition": "user_confirmed_pending_action",
+    "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+    "id": "12",
+    "logic": "cancel_pending_order IMPLIES (user_confirmed_pending_action)",
+    "model_id": "C1.r12",
+    "rule_id": "C1.r12",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "blocking_values": {
+    "user_confirmed_pending_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "user_confirmed_pending_action"
+   ],
+   "id": "13",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_pending_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [
+      [
+       "user_confirmed_pending_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_pending_action"
+     ],
+     "values": {
+      "user_confirmed_pending_action": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_pending_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "exchange_delivered_order_items",
+    "actions": [
+     "exchange_delivered_order_items"
+    ],
+    "condition": "user_confirmed_pending_action",
+    "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+    "id": "13",
+    "logic": "exchange_delivered_order_items IMPLIES (user_confirmed_pending_action)",
+    "model_id": "C1.r13",
+    "rule_id": "C1.r13",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_address"
+   ],
+   "blocking_values": {
+    "user_confirmed_pending_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "user_confirmed_pending_action"
+   ],
+   "id": "14",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_pending_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [
+      [
+       "user_confirmed_pending_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_pending_action"
+     ],
+     "values": {
+      "user_confirmed_pending_action": false
+     }
+    },
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_pending_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_address",
+    "actions": [
+     "modify_pending_order_address"
+    ],
+    "condition": "user_confirmed_pending_action",
+    "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+    "id": "14",
+    "logic": "modify_pending_order_address IMPLIES (user_confirmed_pending_action)",
+    "model_id": "C1.r14",
+    "rule_id": "C1.r14",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "blocking_values": {
+    "user_confirmed_pending_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "user_confirmed_pending_action"
+   ],
+   "id": "15",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_pending_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [
+      [
+       "user_confirmed_pending_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_pending_action"
+     ],
+     "values": {
+      "user_confirmed_pending_action": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_pending_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_items",
+    "actions": [
+     "modify_pending_order_items"
+    ],
+    "condition": "user_confirmed_pending_action",
+    "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+    "id": "15",
+    "logic": "modify_pending_order_items IMPLIES (user_confirmed_pending_action)",
+    "model_id": "C1.r15",
+    "rule_id": "C1.r15",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "blocking_values": {
+    "user_confirmed_pending_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "user_confirmed_pending_action"
+   ],
+   "id": "16",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_pending_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [
+      [
+       "user_confirmed_pending_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_pending_action"
+     ],
+     "values": {
+      "user_confirmed_pending_action": false
+     }
+    },
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_pending_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_payment",
+    "actions": [
+     "modify_pending_order_payment"
+    ],
+    "condition": "user_confirmed_pending_action",
+    "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+    "id": "16",
+    "logic": "modify_pending_order_payment IMPLIES (user_confirmed_pending_action)",
+    "model_id": "C1.r16",
+    "rule_id": "C1.r16",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_user_address"
+   ],
+   "blocking_values": {
+    "user_confirmed_pending_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "user_confirmed_pending_action"
+   ],
+   "id": "17",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_pending_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_user_address",
+     "flip_sets": [
+      [
+       "user_confirmed_pending_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_pending_action"
+     ],
+     "values": {
+      "user_confirmed_pending_action": false
+     }
+    },
+    {
+     "action": "modify_user_address",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_pending_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_user_address",
+    "actions": [
+     "modify_user_address"
+    ],
+    "condition": "user_confirmed_pending_action",
+    "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+    "id": "17",
+    "logic": "modify_user_address IMPLIES (user_confirmed_pending_action)",
+    "model_id": "C1.r17",
+    "rule_id": "C1.r17",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "user_confirmed_pending_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S6",
+     "text": "Before taking consequential actions that update the database (cancel, modify, return, exchange), you have to list the action detail and obtain explicit user confirmation (yes) to proceed."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S6"
+    }
+   ],
+   "facts": [
+    "user_confirmed_pending_action"
+   ],
+   "id": "18",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_pending_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "user_confirmed_pending_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_pending_action"
+     ],
+     "values": {
+      "user_confirmed_pending_action": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_pending_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "user_confirmed_pending_action",
+    "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+    "id": "18",
+    "logic": "return_delivered_order_items IMPLIES (user_confirmed_pending_action)",
+    "model_id": "C1.r18",
+    "rule_id": "C1.r18",
+    "sentences": [
+     "S6"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "respond"
+   ],
+   "blocking_values": {
+    "reply_neutral": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S7",
+     "text": "You should not make up any information or knowledge or procedures not provided from the user or the tools, or give subjective recommendations or comments."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S7"
+    }
+   ],
+   "facts": [
+    "reply_neutral"
+   ],
+   "id": "19",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "reply_neutral": "positive"
+   },
+   "rows": [
+    {
+     "action": "respond",
+     "flip_sets": [
+      [
+       "reply_neutral"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "reply_neutral"
+     ],
+     "values": {
+      "reply_neutral": false
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "reply_neutral": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "respond",
+    "actions": [
+     "respond"
+    ],
+    "condition": "reply_neutral",
+    "description": "The agent must not give subjective recommendations or comments.",
+    "id": "19",
+    "logic": "respond IMPLIES (reply_neutral)",
+    "model_id": "C1.r19",
+    "rule_id": "C1.r19",
+    "sentences": [
+     "S7"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "transfer_to_human_agents"
+   ],
+   "blocking_values": {
+    "request_outside_agent_scope": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S10",
+     "text": "You should transfer the user to a human agent if and only if the request cannot be handled within the scope of your actions."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S10"
+    }
+   ],
+   "facts": [
+    "request_outside_agent_scope"
+   ],
+   "id": "20",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "request_outside_agent_scope": "positive"
+   },
+   "rows": [
+    {
+     "action": "transfer_to_human_agents",
+     "flip_sets": [
+      [
+       "request_outside_agent_scope"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "request_outside_agent_scope"
+     ],
+     "values": {
+      "request_outside_agent_scope": false
+     }
+    },
+    {
+     "action": "transfer_to_human_agents",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "request_outside_agent_scope": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "transfer_to_human_agents",
+    "actions": [
+     "transfer_to_human_agents"
+    ],
+    "condition": "request_outside_agent_scope",
+    "description": "Transfer to a human only when the request cannot be handled within the agent's actions.",
+    "id": "20",
+    "logic": "transfer_to_human_agents IMPLIES (request_outside_agent_scope)",
+    "model_id": "C1.r20",
+    "rule_id": "C1.r20",
+    "sentences": [
+     "S10"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "blocking_values": {
+    "order_open_for_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S21",
+     "text": "Generally, you can only take action on pending or delivered orders."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S21"
+    }
+   ],
+   "facts": [
+    "order_open_for_action"
+   ],
+   "id": "21",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_open_for_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [
+      [
+       "order_open_for_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_open_for_action"
+     ],
+     "values": {
+      "order_open_for_action": false
+     }
+    },
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_open_for_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_pending_order",
+    "actions": [
+     "cancel_pending_order"
+    ],
+    "condition": "order_open_for_action",
+    "description": "Action is only allowed on an order that is pending or delivered.",
+    "id": "21",
+    "logic": "cancel_pending_order IMPLIES (order_open_for_action)",
+    "model_id": "C2.r1",
+    "rule_id": "C2.r1",
+    "sentences": [
+     "S21"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "blocking_values": {
+    "order_open_for_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S21",
+     "text": "Generally, you can only take action on pending or delivered orders."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S21"
+    }
+   ],
+   "facts": [
+    "order_open_for_action"
+   ],
+   "id": "22",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_open_for_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [
+      [
+       "order_open_for_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_open_for_action"
+     ],
+     "values": {
+      "order_open_for_action": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_open_for_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "exchange_delivered_order_items",
+    "actions": [
+     "exchange_delivered_order_items"
+    ],
+    "condition": "order_open_for_action",
+    "description": "Action is only allowed on an order that is pending or delivered.",
+    "id": "22",
+    "logic": "exchange_delivered_order_items IMPLIES (order_open_for_action)",
+    "model_id": "C2.r2",
+    "rule_id": "C2.r2",
+    "sentences": [
+     "S21"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_address"
+   ],
+   "blocking_values": {
+    "order_open_for_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S21",
+     "text": "Generally, you can only take action on pending or delivered orders."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S21"
+    }
+   ],
+   "facts": [
+    "order_open_for_action"
+   ],
+   "id": "23",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_open_for_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [
+      [
+       "order_open_for_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_open_for_action"
+     ],
+     "values": {
+      "order_open_for_action": false
+     }
+    },
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_open_for_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_address",
+    "actions": [
+     "modify_pending_order_address"
+    ],
+    "condition": "order_open_for_action",
+    "description": "Action is only allowed on an order that is pending or delivered.",
+    "id": "23",
+    "logic": "modify_pending_order_address IMPLIES (order_open_for_action)",
+    "model_id": "C2.r3",
+    "rule_id": "C2.r3",
+    "sentences": [
+     "S21"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "blocking_values": {
+    "order_open_for_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S21",
+     "text": "Generally, you can only take action on pending or delivered orders."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S21"
+    }
+   ],
+   "facts": [
+    "order_open_for_action"
+   ],
+   "id": "24",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_open_for_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [
+      [
+       "order_open_for_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_open_for_action"
+     ],
+     "values": {
+      "order_open_for_action": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_open_for_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_items",
+    "actions": [
+     "modify_pending_order_items"
+    ],
+    "condition": "order_open_for_action",
+    "description": "Action is only allowed on an order that is pending or delivered.",
+    "id": "24",
+    "logic": "modify_pending_order_items IMPLIES (order_open_for_action)",
+    "model_id": "C2.r4",
+    "rule_id": "C2.r4",
+    "sentences": [
+     "S21"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "blocking_values": {
+    "order_open_for_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S21",
+     "text": "Generally, you can only take action on pending or delivered orders."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S21"
+    }
+   ],
+   "facts": [
+    "order_open_for_action"
+   ],
+   "id": "25",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_open_for_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [
+      [
+       "order_open_for_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_open_for_action"
+     ],
+     "values": {
+      "order_open_for_action": false
+     }
+    },
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_open_for_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_payment",
+    "actions": [
+     "modify_pending_order_payment"
+    ],
+    "condition": "order_open_for_action",
+    "description": "Action is only allowed on an order that is pending or delivered.",
+    "id": "25",
+    "logic": "modify_pending_order_payment IMPLIES (order_open_for_action)",
+    "model_id": "C2.r5",
+    "rule_id": "C2.r5",
+    "sentences": [
+     "S21"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "order_open_for_action": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S21",
+     "text": "Generally, you can only take action on pending or delivered orders."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S21"
+    }
+   ],
+   "facts": [
+    "order_open_for_action"
+   ],
+   "id": "26",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_open_for_action": "positive"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "order_open_for_action"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_open_for_action"
+     ],
+     "values": {
+      "order_open_for_action": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_open_for_action": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "order_open_for_action",
+    "description": "Action is only allowed on an order that is pending or delivered.",
+    "id": "26",
+    "logic": "return_delivered_order_items IMPLIES (order_open_for_action)",
+    "model_id": "C2.r6",
+    "rule_id": "C2.r6",
+    "sentences": [
+     "S21"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "blocking_values": {
+    "exchange_delivered_order_items__order_id_ok_call": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S22",
+     "text": "Exchange or modify order tools can only be called once."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S22"
+    }
+   ],
+   "facts": [
+    "exchange_delivered_order_items__order_id_ok_call"
+   ],
+   "id": "27",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "exchange_delivered_order_items__order_id_ok_call": "negative"
+   },
+   "rows": [
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "exchange_delivered_order_items__order_id_ok_call": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [
+      [
+       "exchange_delivered_order_items__order_id_ok_call"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "exchange_delivered_order_items__order_id_ok_call"
+     ],
+     "values": {
+      "exchange_delivered_order_items__order_id_ok_call": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "exchange_delivered_order_items",
+    "actions": [
+     "exchange_delivered_order_items"
+    ],
+    "condition": "NOT exchange_delivered_order_items__order_id_ok_call",
+    "description": "The exchange tool can only be called once for an order.",
+    "id": "27",
+    "logic": "exchange_delivered_order_items IMPLIES (NOT exchange_delivered_order_items__order_id_ok_call)",
+    "model_id": "C2.r7",
+    "rule_id": "C2.r7",
+    "sentences": [
+     "S22"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "blocking_values": {
+    "modify_pending_order_items__order_id_ok_call": [
+     true
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S22",
+     "text": "Exchange or modify order tools can only be called once."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S22"
+    }
+   ],
+   "facts": [
+    "modify_pending_order_items__order_id_ok_call"
+   ],
+   "id": "28",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "modify_pending_order_items__order_id_ok_call": "negative"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "modify_pending_order_items__order_id_ok_call": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [
+      [
+       "modify_pending_order_items__order_id_ok_call"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "modify_pending_order_items__order_id_ok_call"
+     ],
+     "values": {
+      "modify_pending_order_items__order_id_ok_call": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_items",
+    "actions": [
+     "modify_pending_order_items"
+    ],
+    "condition": "NOT modify_pending_order_items__order_id_ok_call",
+    "description": "The modify-items tool can only be called once for an order.",
+    "id": "28",
+    "logic": "modify_pending_order_items IMPLIES (NOT modify_pending_order_items__order_id_ok_call)",
+    "model_id": "C2.r8",
+    "rule_id": "C2.r8",
+    "sentences": [
+     "S22"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "blocking_values": {
+    "order_is_pending": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S24",
+     "text": "An order can only be cancelled if its status is 'pending', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S24"
+    }
+   ],
+   "facts": [
+    "order_is_pending"
+   ],
+   "id": "29",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_is_pending": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [
+      [
+       "order_is_pending"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_is_pending"
+     ],
+     "values": {
+      "order_is_pending": false
+     }
+    },
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_is_pending": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_pending_order",
+    "actions": [
+     "cancel_pending_order"
+    ],
+    "condition": "order_is_pending",
+    "description": "Only an order whose status is 'pending' can be cancelled.",
+    "id": "29",
+    "logic": "cancel_pending_order IMPLIES (order_is_pending)",
+    "model_id": "C3.r1",
+    "rule_id": "C3.r1",
+    "sentences": [
+     "S24"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "blocking_values": {
+    "get_order_details__order_id_ok_call": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S24",
+     "text": "An order can only be cancelled if its status is 'pending', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S24"
+    }
+   ],
+   "facts": [
+    "get_order_details__order_id_ok_call"
+   ],
+   "id": "30",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "get_order_details__order_id_ok_call": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [
+      [
+       "get_order_details__order_id_ok_call"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "get_order_details__order_id_ok_call"
+     ],
+     "values": {
+      "get_order_details__order_id_ok_call": false
+     }
+    },
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "get_order_details__order_id_ok_call": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_pending_order",
+    "actions": [
+     "cancel_pending_order"
+    ],
+    "condition": "get_order_details__order_id_ok_call",
+    "description": "The order status must be checked (get_order_details on this order) before cancelling.",
+    "id": "30",
+    "logic": "cancel_pending_order IMPLIES (get_order_details__order_id_ok_call)",
+    "model_id": "C3.r2",
+    "rule_id": "C3.r2",
+    "sentences": [
+     "S24"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "blocking_values": {
+    "user_confirmed_cancel_order_id": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S25",
+     "text": "The user needs to confirm the order id and the reason (either 'no longer needed' or 'ordered by mistake') for cancellation."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S25"
+    }
+   ],
+   "facts": [
+    "user_confirmed_cancel_order_id"
+   ],
+   "id": "31",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_cancel_order_id": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [
+      [
+       "user_confirmed_cancel_order_id"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_cancel_order_id"
+     ],
+     "values": {
+      "user_confirmed_cancel_order_id": false
+     }
+    },
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_cancel_order_id": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_pending_order",
+    "actions": [
+     "cancel_pending_order"
+    ],
+    "condition": "user_confirmed_cancel_order_id",
+    "description": "The user must confirm the order id to cancel.",
+    "id": "31",
+    "logic": "cancel_pending_order IMPLIES (user_confirmed_cancel_order_id)",
+    "model_id": "C3.r3",
+    "rule_id": "C3.r3",
+    "sentences": [
+     "S25"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "blocking_values": {
+    "user_confirmed_cancel_reason": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S25",
+     "text": "The user needs to confirm the order id and the reason (either 'no longer needed' or 'ordered by mistake') for cancellation."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S25"
+    }
+   ],
+   "facts": [
+    "user_confirmed_cancel_reason"
+   ],
+   "id": "32",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_cancel_reason": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [
+      [
+       "user_confirmed_cancel_reason"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_cancel_reason"
+     ],
+     "values": {
+      "user_confirmed_cancel_reason": false
+     }
+    },
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_cancel_reason": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_pending_order",
+    "actions": [
+     "cancel_pending_order"
+    ],
+    "condition": "user_confirmed_cancel_reason",
+    "description": "The user must confirm the cancellation reason.",
+    "id": "32",
+    "logic": "cancel_pending_order IMPLIES (user_confirmed_cancel_reason)",
+    "model_id": "C3.r4",
+    "rule_id": "C3.r4",
+    "sentences": [
+     "S25"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_address"
+   ],
+   "blocking_values": {
+    "order_is_pending": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S27",
+     "text": "An order can only be modified if its status is 'pending', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S27"
+    }
+   ],
+   "facts": [
+    "order_is_pending"
+   ],
+   "id": "33",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_is_pending": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [
+      [
+       "order_is_pending"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_is_pending"
+     ],
+     "values": {
+      "order_is_pending": false
+     }
+    },
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_is_pending": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_address",
+    "actions": [
+     "modify_pending_order_address"
+    ],
+    "condition": "order_is_pending",
+    "description": "Only an order whose status is 'pending' can be modified.",
+    "id": "33",
+    "logic": "modify_pending_order_address IMPLIES (order_is_pending)",
+    "model_id": "C4.r1",
+    "rule_id": "C4.r1",
+    "sentences": [
+     "S27"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_address"
+   ],
+   "blocking_values": {
+    "get_order_details__order_id_ok_call": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S27",
+     "text": "An order can only be modified if its status is 'pending', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S27"
+    }
+   ],
+   "facts": [
+    "get_order_details__order_id_ok_call"
+   ],
+   "id": "34",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "get_order_details__order_id_ok_call": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [
+      [
+       "get_order_details__order_id_ok_call"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "get_order_details__order_id_ok_call"
+     ],
+     "values": {
+      "get_order_details__order_id_ok_call": false
+     }
+    },
+    {
+     "action": "modify_pending_order_address",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "get_order_details__order_id_ok_call": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_address",
+    "actions": [
+     "modify_pending_order_address"
+    ],
+    "condition": "get_order_details__order_id_ok_call",
+    "description": "The order status must be checked (get_order_details on this order) before modifying.",
+    "id": "34",
+    "logic": "modify_pending_order_address IMPLIES (get_order_details__order_id_ok_call)",
+    "model_id": "C4.r2",
+    "rule_id": "C4.r2",
+    "sentences": [
+     "S27"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "blocking_values": {
+    "order_is_pending": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S27",
+     "text": "An order can only be modified if its status is 'pending', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S27"
+    }
+   ],
+   "facts": [
+    "order_is_pending"
+   ],
+   "id": "35",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_is_pending": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [
+      [
+       "order_is_pending"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_is_pending"
+     ],
+     "values": {
+      "order_is_pending": false
+     }
+    },
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_is_pending": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_payment",
+    "actions": [
+     "modify_pending_order_payment"
+    ],
+    "condition": "order_is_pending",
+    "description": "Only an order whose status is 'pending' can be modified.",
+    "id": "35",
+    "logic": "modify_pending_order_payment IMPLIES (order_is_pending)",
+    "model_id": "C4.r3",
+    "rule_id": "C4.r3",
+    "sentences": [
+     "S27"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_payment"
+   ],
+   "blocking_values": {
+    "get_order_details__order_id_ok_call": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S27",
+     "text": "An order can only be modified if its status is 'pending', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S27"
+    }
+   ],
+   "facts": [
+    "get_order_details__order_id_ok_call"
+   ],
+   "id": "36",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "get_order_details__order_id_ok_call": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [
+      [
+       "get_order_details__order_id_ok_call"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "get_order_details__order_id_ok_call"
+     ],
+     "values": {
+      "get_order_details__order_id_ok_call": false
+     }
+    },
+    {
+     "action": "modify_pending_order_payment",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "get_order_details__order_id_ok_call": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_payment",
+    "actions": [
+     "modify_pending_order_payment"
+    ],
+    "condition": "get_order_details__order_id_ok_call",
+    "description": "The order status must be checked (get_order_details on this order) before modifying.",
+    "id": "36",
+    "logic": "modify_pending_order_payment IMPLIES (get_order_details__order_id_ok_call)",
+    "model_id": "C4.r4",
+    "rule_id": "C4.r4",
+    "sentences": [
+     "S27"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "blocking_values": {
+    "order_is_pending": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S27",
+     "text": "An order can only be modified if its status is 'pending', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S27"
+    }
+   ],
+   "facts": [
+    "order_is_pending"
+   ],
+   "id": "37",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_is_pending": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [
+      [
+       "order_is_pending"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_is_pending"
+     ],
+     "values": {
+      "order_is_pending": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_is_pending": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_items",
+    "actions": [
+     "modify_pending_order_items"
+    ],
+    "condition": "order_is_pending",
+    "description": "Only an order whose status is 'pending' can be modified.",
+    "id": "37",
+    "logic": "modify_pending_order_items IMPLIES (order_is_pending)",
+    "model_id": "C4.r5",
+    "rule_id": "C4.r5",
+    "sentences": [
+     "S27"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "blocking_values": {
+    "get_order_details__order_id_ok_call": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S27",
+     "text": "An order can only be modified if its status is 'pending', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S27"
+    }
+   ],
+   "facts": [
+    "get_order_details__order_id_ok_call"
+   ],
+   "id": "38",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "get_order_details__order_id_ok_call": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [
+      [
+       "get_order_details__order_id_ok_call"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "get_order_details__order_id_ok_call"
+     ],
+     "values": {
+      "get_order_details__order_id_ok_call": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "get_order_details__order_id_ok_call": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_items",
+    "actions": [
+     "modify_pending_order_items"
+    ],
+    "condition": "get_order_details__order_id_ok_call",
+    "description": "The order status must be checked (get_order_details on this order) before modifying.",
+    "id": "38",
+    "logic": "modify_pending_order_items IMPLIES (get_order_details__order_id_ok_call)",
+    "model_id": "C4.r6",
+    "rule_id": "C4.r6",
+    "sentences": [
+     "S27"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "modify_pending_order_items"
+   ],
+   "blocking_values": {
+    "user_confirmed_all_items_provided": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S35",
+     "text": "In particular, remember to remind the customer to confirm they have provided all items to be modified."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S35"
+    }
+   ],
+   "facts": [
+    "user_confirmed_all_items_provided"
+   ],
+   "id": "39",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_all_items_provided": "positive"
+   },
+   "rows": [
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [
+      [
+       "user_confirmed_all_items_provided"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_all_items_provided"
+     ],
+     "values": {
+      "user_confirmed_all_items_provided": false
+     }
+    },
+    {
+     "action": "modify_pending_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_all_items_provided": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "modify_pending_order_items",
+    "actions": [
+     "modify_pending_order_items"
+    ],
+    "condition": "user_confirmed_all_items_provided",
+    "description": "The user must confirm they have provided all items to be modified.",
+    "id": "39",
+    "logic": "modify_pending_order_items IMPLIES (user_confirmed_all_items_provided)",
+    "model_id": "C6.r4",
+    "rule_id": "C6.r4",
+    "sentences": [
+     "S35"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "order_is_delivered": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S40",
+     "text": "An order can only be returned if its status is 'delivered', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S40"
+    }
+   ],
+   "facts": [
+    "order_is_delivered"
+   ],
+   "id": "40",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_is_delivered": "positive"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "order_is_delivered"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_is_delivered"
+     ],
+     "values": {
+      "order_is_delivered": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_is_delivered": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "order_is_delivered",
+    "description": "Only an order whose status is 'delivered' can be returned.",
+    "id": "40",
+    "logic": "return_delivered_order_items IMPLIES (order_is_delivered)",
+    "model_id": "C7.r1",
+    "rule_id": "C7.r1",
+    "sentences": [
+     "S40"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "get_order_details__order_id_ok_call": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S40",
+     "text": "An order can only be returned if its status is 'delivered', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S40"
+    }
+   ],
+   "facts": [
+    "get_order_details__order_id_ok_call"
+   ],
+   "id": "41",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "get_order_details__order_id_ok_call": "positive"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "get_order_details__order_id_ok_call"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "get_order_details__order_id_ok_call"
+     ],
+     "values": {
+      "get_order_details__order_id_ok_call": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "get_order_details__order_id_ok_call": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "get_order_details__order_id_ok_call",
+    "description": "The order status must be checked (get_order_details on this order) before returning.",
+    "id": "41",
+    "logic": "return_delivered_order_items IMPLIES (get_order_details__order_id_ok_call)",
+    "model_id": "C7.r2",
+    "rule_id": "C7.r2",
+    "sentences": [
+     "S40"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "user_confirmed_return_order_id": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S41",
+     "text": "The user needs to confirm the order id, the list of items to be returned, and a payment method to receive the refund."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S41"
+    }
+   ],
+   "facts": [
+    "user_confirmed_return_order_id"
+   ],
+   "id": "42",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_return_order_id": "positive"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "user_confirmed_return_order_id"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_return_order_id"
+     ],
+     "values": {
+      "user_confirmed_return_order_id": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_return_order_id": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "user_confirmed_return_order_id",
+    "description": "The user must confirm the order id to return.",
+    "id": "42",
+    "logic": "return_delivered_order_items IMPLIES (user_confirmed_return_order_id)",
+    "model_id": "C7.r3",
+    "rule_id": "C7.r3",
+    "sentences": [
+     "S41"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "user_confirmed_return_items": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S41",
+     "text": "The user needs to confirm the order id, the list of items to be returned, and a payment method to receive the refund."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S41"
+    }
+   ],
+   "facts": [
+    "user_confirmed_return_items"
+   ],
+   "id": "43",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_return_items": "positive"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "user_confirmed_return_items"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_return_items"
+     ],
+     "values": {
+      "user_confirmed_return_items": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_return_items": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "user_confirmed_return_items",
+    "description": "The user must confirm the list of items to return.",
+    "id": "43",
+    "logic": "return_delivered_order_items IMPLIES (user_confirmed_return_items)",
+    "model_id": "C7.r4",
+    "rule_id": "C7.r4",
+    "sentences": [
+     "S41"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "user_confirmed_return_refund_method": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S41",
+     "text": "The user needs to confirm the order id, the list of items to be returned, and a payment method to receive the refund."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S41"
+    }
+   ],
+   "facts": [
+    "user_confirmed_return_refund_method"
+   ],
+   "id": "44",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_return_refund_method": "positive"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "user_confirmed_return_refund_method"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_return_refund_method"
+     ],
+     "values": {
+      "user_confirmed_return_refund_method": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_return_refund_method": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "user_confirmed_return_refund_method",
+    "description": "The user must confirm the payment method to receive the refund.",
+    "id": "44",
+    "logic": "return_delivered_order_items IMPLIES (user_confirmed_return_refund_method)",
+    "model_id": "C7.r5",
+    "rule_id": "C7.r5",
+    "sentences": [
+     "S41"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "blocking_values": {
+    "order_is_delivered": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S44",
+     "text": "An order can only be exchanged if its status is 'delivered', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S44"
+    }
+   ],
+   "facts": [
+    "order_is_delivered"
+   ],
+   "id": "45",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_is_delivered": "positive"
+   },
+   "rows": [
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [
+      [
+       "order_is_delivered"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_is_delivered"
+     ],
+     "values": {
+      "order_is_delivered": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_is_delivered": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "exchange_delivered_order_items",
+    "actions": [
+     "exchange_delivered_order_items"
+    ],
+    "condition": "order_is_delivered",
+    "description": "Only an order whose status is 'delivered' can be exchanged.",
+    "id": "45",
+    "logic": "exchange_delivered_order_items IMPLIES (order_is_delivered)",
+    "model_id": "C8.r1",
+    "rule_id": "C8.r1",
+    "sentences": [
+     "S44"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "blocking_values": {
+    "get_order_details__order_id_ok_call": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S44",
+     "text": "An order can only be exchanged if its status is 'delivered', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S44"
+    }
+   ],
+   "facts": [
+    "get_order_details__order_id_ok_call"
+   ],
+   "id": "46",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "get_order_details__order_id_ok_call": "positive"
+   },
+   "rows": [
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [
+      [
+       "get_order_details__order_id_ok_call"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "get_order_details__order_id_ok_call"
+     ],
+     "values": {
+      "get_order_details__order_id_ok_call": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "get_order_details__order_id_ok_call": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "exchange_delivered_order_items",
+    "actions": [
+     "exchange_delivered_order_items"
+    ],
+    "condition": "get_order_details__order_id_ok_call",
+    "description": "The order status must be checked (get_order_details on this order) before exchanging.",
+    "id": "46",
+    "logic": "exchange_delivered_order_items IMPLIES (get_order_details__order_id_ok_call)",
+    "model_id": "C8.r2",
+    "rule_id": "C8.r2",
+    "sentences": [
+     "S44"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "exchange_delivered_order_items"
+   ],
+   "blocking_values": {
+    "user_confirmed_all_exchange_items_provided": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S45",
+     "text": "In particular, remember to remind the customer to confirm they have provided all items to be exchanged."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S45"
+    }
+   ],
+   "facts": [
+    "user_confirmed_all_exchange_items_provided"
+   ],
+   "id": "47",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_all_exchange_items_provided": "positive"
+   },
+   "rows": [
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [
+      [
+       "user_confirmed_all_exchange_items_provided"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_all_exchange_items_provided"
+     ],
+     "values": {
+      "user_confirmed_all_exchange_items_provided": false
+     }
+    },
+    {
+     "action": "exchange_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_all_exchange_items_provided": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "exchange_delivered_order_items",
+    "actions": [
+     "exchange_delivered_order_items"
+    ],
+    "condition": "user_confirmed_all_exchange_items_provided",
+    "description": "The user must confirm they have provided all items to be exchanged.",
+    "id": "47",
+    "logic": "exchange_delivered_order_items IMPLIES (user_confirmed_all_exchange_items_provided)",
+    "model_id": "C8.r3",
+    "rule_id": "C8.r3",
+    "sentences": [
+     "S45"
+    ]
+   }
+  }
+ ],
+ "skipped": [],
+ "source": {
+  "path": "output/v5_standin_run2b/retail/compiled/rule_set.json",
+  "sha256": "42c4ff9cf4b7dca38c4583d6d6fd8a8d95ac2f3cabd410eb760f77f93f81d42c"
+ },
+ "version": 1
+}

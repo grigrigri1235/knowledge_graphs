@@ -1,0 +1,1950 @@
+{
+  "schema_version": 1,
+  "domain": "airline",
+  "about": "Layer 0 built by tracker.extract.stage0 (code only). Thresholds: enum <= 10 distinct strings seen >= 3x each; free-key map when a key is not an identifier or > 20 keys; foreign key when >= 0.9 of a field's distinct values are ids of one type (value overlap). Arg refers_to by arg name vs id/foreign-key field names. Read/write labels come from the given tags or tagger; missing = write. Effect: from the tagger (update with a checked target_arg, create, else unknown = no effect). Every tool is an action (kind read/write) plus the generic respond(text). Names are lower snake_case; `original` keeps the source name.",
+  "types": [
+    {
+      "name": "flight",
+      "id_field": "flight_number",
+      "fields": [
+        {
+          "path": "flight_number",
+          "value_type": "string"
+        },
+        {
+          "path": "origin",
+          "value_type": "string"
+        },
+        {
+          "path": "destination",
+          "value_type": "string"
+        },
+        {
+          "path": "scheduled_departure_time_est",
+          "value_type": "string"
+        },
+        {
+          "path": "scheduled_arrival_time_est",
+          "value_type": "string"
+        },
+        {
+          "path": "dates",
+          "value_type": "object"
+        },
+        {
+          "path": "dates[].status",
+          "value_type": "string",
+          "enum": [
+            "available",
+            "cancelled",
+            "delayed",
+            "flying",
+            "landed",
+            "on time"
+          ]
+        },
+        {
+          "path": "dates[].actual_departure_time_est",
+          "value_type": "string"
+        },
+        {
+          "path": "dates[].actual_arrival_time_est",
+          "value_type": "string"
+        },
+        {
+          "path": "dates[].available_seats",
+          "value_type": "object"
+        },
+        {
+          "path": "dates[].available_seats.basic_economy",
+          "value_type": "integer"
+        },
+        {
+          "path": "dates[].available_seats.economy",
+          "value_type": "integer"
+        },
+        {
+          "path": "dates[].available_seats.business",
+          "value_type": "integer"
+        },
+        {
+          "path": "dates[].prices",
+          "value_type": "object"
+        },
+        {
+          "path": "dates[].prices.basic_economy",
+          "value_type": "integer"
+        },
+        {
+          "path": "dates[].prices.economy",
+          "value_type": "integer"
+        },
+        {
+          "path": "dates[].prices.business",
+          "value_type": "integer"
+        },
+        {
+          "path": "dates[].estimated_departure_time_est",
+          "value_type": "string"
+        },
+        {
+          "path": "dates[].estimated_arrival_time_est",
+          "value_type": "string"
+        }
+      ],
+      "foreign_keys": {},
+      "original": "flights"
+    },
+    {
+      "name": "reservation",
+      "id_field": "reservation_id",
+      "fields": [
+        {
+          "path": "reservation_id",
+          "value_type": "string"
+        },
+        {
+          "path": "user_id",
+          "value_type": "string"
+        },
+        {
+          "path": "origin",
+          "value_type": "string"
+        },
+        {
+          "path": "destination",
+          "value_type": "string"
+        },
+        {
+          "path": "flight_type",
+          "value_type": "string",
+          "enum": [
+            "one_way",
+            "round_trip"
+          ]
+        },
+        {
+          "path": "cabin",
+          "value_type": "string",
+          "enum": [
+            "basic_economy",
+            "business",
+            "economy"
+          ]
+        },
+        {
+          "path": "flights",
+          "value_type": "list"
+        },
+        {
+          "path": "flights[].origin",
+          "value_type": "string"
+        },
+        {
+          "path": "flights[].destination",
+          "value_type": "string"
+        },
+        {
+          "path": "flights[].flight_number",
+          "value_type": "string"
+        },
+        {
+          "path": "flights[].date",
+          "value_type": "string"
+        },
+        {
+          "path": "flights[].price",
+          "value_type": "integer"
+        },
+        {
+          "path": "passengers",
+          "value_type": "list"
+        },
+        {
+          "path": "passengers[].first_name",
+          "value_type": "string"
+        },
+        {
+          "path": "passengers[].last_name",
+          "value_type": "string"
+        },
+        {
+          "path": "passengers[].dob",
+          "value_type": "string"
+        },
+        {
+          "path": "payment_history",
+          "value_type": "list"
+        },
+        {
+          "path": "payment_history[].payment_id",
+          "value_type": "string"
+        },
+        {
+          "path": "payment_history[].amount",
+          "value_type": "integer"
+        },
+        {
+          "path": "created_at",
+          "value_type": "string"
+        },
+        {
+          "path": "total_baggages",
+          "value_type": "integer"
+        },
+        {
+          "path": "nonfree_baggages",
+          "value_type": "integer"
+        },
+        {
+          "path": "insurance",
+          "value_type": "string",
+          "enum": [
+            "no",
+            "yes"
+          ]
+        }
+      ],
+      "foreign_keys": {
+        "user_id": "user",
+        "flights[].flight_number": "flight",
+        "payment_history[].payment_id": "payment_method"
+      },
+      "original": "reservations"
+    },
+    {
+      "name": "user",
+      "id_field": "user_id",
+      "fields": [
+        {
+          "path": "user_id",
+          "value_type": "string"
+        },
+        {
+          "path": "name",
+          "value_type": "object"
+        },
+        {
+          "path": "name.first_name",
+          "value_type": "string"
+        },
+        {
+          "path": "name.last_name",
+          "value_type": "string"
+        },
+        {
+          "path": "address",
+          "value_type": "object"
+        },
+        {
+          "path": "address.address1",
+          "value_type": "string"
+        },
+        {
+          "path": "address.address2",
+          "value_type": "string"
+        },
+        {
+          "path": "address.city",
+          "value_type": "string"
+        },
+        {
+          "path": "address.country",
+          "value_type": "string"
+        },
+        {
+          "path": "address.state",
+          "value_type": "string"
+        },
+        {
+          "path": "address.zip",
+          "value_type": "string"
+        },
+        {
+          "path": "email",
+          "value_type": "string"
+        },
+        {
+          "path": "dob",
+          "value_type": "string"
+        },
+        {
+          "path": "payment_methods",
+          "value_type": "object"
+        },
+        {
+          "path": "saved_passengers",
+          "value_type": "list"
+        },
+        {
+          "path": "saved_passengers[].first_name",
+          "value_type": "string"
+        },
+        {
+          "path": "saved_passengers[].last_name",
+          "value_type": "string"
+        },
+        {
+          "path": "saved_passengers[].dob",
+          "value_type": "string"
+        },
+        {
+          "path": "membership",
+          "value_type": "string",
+          "enum": [
+            "gold",
+            "regular",
+            "silver"
+          ]
+        },
+        {
+          "path": "reservations",
+          "value_type": "list"
+        },
+        {
+          "path": "reservations[]",
+          "value_type": "string"
+        }
+      ],
+      "foreign_keys": {
+        "reservations[]": "reservation"
+      },
+      "original": "users"
+    },
+    {
+      "name": "payment_method",
+      "id_field": "id",
+      "fields": [
+        {
+          "path": "source",
+          "value_type": "string",
+          "enum": [
+            "certificate",
+            "credit_card",
+            "gift_card"
+          ]
+        },
+        {
+          "path": "brand",
+          "value_type": "string",
+          "enum": [
+            "mastercard",
+            "visa"
+          ]
+        },
+        {
+          "path": "last_four",
+          "value_type": "string"
+        },
+        {
+          "path": "id",
+          "value_type": "string"
+        },
+        {
+          "path": "amount",
+          "value_type": "integer"
+        }
+      ],
+      "foreign_keys": {},
+      "nested_in": {
+        "type": "user",
+        "path": "payment_methods"
+      },
+      "original": "payment_methods"
+    }
+  ],
+  "subtypes": [],
+  "tools": [
+    {
+      "name": "book_reservation",
+      "writes": true,
+      "kind": "write",
+      "args": [
+        {
+          "path": "user_id",
+          "value_type": "string",
+          "refers_to": "user",
+          "owner": true
+        },
+        {
+          "path": "origin",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "destination",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "flight_type",
+          "value_type": "string",
+          "enum": [
+            "one_way",
+            "round_trip"
+          ],
+          "owner": false
+        },
+        {
+          "path": "cabin",
+          "value_type": "string",
+          "enum": [
+            "basic_economy",
+            "economy",
+            "business"
+          ],
+          "owner": false
+        },
+        {
+          "path": "flights[].flight_number",
+          "value_type": "string",
+          "refers_to": "flight",
+          "owner": false
+        },
+        {
+          "path": "flights[].date",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "passengers[].first_name",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "passengers[].last_name",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "passengers[].dob",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "payment_methods[].payment_id",
+          "value_type": "string",
+          "refers_to": "payment_method",
+          "owner": false
+        },
+        {
+          "path": "payment_methods[].amount",
+          "value_type": "number",
+          "owner": false
+        },
+        {
+          "path": "total_baggages",
+          "value_type": "integer",
+          "owner": false
+        },
+        {
+          "path": "nonfree_baggages",
+          "value_type": "integer",
+          "owner": false
+        },
+        {
+          "path": "insurance",
+          "value_type": "string",
+          "enum": [
+            "yes",
+            "no"
+          ],
+          "owner": false
+        }
+      ],
+      "effect": "create",
+      "target_type": "reservation",
+      "target_arg": null,
+      "target_source": null
+    },
+    {
+      "name": "calculate",
+      "writes": false,
+      "kind": "read",
+      "args": [
+        {
+          "path": "expression",
+          "value_type": "string",
+          "owner": false
+        }
+      ]
+    },
+    {
+      "name": "cancel_reservation",
+      "writes": true,
+      "kind": "write",
+      "args": [
+        {
+          "path": "reservation_id",
+          "value_type": "string",
+          "refers_to": "reservation",
+          "owner": false
+        }
+      ],
+      "effect": "update",
+      "target_type": "reservation",
+      "target_arg": "reservation_id",
+      "target_source": "tagged"
+    },
+    {
+      "name": "get_reservation_details",
+      "writes": false,
+      "kind": "read",
+      "args": [
+        {
+          "path": "reservation_id",
+          "value_type": "string",
+          "refers_to": "reservation",
+          "owner": false
+        }
+      ]
+    },
+    {
+      "name": "get_user_details",
+      "writes": false,
+      "kind": "read",
+      "args": [
+        {
+          "path": "user_id",
+          "value_type": "string",
+          "refers_to": "user",
+          "owner": false
+        }
+      ]
+    },
+    {
+      "name": "list_all_airports",
+      "writes": false,
+      "kind": "read",
+      "args": []
+    },
+    {
+      "name": "search_direct_flight",
+      "writes": false,
+      "kind": "read",
+      "args": [
+        {
+          "path": "origin",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "destination",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "date",
+          "value_type": "string",
+          "owner": false
+        }
+      ]
+    },
+    {
+      "name": "search_onestop_flight",
+      "writes": false,
+      "kind": "read",
+      "args": [
+        {
+          "path": "origin",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "destination",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "date",
+          "value_type": "string",
+          "owner": false
+        }
+      ]
+    },
+    {
+      "name": "send_certificate",
+      "writes": true,
+      "kind": "write",
+      "args": [
+        {
+          "path": "user_id",
+          "value_type": "string",
+          "refers_to": "user",
+          "owner": false
+        },
+        {
+          "path": "amount",
+          "value_type": "number",
+          "owner": false
+        }
+      ],
+      "effect": "update",
+      "target_type": "user",
+      "target_arg": "user_id",
+      "target_source": "tagged"
+    },
+    {
+      "name": "think",
+      "writes": false,
+      "kind": "read",
+      "args": [
+        {
+          "path": "thought",
+          "value_type": "string",
+          "owner": false
+        }
+      ]
+    },
+    {
+      "name": "transfer_to_human_agents",
+      "writes": true,
+      "kind": "write",
+      "args": [
+        {
+          "path": "summary",
+          "value_type": "string",
+          "owner": false
+        }
+      ],
+      "effect": null,
+      "target_type": null,
+      "target_arg": null,
+      "target_source": null
+    },
+    {
+      "name": "update_reservation_baggages",
+      "writes": true,
+      "kind": "write",
+      "args": [
+        {
+          "path": "reservation_id",
+          "value_type": "string",
+          "refers_to": "reservation",
+          "owner": false
+        },
+        {
+          "path": "total_baggages",
+          "value_type": "integer",
+          "owner": false
+        },
+        {
+          "path": "nonfree_baggages",
+          "value_type": "integer",
+          "owner": false
+        },
+        {
+          "path": "payment_id",
+          "value_type": "string",
+          "refers_to": "payment_method",
+          "owner": false
+        }
+      ],
+      "effect": "update",
+      "target_type": "reservation",
+      "target_arg": "reservation_id",
+      "target_source": "tagged"
+    },
+    {
+      "name": "update_reservation_flights",
+      "writes": true,
+      "kind": "write",
+      "args": [
+        {
+          "path": "reservation_id",
+          "value_type": "string",
+          "refers_to": "reservation",
+          "owner": false
+        },
+        {
+          "path": "cabin",
+          "value_type": "string",
+          "enum": [
+            "basic_economy",
+            "economy",
+            "business"
+          ],
+          "owner": false
+        },
+        {
+          "path": "flights[].flight_number",
+          "value_type": "string",
+          "refers_to": "flight",
+          "owner": false
+        },
+        {
+          "path": "flights[].date",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "payment_id",
+          "value_type": "string",
+          "refers_to": "payment_method",
+          "owner": false
+        }
+      ],
+      "effect": "update",
+      "target_type": "reservation",
+      "target_arg": "reservation_id",
+      "target_source": "tagged"
+    },
+    {
+      "name": "update_reservation_passengers",
+      "writes": true,
+      "kind": "write",
+      "args": [
+        {
+          "path": "reservation_id",
+          "value_type": "string",
+          "refers_to": "reservation",
+          "owner": false
+        },
+        {
+          "path": "passengers[].first_name",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "passengers[].last_name",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "passengers[].dob",
+          "value_type": "string",
+          "owner": false
+        }
+      ],
+      "effect": "update",
+      "target_type": "reservation",
+      "target_arg": "reservation_id",
+      "target_source": "tagged"
+    },
+    {
+      "name": "respond",
+      "writes": false,
+      "kind": "respond",
+      "args": [
+        {
+          "path": "text",
+          "value_type": "string",
+          "owner": false
+        }
+      ],
+      "about": "Generic action, in every domain: the agent's message to the user (text)."
+    }
+  ],
+  "items": [
+    {
+      "name": "flight__flight_number",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "flight",
+      "path": "flight_number"
+    },
+    {
+      "name": "flight__origin",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "flight",
+      "path": "origin"
+    },
+    {
+      "name": "flight__destination",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "flight",
+      "path": "destination"
+    },
+    {
+      "name": "flight__scheduled_departure_time_est",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "flight",
+      "path": "scheduled_departure_time_est"
+    },
+    {
+      "name": "flight__scheduled_arrival_time_est",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "flight",
+      "path": "scheduled_arrival_time_est"
+    },
+    {
+      "name": "flight__dates__status",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "flight",
+      "path": "dates[].status"
+    },
+    {
+      "name": "flight__dates__actual_departure_time_est",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "flight",
+      "path": "dates[].actual_departure_time_est"
+    },
+    {
+      "name": "flight__dates__actual_arrival_time_est",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "flight",
+      "path": "dates[].actual_arrival_time_est"
+    },
+    {
+      "name": "flight__dates__available_seats__basic_economy",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "flight",
+      "path": "dates[].available_seats.basic_economy"
+    },
+    {
+      "name": "flight__dates__available_seats__economy",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "flight",
+      "path": "dates[].available_seats.economy"
+    },
+    {
+      "name": "flight__dates__available_seats__business",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "flight",
+      "path": "dates[].available_seats.business"
+    },
+    {
+      "name": "flight__dates__prices__basic_economy",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "flight",
+      "path": "dates[].prices.basic_economy"
+    },
+    {
+      "name": "flight__dates__prices__economy",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "flight",
+      "path": "dates[].prices.economy"
+    },
+    {
+      "name": "flight__dates__prices__business",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "flight",
+      "path": "dates[].prices.business"
+    },
+    {
+      "name": "flight__dates__estimated_departure_time_est",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "flight",
+      "path": "dates[].estimated_departure_time_est"
+    },
+    {
+      "name": "flight__dates__estimated_arrival_time_est",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "flight",
+      "path": "dates[].estimated_arrival_time_est"
+    },
+    {
+      "name": "reservation__reservation_id",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "reservation_id"
+    },
+    {
+      "name": "reservation__user_id",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "user_id"
+    },
+    {
+      "name": "reservation__origin",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "origin"
+    },
+    {
+      "name": "reservation__destination",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "destination"
+    },
+    {
+      "name": "reservation__flight_type",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "flight_type"
+    },
+    {
+      "name": "reservation__cabin",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "cabin"
+    },
+    {
+      "name": "reservation__flights__origin",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "flights[].origin"
+    },
+    {
+      "name": "reservation__flights__destination",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "flights[].destination"
+    },
+    {
+      "name": "reservation__flights__flight_number",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "flights[].flight_number"
+    },
+    {
+      "name": "reservation__flights__date",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "flights[].date"
+    },
+    {
+      "name": "reservation__flights__price",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "flights[].price"
+    },
+    {
+      "name": "reservation__passengers__first_name",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "passengers[].first_name"
+    },
+    {
+      "name": "reservation__passengers__last_name",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "passengers[].last_name"
+    },
+    {
+      "name": "reservation__passengers__dob",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "passengers[].dob"
+    },
+    {
+      "name": "reservation__payment_history__payment_id",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "payment_history[].payment_id"
+    },
+    {
+      "name": "reservation__payment_history__amount",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "payment_history[].amount"
+    },
+    {
+      "name": "reservation__created_at",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "created_at"
+    },
+    {
+      "name": "reservation__total_baggages",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "total_baggages"
+    },
+    {
+      "name": "reservation__nonfree_baggages",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "nonfree_baggages"
+    },
+    {
+      "name": "reservation__insurance",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "reservation",
+      "path": "insurance"
+    },
+    {
+      "name": "user__user_id",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "user_id"
+    },
+    {
+      "name": "user__name__first_name",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "name.first_name"
+    },
+    {
+      "name": "user__name__last_name",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "name.last_name"
+    },
+    {
+      "name": "user__address__address1",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "address.address1"
+    },
+    {
+      "name": "user__address__address2",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "address.address2"
+    },
+    {
+      "name": "user__address__city",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "address.city"
+    },
+    {
+      "name": "user__address__country",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "address.country"
+    },
+    {
+      "name": "user__address__state",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "address.state"
+    },
+    {
+      "name": "user__address__zip",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "address.zip"
+    },
+    {
+      "name": "user__email",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "email"
+    },
+    {
+      "name": "user__dob",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "dob"
+    },
+    {
+      "name": "user__saved_passengers__first_name",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "saved_passengers[].first_name"
+    },
+    {
+      "name": "user__saved_passengers__last_name",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "saved_passengers[].last_name"
+    },
+    {
+      "name": "user__saved_passengers__dob",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "saved_passengers[].dob"
+    },
+    {
+      "name": "user__membership",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "membership"
+    },
+    {
+      "name": "user__reservations",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "reservations[]"
+    },
+    {
+      "name": "payment_method__source",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "payment_method",
+      "path": "source"
+    },
+    {
+      "name": "payment_method__brand",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "payment_method",
+      "path": "brand"
+    },
+    {
+      "name": "payment_method__last_four",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "payment_method",
+      "path": "last_four"
+    },
+    {
+      "name": "payment_method__id",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "payment_method",
+      "path": "id"
+    },
+    {
+      "name": "payment_method__amount",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "payment_method",
+      "path": "amount"
+    },
+    {
+      "name": "book_reservation__user_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "path": "user_id"
+    },
+    {
+      "name": "book_reservation__origin",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "path": "origin"
+    },
+    {
+      "name": "book_reservation__destination",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "path": "destination"
+    },
+    {
+      "name": "book_reservation__flight_type",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "path": "flight_type"
+    },
+    {
+      "name": "book_reservation__cabin",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "path": "cabin"
+    },
+    {
+      "name": "book_reservation__flights__flight_number",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "path": "flights[].flight_number"
+    },
+    {
+      "name": "book_reservation__flights__date",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "path": "flights[].date"
+    },
+    {
+      "name": "book_reservation__passengers__first_name",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "path": "passengers[].first_name"
+    },
+    {
+      "name": "book_reservation__passengers__last_name",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "path": "passengers[].last_name"
+    },
+    {
+      "name": "book_reservation__passengers__dob",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "path": "passengers[].dob"
+    },
+    {
+      "name": "book_reservation__payment_methods__payment_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "path": "payment_methods[].payment_id"
+    },
+    {
+      "name": "book_reservation__payment_methods__amount",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "path": "payment_methods[].amount"
+    },
+    {
+      "name": "book_reservation__total_baggages",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "path": "total_baggages"
+    },
+    {
+      "name": "book_reservation__nonfree_baggages",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "path": "nonfree_baggages"
+    },
+    {
+      "name": "book_reservation__insurance",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "path": "insurance"
+    },
+    {
+      "name": "book_reservation__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "book_reservation__user_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "arg": "user_id",
+      "ok": true
+    },
+    {
+      "name": "book_reservation__flights__flight_number_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "arg": "flights[].flight_number",
+      "ok": true
+    },
+    {
+      "name": "book_reservation__payment_methods__payment_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "book_reservation",
+      "arg": "payment_methods[].payment_id",
+      "ok": true
+    },
+    {
+      "name": "calculate__expression",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "calculate",
+      "path": "expression"
+    },
+    {
+      "name": "calculate__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "calculate",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "cancel_reservation__reservation_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "cancel_reservation",
+      "path": "reservation_id"
+    },
+    {
+      "name": "cancel_reservation__target",
+      "kind": "target_id",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "cancel_reservation"
+    },
+    {
+      "name": "cancel_reservation__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "cancel_reservation",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "cancel_reservation__reservation_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "cancel_reservation",
+      "arg": "reservation_id",
+      "ok": true
+    },
+    {
+      "name": "get_reservation_details__reservation_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "get_reservation_details",
+      "path": "reservation_id"
+    },
+    {
+      "name": "get_reservation_details__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "get_reservation_details",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "get_reservation_details__reservation_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "get_reservation_details",
+      "arg": "reservation_id",
+      "ok": true
+    },
+    {
+      "name": "get_user_details__user_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "get_user_details",
+      "path": "user_id"
+    },
+    {
+      "name": "get_user_details__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "get_user_details",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "get_user_details__user_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "get_user_details",
+      "arg": "user_id",
+      "ok": true
+    },
+    {
+      "name": "list_all_airports__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "list_all_airports",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "search_direct_flight__origin",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "search_direct_flight",
+      "path": "origin"
+    },
+    {
+      "name": "search_direct_flight__destination",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "search_direct_flight",
+      "path": "destination"
+    },
+    {
+      "name": "search_direct_flight__date",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "search_direct_flight",
+      "path": "date"
+    },
+    {
+      "name": "search_direct_flight__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "search_direct_flight",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "search_onestop_flight__origin",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "search_onestop_flight",
+      "path": "origin"
+    },
+    {
+      "name": "search_onestop_flight__destination",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "search_onestop_flight",
+      "path": "destination"
+    },
+    {
+      "name": "search_onestop_flight__date",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "search_onestop_flight",
+      "path": "date"
+    },
+    {
+      "name": "search_onestop_flight__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "search_onestop_flight",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "send_certificate__user_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "send_certificate",
+      "path": "user_id"
+    },
+    {
+      "name": "send_certificate__amount",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "send_certificate",
+      "path": "amount"
+    },
+    {
+      "name": "send_certificate__target",
+      "kind": "target_id",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "send_certificate"
+    },
+    {
+      "name": "send_certificate__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "send_certificate",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "send_certificate__user_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "send_certificate",
+      "arg": "user_id",
+      "ok": true
+    },
+    {
+      "name": "think__thought",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "think",
+      "path": "thought"
+    },
+    {
+      "name": "think__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "think",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "transfer_to_human_agents__summary",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "transfer_to_human_agents",
+      "path": "summary"
+    },
+    {
+      "name": "transfer_to_human_agents__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "transfer_to_human_agents",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "update_reservation_baggages__reservation_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_baggages",
+      "path": "reservation_id"
+    },
+    {
+      "name": "update_reservation_baggages__total_baggages",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_baggages",
+      "path": "total_baggages"
+    },
+    {
+      "name": "update_reservation_baggages__nonfree_baggages",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_baggages",
+      "path": "nonfree_baggages"
+    },
+    {
+      "name": "update_reservation_baggages__payment_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_baggages",
+      "path": "payment_id"
+    },
+    {
+      "name": "update_reservation_baggages__target",
+      "kind": "target_id",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_baggages"
+    },
+    {
+      "name": "update_reservation_baggages__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_baggages",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "update_reservation_baggages__reservation_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_baggages",
+      "arg": "reservation_id",
+      "ok": true
+    },
+    {
+      "name": "update_reservation_baggages__payment_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_baggages",
+      "arg": "payment_id",
+      "ok": true
+    },
+    {
+      "name": "update_reservation_flights__reservation_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_flights",
+      "path": "reservation_id"
+    },
+    {
+      "name": "update_reservation_flights__cabin",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_flights",
+      "path": "cabin"
+    },
+    {
+      "name": "update_reservation_flights__flights__flight_number",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_flights",
+      "path": "flights[].flight_number"
+    },
+    {
+      "name": "update_reservation_flights__flights__date",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_flights",
+      "path": "flights[].date"
+    },
+    {
+      "name": "update_reservation_flights__payment_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_flights",
+      "path": "payment_id"
+    },
+    {
+      "name": "update_reservation_flights__target",
+      "kind": "target_id",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_flights"
+    },
+    {
+      "name": "update_reservation_flights__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_flights",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "update_reservation_flights__reservation_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_flights",
+      "arg": "reservation_id",
+      "ok": true
+    },
+    {
+      "name": "update_reservation_flights__flights__flight_number_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_flights",
+      "arg": "flights[].flight_number",
+      "ok": true
+    },
+    {
+      "name": "update_reservation_flights__payment_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_flights",
+      "arg": "payment_id",
+      "ok": true
+    },
+    {
+      "name": "update_reservation_passengers__reservation_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_passengers",
+      "path": "reservation_id"
+    },
+    {
+      "name": "update_reservation_passengers__passengers__first_name",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_passengers",
+      "path": "passengers[].first_name"
+    },
+    {
+      "name": "update_reservation_passengers__passengers__last_name",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_passengers",
+      "path": "passengers[].last_name"
+    },
+    {
+      "name": "update_reservation_passengers__passengers__dob",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_passengers",
+      "path": "passengers[].dob"
+    },
+    {
+      "name": "update_reservation_passengers__target",
+      "kind": "target_id",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_passengers"
+    },
+    {
+      "name": "update_reservation_passengers__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_passengers",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "update_reservation_passengers__reservation_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "update_reservation_passengers",
+      "arg": "reservation_id",
+      "ok": true
+    },
+    {
+      "name": "respond__text",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "respond",
+      "path": "text"
+    }
+  ]
+}

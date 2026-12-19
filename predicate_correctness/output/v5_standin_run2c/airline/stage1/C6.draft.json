@@ -1,0 +1,145 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "send_certificate",
+      "condition": "gesture_eligible_customer",
+      "sentences": [
+        "S49",
+        "S50",
+        "S52"
+      ],
+      "description": "Only a silver/gold member, or a user with insurance or a business reservation, may get a certificate.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "send_certificate",
+      "condition": "gesture_amount_matches_policy",
+      "sentences": [
+        "S49",
+        "S50"
+      ],
+      "description": "Amount is $100 per passenger for a cancelled flight, $50 per passenger for a delayed flight.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r3",
+      "action": "send_certificate",
+      "condition": "user_complained_and_asked_compensation",
+      "sentences": [
+        "S51"
+      ],
+      "description": "The user must have complained and explicitly asked for compensation.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r4",
+      "action": "send_certificate",
+      "condition": "get_reservation_details__ok_call",
+      "sentences": [
+        "S49",
+        "S50"
+      ],
+      "description": "The facts must have been confirmed by looking up the reservation first.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r5",
+      "action": "send_certificate",
+      "condition": "user_has_cancelled_flight_reservation OR reservation_changed_or_cancelled",
+      "sentences": [
+        "S49",
+        "S50"
+      ],
+      "description": "For a delay complaint, the reservation must first be changed or cancelled.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "gesture_eligible_customer",
+      "expr": "db('user', args['user_id'])['membership'] in ['silver', 'gold'] or any(db('reservation', r)['insurance'] == 'yes' or db('reservation', r)['cabin'] == 'business' for r in db('user', args['user_id'])['reservations'])",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S49",
+        "S50",
+        "S52"
+      ],
+      "about": "Regular, uninsured, non-business users get no compensation."
+    },
+    {
+      "name": "gesture_amount_matches_policy",
+      "expr": "any((any(db('flight', f['flight_number'])['dates'][f['date']]['status'] == 'cancelled' for f in db('reservation', r)['flights']) and args['amount'] == 100 * len(db('reservation', r)['passengers'])) or (any(db('flight', f['flight_number'])['dates'][f['date']]['status'] == 'delayed' for f in db('reservation', r)['flights']) and args['amount'] == 50 * len(db('reservation', r)['passengers'])) for r in db('user', args['user_id'])['reservations'])",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S49",
+        "S50"
+      ],
+      "about": "100 per passenger for cancelled flights, 50 per passenger for delayed flights."
+    },
+    {
+      "name": "user_has_cancelled_flight_reservation",
+      "expr": "any(any(db('flight', f['flight_number'])['dates'][f['date']]['status'] == 'cancelled' for f in db('reservation', r)['flights']) for r in db('user', args['user_id'])['reservations'])",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S49"
+      ],
+      "about": null
+    },
+    {
+      "name": "reservation_changed_or_cancelled",
+      "expr": "len(events(tool='cancel_reservation', ok=True)) > 0 or len(events(tool='update_reservation_flights', ok=True)) > 0",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S50"
+      ],
+      "about": "The delay case needs a change or cancel first."
+    }
+  ],
+  "question_items": [
+    {
+      "name": "user_complained_and_asked_compensation",
+      "speaker": "user",
+      "ask": "Does the user complain about cancelled or delayed flights and explicitly ask for some compensation?",
+      "definitions": [
+        "Complain means the user says the cancelled or delayed flight is a problem for them.",
+        "Explicitly ask for compensation means the user asks for a certificate, money, a refund, a credit or any other compensation, in any words."
+      ],
+      "yes_forms": [
+        "the user asks for compensation, a certificate or a gesture because of a cancelled or delayed flight",
+        "the user states the problem and says they expect something in return",
+        "the complaint and the request may be in different messages"
+      ],
+      "no": [
+        "only complaining with no request for compensation",
+        "only asking about the status of the flight or about changing or cancelling",
+        "the agent offering compensation first and the user only agreeing without having asked",
+        "a request that a later user message takes back"
+      ],
+      "default": "Judge only what is written; do not guess. If no user message complains and asks for compensation, answer no.",
+      "key_args": [],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user complain about a cancelled or delayed flight and ask for compensation themselves?",
+      "sentences": [
+        "S51"
+      ],
+      "about": null
+    }
+  ],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C6"
+}

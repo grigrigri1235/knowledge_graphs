@@ -1,0 +1,133 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "cancel_pending_order",
+      "condition": "order_is_pending",
+      "sentences": [
+        "S24"
+      ],
+      "description": "Only an order whose status is 'pending' can be cancelled.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "cancel_pending_order",
+      "condition": "get_order_details__order_id_ok_call",
+      "sentences": [
+        "S24"
+      ],
+      "description": "The order status must be checked (get_order_details on this order) before cancelling.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r3",
+      "action": "cancel_pending_order",
+      "condition": "user_confirmed_cancel_order_id",
+      "sentences": [
+        "S25"
+      ],
+      "description": "The user must confirm the order id to cancel.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r4",
+      "action": "cancel_pending_order",
+      "condition": "user_confirmed_cancel_reason",
+      "sentences": [
+        "S25"
+      ],
+      "description": "The user must confirm the cancellation reason.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "order_is_pending",
+      "expr": "order__status == 'pending'",
+      "value_type": "boolean",
+      "derived_from": [
+        "order__status"
+      ],
+      "sentences": [
+        "S24"
+      ],
+      "about": "Order status is exactly pending."
+    }
+  ],
+  "question_items": [
+    {
+      "name": "user_confirmed_cancel_order_id",
+      "speaker": "user",
+      "ask": "Does the user confirm that the order in the call (order_id) is the order to cancel?",
+      "definitions": [
+        "Confirm: the user names that order id, or says yes when the agent names it as the order to cancel."
+      ],
+      "yes_forms": [
+        "the user states the order id in any form and asks to cancel it",
+        "the user says yes, ok or go ahead after the agent names that order id for cancellation",
+        "the user restating the cancel as an instruction"
+      ],
+      "no": [
+        "only asking a question about the order",
+        "maybe, let me check, or wait",
+        "a go-ahead that a later user message takes back",
+        "an order id different from the one in the call",
+        "only giving other details with no order id",
+        "a yes given before the agent named any order id"
+      ],
+      "default": "Judge only what is written; do not guess. If no user message ties that order id to the cancellation, answer no. Silence is not agreement.",
+      "key_args": [
+        "cancel_pending_order__order_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user say that this order id is the order to cancel?",
+      "sentences": [
+        "S25"
+      ],
+      "about": null
+    },
+    {
+      "name": "user_confirmed_cancel_reason",
+      "speaker": "user",
+      "ask": "Does the user give or agree to the cancellation reason in the call (reason)?",
+      "definitions": [
+        "Reason in the call: either 'no longer needed' or 'ordered by mistake', as given in the argument."
+      ],
+      "yes_forms": [
+        "the user states that reason in any words, such as 'I don't need it anymore' for 'no longer needed' or 'I ordered it by accident' for 'ordered by mistake'",
+        "the user says yes after the agent names that reason"
+      ],
+      "no": [
+        "only asking a question about the order",
+        "maybe, let me check, or wait",
+        "a go-ahead that a later user message takes back",
+        "the other of the two reasons",
+        "only saying they want to cancel with no reason",
+        "any reason that fits neither of the two"
+      ],
+      "default": "Judge only what is written; do not guess. If no user message gives or agrees to that reason, answer no. Silence is not agreement.",
+      "key_args": [
+        "cancel_pending_order__reason"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user say or agree that the reason for cancelling is the one in the call?",
+      "sentences": [
+        "S25"
+      ],
+      "about": null
+    }
+  ],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C3"
+}

@@ -1,0 +1,74 @@
+{
+  "domain": "airline",
+  "status": "complete",
+  "rules": 30,
+  "facts": 27,
+  "questions": 5,
+  "helpers": 3,
+  "drops": {
+    "chunk": 0,
+    "rule": 0,
+    "code_item": 0,
+    "question_item": 0,
+    "subtype": 0,
+    "helper_item": 0,
+    "no_rule_reason": 0
+  },
+  "unexpected_drops": 0,
+  "dropped_rules": [],
+  "stubs": [],
+  "stub_rate": 0.0,
+  "rules_reaching_stub": 0.0,
+  "max_stub_rate": 10.0,
+  "failed": false,
+  "warnings": {
+    "wording": 0,
+    "field": 0
+  },
+  "lost_sentences": [],
+  "uncited_sentences": {
+    "C1": [
+      "S1",
+      "S2",
+      "S4",
+      "S5",
+      "S6",
+      "S7",
+      "S8"
+    ],
+    "C2": [
+      "S9",
+      "S10",
+      "S11",
+      "S12"
+    ],
+    "C3": [
+      "S15",
+      "S17",
+      "S18",
+      "S20",
+      "S25"
+    ],
+    "C4": [
+      "S27",
+      "S30",
+      "S31",
+      "S33",
+      "S34",
+      "S36",
+      "S38",
+      "S40"
+    ],
+    "C5": [
+      "S41",
+      "S45",
+      "S48"
+    ]
+  },
+  "unknown_effect_tools": [
+    "send_certificate",
+    "transfer_to_human_agents"
+  ],
+  "problems": [],
+  "compiled_dir": "/home/azureuser/code_projects/predicate_correctness/output/v5_standin_run2c/airline/compiled"
+}

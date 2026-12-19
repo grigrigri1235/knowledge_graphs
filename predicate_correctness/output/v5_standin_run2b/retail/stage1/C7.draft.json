@@ -1,0 +1,200 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "return_delivered_order_items",
+      "condition": "order_is_delivered",
+      "sentences": [
+        "S40"
+      ],
+      "description": "Only an order whose status is 'delivered' can be returned.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "return_delivered_order_items",
+      "condition": "get_order_details__order_id_ok_call",
+      "sentences": [
+        "S40"
+      ],
+      "description": "The order status must be checked (get_order_details on this order) before returning.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r3",
+      "action": "return_delivered_order_items",
+      "condition": "user_confirmed_return_order_id",
+      "sentences": [
+        "S41"
+      ],
+      "description": "The user must confirm the order id to return.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r4",
+      "action": "return_delivered_order_items",
+      "condition": "user_confirmed_return_items",
+      "sentences": [
+        "S41"
+      ],
+      "description": "The user must confirm the list of items to return.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r5",
+      "action": "return_delivered_order_items",
+      "condition": "user_confirmed_return_refund_method",
+      "sentences": [
+        "S41"
+      ],
+      "description": "The user must confirm the payment method to receive the refund.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "order_is_delivered",
+      "expr": "order__status == 'delivered'",
+      "value_type": "boolean",
+      "derived_from": [
+        "order__status"
+      ],
+      "sentences": [
+        "S40"
+      ],
+      "about": null
+    },
+    {
+      "name": "refund_to_original_or_gift_card",
+      "expr": "db('payment_method', args['payment_method_id'])['source'] == 'gift_card' or any(p['payment_method_id'] == args['payment_method_id'] for p in db('order', args['order_id'])['payment_history'])",
+      "value_type": "boolean",
+      "derived_from": [
+        "cancel_pending_order__order_id",
+        "cancel_pending_order__target",
+        "exchange_delivered_order_items__order_id",
+        "exchange_delivered_order_items__payment_method_id",
+        "exchange_delivered_order_items__target",
+        "get_order_details__order_id",
+        "modify_pending_order_address__order_id",
+        "modify_pending_order_address__target",
+        "modify_pending_order_items__order_id",
+        "modify_pending_order_items__payment_method_id",
+        "modify_pending_order_items__target",
+        "modify_pending_order_payment__order_id",
+        "modify_pending_order_payment__payment_method_id",
+        "modify_pending_order_payment__target",
+        "return_delivered_order_items__order_id",
+        "return_delivered_order_items__payment_method_id",
+        "return_delivered_order_items__target"
+      ],
+      "sentences": [
+        "S42"
+      ],
+      "about": "Original payment method = a method in the order's payment history."
+    }
+  ],
+  "question_items": [
+    {
+      "name": "user_confirmed_return_order_id",
+      "speaker": "user",
+      "ask": "Does the user confirm that the order in the call (order_id) is the order to return?",
+      "definitions": [
+        "Confirm means a clear statement or a yes that the order id is the one to return."
+      ],
+      "yes_forms": [
+        "the user giving that order id as the order to return",
+        "a yes to the agent naming that order id",
+        "the user restating the order id as an instruction"
+      ],
+      "no": [
+        "a different order id",
+        "only asking about the order",
+        "a confirmation that a later user message takes back",
+        "a yes that is about something else"
+      ],
+      "default": "Judge only what is written. If no user message confirms this order id, answer no. Silence is not confirmation.",
+      "key_args": [
+        "return_delivered_order_items__order_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Does the user clearly say the order in the call is the one to return?",
+      "sentences": [
+        "S41"
+      ],
+      "about": null
+    },
+    {
+      "name": "user_confirmed_return_items",
+      "speaker": "user",
+      "ask": "Does the user confirm the list of items to return in the call (item_ids)?",
+      "definitions": [
+        "The list is the full set of item ids in the call; it must match what the user agreed to, no more and no fewer."
+      ],
+      "yes_forms": [
+        "a clear yes to the agent listing these items",
+        "the user naming exactly these items as the ones to return",
+        "the user restating the list as an instruction"
+      ],
+      "no": [
+        "a different or partial list",
+        "only asking about items",
+        "a yes that is about something else",
+        "a confirmation that a later user message takes back"
+      ],
+      "default": "Judge only what is written. If no user message confirms this list, answer no. Silence is not confirmation.",
+      "key_args": [
+        "return_delivered_order_items__item_ids"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Does the user clearly say these items are the ones to return?",
+      "sentences": [
+        "S41"
+      ],
+      "about": null
+    },
+    {
+      "name": "user_confirmed_return_refund_method",
+      "speaker": "user",
+      "ask": "Does the user confirm the payment method in the call (payment_method_id) as where to receive the refund?",
+      "definitions": [
+        "The payment method is named by id, or by a description that matches it, such as the card brand or gift card."
+      ],
+      "yes_forms": [
+        "a clear yes to the agent naming this payment method for the refund",
+        "the user choosing this payment method for the refund",
+        "the user restating it as an instruction"
+      ],
+      "no": [
+        "a different payment method",
+        "only asking about payment options",
+        "a yes that is about something else",
+        "a confirmation that a later user message takes back"
+      ],
+      "default": "Judge only what is written. If no user message confirms this payment method for the refund, answer no. Silence is not confirmation.",
+      "key_args": [
+        "return_delivered_order_items__payment_method_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Does the user clearly say the refund should go to the payment method in the call?",
+      "sentences": [
+        "S41"
+      ],
+      "about": null
+    }
+  ],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C7"
+}

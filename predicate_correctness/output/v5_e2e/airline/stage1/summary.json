@@ -1,0 +1,76 @@
+{
+  "domain": "airline",
+  "backend": "fake",
+  "chunks": 6,
+  "sentences": 52,
+  "status": "complete",
+  "per_chunk": [
+    {
+      "chunk": "C1",
+      "title": "Airline Agent Policy",
+      "prompt_tokens_est": 9779,
+      "applied": true,
+      "rules": 1,
+      "drops": 0
+    },
+    {
+      "chunk": "C2",
+      "title": "Domain Basic",
+      "prompt_tokens_est": 9790,
+      "applied": true,
+      "rules": 0,
+      "drops": 0
+    },
+    {
+      "chunk": "C3",
+      "title": "Book flight",
+      "prompt_tokens_est": 9972,
+      "applied": true,
+      "rules": 2,
+      "drops": 0
+    },
+    {
+      "chunk": "C4",
+      "title": "Modify flight",
+      "prompt_tokens_est": 10070,
+      "applied": true,
+      "rules": 0,
+      "drops": 0
+    },
+    {
+      "chunk": "C5",
+      "title": "Cancel flight",
+      "prompt_tokens_est": 9954,
+      "applied": true,
+      "rules": 3,
+      "drops": 0
+    },
+    {
+      "chunk": "C6",
+      "title": "Refund",
+      "prompt_tokens_est": 10226,
+      "applied": true,
+      "rules": 0,
+      "drops": 0
+    }
+  ],
+  "warnings": {
+    "wording": 0,
+    "field": 0
+  },
+  "drops": {
+    "chunk": 0,
+    "rule": 0,
+    "code_item": 0,
+    "question_item": 0,
+    "subtype": 0,
+    "helper_item": 0,
+    "no_rule_reason": 0
+  },
+  "lost_sentences": [],
+  "dropped_rules": [],
+  "stubbed_items": [],
+  "rules": 6,
+  "added_items": 8,
+  "subtypes": 1
+}

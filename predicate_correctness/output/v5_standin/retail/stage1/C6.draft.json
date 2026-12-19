@@ -1,0 +1,173 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "modify_pending_order_items",
+      "condition": "agent_asked_items_complete",
+      "sentences": [
+        "S35"
+      ],
+      "description": "The agent must remind the customer to confirm they have provided all items to be modified.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "modify_pending_order_items",
+      "condition": "item_change_allowed",
+      "sentences": [
+        "S36",
+        "S37"
+      ],
+      "description": "Each item may only change to an available item of the same product with a different option.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r3",
+      "action": "modify_pending_order_items",
+      "condition": "user_provided_items_payment_method",
+      "sentences": [
+        "S38"
+      ],
+      "description": "The user must provide the payment method for the price difference.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r4",
+      "action": "modify_pending_order_items",
+      "condition": "gift_card_covers_price_difference",
+      "sentences": [
+        "S39"
+      ],
+      "description": "A gift card must have enough balance to cover the price difference.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "item_change_allowed",
+      "expr": "item_change_valid(modify_pending_order_items__item_ids, modify_pending_order_items__new_item_ids, order__items__item_id, [db('product', p).get('variants') for p in order__items__product_id])",
+      "value_type": "boolean",
+      "derived_from": [
+        "modify_pending_order_items__item_ids",
+        "modify_pending_order_items__new_item_ids",
+        "order__items__item_id",
+        "order__items__product_id"
+      ],
+      "sentences": [
+        "S36",
+        "S37"
+      ],
+      "about": "Product variants are read from the product rows of the order items, so a new item must be one of the same product's variants."
+    },
+    {
+      "name": "gift_card_covers_price_difference",
+      "expr": "payment_method__source != 'gift_card' or payment_method__balance >= item_price_difference(modify_pending_order_items__item_ids, modify_pending_order_items__new_item_ids, order__items__item_id, [db('product', p).get('variants') for p in order__items__product_id])",
+      "value_type": "boolean",
+      "derived_from": [
+        "payment_method__source",
+        "payment_method__balance",
+        "modify_pending_order_items__item_ids",
+        "modify_pending_order_items__new_item_ids",
+        "order__items__item_id",
+        "order__items__product_id"
+      ],
+      "sentences": [
+        "S39"
+      ],
+      "about": "Price difference = new item prices minus old item prices.",
+      "broken": true,
+      "broken_reason": "O after merge: item 'gift_card_covers_price_difference': expr: unknown name 'item_price_difference' (not an O item or subtype, and not in the expression language)"
+    }
+  ],
+  "question_items": [
+    {
+      "name": "agent_asked_items_complete",
+      "speaker": "agent",
+      "ask": "Does the agent ask the user to confirm that they have provided all the items they want to modify in the order?",
+      "definitions": [
+        "Provided all items means the user states that the list of items to modify is complete, or the agent asks whether anything else is to be modified."
+      ],
+      "yes_forms": [
+        "the agent asks, in any words, whether the listed items are all the items to modify",
+        "the agent reminds the user that the order can be modified only once and asks them to confirm the list is complete",
+        "the agent restates the items to change and asks whether anything is missing"
+      ],
+      "no": [
+        "only asking the user to confirm the new items or the price",
+        "only asking for the payment method",
+        "only greeting or giving order details",
+        "a reminder about a different order"
+      ],
+      "default": "Judge only what is written; do not guess. If no agent message does this, answer no.",
+      "key_args": [
+        "modify_pending_order_items__order_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the agent ask the user to confirm the list of items to modify is complete?",
+      "sentences": [
+        "S35"
+      ],
+      "about": null
+    },
+    {
+      "name": "user_provided_items_payment_method",
+      "speaker": "user",
+      "ask": "Does the user say which payment method to use for the price difference of the item change in the call?",
+      "definitions": [
+        "Payment method means one of the user's saved payment methods, such as a card, gift card or PayPal, or the original payment method of the order."
+      ],
+      "yes_forms": [
+        "the user names the payment method in any words",
+        "the user chooses it from options the agent listed",
+        "the user agrees, with a clear go-ahead, to a payment method the agent proposed and it is the one in the call",
+        "the user says to use the original payment method and that is the one in the call"
+      ],
+      "no": [
+        "only asking which payment methods exist",
+        "the agent proposes a method and the user does not answer",
+        "the user names a different payment method than the one in the call",
+        "a payment method chosen for another purpose, such as a refund of a different order",
+        "a later user message that takes the choice back"
+      ],
+      "default": "Judge only what is written; do not guess. If no user message gives a payment method, answer no. Silence is not agreement.",
+      "key_args": [
+        "modify_pending_order_items__payment_method_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user choose the payment method in the call for paying or receiving the price difference?",
+      "sentences": [
+        "S38"
+      ],
+      "about": null
+    }
+  ],
+  "subtypes": [],
+  "helper_items": [
+    {
+      "name": "item_change_valid",
+      "params": [
+        "old_ids",
+        "new_ids",
+        "order_item_ids",
+        "order_variants"
+      ],
+      "docstring": "Checks a pending-order item change; see source.",
+      "python": "import math\n\ndef item_change_valid(old_ids, new_ids, order_item_ids, order_variants):\n    \"\"\"Check a pending-order item change. old_ids and new_ids are parallel lists of item ids; order_item_ids lists the item ids of the order; order_variants is a parallel list holding the variants of each order item's product. Returns True when every old item is in the order and its new item is an available variant of the same product with different options.\"\"\"\n    if len(old_ids) == 0 or len(old_ids) != len(new_ids):\n        return False\n    for i in range(len(old_ids)):\n        idx = -1\n        for j, item_id in enumerate(order_item_ids):\n            if item_id == old_ids[i]:\n                idx = j\n        if idx < 0 or idx >= len(order_variants):\n            return False\n        variants = order_variants[idx]\n        recs = []\n        for key in [old_ids[i], new_ids[i]]:\n            rec = None\n            if isinstance(variants, dict):\n                rec = variants.get(key)\n            elif isinstance(variants, list):\n                for v in variants:\n                    if isinstance(v, dict) and v.get('item_id') == key:\n                        rec = v\n            recs.append(rec)\n        if not isinstance(recs[0], dict) or not isinstance(recs[1], dict):\n            return False\n        if not recs[1].get('available'):\n            return False\n        if recs[1].get('options') == recs[0].get('options'):\n            return False\n    return True\n",
+      "sentences": [
+        "S36",
+        "S37"
+      ],
+      "about": null
+    }
+  ],
+  "chunk_id": "C6"
+}

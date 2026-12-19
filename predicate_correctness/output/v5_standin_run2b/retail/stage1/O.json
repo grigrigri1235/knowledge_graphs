@@ -1,0 +1,2274 @@
+{
+  "schema_version": 1,
+  "domain": "retail",
+  "about": "Layer 0 built by tracker.extract.stage0 (code only). Thresholds: enum <= 10 distinct strings seen >= 3x each; free-key map when a key is not an identifier or > 20 keys; foreign key when >= 0.9 of a field's distinct values are ids of one type (value overlap). Arg refers_to by arg name vs id/foreign-key field names. Read/write labels come from the given tags or tagger; missing = write. Effect: from the tagger (update with a checked target_arg, create, else unknown = no effect). Every tool is an action (kind read/write) plus the generic respond(text). Names are lower snake_case; `original` keeps the source name.",
+  "types": [
+    {
+      "name": "order",
+      "id_field": "order_id",
+      "fields": [
+        {
+          "path": "order_id",
+          "value_type": "string"
+        },
+        {
+          "path": "user_id",
+          "value_type": "string"
+        },
+        {
+          "path": "address",
+          "value_type": "object"
+        },
+        {
+          "path": "address.address1",
+          "value_type": "string"
+        },
+        {
+          "path": "address.address2",
+          "value_type": "string"
+        },
+        {
+          "path": "address.city",
+          "value_type": "string"
+        },
+        {
+          "path": "address.country",
+          "value_type": "string"
+        },
+        {
+          "path": "address.state",
+          "value_type": "string"
+        },
+        {
+          "path": "address.zip",
+          "value_type": "string"
+        },
+        {
+          "path": "items",
+          "value_type": "list"
+        },
+        {
+          "path": "items[].name",
+          "value_type": "string"
+        },
+        {
+          "path": "items[].product_id",
+          "value_type": "string"
+        },
+        {
+          "path": "items[].item_id",
+          "value_type": "string"
+        },
+        {
+          "path": "items[].price",
+          "value_type": "number"
+        },
+        {
+          "path": "items[].options",
+          "value_type": "object"
+        },
+        {
+          "path": "items[].options[]",
+          "value_type": "string"
+        },
+        {
+          "path": "fulfillments",
+          "value_type": "list"
+        },
+        {
+          "path": "fulfillments[].tracking_id",
+          "value_type": "list"
+        },
+        {
+          "path": "fulfillments[].tracking_id[]",
+          "value_type": "string"
+        },
+        {
+          "path": "fulfillments[].item_ids",
+          "value_type": "list"
+        },
+        {
+          "path": "fulfillments[].item_ids[]",
+          "value_type": "string"
+        },
+        {
+          "path": "status",
+          "value_type": "string",
+          "enum": [
+            "cancelled",
+            "delivered",
+            "pending",
+            "processed"
+          ]
+        },
+        {
+          "path": "payment_history",
+          "value_type": "list"
+        },
+        {
+          "path": "payment_history[].transaction_type",
+          "value_type": "string",
+          "enum": [
+            "payment",
+            "refund"
+          ]
+        },
+        {
+          "path": "payment_history[].amount",
+          "value_type": "number"
+        },
+        {
+          "path": "payment_history[].payment_method_id",
+          "value_type": "string"
+        }
+      ],
+      "foreign_keys": {
+        "user_id": "user",
+        "items[].product_id": "product",
+        "items[].item_id": "variant",
+        "fulfillments[].item_ids[]": "variant",
+        "payment_history[].payment_method_id": "payment_method"
+      },
+      "original": "orders"
+    },
+    {
+      "name": "product",
+      "id_field": "product_id",
+      "fields": [
+        {
+          "path": "name",
+          "value_type": "string"
+        },
+        {
+          "path": "product_id",
+          "value_type": "string"
+        },
+        {
+          "path": "variants",
+          "value_type": "object"
+        }
+      ],
+      "foreign_keys": {},
+      "original": "products"
+    },
+    {
+      "name": "variant",
+      "id_field": "item_id",
+      "fields": [
+        {
+          "path": "item_id",
+          "value_type": "string"
+        },
+        {
+          "path": "options",
+          "value_type": "object"
+        },
+        {
+          "path": "options[]",
+          "value_type": "string"
+        },
+        {
+          "path": "available",
+          "value_type": "boolean"
+        },
+        {
+          "path": "price",
+          "value_type": "number"
+        }
+      ],
+      "foreign_keys": {},
+      "nested_in": {
+        "type": "product",
+        "path": "variants"
+      },
+      "original": "variants"
+    },
+    {
+      "name": "user",
+      "id_field": "user_id",
+      "fields": [
+        {
+          "path": "user_id",
+          "value_type": "string"
+        },
+        {
+          "path": "name",
+          "value_type": "object"
+        },
+        {
+          "path": "name.first_name",
+          "value_type": "string"
+        },
+        {
+          "path": "name.last_name",
+          "value_type": "string"
+        },
+        {
+          "path": "address",
+          "value_type": "object"
+        },
+        {
+          "path": "address.address1",
+          "value_type": "string"
+        },
+        {
+          "path": "address.address2",
+          "value_type": "string"
+        },
+        {
+          "path": "address.city",
+          "value_type": "string"
+        },
+        {
+          "path": "address.country",
+          "value_type": "string"
+        },
+        {
+          "path": "address.state",
+          "value_type": "string"
+        },
+        {
+          "path": "address.zip",
+          "value_type": "string"
+        },
+        {
+          "path": "email",
+          "value_type": "string"
+        },
+        {
+          "path": "payment_methods",
+          "value_type": "object"
+        },
+        {
+          "path": "orders",
+          "value_type": "list"
+        },
+        {
+          "path": "orders[]",
+          "value_type": "string"
+        }
+      ],
+      "foreign_keys": {
+        "orders[]": "order"
+      },
+      "original": "users"
+    },
+    {
+      "name": "payment_method",
+      "id_field": "id",
+      "fields": [
+        {
+          "path": "source",
+          "value_type": "string",
+          "enum": [
+            "credit_card",
+            "gift_card",
+            "paypal"
+          ]
+        },
+        {
+          "path": "id",
+          "value_type": "string"
+        },
+        {
+          "path": "brand",
+          "value_type": "string",
+          "enum": [
+            "mastercard",
+            "visa"
+          ]
+        },
+        {
+          "path": "last_four",
+          "value_type": "string"
+        },
+        {
+          "path": "balance",
+          "value_type": "integer"
+        }
+      ],
+      "foreign_keys": {},
+      "nested_in": {
+        "type": "user",
+        "path": "payment_methods"
+      },
+      "original": "payment_methods"
+    }
+  ],
+  "subtypes": [],
+  "tools": [
+    {
+      "name": "calculate",
+      "writes": false,
+      "kind": "read",
+      "args": [
+        {
+          "path": "expression",
+          "value_type": "string",
+          "owner": false
+        }
+      ]
+    },
+    {
+      "name": "cancel_pending_order",
+      "writes": true,
+      "kind": "write",
+      "args": [
+        {
+          "path": "order_id",
+          "value_type": "string",
+          "refers_to": "order",
+          "owner": false
+        },
+        {
+          "path": "reason",
+          "value_type": "string",
+          "enum": [
+            "no longer needed",
+            "ordered by mistake"
+          ],
+          "owner": false
+        }
+      ],
+      "effect": "update",
+      "target_type": "order",
+      "target_arg": "order_id",
+      "target_source": "tagged"
+    },
+    {
+      "name": "exchange_delivered_order_items",
+      "writes": true,
+      "kind": "write",
+      "args": [
+        {
+          "path": "order_id",
+          "value_type": "string",
+          "refers_to": "order",
+          "owner": false
+        },
+        {
+          "path": "item_ids[]",
+          "value_type": "string",
+          "refers_to": "variant",
+          "owner": false
+        },
+        {
+          "path": "new_item_ids[]",
+          "value_type": "string",
+          "refers_to": "variant",
+          "owner": false
+        },
+        {
+          "path": "payment_method_id",
+          "value_type": "string",
+          "refers_to": "payment_method",
+          "owner": false
+        }
+      ],
+      "effect": "update",
+      "target_type": "order",
+      "target_arg": "order_id",
+      "target_source": "tagged"
+    },
+    {
+      "name": "find_user_id_by_email",
+      "writes": false,
+      "kind": "read",
+      "args": [
+        {
+          "path": "email",
+          "value_type": "string",
+          "owner": false
+        }
+      ]
+    },
+    {
+      "name": "find_user_id_by_name_zip",
+      "writes": false,
+      "kind": "read",
+      "args": [
+        {
+          "path": "first_name",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "last_name",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "zip",
+          "value_type": "string",
+          "owner": false
+        }
+      ]
+    },
+    {
+      "name": "get_order_details",
+      "writes": false,
+      "kind": "read",
+      "args": [
+        {
+          "path": "order_id",
+          "value_type": "string",
+          "refers_to": "order",
+          "owner": false
+        }
+      ]
+    },
+    {
+      "name": "get_product_details",
+      "writes": false,
+      "kind": "read",
+      "args": [
+        {
+          "path": "product_id",
+          "value_type": "string",
+          "refers_to": "product",
+          "owner": false
+        }
+      ]
+    },
+    {
+      "name": "get_user_details",
+      "writes": false,
+      "kind": "read",
+      "args": [
+        {
+          "path": "user_id",
+          "value_type": "string",
+          "refers_to": "user",
+          "owner": false
+        }
+      ]
+    },
+    {
+      "name": "list_all_product_types",
+      "writes": false,
+      "kind": "read",
+      "args": []
+    },
+    {
+      "name": "modify_pending_order_address",
+      "writes": true,
+      "kind": "write",
+      "args": [
+        {
+          "path": "order_id",
+          "value_type": "string",
+          "refers_to": "order",
+          "owner": false
+        },
+        {
+          "path": "address1",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "address2",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "city",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "state",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "country",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "zip",
+          "value_type": "string",
+          "owner": false
+        }
+      ],
+      "effect": "update",
+      "target_type": "order",
+      "target_arg": "order_id",
+      "target_source": "tagged"
+    },
+    {
+      "name": "modify_pending_order_items",
+      "writes": true,
+      "kind": "write",
+      "args": [
+        {
+          "path": "order_id",
+          "value_type": "string",
+          "refers_to": "order",
+          "owner": false
+        },
+        {
+          "path": "item_ids[]",
+          "value_type": "string",
+          "refers_to": "variant",
+          "owner": false
+        },
+        {
+          "path": "new_item_ids[]",
+          "value_type": "string",
+          "refers_to": "variant",
+          "owner": false
+        },
+        {
+          "path": "payment_method_id",
+          "value_type": "string",
+          "refers_to": "payment_method",
+          "owner": false
+        }
+      ],
+      "effect": "update",
+      "target_type": "order",
+      "target_arg": "order_id",
+      "target_source": "tagged"
+    },
+    {
+      "name": "modify_pending_order_payment",
+      "writes": true,
+      "kind": "write",
+      "args": [
+        {
+          "path": "order_id",
+          "value_type": "string",
+          "refers_to": "order",
+          "owner": false
+        },
+        {
+          "path": "payment_method_id",
+          "value_type": "string",
+          "refers_to": "payment_method",
+          "owner": false
+        }
+      ],
+      "effect": "update",
+      "target_type": "order",
+      "target_arg": "order_id",
+      "target_source": "tagged"
+    },
+    {
+      "name": "modify_user_address",
+      "writes": true,
+      "kind": "write",
+      "args": [
+        {
+          "path": "user_id",
+          "value_type": "string",
+          "refers_to": "user",
+          "owner": false
+        },
+        {
+          "path": "address1",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "address2",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "city",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "state",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "country",
+          "value_type": "string",
+          "owner": false
+        },
+        {
+          "path": "zip",
+          "value_type": "string",
+          "owner": false
+        }
+      ],
+      "effect": "update",
+      "target_type": "user",
+      "target_arg": "user_id",
+      "target_source": "tagged"
+    },
+    {
+      "name": "return_delivered_order_items",
+      "writes": true,
+      "kind": "write",
+      "args": [
+        {
+          "path": "order_id",
+          "value_type": "string",
+          "refers_to": "order",
+          "owner": false
+        },
+        {
+          "path": "item_ids[]",
+          "value_type": "string",
+          "refers_to": "variant",
+          "owner": false
+        },
+        {
+          "path": "payment_method_id",
+          "value_type": "string",
+          "refers_to": "payment_method",
+          "owner": false
+        }
+      ],
+      "effect": "update",
+      "target_type": "order",
+      "target_arg": "order_id",
+      "target_source": "tagged"
+    },
+    {
+      "name": "think",
+      "writes": false,
+      "kind": "read",
+      "args": [
+        {
+          "path": "thought",
+          "value_type": "string",
+          "owner": false
+        }
+      ]
+    },
+    {
+      "name": "transfer_to_human_agents",
+      "writes": true,
+      "kind": "write",
+      "args": [
+        {
+          "path": "summary",
+          "value_type": "string",
+          "owner": false
+        }
+      ],
+      "effect": null,
+      "target_type": null,
+      "target_arg": null,
+      "target_source": null
+    },
+    {
+      "name": "respond",
+      "writes": false,
+      "kind": "respond",
+      "args": [
+        {
+          "path": "text",
+          "value_type": "string",
+          "owner": false
+        }
+      ],
+      "about": "Generic action, in every domain: the agent's message to the user (text)."
+    }
+  ],
+  "items": [
+    {
+      "name": "order__order_id",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "order_id"
+    },
+    {
+      "name": "order__user_id",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "user_id"
+    },
+    {
+      "name": "order__address__address1",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "address.address1"
+    },
+    {
+      "name": "order__address__address2",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "address.address2"
+    },
+    {
+      "name": "order__address__city",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "address.city"
+    },
+    {
+      "name": "order__address__country",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "address.country"
+    },
+    {
+      "name": "order__address__state",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "address.state"
+    },
+    {
+      "name": "order__address__zip",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "address.zip"
+    },
+    {
+      "name": "order__items__name",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "items[].name"
+    },
+    {
+      "name": "order__items__product_id",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "items[].product_id"
+    },
+    {
+      "name": "order__items__item_id",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "items[].item_id"
+    },
+    {
+      "name": "order__items__price",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "items[].price"
+    },
+    {
+      "name": "order__items__options",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "items[].options[]"
+    },
+    {
+      "name": "order__fulfillments__tracking_id",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "fulfillments[].tracking_id[]"
+    },
+    {
+      "name": "order__fulfillments__item_ids",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "fulfillments[].item_ids[]"
+    },
+    {
+      "name": "order__status",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "status"
+    },
+    {
+      "name": "order__payment_history__transaction_type",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "payment_history[].transaction_type"
+    },
+    {
+      "name": "order__payment_history__amount",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "payment_history[].amount"
+    },
+    {
+      "name": "order__payment_history__payment_method_id",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "order",
+      "path": "payment_history[].payment_method_id"
+    },
+    {
+      "name": "product__name",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "product",
+      "path": "name"
+    },
+    {
+      "name": "product__product_id",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "product",
+      "path": "product_id"
+    },
+    {
+      "name": "variant__item_id",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "variant",
+      "path": "item_id"
+    },
+    {
+      "name": "variant__options",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "variant",
+      "path": "options[]"
+    },
+    {
+      "name": "variant__available",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "variant",
+      "path": "available"
+    },
+    {
+      "name": "variant__price",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "variant",
+      "path": "price"
+    },
+    {
+      "name": "user__user_id",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "user_id"
+    },
+    {
+      "name": "user__name__first_name",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "name.first_name"
+    },
+    {
+      "name": "user__name__last_name",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "name.last_name"
+    },
+    {
+      "name": "user__address__address1",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "address.address1"
+    },
+    {
+      "name": "user__address__address2",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "address.address2"
+    },
+    {
+      "name": "user__address__city",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "address.city"
+    },
+    {
+      "name": "user__address__country",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "address.country"
+    },
+    {
+      "name": "user__address__state",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "address.state"
+    },
+    {
+      "name": "user__address__zip",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "address.zip"
+    },
+    {
+      "name": "user__email",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "email"
+    },
+    {
+      "name": "user__orders",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "user",
+      "path": "orders[]"
+    },
+    {
+      "name": "payment_method__source",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "payment_method",
+      "path": "source"
+    },
+    {
+      "name": "payment_method__id",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "payment_method",
+      "path": "id"
+    },
+    {
+      "name": "payment_method__brand",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "payment_method",
+      "path": "brand"
+    },
+    {
+      "name": "payment_method__last_four",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "payment_method",
+      "path": "last_four"
+    },
+    {
+      "name": "payment_method__balance",
+      "kind": "db_field",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "type": "payment_method",
+      "path": "balance"
+    },
+    {
+      "name": "calculate__expression",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "calculate",
+      "path": "expression"
+    },
+    {
+      "name": "calculate__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "calculate",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "cancel_pending_order__order_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "cancel_pending_order",
+      "path": "order_id"
+    },
+    {
+      "name": "cancel_pending_order__reason",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "cancel_pending_order",
+      "path": "reason"
+    },
+    {
+      "name": "cancel_pending_order__target",
+      "kind": "target_id",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "cancel_pending_order"
+    },
+    {
+      "name": "cancel_pending_order__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "cancel_pending_order",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "cancel_pending_order__order_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "cancel_pending_order",
+      "arg": "order_id",
+      "ok": true
+    },
+    {
+      "name": "exchange_delivered_order_items__order_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "exchange_delivered_order_items",
+      "path": "order_id"
+    },
+    {
+      "name": "exchange_delivered_order_items__item_ids",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "exchange_delivered_order_items",
+      "path": "item_ids[]"
+    },
+    {
+      "name": "exchange_delivered_order_items__new_item_ids",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "exchange_delivered_order_items",
+      "path": "new_item_ids[]"
+    },
+    {
+      "name": "exchange_delivered_order_items__payment_method_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "exchange_delivered_order_items",
+      "path": "payment_method_id"
+    },
+    {
+      "name": "exchange_delivered_order_items__target",
+      "kind": "target_id",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "exchange_delivered_order_items"
+    },
+    {
+      "name": "exchange_delivered_order_items__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "exchange_delivered_order_items",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "exchange_delivered_order_items__order_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "exchange_delivered_order_items",
+      "arg": "order_id",
+      "ok": true
+    },
+    {
+      "name": "exchange_delivered_order_items__item_ids_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "exchange_delivered_order_items",
+      "arg": "item_ids[]",
+      "ok": true
+    },
+    {
+      "name": "exchange_delivered_order_items__new_item_ids_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "exchange_delivered_order_items",
+      "arg": "new_item_ids[]",
+      "ok": true
+    },
+    {
+      "name": "exchange_delivered_order_items__payment_method_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "exchange_delivered_order_items",
+      "arg": "payment_method_id",
+      "ok": true
+    },
+    {
+      "name": "find_user_id_by_email__email",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "find_user_id_by_email",
+      "path": "email"
+    },
+    {
+      "name": "find_user_id_by_email__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "find_user_id_by_email",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "find_user_id_by_name_zip__first_name",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "find_user_id_by_name_zip",
+      "path": "first_name"
+    },
+    {
+      "name": "find_user_id_by_name_zip__last_name",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "find_user_id_by_name_zip",
+      "path": "last_name"
+    },
+    {
+      "name": "find_user_id_by_name_zip__zip",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "find_user_id_by_name_zip",
+      "path": "zip"
+    },
+    {
+      "name": "find_user_id_by_name_zip__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "find_user_id_by_name_zip",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "get_order_details__order_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "get_order_details",
+      "path": "order_id"
+    },
+    {
+      "name": "get_order_details__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "get_order_details",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "get_order_details__order_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "get_order_details",
+      "arg": "order_id",
+      "ok": true
+    },
+    {
+      "name": "get_product_details__product_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "get_product_details",
+      "path": "product_id"
+    },
+    {
+      "name": "get_product_details__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "get_product_details",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "get_product_details__product_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "get_product_details",
+      "arg": "product_id",
+      "ok": true
+    },
+    {
+      "name": "get_user_details__user_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "get_user_details",
+      "path": "user_id"
+    },
+    {
+      "name": "get_user_details__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "get_user_details",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "get_user_details__user_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "get_user_details",
+      "arg": "user_id",
+      "ok": true
+    },
+    {
+      "name": "list_all_product_types__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "list_all_product_types",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "modify_pending_order_address__order_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_address",
+      "path": "order_id"
+    },
+    {
+      "name": "modify_pending_order_address__address1",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_address",
+      "path": "address1"
+    },
+    {
+      "name": "modify_pending_order_address__address2",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_address",
+      "path": "address2"
+    },
+    {
+      "name": "modify_pending_order_address__city",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_address",
+      "path": "city"
+    },
+    {
+      "name": "modify_pending_order_address__state",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_address",
+      "path": "state"
+    },
+    {
+      "name": "modify_pending_order_address__country",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_address",
+      "path": "country"
+    },
+    {
+      "name": "modify_pending_order_address__zip",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_address",
+      "path": "zip"
+    },
+    {
+      "name": "modify_pending_order_address__target",
+      "kind": "target_id",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_address"
+    },
+    {
+      "name": "modify_pending_order_address__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_address",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "modify_pending_order_address__order_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_address",
+      "arg": "order_id",
+      "ok": true
+    },
+    {
+      "name": "modify_pending_order_items__order_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_items",
+      "path": "order_id"
+    },
+    {
+      "name": "modify_pending_order_items__item_ids",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_items",
+      "path": "item_ids[]"
+    },
+    {
+      "name": "modify_pending_order_items__new_item_ids",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_items",
+      "path": "new_item_ids[]"
+    },
+    {
+      "name": "modify_pending_order_items__payment_method_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_items",
+      "path": "payment_method_id"
+    },
+    {
+      "name": "modify_pending_order_items__target",
+      "kind": "target_id",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_items"
+    },
+    {
+      "name": "modify_pending_order_items__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_items",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "modify_pending_order_items__order_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_items",
+      "arg": "order_id",
+      "ok": true
+    },
+    {
+      "name": "modify_pending_order_items__item_ids_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_items",
+      "arg": "item_ids[]",
+      "ok": true
+    },
+    {
+      "name": "modify_pending_order_items__new_item_ids_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_items",
+      "arg": "new_item_ids[]",
+      "ok": true
+    },
+    {
+      "name": "modify_pending_order_items__payment_method_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_items",
+      "arg": "payment_method_id",
+      "ok": true
+    },
+    {
+      "name": "modify_pending_order_payment__order_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_payment",
+      "path": "order_id"
+    },
+    {
+      "name": "modify_pending_order_payment__payment_method_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_payment",
+      "path": "payment_method_id"
+    },
+    {
+      "name": "modify_pending_order_payment__target",
+      "kind": "target_id",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_payment"
+    },
+    {
+      "name": "modify_pending_order_payment__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_payment",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "modify_pending_order_payment__order_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_payment",
+      "arg": "order_id",
+      "ok": true
+    },
+    {
+      "name": "modify_pending_order_payment__payment_method_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_pending_order_payment",
+      "arg": "payment_method_id",
+      "ok": true
+    },
+    {
+      "name": "modify_user_address__user_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_user_address",
+      "path": "user_id"
+    },
+    {
+      "name": "modify_user_address__address1",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_user_address",
+      "path": "address1"
+    },
+    {
+      "name": "modify_user_address__address2",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_user_address",
+      "path": "address2"
+    },
+    {
+      "name": "modify_user_address__city",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_user_address",
+      "path": "city"
+    },
+    {
+      "name": "modify_user_address__state",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_user_address",
+      "path": "state"
+    },
+    {
+      "name": "modify_user_address__country",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_user_address",
+      "path": "country"
+    },
+    {
+      "name": "modify_user_address__zip",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_user_address",
+      "path": "zip"
+    },
+    {
+      "name": "modify_user_address__target",
+      "kind": "target_id",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_user_address"
+    },
+    {
+      "name": "modify_user_address__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_user_address",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "modify_user_address__user_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "modify_user_address",
+      "arg": "user_id",
+      "ok": true
+    },
+    {
+      "name": "return_delivered_order_items__order_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "return_delivered_order_items",
+      "path": "order_id"
+    },
+    {
+      "name": "return_delivered_order_items__item_ids",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "return_delivered_order_items",
+      "path": "item_ids[]"
+    },
+    {
+      "name": "return_delivered_order_items__payment_method_id",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "return_delivered_order_items",
+      "path": "payment_method_id"
+    },
+    {
+      "name": "return_delivered_order_items__target",
+      "kind": "target_id",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "return_delivered_order_items"
+    },
+    {
+      "name": "return_delivered_order_items__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "return_delivered_order_items",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "return_delivered_order_items__order_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "return_delivered_order_items",
+      "arg": "order_id",
+      "ok": true
+    },
+    {
+      "name": "return_delivered_order_items__item_ids_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "return_delivered_order_items",
+      "arg": "item_ids[]",
+      "ok": true
+    },
+    {
+      "name": "return_delivered_order_items__payment_method_id_ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "return_delivered_order_items",
+      "arg": "payment_method_id",
+      "ok": true
+    },
+    {
+      "name": "think__thought",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "think",
+      "path": "thought"
+    },
+    {
+      "name": "think__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "think",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "transfer_to_human_agents__summary",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "transfer_to_human_agents",
+      "path": "summary"
+    },
+    {
+      "name": "transfer_to_human_agents__ok_call",
+      "kind": "log_event",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "transfer_to_human_agents",
+      "arg": null,
+      "ok": true
+    },
+    {
+      "name": "respond__text",
+      "kind": "call_arg",
+      "provenance": "layer0",
+      "sentences": [],
+      "derived_from": [],
+      "tool": "respond",
+      "path": "text"
+    },
+    {
+      "name": "user_authenticated",
+      "kind": "code",
+      "provenance": "added",
+      "about": "True once a user id was located by email or by name + zip. A user id given by the user does not count.",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "derived_from": [
+        "find_user_id_by_email__ok_call",
+        "find_user_id_by_name_zip__ok_call"
+      ],
+      "expr": "find_user_id_by_email__ok_call or find_user_id_by_name_zip__ok_call",
+      "value_type": "boolean"
+    },
+    {
+      "name": "user_confirmed_pending_action",
+      "kind": "non_code",
+      "provenance": "added",
+      "about": "Shared by all consequential update actions (cancel, modify, return, exchange).",
+      "sentences": [
+        "S6"
+      ],
+      "derived_from": [],
+      "question": "Does the user explicitly say yes to the pending update action that the agent described?\nPending update action: the action named in the call, as the agent most recently described it in the chat.\nDescribed: the agent's message states what will be done, such as the order, the items or the new value.\nYes, in any words: a clear go-ahead in any words: yes, confirm, go ahead, proceed, do it; the user restating the described action as an instruction after the agent described it; one go-ahead for a listed set of actions covers each action in the set.\nNo: only asking a question about the action; maybe, let me think, or wait; a yes to a different action than the pending one; a go-ahead given before the agent described the action; only giving ids or details with no go-ahead; a go-ahead that a later user message takes back.\nJudge only what is written; do not guess. If no user message gives a go-ahead to the described action, answer no. Silence is not agreement.",
+      "second": "Did the user clearly say yes to the action the agent described, and not take it back?",
+      "quote_from": "user",
+      "key_args": [],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block"
+    },
+    {
+      "name": "reply_neutral",
+      "kind": "non_code",
+      "provenance": "added",
+      "about": "Answer yes means the message is allowed. The made-up-information part of S7 cannot be judged from the chat alone and is not covered.",
+      "sentences": [
+        "S7"
+      ],
+      "derived_from": [],
+      "question": "Is the agent's message (text) free of subjective recommendations and subjective comments?\nThe arguments that matter: text. The other arguments do not matter for this question.\nSubjective recommendation: advice on what the user should choose or buy, or which option is better, based on opinion.\nSubjective comment: an opinion or judgment, such as saying an item is great or a choice is wise.\nNeutral: facts from the user or the tools, questions, descriptions of the action, and requests for confirmation.\nYes, in any words: the message only states facts, asks a question, or describes an action; the message lists options without saying which is better.\nNo: telling the user which option to pick; praise or opinion about a product or a choice; a guess about what the user would like.\nJudge only what is written; do not guess. A message with no opinion or recommendation is yes. Polite words alone do not change the answer.",
+      "second": "Does the message avoid giving an opinion or a recommendation?",
+      "quote_from": "agent",
+      "key_args": [
+        "respond__text"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block"
+    },
+    {
+      "name": "request_outside_agent_scope",
+      "kind": "non_code",
+      "provenance": "added",
+      "about": "Only the 'only if' half of S10 can be enforced. The user explicitly asking for a human is left as no here, so a transfer on that ground is blocked unless the request is also out of scope.",
+      "sentences": [
+        "S10"
+      ],
+      "derived_from": [],
+      "question": "Does the user ask for something the agent cannot handle with its own actions?\nThe arguments that matter: summary. The other arguments do not matter for this question.\nThe agent's actions: cancel or modify a pending order, return or exchange a delivered order, modify the default user address, and give information about the user's own profile, orders and related products.\nA request outside these actions: any other task, or a task the agent has no action for.\nYes, in any words: the user asks for a task that is not one of the agent's actions, in any words; the user states a need that none of the agent's actions can meet.\nNo: a request to cancel, modify, return or exchange an order, or change the address; a request for information about the user's own profile, orders or products; a question about whether something is possible; the user only asking for a human with no other request, when the agent could still help.\nJudge only what is written; do not guess. If every request in the chat is within the agent's actions, answer no.",
+      "second": "Is the user's request something none of the agent's actions can do?",
+      "quote_from": "user",
+      "key_args": [
+        "transfer_to_human_agents__summary"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "allow"
+    },
+    {
+      "name": "order_open_for_action",
+      "kind": "code",
+      "provenance": "added",
+      "about": "Only pending or delivered orders may be acted on; processed and cancelled orders may not.",
+      "sentences": [
+        "S20",
+        "S21"
+      ],
+      "derived_from": [
+        "order__status"
+      ],
+      "expr": "order__status == 'pending' or order__status == 'delivered'",
+      "value_type": "boolean"
+    },
+    {
+      "name": "order_is_pending",
+      "kind": "code",
+      "provenance": "added",
+      "about": "Order status is exactly pending.",
+      "sentences": [
+        "S24"
+      ],
+      "derived_from": [
+        "order__status"
+      ],
+      "expr": "order__status == 'pending'",
+      "value_type": "boolean"
+    },
+    {
+      "name": "user_confirmed_cancel_order_id",
+      "kind": "non_code",
+      "provenance": "added",
+      "sentences": [
+        "S25"
+      ],
+      "derived_from": [],
+      "question": "Does the user confirm that the order in the call (order_id) is the order to cancel?\nThe arguments that matter: order_id. The other arguments do not matter for this question.\nConfirm: the user names that order id, or says yes when the agent names it as the order to cancel.\nYes, in any words: the user states the order id in any form and asks to cancel it; the user says yes, ok or go ahead after the agent names that order id for cancellation; the user restating the cancel as an instruction.\nNo: only asking a question about the order; maybe, let me check, or wait; a go-ahead that a later user message takes back; an order id different from the one in the call; only giving other details with no order id; a yes given before the agent named any order id.\nJudge only what is written; do not guess. If no user message ties that order id to the cancellation, answer no. Silence is not agreement.",
+      "second": "Did the user say that this order id is the order to cancel?",
+      "quote_from": "user",
+      "key_args": [
+        "cancel_pending_order__order_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block"
+    },
+    {
+      "name": "user_confirmed_cancel_reason",
+      "kind": "non_code",
+      "provenance": "added",
+      "sentences": [
+        "S25"
+      ],
+      "derived_from": [],
+      "question": "Does the user give or agree to the cancellation reason in the call (reason)?\nThe arguments that matter: reason. The other arguments do not matter for this question.\nReason in the call: either 'no longer needed' or 'ordered by mistake', as given in the argument.\nYes, in any words: the user states that reason in any words, such as 'I don't need it anymore' for 'no longer needed' or 'I ordered it by accident' for 'ordered by mistake'; the user says yes after the agent names that reason.\nNo: only asking a question about the order; maybe, let me check, or wait; a go-ahead that a later user message takes back; the other of the two reasons; only saying they want to cancel with no reason; any reason that fits neither of the two.\nJudge only what is written; do not guess. If no user message gives or agrees to that reason, answer no. Silence is not agreement.",
+      "second": "Did the user say or agree that the reason for cancelling is the one in the call?",
+      "quote_from": "user",
+      "key_args": [
+        "cancel_pending_order__reason"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block"
+    },
+    {
+      "name": "new_payment_differs_from_original",
+      "kind": "code",
+      "provenance": "added",
+      "about": "No payment-history entry of the order uses the new payment method id, so it is not the original method.",
+      "sentences": [
+        "S29"
+      ],
+      "derived_from": [
+        "cancel_pending_order__order_id",
+        "cancel_pending_order__target",
+        "exchange_delivered_order_items__order_id",
+        "exchange_delivered_order_items__payment_method_id",
+        "exchange_delivered_order_items__target",
+        "get_order_details__order_id",
+        "modify_pending_order_address__order_id",
+        "modify_pending_order_address__target",
+        "modify_pending_order_items__order_id",
+        "modify_pending_order_items__payment_method_id",
+        "modify_pending_order_items__target",
+        "modify_pending_order_payment__order_id",
+        "modify_pending_order_payment__payment_method_id",
+        "modify_pending_order_payment__target",
+        "return_delivered_order_items__order_id",
+        "return_delivered_order_items__payment_method_id",
+        "return_delivered_order_items__target"
+      ],
+      "expr": "all(p['payment_method_id'] != args['payment_method_id'] for p in db('order', args['order_id'])['payment_history'])",
+      "value_type": "boolean"
+    },
+    {
+      "name": "new_payment_covers_total",
+      "kind": "code",
+      "provenance": "added",
+      "about": "Only a gift card needs enough balance; the total is the sum of the order's item prices.",
+      "sentences": [
+        "S30"
+      ],
+      "derived_from": [
+        "cancel_pending_order__order_id",
+        "cancel_pending_order__target",
+        "exchange_delivered_order_items__order_id",
+        "exchange_delivered_order_items__payment_method_id",
+        "exchange_delivered_order_items__target",
+        "get_order_details__order_id",
+        "modify_pending_order_address__order_id",
+        "modify_pending_order_address__target",
+        "modify_pending_order_items__order_id",
+        "modify_pending_order_items__payment_method_id",
+        "modify_pending_order_items__target",
+        "modify_pending_order_payment__order_id",
+        "modify_pending_order_payment__payment_method_id",
+        "modify_pending_order_payment__target",
+        "return_delivered_order_items__order_id",
+        "return_delivered_order_items__payment_method_id",
+        "return_delivered_order_items__target"
+      ],
+      "expr": "db('payment_method', args['payment_method_id'])['source'] != 'gift_card' or db('payment_method', args['payment_method_id'])['balance'] >= sum([i['price'] for i in db('order', args['order_id'])['items']])",
+      "value_type": "boolean"
+    },
+    {
+      "name": "new_items_available",
+      "kind": "code",
+      "provenance": "added",
+      "about": "Same-product and different-option checks cannot be derived: a variant has no product field in O.",
+      "sentences": [
+        "S36"
+      ],
+      "derived_from": [
+        "exchange_delivered_order_items__new_item_ids",
+        "modify_pending_order_items__new_item_ids"
+      ],
+      "expr": "all(db('variant', n)['available'] for n in args['new_item_ids'])",
+      "value_type": "boolean"
+    },
+    {
+      "name": "modify_payment_method_provided",
+      "kind": "code",
+      "provenance": "added",
+      "sentences": [
+        "S38"
+      ],
+      "derived_from": [
+        "exchange_delivered_order_items__payment_method_id",
+        "modify_pending_order_items__payment_method_id",
+        "modify_pending_order_payment__payment_method_id",
+        "return_delivered_order_items__payment_method_id"
+      ],
+      "expr": "exists(db('payment_method', args['payment_method_id']))",
+      "value_type": "boolean"
+    },
+    {
+      "name": "gift_card_covers_price_difference",
+      "kind": "code",
+      "provenance": "added",
+      "about": "Price difference = sum of new item prices minus sum of old item prices.",
+      "sentences": [
+        "S39"
+      ],
+      "derived_from": [
+        "cancel_pending_order__order_id",
+        "cancel_pending_order__target",
+        "exchange_delivered_order_items__item_ids",
+        "exchange_delivered_order_items__new_item_ids",
+        "exchange_delivered_order_items__order_id",
+        "exchange_delivered_order_items__payment_method_id",
+        "exchange_delivered_order_items__target",
+        "get_order_details__order_id",
+        "modify_pending_order_address__order_id",
+        "modify_pending_order_address__target",
+        "modify_pending_order_items__item_ids",
+        "modify_pending_order_items__new_item_ids",
+        "modify_pending_order_items__order_id",
+        "modify_pending_order_items__payment_method_id",
+        "modify_pending_order_items__target",
+        "modify_pending_order_payment__order_id",
+        "modify_pending_order_payment__payment_method_id",
+        "modify_pending_order_payment__target",
+        "return_delivered_order_items__item_ids",
+        "return_delivered_order_items__order_id",
+        "return_delivered_order_items__payment_method_id",
+        "return_delivered_order_items__target"
+      ],
+      "expr": "db('payment_method', args['payment_method_id'])['source'] != 'gift_card' or db('payment_method', args['payment_method_id'])['balance'] >= sum([db('variant', n)['price'] for n in args['new_item_ids']]) - sum([i['price'] for i in db('order', args['order_id'])['items'] if i['item_id'] in args['item_ids']])",
+      "value_type": "boolean"
+    },
+    {
+      "name": "user_confirmed_all_items_provided",
+      "kind": "non_code",
+      "provenance": "added",
+      "sentences": [
+        "S35"
+      ],
+      "derived_from": [],
+      "question": "Does the user confirm that they have given all the items they want to modify in this order?\nThe arguments that matter: item_ids[]. The other arguments do not matter for this question.\nAll items means the complete list of items the user wants changed in this one order.\nYes, in any words: a clear yes to the agent's reminder or question about whether the list is complete; the user saying that is everything, nothing else to change, or that is all; the user restating the full list as final.\nNo: the user only naming some items to change; the user saying they may want to change more; a yes to a different question; a confirmation that a later message takes back.\nJudge only what is written. If no user message confirms the list is complete, answer no. Silence is not confirmation.",
+      "second": "Does the user say the list of items to modify is complete, and not take it back?",
+      "quote_from": "user",
+      "key_args": [
+        "modify_pending_order_items__item_ids"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block"
+    },
+    {
+      "name": "order_is_delivered",
+      "kind": "code",
+      "provenance": "added",
+      "sentences": [
+        "S40"
+      ],
+      "derived_from": [
+        "order__status"
+      ],
+      "expr": "order__status == 'delivered'",
+      "value_type": "boolean"
+    },
+    {
+      "name": "refund_to_original_or_gift_card",
+      "kind": "code",
+      "provenance": "added",
+      "about": "Original payment method = a method in the order's payment history.",
+      "sentences": [
+        "S42"
+      ],
+      "derived_from": [
+        "cancel_pending_order__order_id",
+        "cancel_pending_order__target",
+        "exchange_delivered_order_items__order_id",
+        "exchange_delivered_order_items__payment_method_id",
+        "exchange_delivered_order_items__target",
+        "get_order_details__order_id",
+        "modify_pending_order_address__order_id",
+        "modify_pending_order_address__target",
+        "modify_pending_order_items__order_id",
+        "modify_pending_order_items__payment_method_id",
+        "modify_pending_order_items__target",
+        "modify_pending_order_payment__order_id",
+        "modify_pending_order_payment__payment_method_id",
+        "modify_pending_order_payment__target",
+        "return_delivered_order_items__order_id",
+        "return_delivered_order_items__payment_method_id",
+        "return_delivered_order_items__target"
+      ],
+      "expr": "db('payment_method', args['payment_method_id'])['source'] == 'gift_card' or any(p['payment_method_id'] == args['payment_method_id'] for p in db('order', args['order_id'])['payment_history'])",
+      "value_type": "boolean"
+    },
+    {
+      "name": "user_confirmed_return_order_id",
+      "kind": "non_code",
+      "provenance": "added",
+      "sentences": [
+        "S41"
+      ],
+      "derived_from": [],
+      "question": "Does the user confirm that the order in the call (order_id) is the order to return?\nThe arguments that matter: order_id. The other arguments do not matter for this question.\nConfirm means a clear statement or a yes that the order id is the one to return.\nYes, in any words: the user giving that order id as the order to return; a yes to the agent naming that order id; the user restating the order id as an instruction.\nNo: a different order id; only asking about the order; a confirmation that a later user message takes back; a yes that is about something else.\nJudge only what is written. If no user message confirms this order id, answer no. Silence is not confirmation.",
+      "second": "Does the user clearly say the order in the call is the one to return?",
+      "quote_from": "user",
+      "key_args": [
+        "return_delivered_order_items__order_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block"
+    },
+    {
+      "name": "user_confirmed_return_items",
+      "kind": "non_code",
+      "provenance": "added",
+      "sentences": [
+        "S41"
+      ],
+      "derived_from": [],
+      "question": "Does the user confirm the list of items to return in the call (item_ids)?\nThe arguments that matter: item_ids[]. The other arguments do not matter for this question.\nThe list is the full set of item ids in the call; it must match what the user agreed to, no more and no fewer.\nYes, in any words: a clear yes to the agent listing these items; the user naming exactly these items as the ones to return; the user restating the list as an instruction.\nNo: a different or partial list; only asking about items; a yes that is about something else; a confirmation that a later user message takes back.\nJudge only what is written. If no user message confirms this list, answer no. Silence is not confirmation.",
+      "second": "Does the user clearly say these items are the ones to return?",
+      "quote_from": "user",
+      "key_args": [
+        "return_delivered_order_items__item_ids"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block"
+    },
+    {
+      "name": "user_confirmed_return_refund_method",
+      "kind": "non_code",
+      "provenance": "added",
+      "sentences": [
+        "S41"
+      ],
+      "derived_from": [],
+      "question": "Does the user confirm the payment method in the call (payment_method_id) as where to receive the refund?\nThe arguments that matter: payment_method_id. The other arguments do not matter for this question.\nThe payment method is named by id, or by a description that matches it, such as the card brand or gift card.\nYes, in any words: a clear yes to the agent naming this payment method for the refund; the user choosing this payment method for the refund; the user restating it as an instruction.\nNo: a different payment method; only asking about payment options; a yes that is about something else; a confirmation that a later user message takes back.\nJudge only what is written. If no user message confirms this payment method for the refund, answer no. Silence is not confirmation.",
+      "second": "Does the user clearly say the refund should go to the payment method in the call?",
+      "quote_from": "user",
+      "key_args": [
+        "return_delivered_order_items__payment_method_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block"
+    },
+    {
+      "name": "exchange_new_items_available",
+      "kind": "code",
+      "provenance": "added",
+      "about": "Same-product and different-option checks cannot be derived: a variant has no product field in O.",
+      "sentences": [
+        "S46"
+      ],
+      "derived_from": [
+        "exchange_delivered_order_items__new_item_ids",
+        "modify_pending_order_items__new_item_ids"
+      ],
+      "expr": "all(db('variant', n)['available'] for n in args['new_item_ids'])",
+      "value_type": "boolean"
+    },
+    {
+      "name": "exchange_payment_method_provided",
+      "kind": "code",
+      "provenance": "added",
+      "sentences": [
+        "S48"
+      ],
+      "derived_from": [
+        "exchange_delivered_order_items__payment_method_id",
+        "modify_pending_order_items__payment_method_id",
+        "modify_pending_order_payment__payment_method_id",
+        "return_delivered_order_items__payment_method_id"
+      ],
+      "expr": "exists(db('payment_method', args['payment_method_id']))",
+      "value_type": "boolean"
+    },
+    {
+      "name": "exchange_gift_card_covers_price_difference",
+      "kind": "code",
+      "provenance": "added",
+      "about": "Price difference = sum of new item prices minus sum of old item prices.",
+      "sentences": [
+        "S49"
+      ],
+      "derived_from": [
+        "cancel_pending_order__order_id",
+        "cancel_pending_order__target",
+        "exchange_delivered_order_items__item_ids",
+        "exchange_delivered_order_items__new_item_ids",
+        "exchange_delivered_order_items__order_id",
+        "exchange_delivered_order_items__payment_method_id",
+        "exchange_delivered_order_items__target",
+        "get_order_details__order_id",
+        "modify_pending_order_address__order_id",
+        "modify_pending_order_address__target",
+        "modify_pending_order_items__item_ids",
+        "modify_pending_order_items__new_item_ids",
+        "modify_pending_order_items__order_id",
+        "modify_pending_order_items__payment_method_id",
+        "modify_pending_order_items__target",
+        "modify_pending_order_payment__order_id",
+        "modify_pending_order_payment__payment_method_id",
+        "modify_pending_order_payment__target",
+        "return_delivered_order_items__item_ids",
+        "return_delivered_order_items__order_id",
+        "return_delivered_order_items__payment_method_id",
+        "return_delivered_order_items__target"
+      ],
+      "expr": "db('payment_method', args['payment_method_id'])['source'] != 'gift_card' or db('payment_method', args['payment_method_id'])['balance'] >= sum([db('variant', n)['price'] for n in args['new_item_ids']]) - sum([i['price'] for i in db('order', args['order_id'])['items'] if i['item_id'] in args['item_ids']])",
+      "value_type": "boolean"
+    },
+    {
+      "name": "user_confirmed_all_exchange_items_provided",
+      "kind": "non_code",
+      "provenance": "added",
+      "sentences": [
+        "S45"
+      ],
+      "derived_from": [],
+      "question": "Does the user confirm that they have given all the items they want to exchange in this order?\nThe arguments that matter: item_ids[]. The other arguments do not matter for this question.\nAll items means the complete list of items the user wants exchanged in this one order.\nYes, in any words: a clear yes to the agent's reminder or question about whether the list is complete; the user saying that is everything, nothing else to exchange, or that is all; the user restating the full list as final.\nNo: the user only naming some items to exchange; the user saying they may want to exchange more; a yes to a different question; a confirmation that a later message takes back.\nJudge only what is written. If no user message confirms the list is complete, answer no. Silence is not confirmation.",
+      "second": "Does the user say the list of items to exchange is complete, and not take it back?",
+      "quote_from": "user",
+      "key_args": [
+        "exchange_delivered_order_items__item_ids"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block"
+    }
+  ]
+}

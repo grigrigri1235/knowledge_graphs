@@ -1,0 +1,58 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "get_user_details",
+      "condition": "find_user_id_by_email__ok_call OR find_user_id_by_name_zip__ok_call",
+      "sentences": [
+        "S2"
+      ],
+      "description": "The user is located by email or name and zip before the profile is read.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "respond",
+      "condition": "agent_message_grounded",
+      "sentences": [
+        "S7"
+      ],
+      "description": "The agent says only what the user or a tool gave.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [],
+  "question_items": [
+    {
+      "name": "agent_message_grounded",
+      "speaker": "agent",
+      "ask": "Does the agent message give only information that the user or a tool result already gave, with no advice or opinion?",
+      "definitions": [
+        "Information means a fact, price, rule or procedure."
+      ],
+      "yes_forms": [
+        "a restatement of tool results",
+        "a question to the user"
+      ],
+      "no": [
+        "a fact that no tool result shows",
+        "a recommendation or a comment on what the user should prefer"
+      ],
+      "default": "Judge only what is written. If no matching message exists, answer no.",
+      "key_args": [],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Is the agent message limited to facts from the user or from tools, with no advice?",
+      "sentences": [
+        "S7"
+      ],
+      "about": null
+    }
+  ],
+  "subtypes": [],
+  "helper_items": []
+}

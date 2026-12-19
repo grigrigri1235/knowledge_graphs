@@ -1,0 +1,80 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "get_user_details",
+      "condition": "user_gave_user_id",
+      "sentences": [
+        "S15"
+      ],
+      "description": "A user id is obtained before the profile is read.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "book_reservation",
+      "condition": "free_bags_within_allowance",
+      "sentences": [
+        "S22",
+        "S23",
+        "S24"
+      ],
+      "description": "Free bags per booking stay within the top allowance of 3.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "free_bags_within_allowance",
+      "expr": "book_reservation__total_baggages - book_reservation__nonfree_baggages <= 3",
+      "value_type": "boolean",
+      "derived_from": [
+        "book_reservation__total_baggages",
+        "book_reservation__nonfree_baggages"
+      ],
+      "sentences": [
+        "S22",
+        "S23",
+        "S24"
+      ],
+      "about": "3 is the largest free allowance per passenger in S24."
+    }
+  ],
+  "question_items": [
+    {
+      "name": "user_gave_user_id",
+      "speaker": "user",
+      "ask": "Does the user give their user id in the call (user_id)?",
+      "definitions": [
+        "A user id is the account id the user states, not a name or an email."
+      ],
+      "yes_forms": [
+        "the id in any words",
+        "the id written in a list of details"
+      ],
+      "no": [
+        "only a name or an email",
+        "an id of another person",
+        "the agent guessing an id"
+      ],
+      "default": "Judge only what is written. If no matching message exists, answer no.",
+      "key_args": [
+        "get_user_details__user_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Does the user state the user id used in this call?",
+      "sentences": [
+        "S15"
+      ],
+      "about": null
+    }
+  ],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C3"
+}

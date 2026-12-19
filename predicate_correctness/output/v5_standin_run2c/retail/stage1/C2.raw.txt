@@ -1,0 +1,111 @@
+{
+ "no_rule_reason": null,
+ "rules": [
+  {
+   "id": "r1",
+   "action": "cancel_pending_order",
+   "condition": "order_open_for_action",
+   "sentences": [
+    "S21"
+   ],
+   "description": "Action is only allowed on an order that is pending or delivered.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r2",
+   "action": "exchange_delivered_order_items",
+   "condition": "order_open_for_action",
+   "sentences": [
+    "S21"
+   ],
+   "description": "Action is only allowed on an order that is pending or delivered.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r3",
+   "action": "modify_pending_order_address",
+   "condition": "order_open_for_action",
+   "sentences": [
+    "S21"
+   ],
+   "description": "Action is only allowed on an order that is pending or delivered.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r4",
+   "action": "modify_pending_order_items",
+   "condition": "order_open_for_action",
+   "sentences": [
+    "S21"
+   ],
+   "description": "Action is only allowed on an order that is pending or delivered.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r5",
+   "action": "modify_pending_order_payment",
+   "condition": "order_open_for_action",
+   "sentences": [
+    "S21"
+   ],
+   "description": "Action is only allowed on an order that is pending or delivered.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r6",
+   "action": "return_delivered_order_items",
+   "condition": "order_open_for_action",
+   "sentences": [
+    "S21"
+   ],
+   "description": "Action is only allowed on an order that is pending or delivered.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r7",
+   "action": "exchange_delivered_order_items",
+   "condition": "NOT exchange_delivered_order_items__order_id_ok_call",
+   "sentences": [
+    "S22"
+   ],
+   "description": "The exchange tool can only be called once for an order.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r8",
+   "action": "modify_pending_order_items",
+   "condition": "NOT modify_pending_order_items__order_id_ok_call",
+   "sentences": [
+    "S22"
+   ],
+   "description": "The modify-items tool can only be called once for an order.",
+   "exception_of": null,
+   "exception_subtype": null
+  }
+ ],
+ "code_items": [
+  {
+   "name": "order_open_for_action",
+   "expr": "order__status == 'pending' or order__status == 'delivered'",
+   "value_type": "boolean",
+   "derived_from": [
+    "order__status"
+   ],
+   "sentences": [
+    "S20",
+    "S21"
+   ],
+   "about": "Only pending or delivered orders may be acted on; processed and cancelled orders may not."
+  }
+ ],
+ "question_items": [],
+ "subtypes": [],
+ "helper_items": []
+}

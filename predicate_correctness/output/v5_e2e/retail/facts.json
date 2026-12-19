@@ -1,0 +1,247 @@
+{
+  "_about": "v5 facts file for retail, compiled from O by tracker/extract/stage2_facts.py. Question parts call ask_first_yes('K<n>', v5_window('K<n>')); v5_window is a scoped structure helper P9 provides.",
+  "domain": "retail",
+  "schema_version": 1,
+  "facts": {
+    "agent_message_grounded": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the agent message give only information that the user or a tool result already gave, with no advice or opinion?\nInformation means a fact, price, rule or procedure.\nYes, in any words: a restatement of tool results; a question to the user.\nNo: a fact that no tool result shows; a recommendation or a comment on what the user should prefer.\nJudge only what is written. If no matching message exists, answer no.",
+          "expr": "ask_first_yes('K1', v5_window('K1'))",
+          "question": "K1",
+          "about": null,
+          "who": "agent",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "agent",
+      "evidence": "Does the agent message give only information that the user or a tool result already gave, with no advice or opinion?\nInformation means a fact, price, rule or procedure.\nYes, in any words: a restatement of tool results; a question to the user.\nNo: a fact that no tool result shows; a recommendation or a comment on what the user should prefer.\nJudge only what is written. If no matching message exists, answer no.",
+      "policy": [
+        "S7"
+      ],
+      "rules": [
+        "2"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O agent_message_grounded; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O agent_message_grounded (sentences S7).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "find_user_id_by_email__ok_call": {
+      "sources": [
+        "event"
+      ],
+      "parts": {
+        "a": {
+          "source": "event",
+          "plain": "find_user_id_by_email__ok_call: log_event find_user_id_by_email",
+          "expr": "len(events(tool='find_user_id_by_email', ok=True)) > 0",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "find_user_id_by_email__ok_call: log_event find_user_id_by_email",
+      "policy": [
+        "S2"
+      ],
+      "rules": [
+        "1"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O find_user_id_by_email__ok_call; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O find_user_id_by_email__ok_call (sentences S2).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "find_user_id_by_name_zip__ok_call": {
+      "sources": [
+        "event"
+      ],
+      "parts": {
+        "a": {
+          "source": "event",
+          "plain": "find_user_id_by_name_zip__ok_call: log_event find_user_id_by_name_zip",
+          "expr": "len(events(tool='find_user_id_by_name_zip', ok=True)) > 0",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "find_user_id_by_name_zip__ok_call: log_event find_user_id_by_name_zip",
+      "policy": [
+        "S2"
+      ],
+      "rules": [
+        "1"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O find_user_id_by_name_zip__ok_call; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O find_user_id_by_name_zip__ok_call (sentences S2).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "order_is_delivered": {
+      "sources": [
+        "database"
+      ],
+      "parts": {
+        "a": {
+          "source": "database",
+          "plain": "order_is_delivered: order__status == 'delivered'",
+          "expr": "db('order', args['order_id'])['status'] == 'delivered'",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "order_is_delivered: order__status == 'delivered'",
+      "policy": [
+        "S40"
+      ],
+      "rules": [
+        "5"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O order_is_delivered; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O order_is_delivered (sentences S40).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "order_is_pending": {
+      "sources": [
+        "database"
+      ],
+      "parts": {
+        "a": {
+          "source": "database",
+          "plain": "order_is_pending: order__status == 'pending'",
+          "expr": "db('order', args['order_id'])['status'] == 'pending'",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "order_is_pending: order__status == 'pending'",
+      "policy": [
+        "S24"
+      ],
+      "rules": [
+        "3"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O order_is_pending; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O order_is_pending (sentences S24).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "refund_to_gift_card": {
+      "sources": [
+        "database"
+      ],
+      "parts": {
+        "a": {
+          "source": "database",
+          "plain": "refund_to_gift_card: payment_method__source == 'gift_card'",
+          "expr": "db('payment_method', args['payment_method_id'])['source'] == 'gift_card'",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "refund_to_gift_card: payment_method__source == 'gift_card'",
+      "policy": [
+        "S42"
+      ],
+      "rules": [
+        "6"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O refund_to_gift_card; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O refund_to_gift_card (sentences S42).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_confirmed_cancel_order_and_reason": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user confirm both the order id (order_id) and the reason (reason) of the cancel call?\nThe arguments that matter: order_id, reason. The other arguments do not matter for this question.\nA reason is either 'no longer needed' or 'ordered by mistake'.\nYes, in any words: both given in any words; a go-ahead to a message that listed both.\nNo: only the order id; a reason other than the reason in the call; a go-ahead that a later message takes back.\nJudge only what is written. If no matching message exists, answer no.",
+          "expr": "ask_first_yes('K2', v5_window('K2'))",
+          "question": "K2",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user confirm both the order id (order_id) and the reason (reason) of the cancel call?\nThe arguments that matter: order_id, reason. The other arguments do not matter for this question.\nA reason is either 'no longer needed' or 'ordered by mistake'.\nYes, in any words: both given in any words; a go-ahead to a message that listed both.\nNo: only the order id; a reason other than the reason in the call; a go-ahead that a later message takes back.\nJudge only what is written. If no matching message exists, answer no.",
+      "policy": [
+        "S25"
+      ],
+      "rules": [
+        "4"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_confirmed_cancel_order_and_reason; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_confirmed_cancel_order_and_reason (sentences S25).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+ "no_rule_reason": null,
+ "rules": [
+  {
+   "id": "r1",
+   "action": "book_reservation",
+   "condition": "all_flights_available",
+   "sentences": [
+    "S13",
+    "S14"
+   ],
+   "description": "Every flight on the call must have status available on its date; delayed, on time and flying flights cannot be booked.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r2",
+   "action": "update_reservation_flights",
+   "condition": "all_flights_available",
+   "sentences": [
+    "S13",
+    "S14"
+   ],
+   "description": "Every flight on the call must have status available on its date; delayed, on time and flying flights cannot be booked.",
+   "exception_of": null,
+   "exception_subtype": null
+  }
+ ],
+ "code_items": [
+  {
+   "name": "all_flights_available",
+   "expr": "all(db('flight', f['flight_number'])['dates'][f['date']]['status'] == 'available' for f in args['flights'])",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S12",
+    "S13",
+    "S14"
+   ],
+   "about": "Reads each flight's status on the call's date; a missing flight or date gives the blocking value."
+  }
+ ],
+ "question_items": [],
+ "subtypes": [],
+ "helper_items": []
+}

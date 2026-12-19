@@ -1,0 +1,46 @@
+{
+  "domain": "retail",
+  "status": "complete",
+  "rules": 52,
+  "facts": 28,
+  "questions": 14,
+  "helpers": 1,
+  "drops": {
+    "chunk": 0,
+    "rule": 0,
+    "code_item": 0,
+    "question_item": 0,
+    "subtype": 0,
+    "helper_item": 1,
+    "no_rule_reason": 0,
+    "stub": 2
+  },
+  "unexpected_drops": 3,
+  "dropped_rules": [],
+  "stubs": [
+    {
+      "name": "gift_card_covers_price_difference",
+      "rules": [
+        "C6.r4"
+      ],
+      "reason": "O after merge: item 'gift_card_covers_price_difference': expr: unknown name 'item_price_difference' (not an O item or subtype, and not in the expression language)"
+    },
+    {
+      "name": "gift_card_covers_exchange_difference",
+      "rules": [
+        "C8.r6"
+      ],
+      "reason": "O after merge: item 'gift_card_covers_exchange_difference': expr: unknown name 'item_price_difference' (not an O item or subtype, and not in the expression language)"
+    }
+  ],
+  "warnings": {
+    "wording": 3,
+    "field": 0
+  },
+  "lost_sentences": [],
+  "unknown_effect_tools": [
+    "transfer_to_human_agents"
+  ],
+  "problems": [],
+  "compiled_dir": "/home/azureuser/code_projects/predicate_correctness/output/v5_standin/retail/compiled"
+}

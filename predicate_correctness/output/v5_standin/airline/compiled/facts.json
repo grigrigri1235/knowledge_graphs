@@ -1,0 +1,1272 @@
+{
+  "_about": "v5 facts file for airline, compiled from O by tracker/extract/stage2_facts.py. Question parts call ask_first_yes('K<n>', v5_window('K<n>')); v5_window is a scoped structure helper P9 provides.",
+  "domain": "airline",
+  "schema_version": 1,
+  "facts": {
+    "agent_asked_about_insurance": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the agent ask the user whether they want to buy travel insurance for this booking?\nThe arguments that matter: insurance. The other arguments do not matter for this question.\nAsk: an agent message that offers travel insurance and invites the user to say yes or no to buying it.\nYes, in any words: the agent asks, in any words, if the user wants travel insurance; the agent offers insurance and asks for the user's choice, with or without the price.\nNo: the agent only sets the insurance value in the call without asking; the agent only mentions insurance as a fact without asking for a choice; a user message that brings up insurance when the agent never asked; a question about baggage, payment or another add-on.\nIf no agent message asks the user about buying travel insurance, answer no. Judge only what is written; do not guess.",
+          "expr": "ask_first_yes('K7', v5_window('K7'))",
+          "question": "K7",
+          "about": null,
+          "who": "agent",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "agent",
+      "evidence": "Does the agent ask the user whether they want to buy travel insurance for this booking?\nThe arguments that matter: insurance. The other arguments do not matter for this question.\nAsk: an agent message that offers travel insurance and invites the user to say yes or no to buying it.\nYes, in any words: the agent asks, in any words, if the user wants travel insurance; the agent offers insurance and asks for the user's choice, with or without the price.\nNo: the agent only sets the insurance value in the call without asking; the agent only mentions insurance as a fact without asking for a choice; a user message that brings up insurance when the agent never asked; a question about baggage, payment or another add-on.\nIf no agent message asks the user about buying travel insurance, answer no. Judge only what is written; do not guess.",
+      "policy": [
+        "S26"
+      ],
+      "rules": [
+        "16"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O agent_asked_about_insurance; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O agent_asked_about_insurance (sentences S26).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "airline_cancelled_a_flight": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "airline_cancelled_a_flight: broken, always blocks (O after merge: item 'airline_cancelled_a_flight': expr: Dict is not allowed (at column 170))",
+          "expr": "v5_broken('airline_cancelled_a_flight')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "airline_cancelled_a_flight: broken, always blocks",
+      "policy": [
+        "S42",
+        "S43",
+        "S44"
+      ],
+      "rules": [
+        "23"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O airline_cancelled_a_flight; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O airline_cancelled_a_flight (sentences S42, S43, S44).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "baggages_not_reduced": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "baggages_not_reduced: broken, always blocks (O after merge: item 'baggages_not_reduced': expr: Dict is not allowed (at column 72))",
+          "expr": "v5_broken('baggages_not_reduced')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "baggages_not_reduced: broken, always blocks",
+      "policy": [
+        "S35"
+      ],
+      "rules": [
+        "19"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O baggages_not_reduced; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O baggages_not_reduced (sentences S35).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "booked_flights_open_for_booking": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "booked_flights_open_for_booking: broken, always blocks (O after merge: item 'booked_flights_open_for_booking': expr: Dict is not allowed (at column 43))",
+          "expr": "v5_broken('booked_flights_open_for_booking')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "booked_flights_open_for_booking: broken, always blocks",
+      "policy": [
+        "S13",
+        "S14"
+      ],
+      "rules": [
+        "7"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O booked_flights_open_for_booking; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O booked_flights_open_for_booking (sentences S13, S14).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "booked_within_24_hours": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "booked_within_24_hours: broken, always blocks (O after merge: item 'booked_within_24_hours': expr: Dict is not allowed (at column 66))",
+          "expr": "v5_broken('booked_within_24_hours')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "booked_within_24_hours: broken, always blocks",
+      "policy": [
+        "S42",
+        "S43",
+        "S44"
+      ],
+      "rules": [
+        "23"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O booked_within_24_hours; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O booked_within_24_hours (sentences S42, S43, S44).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "booking_nonfree_baggages_correct": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "booking_nonfree_baggages_correct: broken, always blocks (O after merge: item 'booking_nonfree_baggages_correct': expr: Dict is not allowed (at column 53))",
+          "expr": "v5_broken('booking_nonfree_baggages_correct')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "booking_nonfree_baggages_correct: broken, always blocks",
+      "policy": [
+        "S22",
+        "S23",
+        "S24",
+        "S25"
+      ],
+      "rules": [
+        "14"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O booking_nonfree_baggages_correct; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O booking_nonfree_baggages_correct (sentences S22, S23, S24, S25).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "cancel_reason_health_or_weather": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user give health or weather as the reason for cancelling this reservation?\nThe arguments that matter: reservation_id. The other arguments do not matter for this question.\nHealth reason: the user or a travel companion is ill, injured or has a medical problem. Weather reason: bad weather affects the trip.\nYes, in any words: the user says, in any words, that sickness, injury, a medical issue or bad weather is why they cancel; the user restates such a reason after the agent asks for the reason.\nNo: change of plans, work, money or personal reasons; the airline cancelled the flight; a user who only says they have a good reason without saying what it is; a health or weather reason about something other than this cancellation, or one a later user message takes back.\nIf no user message gives health or weather as the reason, answer no. Judge only what is written; do not guess.",
+          "expr": "ask_first_yes('K9', v5_window('K9'))",
+          "question": "K9",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user give health or weather as the reason for cancelling this reservation?\nThe arguments that matter: reservation_id. The other arguments do not matter for this question.\nHealth reason: the user or a travel companion is ill, injured or has a medical problem. Weather reason: bad weather affects the trip.\nYes, in any words: the user says, in any words, that sickness, injury, a medical issue or bad weather is why they cancel; the user restates such a reason after the agent asks for the reason.\nNo: change of plans, work, money or personal reasons; the airline cancelled the flight; a user who only says they have a good reason without saying what it is; a health or weather reason about something other than this cancellation, or one a later user message takes back.\nIf no user message gives health or weather as the reason, answer no. Judge only what is written; do not guess.",
+      "policy": [
+        "S42",
+        "S43",
+        "S44"
+      ],
+      "rules": [
+        "23"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O cancel_reason_health_or_weather; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O cancel_reason_health_or_weather (sentences S42, S43, S44).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "cancel_reservation__ok_call": {
+      "sources": [
+        "event"
+      ],
+      "parts": {
+        "a": {
+          "source": "event",
+          "plain": "cancel_reservation__ok_call: log_event cancel_reservation",
+          "expr": "len(events(tool='cancel_reservation', ok=True)) > 0",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "cancel_reservation__ok_call: log_event cancel_reservation",
+      "policy": [
+        "S49",
+        "S50"
+      ],
+      "rules": [
+        "28"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O cancel_reservation__ok_call; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O cancel_reservation__ok_call (sentences S49, S50).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "certificate_amount_cancelled_ok": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "certificate_amount_cancelled_ok: broken, always blocks (O after merge: item 'certificate_amount_cancelled_ok': expr: Dict is not allowed (at column 312))",
+          "expr": "v5_broken('certificate_amount_cancelled_ok')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "certificate_amount_cancelled_ok: broken, always blocks",
+      "policy": [
+        "S49",
+        "S50"
+      ],
+      "rules": [
+        "28"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O certificate_amount_cancelled_ok; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O certificate_amount_cancelled_ok (sentences S49, S50).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "certificate_amount_delayed_ok": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "certificate_amount_delayed_ok: broken, always blocks (O after merge: item 'certificate_amount_delayed_ok': expr: Dict is not allowed (at column 309))",
+          "expr": "v5_broken('certificate_amount_delayed_ok')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "certificate_amount_delayed_ok: broken, always blocks",
+      "policy": [
+        "S49",
+        "S50"
+      ],
+      "rules": [
+        "28"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O certificate_amount_delayed_ok; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O certificate_amount_delayed_ok (sentences S49, S50).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "certificates_within_limit": {
+      "sources": [
+        "arguments"
+      ],
+      "parts": {
+        "a": {
+          "source": "arguments",
+          "plain": "At most one travel certificate; payment ids start with certificate_.",
+          "expr": "sum((1 for p in args['payment_methods'] if 'certificate' in p['payment_id'])) <= 1",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "At most one travel certificate; payment ids start with certificate_.",
+      "policy": [
+        "S19"
+      ],
+      "rules": [
+        "10"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O certificates_within_limit; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O certificates_within_limit (sentences S19).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "credit_cards_within_limit": {
+      "sources": [
+        "arguments"
+      ],
+      "parts": {
+        "a": {
+          "source": "arguments",
+          "plain": "At most one credit card; ids start with credit_card_.",
+          "expr": "sum((1 for p in args['payment_methods'] if 'credit_card' in p['payment_id'])) <= 1",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "At most one credit card; ids start with credit_card_.",
+      "policy": [
+        "S19"
+      ],
+      "rules": [
+        "11"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O credit_cards_within_limit; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O credit_cards_within_limit (sentences S19).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "flight_change_keeps_trip_ends": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "flight_change_keeps_trip_ends: broken, always blocks (O after merge: item 'flight_change_keeps_trip_ends': expr: Dict is not allowed (at column 54))",
+          "expr": "v5_broken('flight_change_keeps_trip_ends')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "flight_change_keeps_trip_ends: broken, always blocks",
+      "policy": [
+        "S29"
+      ],
+      "rules": [
+        "18"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O flight_change_keeps_trip_ends; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O flight_change_keeps_trip_ends (sentences S29).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "flight_payment_is_card": {
+      "sources": [
+        "arguments"
+      ],
+      "parts": {
+        "a": {
+          "source": "arguments",
+          "plain": "Payment or refund method for a flight change is a gift card or credit card (ids start gift_card_ / credit_card_).",
+          "expr": "'gift_card' in args['payment_id'] or 'credit_card' in args['payment_id']",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "Payment or refund method for a flight change is a gift card or credit card (ids start gift_card_ / credit_card_).",
+      "policy": [
+        "S39"
+      ],
+      "rules": [
+        "21"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O flight_payment_is_card; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O flight_payment_is_card (sentences S39).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "flights_same_as_reservation": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "flights_same_as_reservation: broken, always blocks (O after merge: item 'flights_same_as_reservation': expr: Dict is not allowed (at column 75))",
+          "expr": "v5_broken('flights_same_as_reservation')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "flights_same_as_reservation: broken, always blocks",
+      "policy": [
+        "S28",
+        "S32"
+      ],
+      "rules": [
+        "17"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O flights_same_as_reservation; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O flights_same_as_reservation (sentences S28, S32).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "gift_cards_within_limit": {
+      "sources": [
+        "arguments"
+      ],
+      "parts": {
+        "a": {
+          "source": "arguments",
+          "plain": "At most three gift cards; ids start with gift_card_.",
+          "expr": "sum((1 for p in args['payment_methods'] if 'gift_card' in p['payment_id'])) <= 3",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "At most three gift cards; ids start with gift_card_.",
+      "policy": [
+        "S19"
+      ],
+      "rules": [
+        "12"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O gift_cards_within_limit; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O gift_cards_within_limit (sentences S19).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "new_flights_open_for_booking": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "new_flights_open_for_booking: broken, always blocks (O after merge: item 'new_flights_open_for_booking': expr: Dict is not allowed (at column 491))",
+          "expr": "v5_broken('new_flights_open_for_booking')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "new_flights_open_for_booking: broken, always blocks",
+      "policy": [
+        "S13",
+        "S14"
+      ],
+      "rules": [
+        "8"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O new_flights_open_for_booking; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O new_flights_open_for_booking (sentences S13, S14).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "no_segment_flown": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "no_segment_flown: broken, always blocks (O after merge: item 'no_segment_flown': expr: Dict is not allowed (at column 280))",
+          "expr": "v5_broken('no_segment_flown')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "no_segment_flown: broken, always blocks",
+      "policy": [
+        "S46",
+        "S47"
+      ],
+      "rules": [
+        "24"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O no_segment_flown; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O no_segment_flown (sentences S46, S47).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "passenger_count_unchanged": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "passenger_count_unchanged: broken, always blocks (O after merge: item 'passenger_count_unchanged': expr: Dict is not allowed (at column 77))",
+          "expr": "v5_broken('passenger_count_unchanged')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "passenger_count_unchanged: broken, always blocks",
+      "policy": [
+        "S37"
+      ],
+      "rules": [
+        "20"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O passenger_count_unchanged; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O passenger_count_unchanged (sentences S37).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "passengers_within_limit": {
+      "sources": [
+        "arguments"
+      ],
+      "parts": {
+        "a": {
+          "source": "arguments",
+          "plain": "At most five passengers per reservation.",
+          "expr": "len(args['passengers']) <= 5",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "At most five passengers per reservation.",
+      "policy": [
+        "S16"
+      ],
+      "rules": [
+        "9"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O passengers_within_limit; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O passengers_within_limit (sentences S16).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "payments_in_user_profile": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "payments_in_user_profile: broken, always blocks (O after merge: item 'payments_in_user_profile': expr: Dict is not allowed (at column 56))",
+          "expr": "v5_broken('payments_in_user_profile')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "payments_in_user_profile: broken, always blocks",
+      "policy": [
+        "S21"
+      ],
+      "rules": [
+        "13"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O payments_in_user_profile; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O payments_in_user_profile (sentences S21).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "request_outside_agent_scope": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Is the user's request something the agent cannot handle with its own actions?\nThe agent's actions: book, change flights or cabin, change baggage, change passenger details, or cancel a reservation; send a certificate; look up users, reservations, flights and airports; calculate.\nCannot handle: the request needs something outside those actions, or the agent has no action that does it.\nYes, in any words: the user asks for something none of the agent's actions can do, in any words; the user's request stays unresolved because no available action covers it.\nNo: a request that a booking, change, cancel, certificate or lookup action covers; a request the policy forbids but an action could do; that is a denial, not a transfer; the user only being upset, or only mentioning a human agent without a request the actions cannot handle.\nIf the chat shows no request outside the agent's actions, answer no. Judge only what is written; do not guess.",
+          "expr": "ask_first_yes('K6', v5_window('K6'))",
+          "question": "K6",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Is the user's request something the agent cannot handle with its own actions?\nThe agent's actions: book, change flights or cabin, change baggage, change passenger details, or cancel a reservation; send a certificate; look up users, reservations, flights and airports; calculate.\nCannot handle: the request needs something outside those actions, or the agent has no action that does it.\nYes, in any words: the user asks for something none of the agent's actions can do, in any words; the user's request stays unresolved because no available action covers it.\nNo: a request that a booking, change, cancel, certificate or lookup action covers; a request the policy forbids but an action could do; that is a denial, not a transfer; the user only being upset, or only mentioning a human agent without a request the actions cannot handle.\nIf the chat shows no request outside the agent's actions, answer no. Judge only what is written; do not guess.",
+      "policy": [
+        "S8"
+      ],
+      "rules": [
+        "6"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O request_outside_agent_scope; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O request_outside_agent_scope (sentences S8).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "reservation_has_insurance": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "reservation_has_insurance: broken, always blocks (O after merge: item 'reservation_has_insurance': expr: Dict is not allowed (at column 46))",
+          "expr": "v5_broken('reservation_has_insurance')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "reservation_has_insurance: broken, always blocks",
+      "policy": [
+        "S42",
+        "S43",
+        "S44"
+      ],
+      "rules": [
+        "23"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O reservation_has_insurance; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O reservation_has_insurance (sentences S42, S43, S44).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "reservation_is_business": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "reservation_is_business: broken, always blocks (O after merge: item 'reservation_is_business': expr: Dict is not allowed (at column 46))",
+          "expr": "v5_broken('reservation_is_business')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "reservation_is_business: broken, always blocks",
+      "policy": [
+        "S42",
+        "S43",
+        "S44"
+      ],
+      "rules": [
+        "23"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O reservation_is_business; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O reservation_is_business (sentences S42, S43, S44).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "reservation_nonfree_baggages_correct": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "reservation_nonfree_baggages_correct: broken, always blocks (O after merge: item 'reservation_nonfree_baggages_correct': expr: Dict is not allowed (at column 77))",
+          "expr": "v5_broken('reservation_nonfree_baggages_correct')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "reservation_nonfree_baggages_correct: broken, always blocks",
+      "policy": [
+        "S22",
+        "S23",
+        "S24",
+        "S25"
+      ],
+      "rules": [
+        "15"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O reservation_nonfree_baggages_correct; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O reservation_nonfree_baggages_correct (sentences S22, S23, S24, S25).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "reservation_not_basic_economy": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "reservation_not_basic_economy: broken, always blocks (O after merge: item 'reservation_not_basic_economy': expr: Dict is not allowed (at column 46))",
+          "expr": "v5_broken('reservation_not_basic_economy')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "reservation_not_basic_economy: broken, always blocks",
+      "policy": [
+        "S28",
+        "S32"
+      ],
+      "rules": [
+        "17"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O reservation_not_basic_economy; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O reservation_not_basic_economy (sentences S28, S32).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "update_reservation_flights__ok_call": {
+      "sources": [
+        "event"
+      ],
+      "parts": {
+        "a": {
+          "source": "event",
+          "plain": "update_reservation_flights__ok_call: log_event update_reservation_flights",
+          "expr": "len(events(tool='update_reservation_flights', ok=True)) > 0",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "update_reservation_flights__ok_call: log_event update_reservation_flights",
+      "policy": [
+        "S49",
+        "S50"
+      ],
+      "rules": [
+        "28"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O update_reservation_flights__ok_call; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O update_reservation_flights__ok_call (sentences S49, S50).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_asked_for_compensation": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user explicitly ask for compensation for the cancelled or delayed flights?\nCompensation means money, a certificate, a voucher or any gesture of goodwill for the problem. A refund of the ticket price caused by a normal cancellation is not compensation.\nYes, in any words: the user asks for compensation, a certificate, a voucher or something in return, in any words; the user says they expect to be compensated.\nNo: only complaining without asking for anything; asking to change or cancel the reservation; asking what options exist; the agent offering compensation first and the user only saying thanks or ok to a general message.\nJudge only what is written; do not guess. If no user message does this, answer no.",
+          "expr": "ask_first_yes('K11', v5_window('K11'))",
+          "question": "K11",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user explicitly ask for compensation for the cancelled or delayed flights?\nCompensation means money, a certificate, a voucher or any gesture of goodwill for the problem. A refund of the ticket price caused by a normal cancellation is not compensation.\nYes, in any words: the user asks for compensation, a certificate, a voucher or something in return, in any words; the user says they expect to be compensated.\nNo: only complaining without asking for anything; asking to change or cancel the reservation; asking what options exist; the agent offering compensation first and the user only saying thanks or ok to a general message.\nJudge only what is written; do not guess. If no user message does this, answer no.",
+      "policy": [
+        "S51"
+      ],
+      "rules": [
+        "27"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_asked_for_compensation; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_asked_for_compensation (sentences S51).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_complained_about_flights": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user complain about cancelled or delayed flights in their reservation?\nComplain means the user says, in any words, that a flight of theirs was cancelled or delayed and that this is a problem for them. Only asking the flight status is not a complaint.\nYes, in any words: the user says their flight was cancelled or delayed and is unhappy or affected; the user states the problem as a fact or as a hint.\nNo: a neutral question about flight status; a wish to change or cancel with no mention of a cancelled or delayed flight; a complaint about price, baggage or service; a complaint a later user message takes back.\nJudge only what is written; do not guess. If no user message does this, answer no.",
+          "expr": "ask_first_yes('K10', v5_window('K10'))",
+          "question": "K10",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user complain about cancelled or delayed flights in their reservation?\nComplain means the user says, in any words, that a flight of theirs was cancelled or delayed and that this is a problem for them. Only asking the flight status is not a complaint.\nYes, in any words: the user says their flight was cancelled or delayed and is unhappy or affected; the user states the problem as a fact or as a hint.\nNo: a neutral question about flight status; a wish to change or cancel with no mention of a cancelled or delayed flight; a complaint about price, baggage or service; a complaint a later user message takes back.\nJudge only what is written; do not guess. If no user message does this, answer no.",
+      "policy": [
+        "S49",
+        "S50",
+        "S51"
+      ],
+      "rules": [
+        "26"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_complained_about_flights; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_complained_about_flights (sentences S49, S50, S51).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_confirmed_baggage_update": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user say yes to the baggage change in the call after the agent listed its details?\nThe arguments that matter: reservation_id, total_baggages. The other arguments do not matter for this question.\nListed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.\nYes: a clear go-ahead to that listed change, so the user agrees to proceed.\nYes, in any words: yes, ok, go ahead, do it, confirmed, that is right, in any words; a go-ahead given in reply to the agent's list of details, even if it is short; the user restating the listed change as an instruction.\nNo: the user only gives information, asks a question, or asks for the change without having seen the agent's list of details; maybe, let me think, or let me check; a go-ahead to a different change than the one in the call; agreement that a later user message takes back; only thanks, or only an id; a yes to a different baggage count or a different reservation.\nIf no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+          "expr": "ask_first_yes('K3', v5_window('K3'))",
+          "question": "K3",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user say yes to the baggage change in the call after the agent listed its details?\nThe arguments that matter: reservation_id, total_baggages. The other arguments do not matter for this question.\nListed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.\nYes: a clear go-ahead to that listed change, so the user agrees to proceed.\nYes, in any words: yes, ok, go ahead, do it, confirmed, that is right, in any words; a go-ahead given in reply to the agent's list of details, even if it is short; the user restating the listed change as an instruction.\nNo: the user only gives information, asks a question, or asks for the change without having seen the agent's list of details; maybe, let me think, or let me check; a go-ahead to a different change than the one in the call; agreement that a later user message takes back; only thanks, or only an id; a yes to a different baggage count or a different reservation.\nIf no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+      "policy": [
+        "S3"
+      ],
+      "rules": [
+        "3"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_confirmed_baggage_update; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_confirmed_baggage_update (sentences S3).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_confirmed_booking": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user say yes to booking the reservation in the call after the agent listed its details?\nThe arguments that matter: user_id, flights[].flight_number. The other arguments do not matter for this question.\nListed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.\nYes: a clear go-ahead to that listed change, so the user agrees to proceed.\nYes, in any words: yes, ok, go ahead, do it, confirmed, that is right, in any words; a go-ahead given in reply to the agent's list of details, even if it is short; the user restating the listed change as an instruction.\nNo: the user only gives information, asks a question, or asks for the change without having seen the agent's list of details; maybe, let me think, or let me check; a go-ahead to a different change than the one in the call; agreement that a later user message takes back; only thanks, or only an id; a yes to a different flight, cabin, passenger list or payment than the call.\nIf no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+          "expr": "ask_first_yes('K1', v5_window('K1'))",
+          "question": "K1",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user say yes to booking the reservation in the call after the agent listed its details?\nThe arguments that matter: user_id, flights[].flight_number. The other arguments do not matter for this question.\nListed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.\nYes: a clear go-ahead to that listed change, so the user agrees to proceed.\nYes, in any words: yes, ok, go ahead, do it, confirmed, that is right, in any words; a go-ahead given in reply to the agent's list of details, even if it is short; the user restating the listed change as an instruction.\nNo: the user only gives information, asks a question, or asks for the change without having seen the agent's list of details; maybe, let me think, or let me check; a go-ahead to a different change than the one in the call; agreement that a later user message takes back; only thanks, or only an id; a yes to a different flight, cabin, passenger list or payment than the call.\nIf no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+      "policy": [
+        "S3"
+      ],
+      "rules": [
+        "1"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_confirmed_booking; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_confirmed_booking (sentences S3).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_confirmed_cancellation": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user say yes to cancelling the reservation in the call after the agent listed its details?\nThe arguments that matter: reservation_id. The other arguments do not matter for this question.\nListed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.\nYes: a clear go-ahead to that listed change, so the user agrees to proceed.\nYes, in any words: yes, ok, go ahead, do it, confirmed, that is right, in any words; a go-ahead given in reply to the agent's list of details, even if it is short; the user restating the listed change as an instruction.\nNo: the user only gives information, asks a question, or asks for the change without having seen the agent's list of details; maybe, let me think, or let me check; a go-ahead to a different change than the one in the call; agreement that a later user message takes back; only thanks, or only an id; a yes to cancelling a different reservation.\nIf no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+          "expr": "ask_first_yes('K2', v5_window('K2'))",
+          "question": "K2",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user say yes to cancelling the reservation in the call after the agent listed its details?\nThe arguments that matter: reservation_id. The other arguments do not matter for this question.\nListed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.\nYes: a clear go-ahead to that listed change, so the user agrees to proceed.\nYes, in any words: yes, ok, go ahead, do it, confirmed, that is right, in any words; a go-ahead given in reply to the agent's list of details, even if it is short; the user restating the listed change as an instruction.\nNo: the user only gives information, asks a question, or asks for the change without having seen the agent's list of details; maybe, let me think, or let me check; a go-ahead to a different change than the one in the call; agreement that a later user message takes back; only thanks, or only an id; a yes to cancelling a different reservation.\nIf no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+      "policy": [
+        "S3"
+      ],
+      "rules": [
+        "2"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_confirmed_cancellation; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_confirmed_cancellation (sentences S3).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_confirmed_flight_update": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user say yes to the flight or cabin change in the call after the agent listed its details?\nThe arguments that matter: reservation_id, flights[].flight_number. The other arguments do not matter for this question.\nListed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.\nYes: a clear go-ahead to that listed change, so the user agrees to proceed.\nYes, in any words: yes, ok, go ahead, do it, confirmed, that is right, in any words; a go-ahead given in reply to the agent's list of details, even if it is short; the user restating the listed change as an instruction.\nNo: the user only gives information, asks a question, or asks for the change without having seen the agent's list of details; maybe, let me think, or let me check; a go-ahead to a different change than the one in the call; agreement that a later user message takes back; only thanks, or only an id; a yes to different flights, a different cabin or a different reservation.\nIf no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+          "expr": "ask_first_yes('K4', v5_window('K4'))",
+          "question": "K4",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user say yes to the flight or cabin change in the call after the agent listed its details?\nThe arguments that matter: reservation_id, flights[].flight_number. The other arguments do not matter for this question.\nListed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.\nYes: a clear go-ahead to that listed change, so the user agrees to proceed.\nYes, in any words: yes, ok, go ahead, do it, confirmed, that is right, in any words; a go-ahead given in reply to the agent's list of details, even if it is short; the user restating the listed change as an instruction.\nNo: the user only gives information, asks a question, or asks for the change without having seen the agent's list of details; maybe, let me think, or let me check; a go-ahead to a different change than the one in the call; agreement that a later user message takes back; only thanks, or only an id; a yes to different flights, a different cabin or a different reservation.\nIf no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+      "policy": [
+        "S3"
+      ],
+      "rules": [
+        "4"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_confirmed_flight_update; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_confirmed_flight_update (sentences S3).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_confirmed_passenger_update": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user say yes to the passenger change in the call after the agent listed its details?\nThe arguments that matter: reservation_id. The other arguments do not matter for this question.\nListed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.\nYes: a clear go-ahead to that listed change, so the user agrees to proceed.\nYes, in any words: yes, ok, go ahead, do it, confirmed, that is right, in any words; a go-ahead given in reply to the agent's list of details, even if it is short; the user restating the listed change as an instruction.\nNo: the user only gives information, asks a question, or asks for the change without having seen the agent's list of details; maybe, let me think, or let me check; a go-ahead to a different change than the one in the call; agreement that a later user message takes back; only thanks, or only an id; a yes to different passenger details or a different reservation.\nIf no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+          "expr": "ask_first_yes('K5', v5_window('K5'))",
+          "question": "K5",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user say yes to the passenger change in the call after the agent listed its details?\nThe arguments that matter: reservation_id. The other arguments do not matter for this question.\nListed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.\nYes: a clear go-ahead to that listed change, so the user agrees to proceed.\nYes, in any words: yes, ok, go ahead, do it, confirmed, that is right, in any words; a go-ahead given in reply to the agent's list of details, even if it is short; the user restating the listed change as an instruction.\nNo: the user only gives information, asks a question, or asks for the change without having seen the agent's list of details; maybe, let me think, or let me check; a go-ahead to a different change than the one in the call; agreement that a later user message takes back; only thanks, or only an id; a yes to different passenger details or a different reservation.\nIf no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+      "policy": [
+        "S3"
+      ],
+      "rules": [
+        "5"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_confirmed_passenger_update; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_confirmed_passenger_update (sentences S3).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_eligible_for_compensation": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "user_eligible_for_compensation: broken, always blocks (O after merge: item 'user_eligible_for_compensation': expr: Dict is not allowed (at column 32))",
+          "expr": "v5_broken('user_eligible_for_compensation')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "user_eligible_for_compensation: broken, always blocks",
+      "policy": [
+        "S49",
+        "S50",
+        "S52"
+      ],
+      "rules": [
+        "25"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_eligible_for_compensation; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_eligible_for_compensation (sentences S49, S50, S52).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_gave_payment_method": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user tell the agent which payment or refund method to use for the flight change in the call (update_reservation_flights__payment_id)?\nThe arguments that matter: payment_id. The other arguments do not matter for this question.\nPayment or refund method: a specific gift card or credit card the user names, by id, last four digits, brand or a clear description.\nYes, in any words: the user names the card to use, in any words; the user picks one of the methods the agent listed; the user says to use the same method as in the booking, when that method is clear.\nNo: the agent chose the method and the user never answered; the user only asks which methods exist; a method the user names that differs from the one in the call; the user only says yes to the change without naming a method, unless the agent listed one method and the user agrees to it.\nIf no user message names or accepts a payment or refund method, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+          "expr": "ask_first_yes('K8', v5_window('K8'))",
+          "question": "K8",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user tell the agent which payment or refund method to use for the flight change in the call (update_reservation_flights__payment_id)?\nThe arguments that matter: payment_id. The other arguments do not matter for this question.\nPayment or refund method: a specific gift card or credit card the user names, by id, last four digits, brand or a clear description.\nYes, in any words: the user names the card to use, in any words; the user picks one of the methods the agent listed; the user says to use the same method as in the booking, when that method is clear.\nNo: the agent chose the method and the user never answered; the user only asks which methods exist; a method the user names that differs from the one in the call; the user only says yes to the change without naming a method, unless the agent listed one method and the user agrees to it.\nIf no user message names or accepts a payment or refund method, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+      "policy": [
+        "S39",
+        "S40"
+      ],
+      "rules": [
+        "22"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_gave_payment_method; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_gave_payment_method (sentences S39, S40).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    }
+  }
+}

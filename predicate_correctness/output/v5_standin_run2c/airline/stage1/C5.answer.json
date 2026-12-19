@@ -1,0 +1,132 @@
+{
+ "no_rule_reason": null,
+ "rules": [
+  {
+   "id": "r1",
+   "action": "cancel_reservation",
+   "condition": "booked_within_24h OR airline_cancelled_flight OR business_reservation OR (reservation_insured AND cancel_reason_health_or_weather)",
+   "sentences": [
+    "S42",
+    "S43",
+    "S44"
+   ],
+   "description": "Cancel only within 24 hours of booking, when the airline cancelled, for business, or with insurance and a health or weather reason; membership does not change this.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r2",
+   "action": "cancel_reservation",
+   "condition": "no_segment_flown",
+   "sentences": [
+    "S46",
+    "S47"
+   ],
+   "description": "Only a trip with no used segment can be cancelled.",
+   "exception_of": null,
+   "exception_subtype": null
+  }
+ ],
+ "code_items": [
+  {
+   "name": "booked_within_24h",
+   "expr": "hours_between(db('reservation', args['reservation_id'])['created_at'], today) >= 0 and hours_between(db('reservation', args['reservation_id'])['created_at'], today) <= 24",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S42"
+   ],
+   "about": "Within 24 hours of the created time, against the policy time."
+  },
+  {
+   "name": "airline_cancelled_flight",
+   "expr": "any(db('flight', f['flight_number'])['dates'][f['date']]['status'] == 'cancelled' for f in db('reservation', args['reservation_id'])['flights'])",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S42"
+   ],
+   "about": null
+  },
+  {
+   "name": "business_reservation",
+   "expr": "db('reservation', args['reservation_id'])['cabin'] == 'business'",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S43"
+   ],
+   "about": null
+  },
+  {
+   "name": "reservation_insured",
+   "expr": "db('reservation', args['reservation_id'])['insurance'] == 'yes'",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S43"
+   ],
+   "about": null
+  },
+  {
+   "name": "no_segment_flown",
+   "expr": "all(db('flight', f['flight_number'])['dates'][f['date']]['status'] not in ['flying', 'landed'] for f in db('reservation', args['reservation_id'])['flights'])",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S46",
+    "S47"
+   ],
+   "about": "A segment that is flying or landed is already used."
+  }
+ ],
+ "question_items": [
+  {
+   "name": "cancel_reason_health_or_weather",
+   "speaker": "user",
+   "ask": "Does the user give health or weather as the reason for cancelling the reservation in the call?",
+   "definitions": [
+    "Health means the user or a traveller is ill, injured or has a medical problem.",
+    "Weather means bad weather affects the trip."
+   ],
+   "yes_forms": [
+    "a statement in any words that illness, injury, a medical reason or bad weather is why they cancel",
+    "a reply that confirms health or weather when the agent asks for the reason"
+   ],
+   "no": [
+    "change of plan, a schedule or work reason, or no stated reason",
+    "a reason about the airline cancelling the flight",
+    "only mentioning health or weather in passing without saying it is why they cancel",
+    "a reason that a later user message takes back"
+   ],
+   "default": "If no user message gives health or weather as the reason, answer no. Judge only what is written; do not guess.",
+   "key_args": [
+    "cancel_reservation__reservation_id"
+   ],
+   "skip": "db('reservation', args['reservation_id'])['insurance'] != 'yes'",
+   "skip_value": false,
+   "on_unclear": "block",
+   "second": "Does the user say they are cancelling because of health or weather?",
+   "sentences": [
+    "S43"
+   ],
+   "about": "Skipped as false when there is no insurance, since the rule needs insurance too."
+  }
+ ],
+ "subtypes": [],
+ "helper_items": [
+  {
+   "name": "hours_between",
+   "params": [
+    "start",
+    "end"
+   ],
+   "docstring": "Hours from start to end; both are date-time values or texts 'YYYY-MM-DD HH:MM:SS' (T allowed). Returns a float, negative when end is before start.",
+   "python": "import datetime\n\ndef hours_between(start, end):\n    \"\"\"Hours from start to end.\n    start, end: date-time values or texts like '2024-05-15 15:00:00' or '2024-05-15T15:00:00'.\n    Returns the number of hours (a float) from start to end; negative when end is before start.\"\"\"\n    a = datetime.datetime.strptime(str(start).replace('T', ' ')[:19], '%Y-%m-%d %H:%M:%S')\n    b = datetime.datetime.strptime(str(end).replace('T', ' ')[:19], '%Y-%m-%d %H:%M:%S')\n    return (b - a).total_seconds() / 3600.0\n",
+   "sentences": [
+    "S42"
+   ],
+   "about": null
+  }
+ ]
+}

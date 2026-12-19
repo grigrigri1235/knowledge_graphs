@@ -1,0 +1,525 @@
+{
+ "counts": {
+  "cannot_hold_rules": [],
+  "fact_rule_pairs": 7,
+  "facts": 7,
+  "facts_negated_in_one_rule_and_not_in_another": [],
+  "facts_with_different_blocking_values_across_rules": [],
+  "failing_rows": 5,
+  "flip_sets": 7,
+  "flip_sets_by_size": {
+   "1": 7
+  },
+  "pairs_that_never_block": [],
+  "pairs_with_both_polarities": [],
+  "pairs_with_two_blocking_values": [],
+  "rows": 16,
+  "rules": 5,
+  "rules_by_fact_count": {
+   "1": 4,
+   "3": 1
+  },
+  "rules_in_no_circuit": [],
+  "rules_with_an_exception_disposition": [
+   "5"
+  ],
+  "rules_with_missing_sentence_ids": [],
+  "rules_without_cited_sentences": [],
+  "rules_without_dispositions": [],
+  "skipped_rules": 0
+ },
+ "row_order": "actions sorted; per action every combination of the facts (sorted names), the first fact as the most significant bit, all-false first",
+ "rules": [
+  {
+   "actions": [
+    "respond"
+   ],
+   "blocking_values": {
+    "agent_message_grounded": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S4",
+     "text": "You should not provide any information, knowledge, or procedures not provided by the user or available tools, or give subjective recommendations or comments."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S4"
+    }
+   ],
+   "facts": [
+    "agent_message_grounded"
+   ],
+   "id": "1",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "agent_message_grounded": "positive"
+   },
+   "rows": [
+    {
+     "action": "respond",
+     "flip_sets": [
+      [
+       "agent_message_grounded"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "agent_message_grounded"
+     ],
+     "values": {
+      "agent_message_grounded": false
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "agent_message_grounded": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "respond",
+    "actions": [
+     "respond"
+    ],
+    "condition": "agent_message_grounded",
+    "description": "The agent says only what the user or a tool gave.",
+    "id": "1",
+    "logic": "respond IMPLIES (agent_message_grounded)",
+    "model_id": "C1.r1",
+    "rule_id": "C1.r1",
+    "sentences": [
+     "S4"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "get_user_details"
+   ],
+   "blocking_values": {
+    "user_gave_user_id": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S15",
+     "text": "The agent must first obtain the user id, then ask for the trip type, origin, destination."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S15"
+    }
+   ],
+   "facts": [
+    "user_gave_user_id"
+   ],
+   "id": "2",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_gave_user_id": "positive"
+   },
+   "rows": [
+    {
+     "action": "get_user_details",
+     "flip_sets": [
+      [
+       "user_gave_user_id"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_gave_user_id"
+     ],
+     "values": {
+      "user_gave_user_id": false
+     }
+    },
+    {
+     "action": "get_user_details",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_gave_user_id": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "get_user_details",
+    "actions": [
+     "get_user_details"
+    ],
+    "condition": "user_gave_user_id",
+    "description": "A user id is obtained before the profile is read.",
+    "id": "2",
+    "logic": "get_user_details IMPLIES (user_gave_user_id)",
+    "model_id": "C3.r1",
+    "rule_id": "C3.r1",
+    "sentences": [
+     "S15"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "book_reservation"
+   ],
+   "blocking_values": {
+    "free_bags_within_allowance": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S22",
+     "text": "Checked bag allowance: If the booking user is a regular member, 0 free checked bag for each basic economy passenger, 1 free checked bag for each economy passenger, and 2 free checked bags for each business passenger."
+    },
+    {
+     "id": "S23",
+     "text": "If the booking user is a silver member, 1 free checked bag for each basic economy passenger, 2 free checked bag for each economy passenger, and 3 free checked bags for each business passenger."
+    },
+    {
+     "id": "S24",
+     "text": "If the booking user is a gold member, 2 free checked bag for each basic economy passenger, 3 free checked bag for each economy passenger, and 3 free checked bags for each business passenger."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S22"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S23"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S24"
+    }
+   ],
+   "facts": [
+    "free_bags_within_allowance"
+   ],
+   "id": "3",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "free_bags_within_allowance": "positive"
+   },
+   "rows": [
+    {
+     "action": "book_reservation",
+     "flip_sets": [
+      [
+       "free_bags_within_allowance"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "free_bags_within_allowance"
+     ],
+     "values": {
+      "free_bags_within_allowance": false
+     }
+    },
+    {
+     "action": "book_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "free_bags_within_allowance": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "book_reservation",
+    "actions": [
+     "book_reservation"
+    ],
+    "condition": "free_bags_within_allowance",
+    "description": "Free bags per booking stay within the top allowance of 3.",
+    "id": "3",
+    "logic": "book_reservation IMPLIES (free_bags_within_allowance)",
+    "model_id": "C3.r2",
+    "rule_id": "C3.r2",
+    "sentences": [
+     "S22",
+     "S23",
+     "S24"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_reservation"
+   ],
+   "blocking_values": {
+    "user_gave_cancel_reason": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S41",
+     "text": "The agent must first obtain the user id, the reservation id, and the reason for cancellation (change of plan, airline cancelled flight, or other reasons)"
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S41"
+    }
+   ],
+   "facts": [
+    "user_gave_cancel_reason"
+   ],
+   "id": "4",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_gave_cancel_reason": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [
+      [
+       "user_gave_cancel_reason"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_gave_cancel_reason"
+     ],
+     "values": {
+      "user_gave_cancel_reason": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_gave_cancel_reason": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_reservation",
+    "actions": [
+     "cancel_reservation"
+    ],
+    "condition": "user_gave_cancel_reason",
+    "description": "The user gives a reason before a cancel.",
+    "id": "4",
+    "logic": "cancel_reservation IMPLIES (user_gave_cancel_reason)",
+    "model_id": "C5.r1",
+    "rule_id": "C5.r1",
+    "sentences": [
+     "S41"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_reservation"
+   ],
+   "blocking_values": {
+    "recent_booking": [
+     false
+    ],
+    "reservation_has_insurance": [
+     false
+    ],
+    "reservation_is_business": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S43",
+     "text": "Otherwise, basic economy or economy flights can be cancelled only if travel insurance is bought and the condition is met, and business flights can always be cancelled."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "exception",
+     "sentence": "S42"
+    },
+    {
+     "disposition": "rule",
+     "sentence": "S43"
+    }
+   ],
+   "facts": [
+    "recent_booking",
+    "reservation_has_insurance",
+    "reservation_is_business"
+   ],
+   "id": "5",
+   "missing_sentence_ids": [],
+   "n_combinations": 8,
+   "n_facts": 3,
+   "n_rows": 8,
+   "polarity": {
+    "recent_booking": "positive",
+    "reservation_has_insurance": "positive",
+    "reservation_is_business": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [
+      [
+       "recent_booking"
+      ],
+      [
+       "reservation_has_insurance"
+      ],
+      [
+       "reservation_is_business"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "recent_booking",
+      "reservation_has_insurance",
+      "reservation_is_business"
+     ],
+     "values": {
+      "recent_booking": false,
+      "reservation_has_insurance": false,
+      "reservation_is_business": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "recent_booking": false,
+      "reservation_has_insurance": false,
+      "reservation_is_business": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "recent_booking": false,
+      "reservation_has_insurance": true,
+      "reservation_is_business": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "recent_booking": false,
+      "reservation_has_insurance": true,
+      "reservation_is_business": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "recent_booking": true,
+      "reservation_has_insurance": false,
+      "reservation_is_business": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "recent_booking": true,
+      "reservation_has_insurance": false,
+      "reservation_is_business": true
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "recent_booking": true,
+      "reservation_has_insurance": true,
+      "reservation_is_business": false
+     }
+    },
+    {
+     "action": "cancel_reservation",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "recent_booking": true,
+      "reservation_has_insurance": true,
+      "reservation_is_business": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_reservation",
+    "actions": [
+     "cancel_reservation"
+    ],
+    "condition": "(reservation_is_business OR reservation_has_insurance) OR (recent_booking AND (TRUE))",
+    "description": "Business, or insured, may be cancelled.",
+    "id": "5",
+    "logic": "cancel_reservation IMPLIES ((reservation_is_business OR reservation_has_insurance) OR (recent_booking AND (TRUE)))",
+    "model_id": "C5.r2",
+    "rule_id": "C5.r2",
+    "sentences": [
+     "S43"
+    ]
+   }
+  }
+ ],
+ "skipped": [],
+ "source": {
+  "path": "output/v5_e2e/airline/rule_set.json",
+  "sha256": "4bd498a47634a7b87dc4de316947052db3a578aa74b48a72db59961ebc0fcf70"
+ },
+ "version": 1
+}

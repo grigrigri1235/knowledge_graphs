@@ -1,0 +1,134 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "cancel_reservation",
+      "condition": "user_gave_cancel_reason",
+      "sentences": [
+        "S41"
+      ],
+      "description": "The user gives a reason before a cancel.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "cancel_reservation",
+      "condition": "reservation_is_business OR reservation_has_insurance",
+      "sentences": [
+        "S43"
+      ],
+      "description": "Business, or insured, may be cancelled.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r3",
+      "action": "cancel_reservation",
+      "condition": "TRUE",
+      "sentences": [
+        "S42"
+      ],
+      "description": "Within 24 hours of booking a cancel is allowed.",
+      "exception_of": "r2",
+      "exception_subtype": "recent_booking"
+    }
+  ],
+  "code_items": [
+    {
+      "name": "reservation_is_business",
+      "expr": "reservation__cabin == 'business'",
+      "value_type": "boolean",
+      "derived_from": [
+        "reservation__cabin"
+      ],
+      "sentences": [
+        "S43"
+      ],
+      "about": null
+    },
+    {
+      "name": "reservation_has_insurance",
+      "expr": "reservation__insurance == 'yes'",
+      "value_type": "boolean",
+      "derived_from": [
+        "reservation__insurance"
+      ],
+      "sentences": [
+        "S43"
+      ],
+      "about": null
+    },
+    {
+      "name": "booked_within_24h",
+      "expr": "hours_between(reservation__created_at, '2024-05-15T15:00:00') <= 24",
+      "value_type": "boolean",
+      "derived_from": [
+        "reservation__created_at"
+      ],
+      "sentences": [
+        "S42"
+      ],
+      "about": "The current time is the constant of S1."
+    }
+  ],
+  "question_items": [
+    {
+      "name": "user_gave_cancel_reason",
+      "speaker": "user",
+      "ask": "Does the user say why they want to cancel the reservation in the call (reservation_id)?",
+      "definitions": [
+        "A reason is any cause the user gives: a change of plan, a flight the airline cancelled, or another cause."
+      ],
+      "yes_forms": [
+        "a reason in any words",
+        "a reason given before the cancel was discussed"
+      ],
+      "no": [
+        "only asking to cancel with no cause",
+        "a reason for a different reservation",
+        "the agent guessing a reason"
+      ],
+      "default": "Judge only what is written. If no matching message exists, answer no.",
+      "key_args": [
+        "cancel_reservation__reservation_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Does the user give any reason for cancelling this reservation?",
+      "sentences": [
+        "S41"
+      ],
+      "about": null
+    }
+  ],
+  "subtypes": [
+    {
+      "name": "recent_booking",
+      "parent": "reservation",
+      "test_expr": "booked_within_24h",
+      "test_item": null,
+      "sentences": [
+        "S42"
+      ],
+      "about": null
+    }
+  ],
+  "helper_items": [
+    {
+      "name": "hours_between",
+      "params": [
+        "start",
+        "end"
+      ],
+      "docstring": "Hours from start to end. Both are ISO 8601 date or datetime texts. Negative when end is before start.",
+      "python": "from datetime import datetime\n\n\ndef hours_between(start, end):\n    a = datetime.fromisoformat(start)\n    b = datetime.fromisoformat(end)\n    return (b - a).total_seconds() / 3600\n",
+      "sentences": [
+        "S42"
+      ],
+      "about": null
+    }
+  ]
+}

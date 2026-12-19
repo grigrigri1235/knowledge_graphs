@@ -1,0 +1,88 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "pending_only",
+      "action": "cancel_pending_order",
+      "condition": "order_is_pending",
+      "sentences": [
+        "S24"
+      ],
+      "description": "An order can only be cancelled if its status is 'pending'.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "status_checked",
+      "action": "cancel_pending_order",
+      "condition": "get_order_details__order_id_ok_call",
+      "sentences": [
+        "S24"
+      ],
+      "description": "The order status must have been checked (order details looked up) before cancelling.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "reason_confirmed",
+      "action": "cancel_pending_order",
+      "condition": "user_confirmed_cancel_reason",
+      "sentences": [
+        "S25"
+      ],
+      "description": "The user must confirm the cancellation reason in the call.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "order_is_pending",
+      "expr": "order__status == 'pending'",
+      "value_type": "boolean",
+      "derived_from": [
+        "order__status"
+      ],
+      "sentences": [
+        "S24"
+      ],
+      "about": "The order status is 'pending'."
+    }
+  ],
+  "question_items": [
+    {
+      "name": "user_confirmed_cancel_reason",
+      "speaker": "user",
+      "ask": "Does the user state or confirm the cancellation reason given in the call?",
+      "definitions": [
+        "The reason in the call is either 'no longer needed' or 'ordered by mistake'; the user need not use these exact words, only mean the same reason."
+      ],
+      "yes_forms": [
+        "the user says, in any words, that the order is no longer needed or was ordered by mistake, matching the reason in the call",
+        "the user answers yes or agrees when the agent proposes that reason",
+        "the user restates the reason as an instruction or as a statement"
+      ],
+      "no": [
+        "a different reason than the one in the call",
+        "no reason given by the user, only a request to cancel",
+        "a reason only suggested by the agent that the user never agrees to",
+        "a reason the user later takes back"
+      ],
+      "default": "Judge only what is written; do not guess. If no user message gives or agrees to the reason in the call, answer no.",
+      "key_args": [
+        "cancel_pending_order__reason"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user say or agree that the cancellation reason is the one in the call?",
+      "sentences": [
+        "S25"
+      ],
+      "about": "User confirms the cancellation reason (order id confirmation is covered by user_confirmed_cancel_pending_order)."
+    }
+  ],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C3"
+}

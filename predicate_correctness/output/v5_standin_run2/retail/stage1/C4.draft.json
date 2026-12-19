@@ -1,0 +1,76 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "modify_pending_order_address",
+      "condition": "order_is_pending",
+      "sentences": [
+        "S27"
+      ],
+      "description": "Only an order whose status is 'pending' can be modified.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "modify_pending_order_address",
+      "condition": "get_order_details__order_id_ok_call",
+      "sentences": [
+        "S27"
+      ],
+      "description": "The order status must be checked (get_order_details on this order) before modifying.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r3",
+      "action": "modify_pending_order_payment",
+      "condition": "order_is_pending",
+      "sentences": [
+        "S27"
+      ],
+      "description": "Only an order whose status is 'pending' can be modified.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r4",
+      "action": "modify_pending_order_payment",
+      "condition": "get_order_details__order_id_ok_call",
+      "sentences": [
+        "S27"
+      ],
+      "description": "The order status must be checked (get_order_details on this order) before modifying.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r5",
+      "action": "modify_pending_order_items",
+      "condition": "order_is_pending",
+      "sentences": [
+        "S27"
+      ],
+      "description": "Only an order whose status is 'pending' can be modified.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r6",
+      "action": "modify_pending_order_items",
+      "condition": "get_order_details__order_id_ok_call",
+      "sentences": [
+        "S27"
+      ],
+      "description": "The order status must be checked (get_order_details on this order) before modifying.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [],
+  "question_items": [],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C4"
+}

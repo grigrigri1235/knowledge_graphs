@@ -1,0 +1,76 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "cancel_pending_order",
+      "condition": "order_is_pending",
+      "sentences": [
+        "S24"
+      ],
+      "description": "Only a pending order is cancelled.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "cancel_pending_order",
+      "condition": "user_confirmed_cancel_order_and_reason",
+      "sentences": [
+        "S25"
+      ],
+      "description": "The user confirms the order id and the reason.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "order_is_pending",
+      "expr": "order__status == 'pending'",
+      "value_type": "boolean",
+      "derived_from": [
+        "order__status"
+      ],
+      "sentences": [
+        "S24"
+      ],
+      "about": null
+    }
+  ],
+  "question_items": [
+    {
+      "name": "user_confirmed_cancel_order_and_reason",
+      "speaker": "user",
+      "ask": "Does the user confirm both the order id (order_id) and the reason (reason) of the cancel call?",
+      "definitions": [
+        "A reason is either 'no longer needed' or 'ordered by mistake'."
+      ],
+      "yes_forms": [
+        "both given in any words",
+        "a go-ahead to a message that listed both"
+      ],
+      "no": [
+        "only the order id",
+        "a reason other than the reason in the call",
+        "a go-ahead that a later message takes back"
+      ],
+      "default": "Judge only what is written. If no matching message exists, answer no.",
+      "key_args": [
+        "cancel_pending_order__order_id",
+        "cancel_pending_order__reason"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Does the user confirm this order id and this reason for the cancel?",
+      "sentences": [
+        "S25"
+      ],
+      "about": null
+    }
+  ],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C3"
+}

@@ -1,0 +1,209 @@
+{
+ "no_rule_reason": null,
+ "rules": [
+  {
+   "id": "r1",
+   "action": "book_reservation",
+   "condition": "passengers_within_limit",
+   "sentences": [
+    "S16"
+   ],
+   "description": "At most five passengers.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r2",
+   "action": "book_reservation",
+   "condition": "certificates_within_limit",
+   "sentences": [
+    "S19"
+   ],
+   "description": "At most one travel certificate.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r3",
+   "action": "book_reservation",
+   "condition": "credit_cards_within_limit",
+   "sentences": [
+    "S19"
+   ],
+   "description": "At most one credit card.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r4",
+   "action": "book_reservation",
+   "condition": "gift_cards_within_limit",
+   "sentences": [
+    "S19"
+   ],
+   "description": "At most three gift cards.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r5",
+   "action": "book_reservation",
+   "condition": "payments_in_user_profile",
+   "sentences": [
+    "S21"
+   ],
+   "description": "All payment methods must already be in the user profile.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r6",
+   "action": "book_reservation",
+   "condition": "booking_nonfree_baggages_correct",
+   "sentences": [
+    "S22",
+    "S23",
+    "S24",
+    "S25"
+   ],
+   "description": "Non-free baggage count must follow the free allowance for tier and cabin.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r7",
+   "action": "update_reservation_baggages",
+   "condition": "reservation_nonfree_baggages_correct",
+   "sentences": [
+    "S22",
+    "S23",
+    "S24",
+    "S25"
+   ],
+   "description": "Non-free baggage count must follow the free allowance for tier and cabin.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r8",
+   "action": "book_reservation",
+   "condition": "agent_asked_about_insurance",
+   "sentences": [
+    "S26"
+   ],
+   "description": "The agent asks the user if they want travel insurance before booking.",
+   "exception_of": null,
+   "exception_subtype": null
+  }
+ ],
+ "code_items": [
+  {
+   "name": "passengers_within_limit",
+   "expr": "len(args['passengers']) <= 5",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S16"
+   ],
+   "about": "At most five passengers per reservation."
+  },
+  {
+   "name": "certificates_within_limit",
+   "expr": "sum(1 for p in args['payment_methods'] if 'certificate' in p['payment_id']) <= 1",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S19"
+   ],
+   "about": "At most one travel certificate; payment ids start with certificate_."
+  },
+  {
+   "name": "credit_cards_within_limit",
+   "expr": "sum(1 for p in args['payment_methods'] if 'credit_card' in p['payment_id']) <= 1",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S19"
+   ],
+   "about": "At most one credit card; ids start with credit_card_."
+  },
+  {
+   "name": "gift_cards_within_limit",
+   "expr": "sum(1 for p in args['payment_methods'] if 'gift_card' in p['payment_id']) <= 3",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S19"
+   ],
+   "about": "At most three gift cards; ids start with gift_card_."
+  },
+  {
+   "name": "payments_in_user_profile",
+   "expr": "all(p['payment_id'] in ((db('user', args['user_id']) or {}).get('payment_methods') or {}) for p in args['payment_methods'])",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S21"
+   ],
+   "about": "Every payment id is among the user's stored payment methods."
+  },
+  {
+   "name": "booking_nonfree_baggages_correct",
+   "expr": "(args['total_baggages'] > (len(args['passengers']) * {'regular': {'basic_economy': 0, 'economy': 1, 'business': 2}, 'silver': {'basic_economy': 1, 'economy': 2, 'business': 3}, 'gold': {'basic_economy': 2, 'economy': 3, 'business': 3}}[(db('user', args['user_id']) or {}).get('membership')][args['cabin']]) and args['nonfree_baggages'] == args['total_baggages'] - (len(args['passengers']) * {'regular': {'basic_economy': 0, 'economy': 1, 'business': 2}, 'silver': {'basic_economy': 1, 'economy': 2, 'business': 3}, 'gold': {'basic_economy': 2, 'economy': 3, 'business': 3}}[(db('user', args['user_id']) or {}).get('membership')][args['cabin']])) or (args['total_baggages'] <= (len(args['passengers']) * {'regular': {'basic_economy': 0, 'economy': 1, 'business': 2}, 'silver': {'basic_economy': 1, 'economy': 2, 'business': 3}, 'gold': {'basic_economy': 2, 'economy': 3, 'business': 3}}[(db('user', args['user_id']) or {}).get('membership')][args['cabin']]) and args['nonfree_baggages'] == 0)",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S22",
+    "S23",
+    "S24"
+   ],
+   "about": "Non-free bags = total bags minus free allowance (per passenger by tier and cabin), never below 0. Allowance: regular 0/1/2, silver 1/2/3, gold 2/3/3 for basic economy/economy/business."
+  },
+  {
+   "name": "reservation_nonfree_baggages_correct",
+   "expr": "(args['total_baggages'] > (len((db('reservation', args['reservation_id']) or {}).get('passengers')) * {'regular': {'basic_economy': 0, 'economy': 1, 'business': 2}, 'silver': {'basic_economy': 1, 'economy': 2, 'business': 3}, 'gold': {'basic_economy': 2, 'economy': 3, 'business': 3}}[(db('user', (db('reservation', args['reservation_id']) or {}).get('user_id')) or {}).get('membership')][(db('reservation', args['reservation_id']) or {}).get('cabin')]) and args['nonfree_baggages'] == args['total_baggages'] - (len((db('reservation', args['reservation_id']) or {}).get('passengers')) * {'regular': {'basic_economy': 0, 'economy': 1, 'business': 2}, 'silver': {'basic_economy': 1, 'economy': 2, 'business': 3}, 'gold': {'basic_economy': 2, 'economy': 3, 'business': 3}}[(db('user', (db('reservation', args['reservation_id']) or {}).get('user_id')) or {}).get('membership')][(db('reservation', args['reservation_id']) or {}).get('cabin')])) or (args['total_baggages'] <= (len((db('reservation', args['reservation_id']) or {}).get('passengers')) * {'regular': {'basic_economy': 0, 'economy': 1, 'business': 2}, 'silver': {'basic_economy': 1, 'economy': 2, 'business': 3}, 'gold': {'basic_economy': 2, 'economy': 3, 'business': 3}}[(db('user', (db('reservation', args['reservation_id']) or {}).get('user_id')) or {}).get('membership')][(db('reservation', args['reservation_id']) or {}).get('cabin')]) and args['nonfree_baggages'] == 0)",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S22",
+    "S23",
+    "S24"
+   ],
+   "about": "Same allowance rule, for the stored reservation's passengers, cabin and owner tier."
+  }
+ ],
+ "question_items": [
+  {
+   "name": "agent_asked_about_insurance",
+   "speaker": "agent",
+   "ask": "Does the agent ask the user whether they want to buy travel insurance for this booking?",
+   "definitions": [
+    "Ask: an agent message that offers travel insurance and invites the user to say yes or no to buying it."
+   ],
+   "yes_forms": [
+    "the agent asks, in any words, if the user wants travel insurance",
+    "the agent offers insurance and asks for the user's choice, with or without the price"
+   ],
+   "no": [
+    "the agent only sets the insurance value in the call without asking",
+    "the agent only mentions insurance as a fact without asking for a choice",
+    "a user message that brings up insurance when the agent never asked",
+    "a question about baggage, payment or another add-on"
+   ],
+   "default": "If no agent message asks the user about buying travel insurance, answer no. Judge only what is written; do not guess.",
+   "key_args": [
+    "book_reservation__insurance"
+   ],
+   "skip": null,
+   "skip_value": null,
+   "on_unclear": "block",
+   "second": "Did the agent ask the user if they want to buy travel insurance?",
+   "sentences": [
+    "S26"
+   ],
+   "about": null
+  }
+ ],
+ "subtypes": [],
+ "helper_items": []
+}

@@ -1,0 +1,157 @@
+{
+  "domain": "retail",
+  "backend": "standin",
+  "chunks": 8,
+  "sentences": 51,
+  "status": "complete",
+  "per_chunk": [
+    {
+      "chunk": "C1",
+      "title": "Retail agent policy",
+      "prompt_tokens_est": 9840,
+      "applied": true,
+      "rules": 20,
+      "drops": 0
+    },
+    {
+      "chunk": "C2",
+      "title": "Domain basic",
+      "prompt_tokens_est": 10786,
+      "applied": true,
+      "rules": 8,
+      "drops": 0
+    },
+    {
+      "chunk": "C3",
+      "title": "Cancel pending order",
+      "prompt_tokens_est": 10972,
+      "applied": true,
+      "rules": 4,
+      "drops": 0
+    },
+    {
+      "chunk": "C4",
+      "title": "Modify pending order",
+      "prompt_tokens_est": 11173,
+      "applied": true,
+      "rules": 6,
+      "drops": 0
+    },
+    {
+      "chunk": "C5",
+      "title": "Modify payment",
+      "prompt_tokens_est": 11437,
+      "applied": true,
+      "rules": 2,
+      "drops": 0
+    },
+    {
+      "chunk": "C6",
+      "title": "Modify items",
+      "prompt_tokens_est": 11718,
+      "applied": true,
+      "rules": 6,
+      "drops": 4
+    },
+    {
+      "chunk": "C7",
+      "title": "Return delivered order",
+      "prompt_tokens_est": 12314,
+      "applied": true,
+      "rules": 6,
+      "drops": 1
+    },
+    {
+      "chunk": "C8",
+      "title": "Exchange delivered order",
+      "prompt_tokens_est": 12875,
+      "applied": true,
+      "rules": 8,
+      "drops": 4
+    }
+  ],
+  "warnings": {
+    "wording": 3,
+    "field": 0
+  },
+  "drops": {
+    "chunk": 0,
+    "rule": 0,
+    "code_item": 0,
+    "question_item": 0,
+    "subtype": 0,
+    "helper_item": 0,
+    "no_rule_reason": 0,
+    "stub": 9
+  },
+  "lost_sentences": [],
+  "dropped_rules": [],
+  "stubbed_items": [
+    {
+      "name": "modify_items_same_product",
+      "rules": [
+        "C6.r2"
+      ],
+      "reason": "O after merge: item 'modify_items_same_product': derived_from ['modify_pending_order_items__item_ids', 'modify_pending_order_items__new_item_ids', 'modify_pending_order_items__order_id'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "modify_items_options_differ",
+      "rules": [
+        "C6.r3"
+      ],
+      "reason": "O after merge: item 'modify_items_options_differ': derived_from ['modify_pending_order_items__item_ids', 'modify_pending_order_items__new_item_ids', 'modify_pending_order_items__order_id'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "modify_new_items_available",
+      "rules": [
+        "C6.r4"
+      ],
+      "reason": "O after merge: item 'modify_new_items_available': derived_from ['modify_pending_order_items__new_item_ids'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "modify_gift_card_covers_difference",
+      "rules": [
+        "C6.r6"
+      ],
+      "reason": "O after merge: item 'modify_gift_card_covers_difference': derived_from ['modify_pending_order_items__item_ids', 'modify_pending_order_items__new_item_ids', 'modify_pending_order_items__order_id', 'modify_pending_order_items__payment_method_id'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "return_refund_method_allowed",
+      "rules": [
+        "C7.r6"
+      ],
+      "reason": "O after merge: item 'return_refund_method_allowed': derived_from ['return_delivered_order_items__order_id', 'return_delivered_order_items__payment_method_id'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "exchange_items_same_product",
+      "rules": [
+        "C8.r4"
+      ],
+      "reason": "O after merge: item 'exchange_items_same_product': derived_from ['exchange_delivered_order_items__item_ids', 'exchange_delivered_order_items__new_item_ids', 'exchange_delivered_order_items__order_id'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "exchange_items_options_differ",
+      "rules": [
+        "C8.r5"
+      ],
+      "reason": "O after merge: item 'exchange_items_options_differ': derived_from ['exchange_delivered_order_items__item_ids', 'exchange_delivered_order_items__new_item_ids', 'exchange_delivered_order_items__order_id'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "exchange_new_items_available",
+      "rules": [
+        "C8.r6"
+      ],
+      "reason": "O after merge: item 'exchange_new_items_available': derived_from ['exchange_delivered_order_items__new_item_ids'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "exchange_gift_card_covers_difference",
+      "rules": [
+        "C8.r8"
+      ],
+      "reason": "O after merge: item 'exchange_gift_card_covers_difference': derived_from ['exchange_delivered_order_items__item_ids', 'exchange_delivered_order_items__new_item_ids', 'exchange_delivered_order_items__order_id', 'exchange_delivered_order_items__payment_method_id'] must equal the O names the expr uses []"
+    }
+  ],
+  "rules": 60,
+  "added_items": 28,
+  "subtypes": 0
+}

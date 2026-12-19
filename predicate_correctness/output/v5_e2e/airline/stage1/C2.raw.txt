@@ -1,0 +1,8 @@
+{
+  "no_rule_reason": "Describes what profiles, reservations and flights contain; no tool action is limited.",
+  "rules": [],
+  "code_items": [],
+  "question_items": [],
+  "subtypes": [],
+  "helper_items": []
+}

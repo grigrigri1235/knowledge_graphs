@@ -1,0 +1,209 @@
+{
+  "domain": "retail",
+  "status": "complete",
+  "rules": 47,
+  "facts": 17,
+  "questions": 10,
+  "helpers": 0,
+  "drops": {
+    "chunk": 0,
+    "rule": 9,
+    "code_item": 0,
+    "question_item": 0,
+    "subtype": 0,
+    "helper_item": 0,
+    "no_rule_reason": 0
+  },
+  "unexpected_drops": 9,
+  "dropped_rules": [
+    {
+      "id": "C5.r1",
+      "action": "modify_pending_order_payment",
+      "sentences": [
+        "S29"
+      ],
+      "reason": "failed validation",
+      "problems": [
+        "rule 'r1': uses 'cancel_pending_order__order_id', an argument of 'cancel_pending_order', but the action is 'modify_pending_order_payment'",
+        "rule 'r1': uses 'cancel_pending_order__target', an argument of 'cancel_pending_order', but the action is 'modify_pending_order_payment'",
+        "rule 'r1': uses 'exchange_delivered_order_items__order_id', an argument of 'exchange_delivered_order_items', but the action is 'modify_pending_order_payment'",
+        "rule 'r1': uses 'exchange_delivered_order_items__payment_method_id', an argument of 'exchange_delivered_order_items', but the action is 'modify_pending_order_payment'",
+        "rule 'r1': uses 'exchange_delivered_order_items__target', an argument of 'exchange_delivered_order_items', but the action is 'modify_pending_order_payment'",
+        "rule 'r1': uses 'get_order_details__order_id', an argument of 'get_order_details', but the action is 'modify_pending_order_payment'",
+        "rule 'r1': uses 'modify_pending_order_address__order_id', an argument of 'modify_pending_order_address', but the action is 'modify_pending_order_payment'",
+        "rule 'r1': uses 'modify_pending_order_address__target', an argument of 'modify_pending_order_address', but the action is 'modify_pending_order_payment'",
+        "rule 'r1': uses 'modify_pending_order_items__order_id', an argument of 'modify_pending_order_items', but the action is 'modify_pending_order_payment'",
+        "rule 'r1': uses 'modify_pending_order_items__payment_method_id', an argument of 'modify_pending_order_items', but the action is 'modify_pending_order_payment'",
+        "rule 'r1': uses 'modify_pending_order_items__target', an argument of 'modify_pending_order_items', but the action is 'modify_pending_order_payment'",
+        "rule 'r1': uses 'return_delivered_order_items__order_id', an argument of 'return_delivered_order_items', but the action is 'modify_pending_order_payment'",
+        "rule 'r1': uses 'return_delivered_order_items__payment_method_id', an argument of 'return_delivered_order_items', but the action is 'modify_pending_order_payment'",
+        "rule 'r1': uses 'return_delivered_order_items__target', an argument of 'return_delivered_order_items', but the action is 'modify_pending_order_payment'"
+      ]
+    },
+    {
+      "id": "C5.r2",
+      "action": "modify_pending_order_payment",
+      "sentences": [
+        "S30"
+      ],
+      "reason": "failed validation",
+      "problems": [
+        "rule 'r2': uses 'cancel_pending_order__order_id', an argument of 'cancel_pending_order', but the action is 'modify_pending_order_payment'",
+        "rule 'r2': uses 'cancel_pending_order__target', an argument of 'cancel_pending_order', but the action is 'modify_pending_order_payment'",
+        "rule 'r2': uses 'exchange_delivered_order_items__order_id', an argument of 'exchange_delivered_order_items', but the action is 'modify_pending_order_payment'",
+        "rule 'r2': uses 'exchange_delivered_order_items__payment_method_id', an argument of 'exchange_delivered_order_items', but the action is 'modify_pending_order_payment'",
+        "rule 'r2': uses 'exchange_delivered_order_items__target', an argument of 'exchange_delivered_order_items', but the action is 'modify_pending_order_payment'",
+        "rule 'r2': uses 'get_order_details__order_id', an argument of 'get_order_details', but the action is 'modify_pending_order_payment'",
+        "rule 'r2': uses 'modify_pending_order_address__order_id', an argument of 'modify_pending_order_address', but the action is 'modify_pending_order_payment'",
+        "rule 'r2': uses 'modify_pending_order_address__target', an argument of 'modify_pending_order_address', but the action is 'modify_pending_order_payment'",
+        "rule 'r2': uses 'modify_pending_order_items__order_id', an argument of 'modify_pending_order_items', but the action is 'modify_pending_order_payment'",
+        "rule 'r2': uses 'modify_pending_order_items__payment_method_id', an argument of 'modify_pending_order_items', but the action is 'modify_pending_order_payment'",
+        "rule 'r2': uses 'modify_pending_order_items__target', an argument of 'modify_pending_order_items', but the action is 'modify_pending_order_payment'",
+        "rule 'r2': uses 'return_delivered_order_items__order_id', an argument of 'return_delivered_order_items', but the action is 'modify_pending_order_payment'",
+        "rule 'r2': uses 'return_delivered_order_items__payment_method_id', an argument of 'return_delivered_order_items', but the action is 'modify_pending_order_payment'",
+        "rule 'r2': uses 'return_delivered_order_items__target', an argument of 'return_delivered_order_items', but the action is 'modify_pending_order_payment'"
+      ]
+    },
+    {
+      "id": "C6.r1",
+      "action": "modify_pending_order_items",
+      "sentences": [
+        "S36"
+      ],
+      "reason": "failed validation",
+      "problems": [
+        "rule 'r1': uses 'exchange_delivered_order_items__new_item_ids', an argument of 'exchange_delivered_order_items', but the action is 'modify_pending_order_items'"
+      ]
+    },
+    {
+      "id": "C6.r2",
+      "action": "modify_pending_order_items",
+      "sentences": [
+        "S38"
+      ],
+      "reason": "failed validation",
+      "problems": [
+        "rule 'r2': uses 'exchange_delivered_order_items__payment_method_id', an argument of 'exchange_delivered_order_items', but the action is 'modify_pending_order_items'",
+        "rule 'r2': uses 'modify_pending_order_payment__payment_method_id', an argument of 'modify_pending_order_payment', but the action is 'modify_pending_order_items'",
+        "rule 'r2': uses 'return_delivered_order_items__payment_method_id', an argument of 'return_delivered_order_items', but the action is 'modify_pending_order_items'"
+      ]
+    },
+    {
+      "id": "C6.r3",
+      "action": "modify_pending_order_items",
+      "sentences": [
+        "S39"
+      ],
+      "reason": "failed validation",
+      "problems": [
+        "rule 'r3': uses 'cancel_pending_order__order_id', an argument of 'cancel_pending_order', but the action is 'modify_pending_order_items'",
+        "rule 'r3': uses 'cancel_pending_order__target', an argument of 'cancel_pending_order', but the action is 'modify_pending_order_items'",
+        "rule 'r3': uses 'exchange_delivered_order_items__item_ids', an argument of 'exchange_delivered_order_items', but the action is 'modify_pending_order_items'",
+        "rule 'r3': uses 'exchange_delivered_order_items__new_item_ids', an argument of 'exchange_delivered_order_items', but the action is 'modify_pending_order_items'",
+        "rule 'r3': uses 'exchange_delivered_order_items__order_id', an argument of 'exchange_delivered_order_items', but the action is 'modify_pending_order_items'",
+        "rule 'r3': uses 'exchange_delivered_order_items__payment_method_id', an argument of 'exchange_delivered_order_items', but the action is 'modify_pending_order_items'",
+        "rule 'r3': uses 'exchange_delivered_order_items__target', an argument of 'exchange_delivered_order_items', but the action is 'modify_pending_order_items'",
+        "rule 'r3': uses 'get_order_details__order_id', an argument of 'get_order_details', but the action is 'modify_pending_order_items'",
+        "rule 'r3': uses 'modify_pending_order_address__order_id', an argument of 'modify_pending_order_address', but the action is 'modify_pending_order_items'",
+        "rule 'r3': uses 'modify_pending_order_address__target', an argument of 'modify_pending_order_address', but the action is 'modify_pending_order_items'",
+        "rule 'r3': uses 'modify_pending_order_payment__order_id', an argument of 'modify_pending_order_payment', but the action is 'modify_pending_order_items'",
+        "rule 'r3': uses 'modify_pending_order_payment__payment_method_id', an argument of 'modify_pending_order_payment', but the action is 'modify_pending_order_items'",
+        "rule 'r3': uses 'modify_pending_order_payment__target', an argument of 'modify_pending_order_payment', but the action is 'modify_pending_order_items'",
+        "rule 'r3': uses 'return_delivered_order_items__item_ids', an argument of 'return_delivered_order_items', but the action is 'modify_pending_order_items'",
+        "rule 'r3': uses 'return_delivered_order_items__order_id', an argument of 'return_delivered_order_items', but the action is 'modify_pending_order_items'",
+        "rule 'r3': uses 'return_delivered_order_items__payment_method_id', an argument of 'return_delivered_order_items', but the action is 'modify_pending_order_items'",
+        "rule 'r3': uses 'return_delivered_order_items__target', an argument of 'return_delivered_order_items', but the action is 'modify_pending_order_items'"
+      ]
+    },
+    {
+      "id": "C7.r6",
+      "action": "return_delivered_order_items",
+      "sentences": [
+        "S42"
+      ],
+      "reason": "failed validation",
+      "problems": [
+        "rule 'r6': uses 'cancel_pending_order__order_id', an argument of 'cancel_pending_order', but the action is 'return_delivered_order_items'",
+        "rule 'r6': uses 'cancel_pending_order__target', an argument of 'cancel_pending_order', but the action is 'return_delivered_order_items'",
+        "rule 'r6': uses 'exchange_delivered_order_items__order_id', an argument of 'exchange_delivered_order_items', but the action is 'return_delivered_order_items'",
+        "rule 'r6': uses 'exchange_delivered_order_items__payment_method_id', an argument of 'exchange_delivered_order_items', but the action is 'return_delivered_order_items'",
+        "rule 'r6': uses 'exchange_delivered_order_items__target', an argument of 'exchange_delivered_order_items', but the action is 'return_delivered_order_items'",
+        "rule 'r6': uses 'get_order_details__order_id', an argument of 'get_order_details', but the action is 'return_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_address__order_id', an argument of 'modify_pending_order_address', but the action is 'return_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_address__target', an argument of 'modify_pending_order_address', but the action is 'return_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_items__order_id', an argument of 'modify_pending_order_items', but the action is 'return_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_items__payment_method_id', an argument of 'modify_pending_order_items', but the action is 'return_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_items__target', an argument of 'modify_pending_order_items', but the action is 'return_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_payment__order_id', an argument of 'modify_pending_order_payment', but the action is 'return_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_payment__payment_method_id', an argument of 'modify_pending_order_payment', but the action is 'return_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_payment__target', an argument of 'modify_pending_order_payment', but the action is 'return_delivered_order_items'"
+      ]
+    },
+    {
+      "id": "C8.r4",
+      "action": "exchange_delivered_order_items",
+      "sentences": [
+        "S46"
+      ],
+      "reason": "failed validation",
+      "problems": [
+        "rule 'r4': uses 'modify_pending_order_items__new_item_ids', an argument of 'modify_pending_order_items', but the action is 'exchange_delivered_order_items'"
+      ]
+    },
+    {
+      "id": "C8.r5",
+      "action": "exchange_delivered_order_items",
+      "sentences": [
+        "S48"
+      ],
+      "reason": "failed validation",
+      "problems": [
+        "rule 'r5': uses 'modify_pending_order_items__payment_method_id', an argument of 'modify_pending_order_items', but the action is 'exchange_delivered_order_items'",
+        "rule 'r5': uses 'modify_pending_order_payment__payment_method_id', an argument of 'modify_pending_order_payment', but the action is 'exchange_delivered_order_items'",
+        "rule 'r5': uses 'return_delivered_order_items__payment_method_id', an argument of 'return_delivered_order_items', but the action is 'exchange_delivered_order_items'"
+      ]
+    },
+    {
+      "id": "C8.r6",
+      "action": "exchange_delivered_order_items",
+      "sentences": [
+        "S49"
+      ],
+      "reason": "failed validation",
+      "problems": [
+        "rule 'r6': uses 'cancel_pending_order__order_id', an argument of 'cancel_pending_order', but the action is 'exchange_delivered_order_items'",
+        "rule 'r6': uses 'cancel_pending_order__target', an argument of 'cancel_pending_order', but the action is 'exchange_delivered_order_items'",
+        "rule 'r6': uses 'get_order_details__order_id', an argument of 'get_order_details', but the action is 'exchange_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_address__order_id', an argument of 'modify_pending_order_address', but the action is 'exchange_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_address__target', an argument of 'modify_pending_order_address', but the action is 'exchange_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_items__item_ids', an argument of 'modify_pending_order_items', but the action is 'exchange_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_items__new_item_ids', an argument of 'modify_pending_order_items', but the action is 'exchange_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_items__order_id', an argument of 'modify_pending_order_items', but the action is 'exchange_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_items__payment_method_id', an argument of 'modify_pending_order_items', but the action is 'exchange_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_items__target', an argument of 'modify_pending_order_items', but the action is 'exchange_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_payment__order_id', an argument of 'modify_pending_order_payment', but the action is 'exchange_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_payment__payment_method_id', an argument of 'modify_pending_order_payment', but the action is 'exchange_delivered_order_items'",
+        "rule 'r6': uses 'modify_pending_order_payment__target', an argument of 'modify_pending_order_payment', but the action is 'exchange_delivered_order_items'",
+        "rule 'r6': uses 'return_delivered_order_items__item_ids', an argument of 'return_delivered_order_items', but the action is 'exchange_delivered_order_items'",
+        "rule 'r6': uses 'return_delivered_order_items__order_id', an argument of 'return_delivered_order_items', but the action is 'exchange_delivered_order_items'",
+        "rule 'r6': uses 'return_delivered_order_items__payment_method_id', an argument of 'return_delivered_order_items', but the action is 'exchange_delivered_order_items'",
+        "rule 'r6': uses 'return_delivered_order_items__target', an argument of 'return_delivered_order_items', but the action is 'exchange_delivered_order_items'"
+      ]
+    }
+  ],
+  "stubs": [],
+  "stub_rate": 0.0,
+  "rules_reaching_stub": 0.0,
+  "max_stub_rate": 10.0,
+  "failed": false,
+  "warnings": {
+    "wording": 1,
+    "field": 9
+  },
+  "lost_sentences": [],
+  "unknown_effect_tools": [
+    "transfer_to_human_agents"
+  ],
+  "problems": [],
+  "compiled_dir": "/home/azureuser/code_projects/predicate_correctness/output/v5_standin_run2b/retail/compiled"
+}

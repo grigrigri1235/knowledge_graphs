@@ -1,0 +1,61 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "book_reservation",
+      "condition": "booked_flights_open_for_booking",
+      "sentences": [
+        "S13",
+        "S14"
+      ],
+      "description": "A flight whose status on the date is delayed, on time or flying cannot be booked.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "update_reservation_flights",
+      "condition": "new_flights_open_for_booking",
+      "sentences": [
+        "S13",
+        "S14"
+      ],
+      "description": "A flight newly added to a reservation must not have status delayed, on time or flying on its date.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "booked_flights_open_for_booking",
+      "expr": "all((((db('flight', f['flight_number']) or {}).get('dates') or {}).get(f['date'], {}).get('status') != 'delayed' and ((db('flight', f['flight_number']) or {}).get('dates') or {}).get(f['date'], {}).get('status') != 'on time' and ((db('flight', f['flight_number']) or {}).get('dates') or {}).get(f['date'], {}).get('status') != 'flying') for f in args['flights'])",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S13",
+        "S14"
+      ],
+      "about": "True when no flight in the booking call has status delayed, on time or flying on its date.",
+      "broken": true,
+      "broken_reason": "O after merge: item 'booked_flights_open_for_booking': expr: Dict is not allowed (at column 43)"
+    },
+    {
+      "name": "new_flights_open_for_booking",
+      "expr": "all((((db('flight', f['flight_number']) or {}).get('dates') or {}).get(f['date'], {}).get('status') != 'delayed' and ((db('flight', f['flight_number']) or {}).get('dates') or {}).get(f['date'], {}).get('status') != 'on time' and ((db('flight', f['flight_number']) or {}).get('dates') or {}).get(f['date'], {}).get('status') != 'flying') for f in args['flights'] if f['flight_number'] + f['date'] not in [g['flight_number'] + g['date'] for g in ((db('reservation', args['reservation_id']) or {}).get('flights') or [])])",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S13",
+        "S14"
+      ],
+      "about": "Same check, only for flight/date pairs not already in the reservation.",
+      "broken": true,
+      "broken_reason": "O after merge: item 'new_flights_open_for_booking': expr: Dict is not allowed (at column 491)"
+    }
+  ],
+  "question_items": [],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C2"
+}

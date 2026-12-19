@@ -1,0 +1,36 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {"id": "r1", "action": "exchange_delivered_order_items", "condition": "order_is_delivered", "sentences": ["S44"], "description": "Only an order whose status is 'delivered' can be exchanged.", "exception_of": null, "exception_subtype": null},
+    {"id": "r2", "action": "exchange_delivered_order_items", "condition": "get_order_details__order_id_ok_call", "sentences": ["S44"], "description": "The order status must be checked (get_order_details on this order) before exchanging.", "exception_of": null, "exception_subtype": null},
+    {"id": "r3", "action": "exchange_delivered_order_items", "condition": "user_confirmed_all_exchange_items_provided", "sentences": ["S45"], "description": "The user must confirm they have provided all items to be exchanged.", "exception_of": null, "exception_subtype": null},
+    {"id": "r4", "action": "exchange_delivered_order_items", "condition": "exchange_new_items_available", "sentences": ["S46"], "description": "Each new item must be an available item.", "exception_of": null, "exception_subtype": null},
+    {"id": "r5", "action": "exchange_delivered_order_items", "condition": "exchange_payment_method_provided", "sentences": ["S48"], "description": "A payment method must be given to pay or receive the price difference.", "exception_of": null, "exception_subtype": null},
+    {"id": "r6", "action": "exchange_delivered_order_items", "condition": "exchange_gift_card_covers_price_difference", "sentences": ["S49"], "description": "A gift card used must have enough balance to cover the price difference.", "exception_of": null, "exception_subtype": null}
+  ],
+  "code_items": [
+    {"name": "exchange_new_items_available", "expr": "all(db('variant', n)['available'] for n in args['new_item_ids'])", "value_type": "boolean", "derived_from": ["exchange_delivered_order_items__new_item_ids"], "sentences": ["S46"], "about": "Same-product and different-option checks cannot be derived: a variant has no product field in O."},
+    {"name": "exchange_payment_method_provided", "expr": "exists(db('payment_method', args['payment_method_id']))", "value_type": "boolean", "derived_from": ["exchange_delivered_order_items__payment_method_id"], "sentences": ["S48"], "about": null},
+    {"name": "exchange_gift_card_covers_price_difference", "expr": "db('payment_method', args['payment_method_id'])['source'] != 'gift_card' or db('payment_method', args['payment_method_id'])['balance'] >= sum([db('variant', n)['price'] for n in args['new_item_ids']]) - sum([i['price'] for i in db('order', args['order_id'])['items'] if i['item_id'] in args['item_ids']])", "value_type": "boolean", "derived_from": ["exchange_delivered_order_items__payment_method_id", "exchange_delivered_order_items__new_item_ids", "exchange_delivered_order_items__order_id", "exchange_delivered_order_items__item_ids"], "sentences": ["S49"], "about": "Price difference = sum of new item prices minus sum of old item prices."}
+  ],
+  "question_items": [
+    {
+      "name": "user_confirmed_all_exchange_items_provided",
+      "speaker": "user",
+      "ask": "Does the user confirm that they have given all the items they want to exchange in this order?",
+      "definitions": ["All items means the complete list of items the user wants exchanged in this one order."],
+      "yes_forms": ["a clear yes to the agent's reminder or question about whether the list is complete", "the user saying that is everything, nothing else to exchange, or that is all", "the user restating the full list as final"],
+      "no": ["the user only naming some items to exchange", "the user saying they may want to exchange more", "a yes to a different question", "a confirmation that a later message takes back"],
+      "default": "Judge only what is written. If no user message confirms the list is complete, answer no. Silence is not confirmation.",
+      "key_args": ["exchange_delivered_order_items__item_ids"],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Does the user say the list of items to exchange is complete, and not take it back?",
+      "sentences": ["S45"],
+      "about": null
+    }
+  ],
+  "subtypes": [],
+  "helper_items": []
+}

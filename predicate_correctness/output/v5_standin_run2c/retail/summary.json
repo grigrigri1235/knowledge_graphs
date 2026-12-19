@@ -1,0 +1,76 @@
+{
+  "domain": "retail",
+  "status": "complete",
+  "rules": 60,
+  "facts": 30,
+  "questions": 12,
+  "helpers": 1,
+  "drops": {
+    "chunk": 0,
+    "rule": 0,
+    "code_item": 0,
+    "question_item": 0,
+    "subtype": 0,
+    "helper_item": 0,
+    "no_rule_reason": 0
+  },
+  "unexpected_drops": 0,
+  "dropped_rules": [],
+  "stubs": [],
+  "stub_rate": 0.0,
+  "rules_reaching_stub": 0.0,
+  "max_stub_rate": 10.0,
+  "failed": false,
+  "warnings": {
+    "wording": 3,
+    "field": 9
+  },
+  "lost_sentences": [],
+  "uncited_sentences": {
+    "C1": [
+      "S1",
+      "S5",
+      "S8",
+      "S9"
+    ],
+    "C2": [
+      "S11",
+      "S12",
+      "S13",
+      "S14",
+      "S15",
+      "S16",
+      "S17",
+      "S18",
+      "S19",
+      "S20",
+      "S23"
+    ],
+    "C3": [
+      "S26"
+    ],
+    "C4": [
+      "S28"
+    ],
+    "C5": [
+      "S31",
+      "S32"
+    ],
+    "C6": [
+      "S33",
+      "S34"
+    ],
+    "C7": [
+      "S43"
+    ],
+    "C8": [
+      "S50",
+      "S51"
+    ]
+  },
+  "unknown_effect_tools": [
+    "transfer_to_human_agents"
+  ],
+  "problems": [],
+  "compiled_dir": "/home/azureuser/code_projects/predicate_correctness/output/v5_standin_run2c/retail/compiled"
+}

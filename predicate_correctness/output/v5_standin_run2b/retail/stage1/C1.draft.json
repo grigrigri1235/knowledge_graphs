@@ -1,0 +1,363 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "get_user_details",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "get_order_details",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r3",
+      "action": "get_product_details",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r4",
+      "action": "list_all_product_types",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r5",
+      "action": "cancel_pending_order",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r6",
+      "action": "exchange_delivered_order_items",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r7",
+      "action": "modify_pending_order_address",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r8",
+      "action": "modify_pending_order_items",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r9",
+      "action": "modify_pending_order_payment",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r10",
+      "action": "modify_user_address",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r11",
+      "action": "return_delivered_order_items",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r12",
+      "action": "cancel_pending_order",
+      "condition": "user_confirmed_pending_action",
+      "sentences": [
+        "S6"
+      ],
+      "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r13",
+      "action": "exchange_delivered_order_items",
+      "condition": "user_confirmed_pending_action",
+      "sentences": [
+        "S6"
+      ],
+      "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r14",
+      "action": "modify_pending_order_address",
+      "condition": "user_confirmed_pending_action",
+      "sentences": [
+        "S6"
+      ],
+      "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r15",
+      "action": "modify_pending_order_items",
+      "condition": "user_confirmed_pending_action",
+      "sentences": [
+        "S6"
+      ],
+      "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r16",
+      "action": "modify_pending_order_payment",
+      "condition": "user_confirmed_pending_action",
+      "sentences": [
+        "S6"
+      ],
+      "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r17",
+      "action": "modify_user_address",
+      "condition": "user_confirmed_pending_action",
+      "sentences": [
+        "S6"
+      ],
+      "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r18",
+      "action": "return_delivered_order_items",
+      "condition": "user_confirmed_pending_action",
+      "sentences": [
+        "S6"
+      ],
+      "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r19",
+      "action": "respond",
+      "condition": "reply_neutral",
+      "sentences": [
+        "S7"
+      ],
+      "description": "The agent must not give subjective recommendations or comments.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r20",
+      "action": "transfer_to_human_agents",
+      "condition": "request_outside_agent_scope",
+      "sentences": [
+        "S10"
+      ],
+      "description": "Transfer to a human only when the request cannot be handled within the agent's actions.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "user_authenticated",
+      "expr": "find_user_id_by_email__ok_call or find_user_id_by_name_zip__ok_call",
+      "value_type": "boolean",
+      "derived_from": [
+        "find_user_id_by_email__ok_call",
+        "find_user_id_by_name_zip__ok_call"
+      ],
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "about": "True once a user id was located by email or by name + zip. A user id given by the user does not count."
+    }
+  ],
+  "question_items": [
+    {
+      "name": "user_confirmed_pending_action",
+      "speaker": "user",
+      "ask": "Does the user explicitly say yes to the pending update action that the agent described?",
+      "definitions": [
+        "Pending update action: the action named in the call, as the agent most recently described it in the chat.",
+        "Described: the agent's message states what will be done, such as the order, the items or the new value."
+      ],
+      "yes_forms": [
+        "a clear go-ahead in any words: yes, confirm, go ahead, proceed, do it",
+        "the user restating the described action as an instruction after the agent described it",
+        "one go-ahead for a listed set of actions covers each action in the set"
+      ],
+      "no": [
+        "only asking a question about the action",
+        "maybe, let me think, or wait",
+        "a yes to a different action than the pending one",
+        "a go-ahead given before the agent described the action",
+        "only giving ids or details with no go-ahead",
+        "a go-ahead that a later user message takes back"
+      ],
+      "default": "Judge only what is written; do not guess. If no user message gives a go-ahead to the described action, answer no. Silence is not agreement.",
+      "key_args": [],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user clearly say yes to the action the agent described, and not take it back?",
+      "sentences": [
+        "S6"
+      ],
+      "about": "Shared by all consequential update actions (cancel, modify, return, exchange)."
+    },
+    {
+      "name": "reply_neutral",
+      "speaker": "agent",
+      "ask": "Is the agent's message (text) free of subjective recommendations and subjective comments?",
+      "definitions": [
+        "Subjective recommendation: advice on what the user should choose or buy, or which option is better, based on opinion.",
+        "Subjective comment: an opinion or judgment, such as saying an item is great or a choice is wise.",
+        "Neutral: facts from the user or the tools, questions, descriptions of the action, and requests for confirmation."
+      ],
+      "yes_forms": [
+        "the message only states facts, asks a question, or describes an action",
+        "the message lists options without saying which is better"
+      ],
+      "no": [
+        "telling the user which option to pick",
+        "praise or opinion about a product or a choice",
+        "a guess about what the user would like"
+      ],
+      "default": "Judge only what is written; do not guess. A message with no opinion or recommendation is yes. Polite words alone do not change the answer.",
+      "key_args": [
+        "respond__text"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Does the message avoid giving an opinion or a recommendation?",
+      "sentences": [
+        "S7"
+      ],
+      "about": "Answer yes means the message is allowed. The made-up-information part of S7 cannot be judged from the chat alone and is not covered."
+    },
+    {
+      "name": "request_outside_agent_scope",
+      "speaker": "user",
+      "ask": "Does the user ask for something the agent cannot handle with its own actions?",
+      "definitions": [
+        "The agent's actions: cancel or modify a pending order, return or exchange a delivered order, modify the default user address, and give information about the user's own profile, orders and related products.",
+        "A request outside these actions: any other task, or a task the agent has no action for."
+      ],
+      "yes_forms": [
+        "the user asks for a task that is not one of the agent's actions, in any words",
+        "the user states a need that none of the agent's actions can meet"
+      ],
+      "no": [
+        "a request to cancel, modify, return or exchange an order, or change the address",
+        "a request for information about the user's own profile, orders or products",
+        "a question about whether something is possible",
+        "the user only asking for a human with no other request, when the agent could still help"
+      ],
+      "default": "Judge only what is written; do not guess. If every request in the chat is within the agent's actions, answer no.",
+      "key_args": [
+        "transfer_to_human_agents__summary"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "allow",
+      "second": "Is the user's request something none of the agent's actions can do?",
+      "sentences": [
+        "S10"
+      ],
+      "about": "Only the 'only if' half of S10 can be enforced. The user explicitly asking for a human is left as no here, so a transfer on that ground is blocked unless the request is also out of scope."
+    }
+  ],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C1"
+}

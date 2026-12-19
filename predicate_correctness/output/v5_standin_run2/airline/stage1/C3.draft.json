@@ -1,0 +1,191 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "book_reservation",
+      "condition": "passengers_at_most_five",
+      "sentences": [
+        "S16"
+      ],
+      "description": "At most five passengers.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "book_reservation",
+      "condition": "payment_mix_within_limits",
+      "sentences": [
+        "S19"
+      ],
+      "description": "At most one certificate, one credit card and three gift cards.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r3",
+      "action": "book_reservation",
+      "condition": "payment_methods_in_profile",
+      "sentences": [
+        "S21"
+      ],
+      "description": "Every payment method must already exist in the profile.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r4",
+      "action": "book_reservation",
+      "condition": "booking_baggage_count_correct",
+      "sentences": [
+        "S22",
+        "S23",
+        "S24"
+      ],
+      "description": "Non-free bags must equal total bags minus the free allowance for the member tier and cabin.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r5",
+      "action": "update_reservation_baggages",
+      "condition": "baggage_update_count_correct",
+      "sentences": [
+        "S22",
+        "S23",
+        "S24"
+      ],
+      "description": "Non-free bags must equal total bags minus the free allowance for the member tier and cabin.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r6",
+      "action": "book_reservation",
+      "condition": "agent_asked_about_insurance",
+      "sentences": [
+        "S26"
+      ],
+      "description": "The agent must ask the user whether they want travel insurance before booking.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "passengers_at_most_five",
+      "expr": "len(args['passengers']) <= 5",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S16"
+      ],
+      "about": null
+    },
+    {
+      "name": "payment_mix_within_limits",
+      "expr": "payment_mix_ok([p['payment_id'] for p in args['payment_methods']])",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S19"
+      ],
+      "about": null
+    },
+    {
+      "name": "payment_methods_in_profile",
+      "expr": "all(exists(db('payment_method', p['payment_id'])) for p in args['payment_methods'])",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S21"
+      ],
+      "about": "A payment id that has no record in the data is not in the profile."
+    },
+    {
+      "name": "booking_baggage_count_correct",
+      "expr": "args['nonfree_baggages'] == max(0, args['total_baggages'] - len(args['passengers']) * free_bags_per_passenger(db('user', args['user_id'])['membership'], args['cabin']))",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S22",
+        "S23",
+        "S24"
+      ],
+      "about": null
+    },
+    {
+      "name": "baggage_update_count_correct",
+      "expr": "args['nonfree_baggages'] == max(0, args['total_baggages'] - len(db('reservation', args['reservation_id'])['passengers']) * free_bags_per_passenger(db('user', db('reservation', args['reservation_id'])['user_id'])['membership'], db('reservation', args['reservation_id'])['cabin']))",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S22",
+        "S23",
+        "S24"
+      ],
+      "about": null
+    }
+  ],
+  "question_items": [
+    {
+      "name": "agent_asked_about_insurance",
+      "speaker": "agent",
+      "ask": "Does the agent ask the user whether they want to buy travel insurance for this booking?",
+      "definitions": [
+        "Travel insurance is the optional insurance sold per passenger for the reservation."
+      ],
+      "yes_forms": [
+        "a question in any words offering or asking about travel insurance",
+        "a statement that insurance is available followed by a request for the user's choice"
+      ],
+      "no": [
+        "only listing the insurance field of the booking with no question to the user",
+        "the user volunteering a choice without being asked, when the agent never raised it",
+        "a question about baggage, payment or another option"
+      ],
+      "default": "If no agent message asks about travel insurance, answer no. Judge only what is written; do not guess.",
+      "key_args": [],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the agent ask the user if they want travel insurance?",
+      "sentences": [
+        "S26"
+      ],
+      "about": null
+    }
+  ],
+  "subtypes": [],
+  "helper_items": [
+    {
+      "name": "payment_mix_ok",
+      "params": [
+        "payment_ids"
+      ],
+      "docstring": "Check payment mix: at most one certificate, one credit card, three gift cards. payment_ids: list of ids. Returns True or False.",
+      "python": "def payment_mix_ok(payment_ids):\n    \"\"\"Check the payment mix of one reservation.\n    payment_ids: list of payment id texts such as 'credit_card_123'.\n    Returns True when there is at most one certificate, at most one credit card and at most three gift cards.\"\"\"\n    cert = 0\n    card = 0\n    gift = 0\n    for p in payment_ids:\n        if p.startswith('certificate'):\n            cert += 1\n        elif p.startswith('credit_card'):\n            card += 1\n        elif p.startswith('gift_card'):\n            gift += 1\n    return cert <= 1 and card <= 1 and gift <= 3\n",
+      "sentences": [
+        "S19"
+      ],
+      "about": null
+    },
+    {
+      "name": "free_bags_per_passenger",
+      "params": [
+        "membership",
+        "cabin"
+      ],
+      "docstring": "Free checked bags per passenger by membership tier and cabin.",
+      "python": "def free_bags_per_passenger(membership, cabin):\n    \"\"\"Free checked bags per passenger.\n    membership: 'regular', 'silver' or 'gold'. cabin: 'basic_economy', 'economy' or 'business'.\n    Returns the number of free checked bags for one passenger.\"\"\"\n    table = {\n        'regular': {'basic_economy': 0, 'economy': 1, 'business': 2},\n        'silver': {'basic_economy': 1, 'economy': 2, 'business': 3},\n        'gold': {'basic_economy': 2, 'economy': 3, 'business': 3},\n    }\n    return table[membership][cabin]\n",
+      "sentences": [
+        "S22",
+        "S23",
+        "S24"
+      ],
+      "about": null
+    }
+  ],
+  "chunk_id": "C3"
+}

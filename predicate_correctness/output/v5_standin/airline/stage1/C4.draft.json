@@ -1,0 +1,183 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "update_reservation_flights",
+      "condition": "reservation_not_basic_economy OR flights_same_as_reservation",
+      "sentences": [
+        "S28",
+        "S32"
+      ],
+      "description": "Basic economy flights cannot be changed; a cabin-only change is allowed.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "update_reservation_flights",
+      "condition": "flight_change_keeps_trip_ends",
+      "sentences": [
+        "S29"
+      ],
+      "description": "A flight change keeps origin, destination and trip type.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r3",
+      "action": "update_reservation_baggages",
+      "condition": "baggages_not_reduced",
+      "sentences": [
+        "S35"
+      ],
+      "description": "Checked bags can be added, not removed.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r4",
+      "action": "update_reservation_passengers",
+      "condition": "passenger_count_unchanged",
+      "sentences": [
+        "S37"
+      ],
+      "description": "The number of passengers cannot change.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r5",
+      "action": "update_reservation_flights",
+      "condition": "flight_payment_is_card",
+      "sentences": [
+        "S39"
+      ],
+      "description": "Payment or refund method must be a gift card or credit card.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r6",
+      "action": "update_reservation_flights",
+      "condition": "user_gave_payment_method",
+      "sentences": [
+        "S39",
+        "S40"
+      ],
+      "description": "The user names the payment or refund method; the agent asks for it.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "reservation_not_basic_economy",
+      "expr": "(db('reservation', args['reservation_id']) or {}).get('cabin') != 'basic_economy'",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S28"
+      ],
+      "about": "The stored reservation is not basic economy.",
+      "broken": true,
+      "broken_reason": "O after merge: item 'reservation_not_basic_economy': expr: Dict is not allowed (at column 46)"
+    },
+    {
+      "name": "flights_same_as_reservation",
+      "expr": "len(args['flights']) == len(((db('reservation', args['reservation_id']) or {}).get('flights') or [])) and all(f['flight_number'] + f['date'] in [g['flight_number'] + g['date'] for g in ((db('reservation', args['reservation_id']) or {}).get('flights') or [])] for f in args['flights'])",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S28",
+        "S32"
+      ],
+      "about": "The new flights list has the same flight number and date pairs as the stored reservation (a cabin-only change).",
+      "broken": true,
+      "broken_reason": "O after merge: item 'flights_same_as_reservation': expr: Dict is not allowed (at column 75)"
+    },
+    {
+      "name": "flight_change_keeps_trip_ends",
+      "expr": "(db('flight', args['flights'][0]['flight_number']) or {}).get('origin') == (db('reservation', args['reservation_id']) or {}).get('origin') and (((db('reservation', args['reservation_id']) or {}).get('flight_type') == 'one_way' and (db('flight', args['flights'][len(args['flights']) - 1]['flight_number']) or {}).get('destination') == (db('reservation', args['reservation_id']) or {}).get('destination')) or ((db('reservation', args['reservation_id']) or {}).get('flight_type') == 'round_trip' and (db('flight', args['flights'][len(args['flights']) - 1]['flight_number']) or {}).get('destination') == (db('reservation', args['reservation_id']) or {}).get('origin')))",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S29"
+      ],
+      "about": "First segment starts at the reservation origin; last segment ends at the destination (one way) or back at the origin (round trip). Trip type is not a call argument, so it stays unchanged.",
+      "broken": true,
+      "broken_reason": "O after merge: item 'flight_change_keeps_trip_ends': expr: Dict is not allowed (at column 54)"
+    },
+    {
+      "name": "baggages_not_reduced",
+      "expr": "args['total_baggages'] >= (db('reservation', args['reservation_id']) or {}).get('total_baggages')",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S35"
+      ],
+      "about": "Checked bags can be added but not removed.",
+      "broken": true,
+      "broken_reason": "O after merge: item 'baggages_not_reduced': expr: Dict is not allowed (at column 72)"
+    },
+    {
+      "name": "passenger_count_unchanged",
+      "expr": "len(args['passengers']) == len((db('reservation', args['reservation_id']) or {}).get('passengers') or [])",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S37"
+      ],
+      "about": "The number of passengers stays the same.",
+      "broken": true,
+      "broken_reason": "O after merge: item 'passenger_count_unchanged': expr: Dict is not allowed (at column 77)"
+    },
+    {
+      "name": "flight_payment_is_card",
+      "expr": "'gift_card' in args['payment_id'] or 'credit_card' in args['payment_id']",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S39"
+      ],
+      "about": "Payment or refund method for a flight change is a gift card or credit card (ids start gift_card_ / credit_card_)."
+    }
+  ],
+  "question_items": [
+    {
+      "name": "user_gave_payment_method",
+      "speaker": "user",
+      "ask": "Does the user tell the agent which payment or refund method to use for the flight change in the call (update_reservation_flights__payment_id)?",
+      "definitions": [
+        "Payment or refund method: a specific gift card or credit card the user names, by id, last four digits, brand or a clear description."
+      ],
+      "yes_forms": [
+        "the user names the card to use, in any words",
+        "the user picks one of the methods the agent listed",
+        "the user says to use the same method as in the booking, when that method is clear"
+      ],
+      "no": [
+        "the agent chose the method and the user never answered",
+        "the user only asks which methods exist",
+        "a method the user names that differs from the one in the call",
+        "the user only says yes to the change without naming a method, unless the agent listed one method and the user agrees to it"
+      ],
+      "default": "If no user message names or accepts a payment or refund method, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+      "key_args": [
+        "update_reservation_flights__payment_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user say which payment or refund method to use for this flight change?",
+      "sentences": [
+        "S39",
+        "S40"
+      ],
+      "about": null
+    }
+  ],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C4"
+}

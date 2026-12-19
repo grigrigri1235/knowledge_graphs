@@ -1,0 +1,74 @@
+[
+  {
+    "id": "C1.r1",
+    "action": "get_user_details",
+    "condition": "find_user_id_by_email__ok_call OR find_user_id_by_name_zip__ok_call",
+    "sentences": [
+      "S2"
+    ],
+    "chunk_id": "C1",
+    "description": "The user is located by email or name and zip before the profile is read.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r2",
+    "action": "respond",
+    "condition": "agent_message_grounded",
+    "sentences": [
+      "S7"
+    ],
+    "chunk_id": "C1",
+    "description": "The agent says only what the user or a tool gave.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C3.r1",
+    "action": "cancel_pending_order",
+    "condition": "order_is_pending",
+    "sentences": [
+      "S24"
+    ],
+    "chunk_id": "C3",
+    "description": "Only a pending order is cancelled.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C3.r2",
+    "action": "cancel_pending_order",
+    "condition": "user_confirmed_cancel_order_and_reason",
+    "sentences": [
+      "S25"
+    ],
+    "chunk_id": "C3",
+    "description": "The user confirms the order id and the reason.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C7.r1",
+    "action": "return_delivered_order_items",
+    "condition": "order_is_delivered",
+    "sentences": [
+      "S40"
+    ],
+    "chunk_id": "C7",
+    "description": "Only a delivered order is returned.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C7.r2",
+    "action": "return_delivered_order_items",
+    "condition": "refund_to_gift_card",
+    "sentences": [
+      "S42"
+    ],
+    "chunk_id": "C7",
+    "description": "The refund goes to an existing gift card.",
+    "exception_of": null,
+    "exception_subtype": null
+  }
+]

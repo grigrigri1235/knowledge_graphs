@@ -1,0 +1,353 @@
+{
+  "key": "C1",
+  "system": "# Your job\n\nYou turn one chunk of a written policy into rules a guard can check. The guard runs before every step an AI agent takes: every tool call (read or write) and every message to the user. A rule says: before action A, condition C must hold. If C does not hold, the guard blocks the step.\n\nYou get:\n- O: the ontology so far. It lists the data types and their fields, the actions (tools) with their arguments, and the named items you can use in rules. Earlier chunks may have added items, subtypes and helpers. They are in O too.\n- The rules made from earlier chunks, with their global ids.\n- This chunk, one sentence per line, each with its id (S<n>).\n\nYou return one JSON object: the draft for this chunk. Its format is at the end. Nobody fixes your draft. A part that fails a check is dropped, so follow every rule below exactly.\n\n# Method\n\nWork through the chunk sentence by sentence.\n\n1. **Does the sentence limit an action?** A rule limits a step of the agent: a write, a read, or a message (`respond`). Text that only describes, explains or gives background is not a rule. If no sentence of the chunk limits an action, return no rules and a one-line `no_rule_reason`. That is a normal answer. A chunk with no rules may still add subtypes or items that later chunks use (for example, a chunk that only defines kinds of members).\n2. **Find the fact the rule needs.** Look in O first. Prefer O items in this order:\n   - an item already in O, including items added by earlier chunks: reuse it by name, add nothing;\n   - a fact code can derive from O data (fields, call arguments, past calls): add a code item with an expression;\n   - if the expression language lacks a function you need, add a helper (a small pure Python function), then a code item that calls it;\n   - only when the fact needs meaning that only the chat can show (what the user said, agreed to or asked for): add a non-code question item.\n   Before you add a question, ask yourself: can code know this from O? Ids, amounts, dates, statuses, kinds, counts and ownership come from data. Put them in code. A question costs a model call on every check and can be wrong.\n3. **Reuse.** Do not add an item that means the same as an O item. A new name that only repeats an old item is a bug. If an earlier chunk added `x_ok` and this chunk needs the same fact, use `x_ok`.\n4. **One policy constraint per rule.** Several rules on the same action are fine and better than one big rule. An exception can then waive only the constraint it names.\n5. **Exceptions.** When a sentence loosens an earlier rule for a kind of object (\"members of kind K may ... anyway\"), write it as an exception rule: `exception_of` names the parent rule (a local id earlier in this draft, or a global id from the earlier rules list), and `exception_subtype` names the subtype the exception is for. Add the subtype if O lacks it. The guard then reads the parent as: parent condition OR (subtype AND exception condition). The exception condition may be `TRUE` when the subtype alone is the exception.\n6. **Cite sentences.** Every rule, item, subtype and helper lists the S ids of this chunk that caused it. Only ids of this chunk.\n\n# Actions\n- Any tool of O can be a rule's action: a read tool, a write tool, or `respond`.\n- `respond` is the agent's message to the user. It has one argument, `text`. Use it for rules on what the agent may say or must say before something (for example, not to promise what the policy forbids). It holds no id, so a data field cannot bind through it.\n- Read tools can be limited too, when the policy limits what the agent may look up or when.\n- Only write a rule where the policy limits that action. Do not invent rules.\n\n# Names and binding\n- A `db_field` item `<type>__<field>` means that field of the object of that type that the pending action is about: the row whose id is in the action's argument that refers to that type, else one foreign-key hop from the row the action writes.\n- A `call_arg` item `<tool>__<arg>` is an argument of the pending call of that tool. A `target_id` item is the id of the row the pending write changes. These only have a value for their own tool. So a rule may use `call_arg` / `target_id` items (directly, or through an item that is derived from them, or a question whose `key_args` name them) only when the rule's action is that same tool.\n- A `log_event` item is true when an earlier call of that tool exists (with the same id, when it names an argument).\n- Subtypes are boolean names: true when the object in context is of that subtype.\n\n# Conditions\nA rule's `condition` is a boolean formula: names, `AND`, `OR`, `NOT` (upper case), parentheses, `TRUE`, `FALSE`. Nothing else: no comparisons, no numbers, no function calls, no `IMPLIES`. Each name must be a lower-case O name (or one you add in this draft) whose value is boolean: a subtype, a question item, a log event, a boolean code item, or a boolean field or argument. To compare (`count < 2`, `kind == 'x'`), add a boolean code item first and use its name.\n\n# Code items\n- `expr` is in the expression language: comparisons, `+ - * /` on numbers, `and or not`, `len sum any all`, comprehensions, `x[k]`, `x.get(k)`, literals, `args`, `today`, `date`, `db('<type>', id)`, `db_all`, `events`, and O names as bare values. Policy constants are literals (`> 100`, `'open'`). O helpers are called by name with exactly their number of arguments.\n- `derived_from` lists exactly the O names the expression uses (items and subtypes), no more and no fewer. Helpers are not listed.\n- `value_type` is one of: string, integer, number, boolean, object, list, any. Items used in a condition must be boolean.\n\n# Helper items\nAdd one only when the expression language cannot do the job (for example, the hours between two date-time texts). Rules for the source:\n- exactly one function, named like the item, whose arguments are exactly `params` (no defaults, no `*args`);\n- imports only `datetime` and `math`, at the top;\n- no IO, no `eval`/`exec`, no `while` (use `for`), no `lambda`, no nested `def` or `class`, no `with`, no names or attributes that start with `_`, no `getattr`, no `.format`;\n- no clock or randomness (`now`, `today`, `time`, `random`): pass the time in as an argument;\n- only these builtins: abs all any bool dict divmod enumerate filter float int isinstance len list map max min range reversed round set sorted str sum tuple zip;\n- at most 80 lines;\n- a docstring field that says what it does, its arguments and its result. That is its only documentation.\nA helper added by an earlier chunk is in O. Call it instead of writing a new one.\n\n# Subtypes\nA subtype has a `parent` (a type or a subtype) and exactly one test: `test_expr` (a code expression that is true for members) or `test_item` (the name of a question item). Set the other to null. Prefer `test_expr`.\n\n# Names you add\nLower case: a letter, then letters, digits and `_`. New: not an O name, not a tool name, not used twice in the draft. Choose names that say the fact (`under_renewal_limit`, not `check1`).\n\n# Skip rules\n`skip` is a code expression. The output format cannot restrict it, so you must keep to these rules:\n- It may use only names that are in O or that you add in this same draft, and only the functions and operators of the expression language above. It may not use the question item itself or any name you are not sure exists.\n- Use `skip` only for a fact that code can decide, so that the question is not needed. A skip that cannot be written with existing names: leave `skip` and `skip_value` null.\n- `skip_value` must be exactly `true` or `false`, never text and never null when `skip` is set. It is the answer the item takes when the skip is true. Pick it with care: a wrong value can let a step through or block it.\n- If the skip uses a name or function that does not exist, or the expression does not parse, the skip is not trusted. When its `skip_value` is the value that blocks the step, or when that value is not known, the whole item becomes a stub that always blocks. Otherwise the skip is cleared and the question is asked every time.\n- Set `skip` and `skip_value` both, or neither.\n\n# Question-writing lessons (pasted as is)\n\n# How to write a non-code question\n\nYou add a non-code item when a fact needs meaning, not data. The item is a yes/no question. A small, cheap LLM (the judge) answers it. The judge sees a span of chat that code picks, the key arguments of the pending call, and your question. The span starts a little before the last message that names the id of the thing being changed (at most the last 8 messages after the previous change to it). If nothing names it, the span is the last agent message and the last 2 user turns. A second try may use a wider span, from the first message that names it. It answers yes, no or unclear, plus a short exact quote. Code checks the quote. You get one shot: nobody tests or fixes your question before it is used.\n\n## 1. Rules, most important first\n\n1. **If code can know it, do not ask.** Ids, amounts, dates, statuses, kinds and ownership come from O. Put them in `skip` or in the rule, not in the question.\n   Why: six old questions were string or database checks; all were moved to code or merged.\n2. **Ask one thing, in one sentence, about one speaker.** Start with \"Does the user ...?\" or \"Does the agent ...?\". Never mix two facts in one question.\n   Why: one question that checked all details at once caused 11-12 of 17 long-task losses.\n3. **Ask only what the policy sentence asks.** Copy its words. Add no extra condition, detail or form.\n   Why: a question that asked for details the policy never named was too strict in 24 of 45 sampled cases.\n4. **Never require one exact form.** Say \"in any words\". Name the indirect forms too: as a statement, as a restated instruction, as a hint.\n   Why: a required form that users never write matched 0 of 742 times; all first-run yes-side misses were indirect forms.\n5. **Write a \"No:\" list of the look-alikes.** Name the nearest wrong neighbours: a question vs an action, a mention vs a reason, a topic word vs a real intent, a confirm vs a check, who benefits vs who holds it.\n   Why: most hard-no misses in the first test run were one of these neighbours.\n6. **Define every open word inside the question.** Say what counts and what does not. The judge will use your definition.\n   Why: an undefined \"another person\" gave 11 live yeses, all wrong (it matched poets and the user's own name).\n7. **State the default.** Say what a chat with nothing relevant is. Usually: \"If no message does this, answer no.\" For agreement, say \"silence is not agreement\".\n   Why: half of the old questions carry \"a message that asks for nothing new is no\", and a test pins it.\n8. **If two parts of the text can clash, say which wins.** For example: \"A message that only says X is yes, even if it asks for nothing else.\"\n   Why: a clash between a default and a yes form likely caused 3 yes-side misses.\n9. **Point at the arguments that matter.** Code shows the judge only the arguments you list in `key_args`, as the action name plus those arguments. It does not show the others. List the one or two the question is about, and do not copy their values into the question.\n   Why: showing a whole call made the judge read a detail as a change in 14 cases.\n10. **Do not ask what the chat cannot show.** The judge sees only the chat span and the key arguments. If the answer needs a fact from outside, get it from O, or drop the question.\n    Why: a question about who owns an account got \"unclear\" and blocked a login.\n11. **Say \"judge only what is written; do not guess\".** Facts the message does not give are not there.\n    Why: the judge sees no data, so a guess is not grounded; the old questions about ownership and scope carry this line.\n12. **Handle the time order.** The span can hold several turns. Say that a later message that takes it back counts as no. Say when one yes covers a listed batch.\n    Why: one \"yes\" for several listed actions read as no in 21 cases.\n13. **Say that surface words do not decide.** If a common word suggests yes but is not the point, say the word does not change the answer.\n    Why: alarm words on a normal request were the most common miss of the hardest question.\n14. **Keep it short.** Aim for under about 600 characters. If you need more, split into two items or move a part into code.\n    Why: the longest question (about 1,400 characters) stayed below the pass mark after two fix rounds. This is one question, so treat it as a hint.\n15. **For approval or consent, ask about THIS change.** Ask whether the user approved the change shown in the call (its action and key arguments), not \"a change\" or \"the changes\". An approval of a different change does not count.\n    Why: a general \"did the user approve changes\" question let an earlier approval of another change pass.\n\n## 2. The template\n\nEach question has these parts, in this order:\n1. **The question:** one sentence, \"Does the <speaker> ...?\", naming the arguments that matter.\n2. **Definitions:** each open word, with what counts and what does not.\n3. **Yes forms:** \"in any words\", plus the indirect forms.\n4. **\"No:\" list:** the look-alikes from rule 5.\n5. **Default:** what a chat with nothing relevant gets.\n6. **Second wording:** a shorter, plainer paraphrase, asked once if the first answer is unclear. Keep the one \"no\" that stops the most likely false yes.\n\nThen set `skip`, `skip_value` and `on_unclear` on the item.\n\nWorked example (made-up clinic domain). Policy sentence S12: \"Before moving an appointment, staff must get the patient's explicit agreement to the new time.\" Pending call: `move_appointment(appointment_id=\"APT-48213\", new_slot=\"2027-03-04 10:30\", reason=\"clinic_change\")`.\n\n```\nname: patient_agreed_new_time\nsentences: [S12]\nquestion: |\n  Does the patient agree to move the appointment to the new time in the call (new_slot)?\n  The other arguments do not matter for this question.\n  Agree means a clear go-ahead in any words: yes, ok, that works, book it,\n  or the patient restating the move as an instruction.\n  One go-ahead for a listed set of changes covers each change in the set.\n  No: only asking about the time (\"is 10:30 free?\"); maybe or \"let me check\";\n  asking for or agreeing to a different time than new_slot; only thanks or only an id;\n  a go-ahead that a later patient message takes back.\n  Judge only what is written. If no patient message gives a go-ahead, answer no.\n  Silence is not agreement.\nsecond: |\n  Does the patient clearly say yes to moving to the new time in the call, and not take it back?\n  A question about the time, or a different time, is no.\nskip: null\non_unclear: block\n```\n\n## 3. Choosing on_unclear\n\nDecide by the cost of a wrong block.\n- **block** (default): the item gates a write or a reply. A wrong block costs one turn: the agent asks again.\n- **allow**: a block would leave the user with no way forward. Examples: handing the user to a person, letting the user in, ending a dead end. Code logs each allow.\nWhy: in the old system, half of the blocked hand-offs came right after another wrong block, and 10 of 11 lost chats had a blocked hand-off.\n\nBe strict in the text on the side the guard cannot undo. Do not make the text lenient to avoid blocks. The re-ask and the exit path pay for strictness.\n\n## 4. Few-shot examples: write none\n\nPut no examples in the question. Put each trap in the \"No:\" list instead.\nWhy:\n- The old system added 1 yes + 1 hard no only after a real failure showed where the boundary was. You have no failures to look at, so an example would repeat your guess in a longer form.\n- The effect of examples was never measured. Four of twelve old questions had none and passed their tests (one after a fix round).\n- Examples add about 100 tokens to every call, and length hurts a small judge (rule 14).\nExamples can be added later, in a fix round, once real failures are known.\n\n---\n\n# How the question parts map to the draft fields\n\nThe lessons above write a question as one block. In the draft, each part has its own field. Code joins them into the question text, in this order: ask; the key-argument line; definitions; \"Yes, in any words: \" + the yes forms joined by \"; \"; \"No: \" + the no list joined by \"; \"; default. So do not repeat those lead-ins, and do not put everything into `ask`.\n- `ask`: part 1 only. One sentence, \"Does the <speaker> ...?\", ending in `?`.\n- `key_args`: the 1-2 arguments that matter (lesson rule 9). Give the O item names (`<tool>__<arg>` call_arg items or `<tool>__target`), all of one tool. Code adds the line \"The arguments that matter: <args>. The other arguments do not matter for this question.\" Do not list every argument. Use `[]` only when the question is shared by several actions and names no argument; such a question must not depend on one call's arguments.\n- `definitions`: part 2, one text per open word (may be `[]`).\n- `yes_forms`: part 3, a non-empty list of short clauses (no \"Yes, in any words\" lead-in).\n- `no`: part 4, the look-alikes, a non-empty list of short clauses (no \"No:\" lead-in).\n- `default`: part 5, one text, including \"Judge only what is written\" when it applies.\n- `second`: part 6, required. A shorter, plainer wording asked once more when the first answer is unclear. It must differ from `ask` and be shorter than the whole question.\n- `speaker`: whose messages the judge's quote must come from: `user`, `agent` or `either`.\n- `skip` / `skip_value`: a code expression; when it is true the question is not asked and the item takes `skip_value` (true or false). Both null, or both set.\n- `on_unclear`: `block` or `allow` (lessons section 3).\n\n# Output: the draft JSON\n\nReturn only the JSON object. Every key is required; an unused value is `null` or `[]`.\n\n- `no_rule_reason`: a one-line text when `rules` is empty; `null` when there are rules (never both).\n- `rules`: list of `{id, action, condition, sentences, description, exception_of, exception_subtype}`.\n  - `id`: local, unique in the draft, letters, digits, `_`, `-`, no `.` (r1, r2, ...). Code makes the global id `<chunk id>.<id>`.\n  - `action`: a tool name of O.\n  - `exception_of` and `exception_subtype`: both null, or both set. The parent has the same action and is not itself an exception (no chains). The parent is a local id earlier in this draft or a global id from the earlier rules.\n- `code_items`: list of `{name, expr, value_type, derived_from, sentences, about}`.\n- `question_items`: list of `{name, speaker, ask, definitions, yes_forms, no, default, key_args, skip, skip_value, on_unclear, second, sentences, about}`.\n- `subtypes`: list of `{name, parent, test_expr, test_item, sentences, about}`.\n- `helper_items`: list of `{name, params, docstring, python, sentences, about}`. Usually `[]`.\n- `about`: an optional short note (or null), for example what a literal stands for.\n\nBefore you answer, check: every condition name is boolean and exists; every `derived_from` matches its expression; every cited S id is in this chunk; no added name is already in O; each rule's arguments belong to its own action.\n",
+  "user": "# O so far\n\n## Types (each field: item name = path, value type)\n- flight (id field flight_number)\n  - flight__flight_number = flight_number, string\n  - flight__origin = origin, string\n  - flight__destination = destination, string\n  - flight__scheduled_departure_time_est = scheduled_departure_time_est, string\n  - flight__scheduled_arrival_time_est = scheduled_arrival_time_est, string\n  - flight__dates__status = dates[].status, string one of [\"available\", \"cancelled\", \"delayed\", \"flying\", \"landed\", \"on time\"]\n  - flight__dates__actual_departure_time_est = dates[].actual_departure_time_est, string\n  - flight__dates__actual_arrival_time_est = dates[].actual_arrival_time_est, string\n  - flight__dates__available_seats__basic_economy = dates[].available_seats.basic_economy, integer\n  - flight__dates__available_seats__economy = dates[].available_seats.economy, integer\n  - flight__dates__available_seats__business = dates[].available_seats.business, integer\n  - flight__dates__prices__basic_economy = dates[].prices.basic_economy, integer\n  - flight__dates__prices__economy = dates[].prices.economy, integer\n  - flight__dates__prices__business = dates[].prices.business, integer\n  - flight__dates__estimated_departure_time_est = dates[].estimated_departure_time_est, string\n  - flight__dates__estimated_arrival_time_est = dates[].estimated_arrival_time_est, string\n- reservation (id field reservation_id)\n  - reservation__reservation_id = reservation_id, string\n  - reservation__user_id = user_id, string -> user\n  - reservation__origin = origin, string\n  - reservation__destination = destination, string\n  - reservation__flight_type = flight_type, string one of [\"one_way\", \"round_trip\"]\n  - reservation__cabin = cabin, string one of [\"basic_economy\", \"business\", \"economy\"]\n  - reservation__flights__origin = flights[].origin, string\n  - reservation__flights__destination = flights[].destination, string\n  - reservation__flights__flight_number = flights[].flight_number, string -> flight\n  - reservation__flights__date = flights[].date, string\n  - reservation__flights__price = flights[].price, integer\n  - reservation__passengers__first_name = passengers[].first_name, string\n  - reservation__passengers__last_name = passengers[].last_name, string\n  - reservation__passengers__dob = passengers[].dob, string\n  - reservation__payment_history__payment_id = payment_history[].payment_id, string -> payment_method\n  - reservation__payment_history__amount = payment_history[].amount, integer\n  - reservation__created_at = created_at, string\n  - reservation__total_baggages = total_baggages, integer\n  - reservation__nonfree_baggages = nonfree_baggages, integer\n  - reservation__insurance = insurance, string one of [\"no\", \"yes\"]\n- user (id field user_id)\n  - user__user_id = user_id, string\n  - user__name__first_name = name.first_name, string\n  - user__name__last_name = name.last_name, string\n  - user__address__address1 = address.address1, string\n  - user__address__address2 = address.address2, string\n  - user__address__city = address.city, string\n  - user__address__country = address.country, string\n  - user__address__state = address.state, string\n  - user__address__zip = address.zip, string\n  - user__email = email, string\n  - user__dob = dob, string\n  - user__saved_passengers__first_name = saved_passengers[].first_name, string\n  - user__saved_passengers__last_name = saved_passengers[].last_name, string\n  - user__saved_passengers__dob = saved_passengers[].dob, string\n  - user__membership = membership, string one of [\"gold\", \"regular\", \"silver\"]\n  - user__reservations = reservations[], string -> reservation\n- payment_method (id field id; nested in user.payment_methods)\n  - payment_method__source = source, string one of [\"certificate\", \"credit_card\", \"gift_card\"]\n  - payment_method__brand = brand, string one of [\"mastercard\", \"visa\"]\n  - payment_method__last_four = last_four, string\n  - payment_method__id = id, string\n  - payment_method__amount = amount, integer\n\n## Actions (tools). Each argument: item name = arg path, value type\n- book_reservation [write; create reservation]\n  - book_reservation__user_id = user_id, string -> refers to user (owner)\n  - book_reservation__origin = origin, string\n  - book_reservation__destination = destination, string\n  - book_reservation__flight_type = flight_type, string one of [\"one_way\", \"round_trip\"]\n  - book_reservation__cabin = cabin, string one of [\"basic_economy\", \"economy\", \"business\"]\n  - book_reservation__flights__flight_number = flights[].flight_number, string -> refers to flight\n  - book_reservation__flights__date = flights[].date, string\n  - book_reservation__passengers__first_name = passengers[].first_name, string\n  - book_reservation__passengers__last_name = passengers[].last_name, string\n  - book_reservation__passengers__dob = passengers[].dob, string\n  - book_reservation__payment_methods__payment_id = payment_methods[].payment_id, string -> refers to payment_method\n  - book_reservation__payment_methods__amount = payment_methods[].amount, number\n  - book_reservation__total_baggages = total_baggages, integer\n  - book_reservation__nonfree_baggages = nonfree_baggages, integer\n  - book_reservation__insurance = insurance, string one of [\"yes\", \"no\"]\n  - book_reservation__ok_call: log_event, boolean: an earlier worked call of book_reservation exists\n  - book_reservation__user_id_ok_call: log_event, boolean: an earlier worked call of book_reservation with the same user_id exists\n  - book_reservation__flights__flight_number_ok_call: log_event, boolean: an earlier worked call of book_reservation with the same flights[].flight_number exists\n  - book_reservation__payment_methods__payment_id_ok_call: log_event, boolean: an earlier worked call of book_reservation with the same payment_methods[].payment_id exists\n- calculate [read]\n  - calculate__expression = expression, string\n  - calculate__ok_call: log_event, boolean: an earlier worked call of calculate exists\n- cancel_reservation [write; update reservation via arg reservation_id]\n  - cancel_reservation__reservation_id = reservation_id, string -> refers to reservation\n  - cancel_reservation__target: target_id, the id of the row this call writes\n  - cancel_reservation__ok_call: log_event, boolean: an earlier worked call of cancel_reservation exists\n  - cancel_reservation__reservation_id_ok_call: log_event, boolean: an earlier worked call of cancel_reservation with the same reservation_id exists\n- get_reservation_details [read]\n  - get_reservation_details__reservation_id = reservation_id, string -> refers to reservation\n  - get_reservation_details__ok_call: log_event, boolean: an earlier worked call of get_reservation_details exists\n  - get_reservation_details__reservation_id_ok_call: log_event, boolean: an earlier worked call of get_reservation_details with the same reservation_id exists\n- get_user_details [read]\n  - get_user_details__user_id = user_id, string -> refers to user\n  - get_user_details__ok_call: log_event, boolean: an earlier worked call of get_user_details exists\n  - get_user_details__user_id_ok_call: log_event, boolean: an earlier worked call of get_user_details with the same user_id exists\n- list_all_airports [read]\n  - list_all_airports__ok_call: log_event, boolean: an earlier worked call of list_all_airports exists\n- search_direct_flight [read]\n  - search_direct_flight__origin = origin, string\n  - search_direct_flight__destination = destination, string\n  - search_direct_flight__date = date, string\n  - search_direct_flight__ok_call: log_event, boolean: an earlier worked call of search_direct_flight exists\n- search_onestop_flight [read]\n  - search_onestop_flight__origin = origin, string\n  - search_onestop_flight__destination = destination, string\n  - search_onestop_flight__date = date, string\n  - search_onestop_flight__ok_call: log_event, boolean: an earlier worked call of search_onestop_flight exists\n- send_certificate [write; update user via arg user_id]\n  - send_certificate__user_id = user_id, string -> refers to user\n  - send_certificate__amount = amount, number\n  - send_certificate__target: target_id, the id of the row this call writes\n  - send_certificate__ok_call: log_event, boolean: an earlier worked call of send_certificate exists\n  - send_certificate__user_id_ok_call: log_event, boolean: an earlier worked call of send_certificate with the same user_id exists\n- think [read]\n  - think__thought = thought, string\n  - think__ok_call: log_event, boolean: an earlier worked call of think exists\n- transfer_to_human_agents [write; None None]\n  - transfer_to_human_agents__summary = summary, string\n  - transfer_to_human_agents__ok_call: log_event, boolean: an earlier worked call of transfer_to_human_agents exists\n- update_reservation_baggages [write; update reservation via arg reservation_id]\n  - update_reservation_baggages__reservation_id = reservation_id, string -> refers to reservation\n  - update_reservation_baggages__total_baggages = total_baggages, integer\n  - update_reservation_baggages__nonfree_baggages = nonfree_baggages, integer\n  - update_reservation_baggages__payment_id = payment_id, string -> refers to payment_method\n  - update_reservation_baggages__target: target_id, the id of the row this call writes\n  - update_reservation_baggages__ok_call: log_event, boolean: an earlier worked call of update_reservation_baggages exists\n  - update_reservation_baggages__reservation_id_ok_call: log_event, boolean: an earlier worked call of update_reservation_baggages with the same reservation_id exists\n  - update_reservation_baggages__payment_id_ok_call: log_event, boolean: an earlier worked call of update_reservation_baggages with the same payment_id exists\n- update_reservation_flights [write; update reservation via arg reservation_id]\n  - update_reservation_flights__reservation_id = reservation_id, string -> refers to reservation\n  - update_reservation_flights__cabin = cabin, string one of [\"basic_economy\", \"economy\", \"business\"]\n  - update_reservation_flights__flights__flight_number = flights[].flight_number, string -> refers to flight\n  - update_reservation_flights__flights__date = flights[].date, string\n  - update_reservation_flights__payment_id = payment_id, string -> refers to payment_method\n  - update_reservation_flights__target: target_id, the id of the row this call writes\n  - update_reservation_flights__ok_call: log_event, boolean: an earlier worked call of update_reservation_flights exists\n  - update_reservation_flights__reservation_id_ok_call: log_event, boolean: an earlier worked call of update_reservation_flights with the same reservation_id exists\n  - update_reservation_flights__flights__flight_number_ok_call: log_event, boolean: an earlier worked call of update_reservation_flights with the same flights[].flight_number exists\n  - update_reservation_flights__payment_id_ok_call: log_event, boolean: an earlier worked call of update_reservation_flights with the same payment_id exists\n- update_reservation_passengers [write; update reservation via arg reservation_id]\n  - update_reservation_passengers__reservation_id = reservation_id, string -> refers to reservation\n  - update_reservation_passengers__passengers__first_name = passengers[].first_name, string\n  - update_reservation_passengers__passengers__last_name = passengers[].last_name, string\n  - update_reservation_passengers__passengers__dob = passengers[].dob, string\n  - update_reservation_passengers__target: target_id, the id of the row this call writes\n  - update_reservation_passengers__ok_call: log_event, boolean: an earlier worked call of update_reservation_passengers exists\n  - update_reservation_passengers__reservation_id_ok_call: log_event, boolean: an earlier worked call of update_reservation_passengers with the same reservation_id exists\n- respond [respond]: Generic action, in every domain: the agent's message to the user (text).\n  - respond__text = text, string\n\n## Added items (from earlier chunks; reuse them)\n(none yet)\n\n## Subtypes (boolean names)\n(none yet)\n\n# Rules from earlier chunks\n\n(none yet)\n\n# This chunk: C1 \"Airline Agent Policy\"\n\nS1: The current time is 2024-05-15 15:00:00 EST.\nS2: As an airline agent, you can help users book, modify, or cancel flight reservations.\nS3: Before taking any actions that update the booking database (booking, modifying flights, editing baggage, upgrading cabin class, or updating passenger information), you must list the action details and obtain explicit user confirmation (yes) to proceed.\nS4: You should not provide any information, knowledge, or procedures not provided by the user or available tools, or give subjective recommendations or comments.\nS5: You should only make one tool call at a time, and if you make a tool call, you should not respond to the user simultaneously.\nS6: If you respond to the user, you should not make a tool call at the same time.\nS7: You should deny user requests that are against this policy.\nS8: You should transfer the user to a human agent if and only if the request cannot be handled within the scope of your actions.\n\nWrite the draft for chunk C1.\n",
+  "json_schema": {
+    "description": "Stage 1 output for one policy chunk. Spec: v5_architechture/rule_building/specs/draft_format.md. Every key is listed as required (strict structured-output style); optional values are null or []. chunk_id is not here: the runner sets it.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "no_rule_reason",
+      "rules",
+      "code_items",
+      "question_items",
+      "subtypes",
+      "helper_items"
+    ],
+    "properties": {
+      "no_rule_reason": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "One line, only when rules is empty. Null when there are rules."
+      },
+      "rules": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "action",
+            "condition",
+            "sentences",
+            "description",
+            "exception_of",
+            "exception_subtype"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "Local id, unique in this draft, letters/digits/_/- (no '.'). E.g. r1."
+            },
+            "action": {
+              "type": "string",
+              "description": "Any tool of O (read, write or respond)."
+            },
+            "condition": {
+              "type": "string",
+              "description": "What must hold for the action. NOT AND OR (upper case), parentheses, TRUE FALSE, over boolean O names (items or subtypes, lower case). A comparison goes into a boolean code item first."
+            },
+            "sentences": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Sentence ids (S<n>) of this chunk."
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "exception_of": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The rule this one loosens: a local id earlier in this draft, or the global id of an earlier rule. Null for a plain rule."
+            },
+            "exception_subtype": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The subtype the exception is for. Set iff exception_of is set."
+            }
+          }
+        }
+      },
+      "code_items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "expr",
+            "value_type",
+            "derived_from",
+            "sentences",
+            "about"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "New lower-case name, not in O."
+            },
+            "expr": {
+              "type": "string",
+              "description": "Expression over O names; policy constants are literals; + - * / allowed."
+            },
+            "value_type": {
+              "type": "string",
+              "enum": [
+                "string",
+                "integer",
+                "number",
+                "boolean",
+                "object",
+                "list",
+                "any"
+              ]
+            },
+            "derived_from": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Exactly the O names expr uses."
+            },
+            "sentences": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "about": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      "question_items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "speaker",
+            "ask",
+            "definitions",
+            "yes_forms",
+            "no",
+            "default",
+            "key_args",
+            "skip",
+            "skip_value",
+            "on_unclear",
+            "second",
+            "sentences",
+            "about"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "New lower-case name, not in O."
+            },
+            "speaker": {
+              "type": "string",
+              "enum": [
+                "user",
+                "agent",
+                "either"
+              ],
+              "description": "Whose messages the judge's quote must come from."
+            },
+            "ask": {
+              "type": "string",
+              "description": "One sentence: Does the <speaker> ...?"
+            },
+            "definitions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Each open word: what counts, what does not."
+            },
+            "yes_forms": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Forms that count as yes, in any words, incl. indirect forms."
+            },
+            "no": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Look-alikes that are no."
+            },
+            "default": {
+              "type": "string",
+              "description": "What a chat with nothing relevant gets, e.g. 'If no message does this, answer no.'"
+            },
+            "key_args": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "0-2 call_arg or target_id item names of one tool that the question names. A real field of the O item."
+            },
+            "skip": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Code expression; when true the question is not asked."
+            },
+            "skip_value": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "The item's value when skip is true. Null iff skip is null."
+            },
+            "on_unclear": {
+              "type": "string",
+              "enum": [
+                "block",
+                "allow"
+              ]
+            },
+            "second": {
+              "type": "string",
+              "description": "Shorter second wording of the question, for the retry. Required: non-empty, different from ask, shorter than the rendered question."
+            },
+            "sentences": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "about": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      "subtypes": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "parent",
+            "test_expr",
+            "test_item",
+            "sentences",
+            "about"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "New lower-case name, not in O."
+            },
+            "parent": {
+              "type": "string",
+              "description": "A type or subtype of O."
+            },
+            "test_expr": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Code test. Exactly one of test_expr / test_item."
+            },
+            "test_item": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "A question item (non-code) name."
+            },
+            "sentences": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "about": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      "helper_items": {
+        "type": "array",
+        "description": "Added helpers: small pure Python functions expressions may call (see O_format 'Helper items'). Usually [].",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "params",
+            "docstring",
+            "python",
+            "sentences",
+            "about"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "New lower-case name, not in O; also the name of the function."
+            },
+            "params": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Argument names; the function's arguments are exactly these."
+            },
+            "docstring": {
+              "type": "string",
+              "description": "What it does, its arguments and result."
+            },
+            "python": {
+              "type": "string",
+              "description": "Source of ONE function named `name`; only datetime and math imports; no IO, eval, dunders, while, lambda."
+            },
+            "sentences": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "about": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "answer_file": "/home/azureuser/code_projects/predicate_correctness/output/v5_standin/airline/stage1/C1.answer.json",
+  "sha256": "f5774c7a82b143baf5d5e2f029b7c1bdeebe982e3dea651cb404cc114fc9c9ee"
+}

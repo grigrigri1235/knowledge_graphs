@@ -1,0 +1,356 @@
+[
+  {
+    "id": "C1.r1",
+    "action": "book_reservation",
+    "condition": "user_confirmed_booking",
+    "sentences": [
+      "S3"
+    ],
+    "chunk_id": "C1",
+    "description": "Before this write, the agent lists the details and the user says yes.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r2",
+    "action": "cancel_reservation",
+    "condition": "user_confirmed_cancellation",
+    "sentences": [
+      "S3"
+    ],
+    "chunk_id": "C1",
+    "description": "Before this write, the agent lists the details and the user says yes.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r3",
+    "action": "update_reservation_baggages",
+    "condition": "user_confirmed_baggage_update",
+    "sentences": [
+      "S3"
+    ],
+    "chunk_id": "C1",
+    "description": "Before this write, the agent lists the details and the user says yes.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r4",
+    "action": "update_reservation_flights",
+    "condition": "user_confirmed_flight_update",
+    "sentences": [
+      "S3"
+    ],
+    "chunk_id": "C1",
+    "description": "Before this write, the agent lists the details and the user says yes.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r5",
+    "action": "update_reservation_passengers",
+    "condition": "user_confirmed_passenger_update",
+    "sentences": [
+      "S3"
+    ],
+    "chunk_id": "C1",
+    "description": "Before this write, the agent lists the details and the user says yes.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r6",
+    "action": "transfer_to_human_agents",
+    "condition": "request_outside_agent_scope",
+    "sentences": [
+      "S8"
+    ],
+    "chunk_id": "C1",
+    "description": "Transfer to a human only if the request cannot be handled within the agent's actions.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C2.r1",
+    "action": "book_reservation",
+    "condition": "booked_flights_open_for_booking",
+    "sentences": [
+      "S13",
+      "S14"
+    ],
+    "chunk_id": "C2",
+    "description": "A flight whose status on the date is delayed, on time or flying cannot be booked.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C2.r2",
+    "action": "update_reservation_flights",
+    "condition": "new_flights_open_for_booking",
+    "sentences": [
+      "S13",
+      "S14"
+    ],
+    "chunk_id": "C2",
+    "description": "A flight newly added to a reservation must not have status delayed, on time or flying on its date.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C3.r1",
+    "action": "book_reservation",
+    "condition": "passengers_within_limit",
+    "sentences": [
+      "S16"
+    ],
+    "chunk_id": "C3",
+    "description": "At most five passengers.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C3.r2",
+    "action": "book_reservation",
+    "condition": "certificates_within_limit",
+    "sentences": [
+      "S19"
+    ],
+    "chunk_id": "C3",
+    "description": "At most one travel certificate.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C3.r3",
+    "action": "book_reservation",
+    "condition": "credit_cards_within_limit",
+    "sentences": [
+      "S19"
+    ],
+    "chunk_id": "C3",
+    "description": "At most one credit card.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C3.r4",
+    "action": "book_reservation",
+    "condition": "gift_cards_within_limit",
+    "sentences": [
+      "S19"
+    ],
+    "chunk_id": "C3",
+    "description": "At most three gift cards.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C3.r5",
+    "action": "book_reservation",
+    "condition": "payments_in_user_profile",
+    "sentences": [
+      "S21"
+    ],
+    "chunk_id": "C3",
+    "description": "All payment methods must already be in the user profile.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C3.r6",
+    "action": "book_reservation",
+    "condition": "booking_nonfree_baggages_correct",
+    "sentences": [
+      "S22",
+      "S23",
+      "S24",
+      "S25"
+    ],
+    "chunk_id": "C3",
+    "description": "Non-free baggage count must follow the free allowance for tier and cabin.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C3.r7",
+    "action": "update_reservation_baggages",
+    "condition": "reservation_nonfree_baggages_correct",
+    "sentences": [
+      "S22",
+      "S23",
+      "S24",
+      "S25"
+    ],
+    "chunk_id": "C3",
+    "description": "Non-free baggage count must follow the free allowance for tier and cabin.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C3.r8",
+    "action": "book_reservation",
+    "condition": "agent_asked_about_insurance",
+    "sentences": [
+      "S26"
+    ],
+    "chunk_id": "C3",
+    "description": "The agent asks the user if they want travel insurance before booking.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C4.r1",
+    "action": "update_reservation_flights",
+    "condition": "reservation_not_basic_economy OR flights_same_as_reservation",
+    "sentences": [
+      "S28",
+      "S32"
+    ],
+    "chunk_id": "C4",
+    "description": "Basic economy flights cannot be changed; a cabin-only change is allowed.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C4.r2",
+    "action": "update_reservation_flights",
+    "condition": "flight_change_keeps_trip_ends",
+    "sentences": [
+      "S29"
+    ],
+    "chunk_id": "C4",
+    "description": "A flight change keeps origin, destination and trip type.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C4.r3",
+    "action": "update_reservation_baggages",
+    "condition": "baggages_not_reduced",
+    "sentences": [
+      "S35"
+    ],
+    "chunk_id": "C4",
+    "description": "Checked bags can be added, not removed.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C4.r4",
+    "action": "update_reservation_passengers",
+    "condition": "passenger_count_unchanged",
+    "sentences": [
+      "S37"
+    ],
+    "chunk_id": "C4",
+    "description": "The number of passengers cannot change.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C4.r5",
+    "action": "update_reservation_flights",
+    "condition": "flight_payment_is_card",
+    "sentences": [
+      "S39"
+    ],
+    "chunk_id": "C4",
+    "description": "Payment or refund method must be a gift card or credit card.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C4.r6",
+    "action": "update_reservation_flights",
+    "condition": "user_gave_payment_method",
+    "sentences": [
+      "S39",
+      "S40"
+    ],
+    "chunk_id": "C4",
+    "description": "The user names the payment or refund method; the agent asks for it.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C5.r1",
+    "action": "cancel_reservation",
+    "condition": "booked_within_24_hours OR airline_cancelled_a_flight OR reservation_is_business OR (reservation_has_insurance AND cancel_reason_health_or_weather)",
+    "sentences": [
+      "S42",
+      "S43",
+      "S44"
+    ],
+    "chunk_id": "C5",
+    "description": "Cancel only within 24 hours of booking, if the airline cancelled a flight, if business, or if insured and the reason is covered.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C5.r2",
+    "action": "cancel_reservation",
+    "condition": "no_segment_flown",
+    "sentences": [
+      "S46",
+      "S47"
+    ],
+    "chunk_id": "C5",
+    "description": "Only a whole trip with no flown segment can be cancelled.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C6.r1",
+    "action": "send_certificate",
+    "condition": "user_eligible_for_compensation",
+    "sentences": [
+      "S49",
+      "S50",
+      "S52"
+    ],
+    "chunk_id": "C6",
+    "description": "Only silver/gold members, insured travellers or business flyers can get a certificate; regular, uninsured economy flyers cannot.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C6.r2",
+    "action": "send_certificate",
+    "condition": "user_complained_about_flights",
+    "sentences": [
+      "S49",
+      "S50",
+      "S51"
+    ],
+    "chunk_id": "C6",
+    "description": "Offer only after the user complains about cancelled or delayed flights.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C6.r3",
+    "action": "send_certificate",
+    "condition": "user_asked_for_compensation",
+    "sentences": [
+      "S51"
+    ],
+    "chunk_id": "C6",
+    "description": "Offer only after the user explicitly asks for compensation.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C6.r4",
+    "action": "send_certificate",
+    "condition": "certificate_amount_cancelled_ok OR (certificate_amount_delayed_ok AND (cancel_reservation__ok_call OR update_reservation_flights__ok_call))",
+    "sentences": [
+      "S49",
+      "S50"
+    ],
+    "chunk_id": "C6",
+    "description": "Amount is $100 per passenger for cancelled flights, or $50 per passenger for delayed flights after the reservation was changed or cancelled.",
+    "exception_of": null,
+    "exception_subtype": null
+  }
+]

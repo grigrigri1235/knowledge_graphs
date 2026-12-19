@@ -1,0 +1,76 @@
+[
+  {
+    "id": "C1.r1",
+    "action": "respond",
+    "condition": "agent_message_grounded",
+    "sentences": [
+      "S4"
+    ],
+    "chunk_id": "C1",
+    "description": "The agent says only what the user or a tool gave.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C3.r1",
+    "action": "get_user_details",
+    "condition": "user_gave_user_id",
+    "sentences": [
+      "S15"
+    ],
+    "chunk_id": "C3",
+    "description": "A user id is obtained before the profile is read.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C3.r2",
+    "action": "book_reservation",
+    "condition": "free_bags_within_allowance",
+    "sentences": [
+      "S22",
+      "S23",
+      "S24"
+    ],
+    "chunk_id": "C3",
+    "description": "Free bags per booking stay within the top allowance of 3.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C5.r1",
+    "action": "cancel_reservation",
+    "condition": "user_gave_cancel_reason",
+    "sentences": [
+      "S41"
+    ],
+    "chunk_id": "C5",
+    "description": "The user gives a reason before a cancel.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C5.r2",
+    "action": "cancel_reservation",
+    "condition": "reservation_is_business OR reservation_has_insurance",
+    "sentences": [
+      "S43"
+    ],
+    "chunk_id": "C5",
+    "description": "Business, or insured, may be cancelled.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C5.r3",
+    "action": "cancel_reservation",
+    "condition": "TRUE",
+    "sentences": [
+      "S42"
+    ],
+    "chunk_id": "C5",
+    "description": "Within 24 hours of booking a cancel is allowed.",
+    "exception_of": "C5.r2",
+    "exception_subtype": "recent_booking"
+  }
+]

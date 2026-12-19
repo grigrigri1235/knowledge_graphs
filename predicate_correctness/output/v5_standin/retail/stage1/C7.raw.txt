@@ -1,0 +1,114 @@
+{
+ "no_rule_reason": null,
+ "rules": [
+  {
+   "id": "r1",
+   "action": "return_delivered_order_items",
+   "condition": "order_is_delivered",
+   "sentences": [
+    "S40"
+   ],
+   "description": "An order can only be returned if its status is 'delivered'.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r2",
+   "action": "return_delivered_order_items",
+   "condition": "get_order_details__order_id_ok_call",
+   "sentences": [
+    "S40"
+   ],
+   "description": "The order status must have been checked (order details looked up) before returning.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r3",
+   "action": "return_delivered_order_items",
+   "condition": "user_confirmed_return_refund_method",
+   "sentences": [
+    "S41"
+   ],
+   "description": "The user must confirm the payment method to receive the refund.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r4",
+   "action": "return_delivered_order_items",
+   "condition": "refund_method_allowed",
+   "sentences": [
+    "S42"
+   ],
+   "description": "The refund must go to the original payment method or an existing gift card.",
+   "exception_of": null,
+   "exception_subtype": null
+  }
+ ],
+ "code_items": [
+  {
+   "name": "order_is_delivered",
+   "expr": "order__status == 'delivered'",
+   "value_type": "boolean",
+   "derived_from": [
+    "order__status"
+   ],
+   "sentences": [
+    "S40"
+   ],
+   "about": null
+  },
+  {
+   "name": "refund_method_allowed",
+   "expr": "any(p == return_delivered_order_items__payment_method_id for p in order__payment_history__payment_method_id) or payment_method__source == 'gift_card'",
+   "value_type": "boolean",
+   "derived_from": [
+    "return_delivered_order_items__payment_method_id",
+    "order__payment_history__payment_method_id",
+    "payment_method__source"
+   ],
+   "sentences": [
+    "S42"
+   ],
+   "about": "Original payment method = a method used in the order's payment history; a gift card must be one of the user's own payment methods."
+  }
+ ],
+ "question_items": [
+  {
+   "name": "user_confirmed_return_refund_method",
+   "speaker": "user",
+   "ask": "Does the user confirm the payment method in the call (return_delivered_order_items__payment_method_id) as the one to receive the refund?",
+   "definitions": [
+    "Confirm means a clear choice or go-ahead for that payment method, in any words."
+   ],
+   "yes_forms": [
+    "the user names the payment method as the refund destination",
+    "the user chooses it from options the agent listed",
+    "the user says yes to a refund to the payment method the agent proposed, and it is the one in the call",
+    "the user says to refund to the original payment method and that is the one in the call"
+   ],
+   "no": [
+    "only asking which refund options exist",
+    "the agent proposes a method and the user does not answer",
+    "the user names or agrees to a different payment method than the one in the call",
+    "only confirming the order id or the items",
+    "a go-ahead that a later user message takes back"
+   ],
+   "default": "Judge only what is written; do not guess. If no user message confirms this payment method for the refund, answer no. Silence is not agreement.",
+   "key_args": [
+    "return_delivered_order_items__payment_method_id"
+   ],
+   "skip": null,
+   "skip_value": null,
+   "on_unclear": "block",
+   "second": "Did the user clearly choose the payment method in the call to receive the refund?",
+   "sentences": [
+    "S41"
+   ],
+   "about": null
+  }
+ ],
+ "subtypes": [],
+ "helper_items": []
+}

@@ -1,0 +1,158 @@
+{
+  "domain": "airline",
+  "status": "complete",
+  "rules": 28,
+  "facts": 36,
+  "questions": 11,
+  "helpers": 1,
+  "drops": {
+    "chunk": 0,
+    "rule": 0,
+    "code_item": 0,
+    "question_item": 0,
+    "subtype": 0,
+    "helper_item": 0,
+    "no_rule_reason": 0,
+    "stub": 18
+  },
+  "unexpected_drops": 18,
+  "dropped_rules": [],
+  "stubs": [
+    {
+      "name": "booked_flights_open_for_booking",
+      "rules": [
+        "C2.r1"
+      ],
+      "reason": "O after merge: item 'booked_flights_open_for_booking': expr: Dict is not allowed (at column 43)"
+    },
+    {
+      "name": "new_flights_open_for_booking",
+      "rules": [
+        "C2.r2"
+      ],
+      "reason": "O after merge: item 'new_flights_open_for_booking': expr: Dict is not allowed (at column 491)"
+    },
+    {
+      "name": "payments_in_user_profile",
+      "rules": [
+        "C3.r5"
+      ],
+      "reason": "O after merge: item 'payments_in_user_profile': expr: Dict is not allowed (at column 56)"
+    },
+    {
+      "name": "booking_nonfree_baggages_correct",
+      "rules": [
+        "C3.r6"
+      ],
+      "reason": "O after merge: item 'booking_nonfree_baggages_correct': expr: Dict is not allowed (at column 53)"
+    },
+    {
+      "name": "reservation_nonfree_baggages_correct",
+      "rules": [
+        "C3.r7"
+      ],
+      "reason": "O after merge: item 'reservation_nonfree_baggages_correct': expr: Dict is not allowed (at column 77)"
+    },
+    {
+      "name": "reservation_not_basic_economy",
+      "rules": [
+        "C4.r1"
+      ],
+      "reason": "O after merge: item 'reservation_not_basic_economy': expr: Dict is not allowed (at column 46)"
+    },
+    {
+      "name": "flights_same_as_reservation",
+      "rules": [
+        "C4.r1"
+      ],
+      "reason": "O after merge: item 'flights_same_as_reservation': expr: Dict is not allowed (at column 75)"
+    },
+    {
+      "name": "flight_change_keeps_trip_ends",
+      "rules": [
+        "C4.r2"
+      ],
+      "reason": "O after merge: item 'flight_change_keeps_trip_ends': expr: Dict is not allowed (at column 54)"
+    },
+    {
+      "name": "baggages_not_reduced",
+      "rules": [
+        "C4.r3"
+      ],
+      "reason": "O after merge: item 'baggages_not_reduced': expr: Dict is not allowed (at column 72)"
+    },
+    {
+      "name": "passenger_count_unchanged",
+      "rules": [
+        "C4.r4"
+      ],
+      "reason": "O after merge: item 'passenger_count_unchanged': expr: Dict is not allowed (at column 77)"
+    },
+    {
+      "name": "booked_within_24_hours",
+      "rules": [
+        "C5.r1"
+      ],
+      "reason": "O after merge: item 'booked_within_24_hours': expr: Dict is not allowed (at column 66)"
+    },
+    {
+      "name": "airline_cancelled_a_flight",
+      "rules": [
+        "C5.r1"
+      ],
+      "reason": "O after merge: item 'airline_cancelled_a_flight': expr: Dict is not allowed (at column 170)"
+    },
+    {
+      "name": "reservation_is_business",
+      "rules": [
+        "C5.r1"
+      ],
+      "reason": "O after merge: item 'reservation_is_business': expr: Dict is not allowed (at column 46)"
+    },
+    {
+      "name": "reservation_has_insurance",
+      "rules": [
+        "C5.r1"
+      ],
+      "reason": "O after merge: item 'reservation_has_insurance': expr: Dict is not allowed (at column 46)"
+    },
+    {
+      "name": "no_segment_flown",
+      "rules": [
+        "C5.r2"
+      ],
+      "reason": "O after merge: item 'no_segment_flown': expr: Dict is not allowed (at column 280)"
+    },
+    {
+      "name": "user_eligible_for_compensation",
+      "rules": [
+        "C6.r1"
+      ],
+      "reason": "O after merge: item 'user_eligible_for_compensation': expr: Dict is not allowed (at column 32)"
+    },
+    {
+      "name": "certificate_amount_cancelled_ok",
+      "rules": [
+        "C6.r4"
+      ],
+      "reason": "O after merge: item 'certificate_amount_cancelled_ok': expr: Dict is not allowed (at column 312)"
+    },
+    {
+      "name": "certificate_amount_delayed_ok",
+      "rules": [
+        "C6.r4"
+      ],
+      "reason": "O after merge: item 'certificate_amount_delayed_ok': expr: Dict is not allowed (at column 309)"
+    }
+  ],
+  "warnings": {
+    "wording": 0,
+    "field": 0
+  },
+  "lost_sentences": [],
+  "unknown_effect_tools": [
+    "transfer_to_human_agents"
+  ],
+  "problems": [],
+  "compiled_dir": "/home/azureuser/code_projects/predicate_correctness/output/v5_standin/airline/compiled"
+}

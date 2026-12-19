@@ -1,0 +1,227 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "exchange_delivered_order_items",
+      "condition": "order_is_delivered",
+      "sentences": [
+        "S44"
+      ],
+      "description": "An order can only be exchanged if its status is 'delivered'.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "exchange_delivered_order_items",
+      "condition": "get_order_details__order_id_ok_call",
+      "sentences": [
+        "S44"
+      ],
+      "description": "The order status must be checked (get_order_details on this order) before the exchange.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r3",
+      "action": "exchange_delivered_order_items",
+      "condition": "user_confirmed_all_exchange_items_provided",
+      "sentences": [
+        "S45"
+      ],
+      "description": "The user must confirm they have provided all items to be exchanged.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r4",
+      "action": "exchange_delivered_order_items",
+      "condition": "exchange_items_same_product",
+      "sentences": [
+        "S46",
+        "S47"
+      ],
+      "description": "Each item must be exchanged for a new item of the same product (no change of product type).",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r5",
+      "action": "exchange_delivered_order_items",
+      "condition": "exchange_items_options_differ",
+      "sentences": [
+        "S46"
+      ],
+      "description": "Each new item must have a different product option from the item it replaces.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r6",
+      "action": "exchange_delivered_order_items",
+      "condition": "exchange_new_items_available",
+      "sentences": [
+        "S46"
+      ],
+      "description": "Each new item must be available.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r7",
+      "action": "exchange_delivered_order_items",
+      "condition": "user_provided_exchange_payment_method",
+      "sentences": [
+        "S48"
+      ],
+      "description": "The user must provide the payment method for the price difference.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r8",
+      "action": "exchange_delivered_order_items",
+      "condition": "exchange_gift_card_covers_difference",
+      "sentences": [
+        "S49"
+      ],
+      "description": "A gift card must have enough balance to cover the price difference.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "exchange_items_same_product",
+      "expr": "item_swap_check(db('order', args['order_id'])['items'], args['item_ids'], args['new_item_ids'], db_all('product'), 'product')",
+      "value_type": "boolean",
+      "derived_from": [
+        "exchange_delivered_order_items__order_id",
+        "exchange_delivered_order_items__item_ids",
+        "exchange_delivered_order_items__new_item_ids"
+      ],
+      "sentences": [
+        "S46",
+        "S47"
+      ],
+      "about": "Pairs item_ids[i] with new_item_ids[i].",
+      "broken": true,
+      "broken_reason": "O after merge: item 'exchange_items_same_product': derived_from ['exchange_delivered_order_items__item_ids', 'exchange_delivered_order_items__new_item_ids', 'exchange_delivered_order_items__order_id'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "exchange_items_options_differ",
+      "expr": "item_swap_check(db('order', args['order_id'])['items'], args['item_ids'], args['new_item_ids'], db_all('product'), 'option')",
+      "value_type": "boolean",
+      "derived_from": [
+        "exchange_delivered_order_items__order_id",
+        "exchange_delivered_order_items__item_ids",
+        "exchange_delivered_order_items__new_item_ids"
+      ],
+      "sentences": [
+        "S46"
+      ],
+      "about": null,
+      "broken": true,
+      "broken_reason": "O after merge: item 'exchange_items_options_differ': derived_from ['exchange_delivered_order_items__item_ids', 'exchange_delivered_order_items__new_item_ids', 'exchange_delivered_order_items__order_id'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "exchange_new_items_available",
+      "expr": "all(db('variant', n)['available'] for n in args['new_item_ids'])",
+      "value_type": "boolean",
+      "derived_from": [
+        "exchange_delivered_order_items__new_item_ids"
+      ],
+      "sentences": [
+        "S46"
+      ],
+      "about": null,
+      "broken": true,
+      "broken_reason": "O after merge: item 'exchange_new_items_available': derived_from ['exchange_delivered_order_items__new_item_ids'] must equal the O names the expr uses []"
+    },
+    {
+      "name": "exchange_gift_card_covers_difference",
+      "expr": "db('payment_method', args['payment_method_id'])['source'] != 'gift_card' or db('payment_method', args['payment_method_id'])['balance'] >= sum([db('variant', n)['price'] for n in args['new_item_ids']]) - sum([i['price'] for i in db('order', args['order_id'])['items'] if i['item_id'] in args['item_ids']])",
+      "value_type": "boolean",
+      "derived_from": [
+        "exchange_delivered_order_items__payment_method_id",
+        "exchange_delivered_order_items__new_item_ids",
+        "exchange_delivered_order_items__order_id",
+        "exchange_delivered_order_items__item_ids"
+      ],
+      "sentences": [
+        "S49"
+      ],
+      "about": "Price difference = total price of new items minus total price of the exchanged items.",
+      "broken": true,
+      "broken_reason": "O after merge: item 'exchange_gift_card_covers_difference': derived_from ['exchange_delivered_order_items__item_ids', 'exchange_delivered_order_items__new_item_ids', 'exchange_delivered_order_items__order_id', 'exchange_delivered_order_items__payment_method_id'] must equal the O names the expr uses []"
+    }
+  ],
+  "question_items": [
+    {
+      "name": "user_confirmed_all_exchange_items_provided",
+      "speaker": "user",
+      "ask": "Does the user confirm that they have given all the items they want to exchange in this order?",
+      "definitions": [
+        "Confirm means the user says, in any words, that the list of items to exchange is complete and nothing else is to be added."
+      ],
+      "yes_forms": [
+        "yes, that is all",
+        "no other items",
+        "that's everything",
+        "a yes to the agent asking whether all items are provided",
+        "the user restating that these are the only items to exchange"
+      ],
+      "no": [
+        "only naming an item to exchange",
+        "a yes to a different question, such as the final action confirmation only",
+        "saying they may want to exchange more items",
+        "a confirmation that a later user message takes back"
+      ],
+      "default": "If no user message says the item list is complete, answer no. Silence is not confirmation. Judge only what is written; do not guess.",
+      "key_args": [],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user say that the list of items to exchange is complete, and not take it back?",
+      "sentences": [
+        "S45"
+      ],
+      "about": null
+    },
+    {
+      "name": "user_provided_exchange_payment_method",
+      "speaker": "user",
+      "ask": "Does the user give or choose the payment method in the call (payment_method_id) for the price difference?",
+      "definitions": [
+        "Give or choose means the user names the payment method in any words (for example a card type, last four digits, gift card, PayPal) or agrees to a payment method the agent named, and it matches the one in the call."
+      ],
+      "yes_forms": [
+        "the user names the payment method",
+        "the user says yes to the agent proposing that payment method",
+        "the user restates it as an instruction"
+      ],
+      "no": [
+        "the agent choosing a method with no user reply",
+        "the user naming a different payment method than the one in the call",
+        "only asking what methods are possible",
+        "a choice that a later user message takes back"
+      ],
+      "default": "If no user message gives or agrees to this payment method, answer no. Judge only what is written; do not guess.",
+      "key_args": [
+        "exchange_delivered_order_items__payment_method_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user clearly choose or agree to the payment method in the call?",
+      "sentences": [
+        "S48"
+      ],
+      "about": null
+    }
+  ],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C8"
+}

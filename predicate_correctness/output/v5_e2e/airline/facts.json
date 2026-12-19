@@ -1,0 +1,250 @@
+{
+  "_about": "v5 facts file for airline, compiled from O by tracker/extract/stage2_facts.py. Question parts call ask_first_yes('K<n>', v5_window('K<n>')); v5_window is a scoped structure helper P9 provides.",
+  "domain": "airline",
+  "schema_version": 1,
+  "facts": {
+    "agent_message_grounded": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the agent message give only information that the user or a tool result already gave, with no advice or opinion?\nInformation means a fact, price, rule or procedure.\nAdvice means a recommendation or a comment on what the user should prefer.\nYes, in any words: a restatement of tool results; a question to the user; a plain confirmation of what the user said.\nNo: a fact that no tool result shows; a recommendation, such as saying a fare is a good choice; a procedure the policy does not state.\nJudge only what is written. If no matching message exists, answer no.",
+          "expr": "ask_first_yes('K1', v5_window('K1'))",
+          "question": "K1",
+          "about": null,
+          "who": "agent",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "agent",
+      "evidence": "Does the agent message give only information that the user or a tool result already gave, with no advice or opinion?\nInformation means a fact, price, rule or procedure.\nAdvice means a recommendation or a comment on what the user should prefer.\nYes, in any words: a restatement of tool results; a question to the user; a plain confirmation of what the user said.\nNo: a fact that no tool result shows; a recommendation, such as saying a fare is a good choice; a procedure the policy does not state.\nJudge only what is written. If no matching message exists, answer no.",
+      "policy": [
+        "S4"
+      ],
+      "rules": [
+        "1"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O agent_message_grounded; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O agent_message_grounded (sentences S4).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "free_bags_within_allowance": {
+      "sources": [
+        "arguments"
+      ],
+      "parts": {
+        "a": {
+          "source": "arguments",
+          "plain": "3 is the largest free allowance per passenger in S24.",
+          "expr": "args['total_baggages'] - args['nonfree_baggages'] <= 3",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "3 is the largest free allowance per passenger in S24.",
+      "policy": [
+        "S22",
+        "S23",
+        "S24"
+      ],
+      "rules": [
+        "3"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O free_bags_within_allowance; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O free_bags_within_allowance (sentences S22, S23, S24).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "recent_booking": {
+      "sources": [
+        "database"
+      ],
+      "parts": {
+        "a": {
+          "source": "database",
+          "plain": "recent_booking: subtype of reservation",
+          "expr": "hours_between(db('reservation', args['reservation_id'])['created_at'], '2024-05-15T15:00:00') <= 24",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "recent_booking: subtype of reservation",
+      "policy": [
+        "S43"
+      ],
+      "rules": [
+        "5"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O recent_booking; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O recent_booking (sentences S43).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "reservation_has_insurance": {
+      "sources": [
+        "database"
+      ],
+      "parts": {
+        "a": {
+          "source": "database",
+          "plain": "reservation_has_insurance: reservation__insurance == 'yes'",
+          "expr": "db('reservation', args['reservation_id'])['insurance'] == 'yes'",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "reservation_has_insurance: reservation__insurance == 'yes'",
+      "policy": [
+        "S43"
+      ],
+      "rules": [
+        "5"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O reservation_has_insurance; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O reservation_has_insurance (sentences S43).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "reservation_is_business": {
+      "sources": [
+        "database"
+      ],
+      "parts": {
+        "a": {
+          "source": "database",
+          "plain": "reservation_is_business: reservation__cabin == 'business'",
+          "expr": "db('reservation', args['reservation_id'])['cabin'] == 'business'",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "reservation_is_business: reservation__cabin == 'business'",
+      "policy": [
+        "S43"
+      ],
+      "rules": [
+        "5"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O reservation_is_business; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O reservation_is_business (sentences S43).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_gave_cancel_reason": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user say why they want to cancel the reservation in the call (reservation_id)?\nThe arguments that matter: reservation_id. The other arguments do not matter for this question.\nA reason is any cause the user gives: a change of plan, a flight the airline cancelled, or another cause.\nYes, in any words: a reason in any words; a reason given before the cancel was discussed.\nNo: only asking to cancel with no cause; a reason for a different reservation; the agent guessing a reason.\nJudge only what is written. If no matching message exists, answer no.",
+          "expr": "ask_first_yes('K3', v5_window('K3'))",
+          "question": "K3",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user say why they want to cancel the reservation in the call (reservation_id)?\nThe arguments that matter: reservation_id. The other arguments do not matter for this question.\nA reason is any cause the user gives: a change of plan, a flight the airline cancelled, or another cause.\nYes, in any words: a reason in any words; a reason given before the cancel was discussed.\nNo: only asking to cancel with no cause; a reason for a different reservation; the agent guessing a reason.\nJudge only what is written. If no matching message exists, answer no.",
+      "policy": [
+        "S41"
+      ],
+      "rules": [
+        "4"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_gave_cancel_reason; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_gave_cancel_reason (sentences S41).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_gave_user_id": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user give their user id in the call (user_id)?\nThe arguments that matter: user_id. The other arguments do not matter for this question.\nA user id is the account id the user states, not a name or an email.\nYes, in any words: the id in any words; the id written in a list of details.\nNo: only a name or an email; an id of another person; the agent guessing an id.\nJudge only what is written. If no matching message exists, answer no.",
+          "expr": "ask_first_yes('K2', v5_window('K2'))",
+          "question": "K2",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user give their user id in the call (user_id)?\nThe arguments that matter: user_id. The other arguments do not matter for this question.\nA user id is the account id the user states, not a name or an email.\nYes, in any words: the id in any words; the id written in a list of details.\nNo: only a name or an email; an id of another person; the agent guessing an id.\nJudge only what is written. If no matching message exists, answer no.",
+      "policy": [
+        "S15"
+      ],
+      "rules": [
+        "2"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_gave_user_id; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_gave_user_id (sentences S15).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    }
+  }
+}

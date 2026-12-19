@@ -1,0 +1,53 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "modify_pending_order_payment",
+      "condition": "new_payment_differs_from_original",
+      "sentences": [
+        "S29"
+      ],
+      "description": "The new payment method must differ from the order's original payment method.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "modify_pending_order_payment",
+      "condition": "new_payment_covers_total",
+      "sentences": [
+        "S30"
+      ],
+      "description": "A gift card chosen as the new payment method must have enough balance to cover the order total.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "new_payment_differs_from_original",
+      "expr": "all(p['payment_method_id'] != args['payment_method_id'] for p in db('order', args['order_id'])['payment_history'])",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S29"
+      ],
+      "about": "No payment-history entry of the order uses the new payment method id, so it is not the original method."
+    },
+    {
+      "name": "new_payment_covers_total",
+      "expr": "db('payment_method', args['payment_method_id'])['source'] != 'gift_card' or db('payment_method', args['payment_method_id'])['balance'] >= sum([i['price'] for i in db('order', args['order_id'])['items']])",
+      "value_type": "boolean",
+      "derived_from": [],
+      "sentences": [
+        "S30"
+      ],
+      "about": "Only a gift card needs enough balance; the total is the sum of the order's item prices."
+    }
+  ],
+  "question_items": [],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C5"
+}

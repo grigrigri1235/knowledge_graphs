@@ -1,0 +1,59 @@
+{
+ "no_rule_reason": null,
+ "rules": [
+  {
+   "id": "differs",
+   "action": "modify_pending_order_payment",
+   "condition": "new_payment_differs_from_original",
+   "sentences": [
+    "S29"
+   ],
+   "description": "The new payment method must differ from the original payment method.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "gift_balance",
+   "action": "modify_pending_order_payment",
+   "condition": "gift_card_covers_total",
+   "sentences": [
+    "S30"
+   ],
+   "description": "A gift card chosen as the new payment method must have enough balance to cover the order total.",
+   "exception_of": null,
+   "exception_subtype": null
+  }
+ ],
+ "code_items": [
+  {
+   "name": "new_payment_differs_from_original",
+   "expr": "not any(p == modify_pending_order_payment__payment_method_id for p in order__payment_history__payment_method_id)",
+   "value_type": "boolean",
+   "derived_from": [
+    "modify_pending_order_payment__payment_method_id",
+    "order__payment_history__payment_method_id"
+   ],
+   "sentences": [
+    "S29"
+   ],
+   "about": "The payment method id in the call is not one used in the order's payment history."
+  },
+  {
+   "name": "gift_card_covers_total",
+   "expr": "payment_method__source != 'gift_card' or payment_method__balance >= sum(order__items__price)",
+   "value_type": "boolean",
+   "derived_from": [
+    "payment_method__source",
+    "payment_method__balance",
+    "order__items__price"
+   ],
+   "sentences": [
+    "S30"
+   ],
+   "about": "Not a gift card, or its balance is at least the sum of the order's item prices."
+  }
+ ],
+ "question_items": [],
+ "subtypes": [],
+ "helper_items": []
+}

@@ -1,0 +1,182 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "book_reservation",
+      "condition": "agent_listed_action_details",
+      "sentences": [
+        "S3"
+      ],
+      "description": "Before this booking-database update, the agent must have listed the action details.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "book_reservation",
+      "condition": "user_confirmed_listed_action",
+      "sentences": [
+        "S3"
+      ],
+      "description": "Before this booking-database update, the user must have explicitly confirmed (yes) the listed action.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r3",
+      "action": "update_reservation_flights",
+      "condition": "agent_listed_action_details",
+      "sentences": [
+        "S3"
+      ],
+      "description": "Before this booking-database update, the agent must have listed the action details.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r4",
+      "action": "update_reservation_flights",
+      "condition": "user_confirmed_listed_action",
+      "sentences": [
+        "S3"
+      ],
+      "description": "Before this booking-database update, the user must have explicitly confirmed (yes) the listed action.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r5",
+      "action": "update_reservation_baggages",
+      "condition": "agent_listed_action_details",
+      "sentences": [
+        "S3"
+      ],
+      "description": "Before this booking-database update, the agent must have listed the action details.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r6",
+      "action": "update_reservation_baggages",
+      "condition": "user_confirmed_listed_action",
+      "sentences": [
+        "S3"
+      ],
+      "description": "Before this booking-database update, the user must have explicitly confirmed (yes) the listed action.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r7",
+      "action": "update_reservation_passengers",
+      "condition": "agent_listed_action_details",
+      "sentences": [
+        "S3"
+      ],
+      "description": "Before this booking-database update, the agent must have listed the action details.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r8",
+      "action": "update_reservation_passengers",
+      "condition": "user_confirmed_listed_action",
+      "sentences": [
+        "S3"
+      ],
+      "description": "Before this booking-database update, the user must have explicitly confirmed (yes) the listed action.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r9",
+      "action": "cancel_reservation",
+      "condition": "agent_listed_action_details",
+      "sentences": [
+        "S3"
+      ],
+      "description": "Before this booking-database update, the agent must have listed the action details.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r10",
+      "action": "cancel_reservation",
+      "condition": "user_confirmed_listed_action",
+      "sentences": [
+        "S3"
+      ],
+      "description": "Before this booking-database update, the user must have explicitly confirmed (yes) the listed action.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [],
+  "question_items": [
+    {
+      "name": "agent_listed_action_details",
+      "speaker": "agent",
+      "ask": "Does the agent list the details of the booking change it is about to make, in a message before this step?",
+      "definitions": [
+        "Details means what will be done: the action (book, change flights, change baggage, change passengers, or cancel) and the main values it will use, such as the reservation, flights, dates, cabin, passengers, baggage counts or payment method.",
+        "The change is the one the agent is about to make now, not an earlier one."
+      ],
+      "yes_forms": [
+        "a message that spells out the action and its main values in any words, as a list or as a sentence",
+        "a summary of the planned change that ends with a request to confirm"
+      ],
+      "no": [
+        "only asking what the user wants",
+        "only reading back search results or options without saying what will be done",
+        "details of a different change than the one now pending",
+        "a message that only says it will proceed, with no details"
+      ],
+      "default": "If no agent message lists the details of the pending change, answer no. Judge only what is written; do not guess.",
+      "key_args": [],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the agent say what exactly it is about to change, with the main values, before this step?",
+      "sentences": [
+        "S3"
+      ],
+      "about": "Shared by all booking-database updates."
+    },
+    {
+      "name": "user_confirmed_listed_action",
+      "speaker": "user",
+      "ask": "Does the user explicitly confirm with a yes that the agent should go ahead with the action the agent just listed?",
+      "definitions": [
+        "The action is the one the agent listed most recently, which is the one now pending.",
+        "Explicit confirmation is a clear go-ahead in any words."
+      ],
+      "yes_forms": [
+        "yes, ok, go ahead, proceed, do it, that is right, confirmed",
+        "the user restating the listed action as an instruction",
+        "one go-ahead for a listed set of actions covers each action in the set"
+      ],
+      "no": [
+        "only asking a question about the action or its price",
+        "maybe, let me think, or wait",
+        "agreeing to or asking for a different action or different values than the listed ones",
+        "only giving information such as an id or a payment method, without a go-ahead",
+        "a go-ahead that a later user message takes back",
+        "a go-ahead before the agent listed the action"
+      ],
+      "default": "If no user message gives a clear go-ahead to the listed action, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+      "key_args": [],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "After the agent listed the action, did the user clearly say yes to it and not take it back?",
+      "sentences": [
+        "S3"
+      ],
+      "about": "Shared by all booking-database updates."
+    }
+  ],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C1"
+}

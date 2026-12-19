@@ -1,0 +1,1007 @@
+{
+  "_about": "v5 facts file for retail, compiled from O by tracker/extract/stage2_facts.py. Question parts call ask_first_yes('K<n>', v5_window('K<n>')); v5_window is a scoped structure helper P9 provides.",
+  "domain": "retail",
+  "schema_version": 1,
+  "facts": {
+    "agent_asked_exchange_items_complete": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the agent ask the user to confirm that they have provided all the items they want to exchange in the order?\nThe arguments that matter: order_id. The other arguments do not matter for this question.\nProvided all items means the user states that the list of items to exchange is complete, or the agent asks whether anything else is to be exchanged.\nYes, in any words: the agent asks, in any words, whether the listed items are all the items to exchange; the agent reminds the user that the exchange can be done only once and asks them to confirm the list is complete; the agent restates the items to exchange and asks whether anything is missing.\nNo: only asking the user to confirm the new items or the price; only asking for the payment method; only greeting or giving order details; a reminder about a different order.\nJudge only what is written; do not guess. If no agent message does this, answer no.",
+          "expr": "ask_first_yes('K13', v5_window('K13'))",
+          "question": "K13",
+          "about": null,
+          "who": "agent",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "agent",
+      "evidence": "Does the agent ask the user to confirm that they have provided all the items they want to exchange in the order?\nThe arguments that matter: order_id. The other arguments do not matter for this question.\nProvided all items means the user states that the list of items to exchange is complete, or the agent asks whether anything else is to be exchanged.\nYes, in any words: the agent asks, in any words, whether the listed items are all the items to exchange; the agent reminds the user that the exchange can be done only once and asks them to confirm the list is complete; the agent restates the items to exchange and asks whether anything is missing.\nNo: only asking the user to confirm the new items or the price; only asking for the payment method; only greeting or giving order details; a reminder about a different order.\nJudge only what is written; do not guess. If no agent message does this, answer no.",
+      "policy": [
+        "S45"
+      ],
+      "rules": [
+        "49"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O agent_asked_exchange_items_complete; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O agent_asked_exchange_items_complete (sentences S45).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "agent_asked_items_complete": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the agent ask the user to confirm that they have provided all the items they want to modify in the order?\nThe arguments that matter: order_id. The other arguments do not matter for this question.\nProvided all items means the user states that the list of items to modify is complete, or the agent asks whether anything else is to be modified.\nYes, in any words: the agent asks, in any words, whether the listed items are all the items to modify; the agent reminds the user that the order can be modified only once and asks them to confirm the list is complete; the agent restates the items to change and asks whether anything is missing.\nNo: only asking the user to confirm the new items or the price; only asking for the payment method; only greeting or giving order details; a reminder about a different order.\nJudge only what is written; do not guess. If no agent message does this, answer no.",
+          "expr": "ask_first_yes('K10', v5_window('K10'))",
+          "question": "K10",
+          "about": null,
+          "who": "agent",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "agent",
+      "evidence": "Does the agent ask the user to confirm that they have provided all the items they want to modify in the order?\nThe arguments that matter: order_id. The other arguments do not matter for this question.\nProvided all items means the user states that the list of items to modify is complete, or the agent asks whether anything else is to be modified.\nYes, in any words: the agent asks, in any words, whether the listed items are all the items to modify; the agent reminds the user that the order can be modified only once and asks them to confirm the list is complete; the agent restates the items to change and asks whether anything is missing.\nNo: only asking the user to confirm the new items or the price; only asking for the payment method; only greeting or giving order details; a reminder about a different order.\nJudge only what is written; do not guess. If no agent message does this, answer no.",
+      "policy": [
+        "S35"
+      ],
+      "rules": [
+        "39"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O agent_asked_items_complete; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O agent_asked_items_complete (sentences S35).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "exchange_delivered_order_items__order_id_ok_call": {
+      "sources": [
+        "event"
+      ],
+      "parts": {
+        "a": {
+          "source": "event",
+          "plain": "exchange_delivered_order_items__order_id_ok_call: log_event exchange_delivered_order_items",
+          "expr": "any(ev['args'].get('order_id') == args['order_id'] for ev in events(tool='exchange_delivered_order_items', ok=True))",
+          "question": null,
+          "about": null,
+          "if_nonexistent": true
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "exchange_delivered_order_items__order_id_ok_call: log_event exchange_delivered_order_items",
+      "policy": [
+        "S22"
+      ],
+      "rules": [
+        "26"
+      ],
+      "blocking_value": true,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O exchange_delivered_order_items__order_id_ok_call; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O exchange_delivered_order_items__order_id_ok_call (sentences S22).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "exchange_item_change_allowed": {
+      "sources": [
+        "database"
+      ],
+      "parts": {
+        "a": {
+          "source": "database",
+          "plain": "Same helper as the pending-order item change.",
+          "expr": "item_change_valid([el0 for el0 in args['item_ids']], [el0 for el0 in args['new_item_ids']], [el0['item_id'] for el0 in db('order', args['order_id'])['items']], [db('product', p).get('variants') for p in [el0['product_id'] for el0 in db('order', args['order_id'])['items']]])",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "Same helper as the pending-order item change.",
+      "policy": [
+        "S46",
+        "S47"
+      ],
+      "rules": [
+        "50"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O exchange_item_change_allowed; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O exchange_item_change_allowed (sentences S46, S47).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "get_order_details__order_id_ok_call": {
+      "sources": [
+        "event"
+      ],
+      "parts": {
+        "a": {
+          "source": "event",
+          "plain": "get_order_details__order_id_ok_call: log_event get_order_details",
+          "expr": "any(ev['args'].get('order_id') == args['order_id'] for ev in events(tool='get_order_details', ok=True))",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "get_order_details__order_id_ok_call: log_event get_order_details",
+      "policy": [
+        "S24",
+        "S27",
+        "S40",
+        "S44"
+      ],
+      "rules": [
+        "29",
+        "32",
+        "34",
+        "36",
+        "44",
+        "48"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O get_order_details__order_id_ok_call; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O get_order_details__order_id_ok_call (sentences S24, S27, S40, S44).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "gift_card_covers_exchange_difference": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "gift_card_covers_exchange_difference: broken, always blocks (O after merge: item 'gift_card_covers_exchange_difference': expr: unknown name 'item_price_difference' (not an O item or subtype, and not in the expression language))",
+          "expr": "v5_broken('gift_card_covers_exchange_difference')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "gift_card_covers_exchange_difference: broken, always blocks",
+      "policy": [
+        "S49"
+      ],
+      "rules": [
+        "52"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O gift_card_covers_exchange_difference; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O gift_card_covers_exchange_difference (sentences S49).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "gift_card_covers_price_difference": {
+      "sources": [
+        "structure"
+      ],
+      "parts": {
+        "a": {
+          "source": "structure",
+          "plain": "gift_card_covers_price_difference: broken, always blocks (O after merge: item 'gift_card_covers_price_difference': expr: unknown name 'item_price_difference' (not an O item or subtype, and not in the expression language))",
+          "expr": "v5_broken('gift_card_covers_price_difference')",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "gift_card_covers_price_difference: broken, always blocks",
+      "policy": [
+        "S39"
+      ],
+      "rules": [
+        "42"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O gift_card_covers_price_difference; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O gift_card_covers_price_difference (sentences S39).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "gift_card_covers_total": {
+      "sources": [
+        "database"
+      ],
+      "parts": {
+        "a": {
+          "source": "database",
+          "plain": "Not a gift card, or its balance is at least the sum of the order's item prices.",
+          "expr": "db('payment_method', args['payment_method_id'])['source'] != 'gift_card' or db('payment_method', args['payment_method_id'])['balance'] >= sum([el0['price'] for el0 in db('order', args['order_id'])['items']])",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "Not a gift card, or its balance is at least the sum of the order's item prices.",
+      "policy": [
+        "S30"
+      ],
+      "rules": [
+        "38"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O gift_card_covers_total; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O gift_card_covers_total (sentences S30).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "item_change_allowed": {
+      "sources": [
+        "database"
+      ],
+      "parts": {
+        "a": {
+          "source": "database",
+          "plain": "Product variants are read from the product rows of the order items, so a new item must be one of the same product's variants.",
+          "expr": "item_change_valid([el0 for el0 in args['item_ids']], [el0 for el0 in args['new_item_ids']], [el0['item_id'] for el0 in db('order', args['order_id'])['items']], [db('product', p).get('variants') for p in [el0['product_id'] for el0 in db('order', args['order_id'])['items']]])",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "Product variants are read from the product rows of the order items, so a new item must be one of the same product's variants.",
+      "policy": [
+        "S36",
+        "S37"
+      ],
+      "rules": [
+        "40"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O item_change_allowed; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O item_change_allowed (sentences S36, S37).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "modify_pending_order_items__order_id_ok_call": {
+      "sources": [
+        "event"
+      ],
+      "parts": {
+        "a": {
+          "source": "event",
+          "plain": "modify_pending_order_items__order_id_ok_call: log_event modify_pending_order_items",
+          "expr": "any(ev['args'].get('order_id') == args['order_id'] for ev in events(tool='modify_pending_order_items', ok=True))",
+          "question": null,
+          "about": null,
+          "if_nonexistent": true
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "modify_pending_order_items__order_id_ok_call: log_event modify_pending_order_items",
+      "policy": [
+        "S22"
+      ],
+      "rules": [
+        "27"
+      ],
+      "blocking_value": true,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O modify_pending_order_items__order_id_ok_call; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O modify_pending_order_items__order_id_ok_call (sentences S22).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "new_payment_differs_from_original": {
+      "sources": [
+        "database"
+      ],
+      "parts": {
+        "a": {
+          "source": "database",
+          "plain": "The payment method id in the call is not one used in the order's payment history.",
+          "expr": "not any((p == args['payment_method_id'] for p in [el0['payment_method_id'] for el0 in db('order', args['order_id'])['payment_history']]))",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "The payment method id in the call is not one used in the order's payment history.",
+      "policy": [
+        "S29"
+      ],
+      "rules": [
+        "37"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O new_payment_differs_from_original; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O new_payment_differs_from_original (sentences S29).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "order_actionable": {
+      "sources": [
+        "database"
+      ],
+      "parts": {
+        "a": {
+          "source": "database",
+          "plain": "The order is in a status the agent may act on.",
+          "expr": "db('order', args['order_id'])['status'] == 'pending' or db('order', args['order_id'])['status'] == 'delivered'",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "The order is in a status the agent may act on.",
+      "policy": [
+        "S20",
+        "S21"
+      ],
+      "rules": [
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O order_actionable; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O order_actionable (sentences S20, S21).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "order_is_delivered": {
+      "sources": [
+        "database"
+      ],
+      "parts": {
+        "a": {
+          "source": "database",
+          "plain": "order_is_delivered: order__status == 'delivered'",
+          "expr": "db('order', args['order_id'])['status'] == 'delivered'",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "order_is_delivered: order__status == 'delivered'",
+      "policy": [
+        "S40",
+        "S44"
+      ],
+      "rules": [
+        "43",
+        "47"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O order_is_delivered; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O order_is_delivered (sentences S40, S44).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "order_is_pending": {
+      "sources": [
+        "database"
+      ],
+      "parts": {
+        "a": {
+          "source": "database",
+          "plain": "The order status is 'pending'.",
+          "expr": "db('order', args['order_id'])['status'] == 'pending'",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "The order status is 'pending'.",
+      "policy": [
+        "S24",
+        "S27"
+      ],
+      "rules": [
+        "28",
+        "31",
+        "33",
+        "35"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O order_is_pending; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O order_is_pending (sentences S24, S27).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "refund_method_allowed": {
+      "sources": [
+        "database"
+      ],
+      "parts": {
+        "a": {
+          "source": "database",
+          "plain": "Original payment method = a method used in the order's payment history; a gift card must be one of the user's own payment methods.",
+          "expr": "any((p == args['payment_method_id'] for p in [el0['payment_method_id'] for el0 in db('order', args['order_id'])['payment_history']])) or db('payment_method', args['payment_method_id'])['source'] == 'gift_card'",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "Original payment method = a method used in the order's payment history; a gift card must be one of the user's own payment methods.",
+      "policy": [
+        "S42"
+      ],
+      "rules": [
+        "46"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O refund_method_allowed; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O refund_method_allowed (sentences S42).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "request_outside_agent_scope": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user ask for something that none of the agent's actions can handle?\nThe agent's actions: cancel or modify pending orders, return or exchange delivered orders, modify the default user address, and give information about the user's own profile, orders and related products.\nOutside scope means the request needs something else, such as a refund policy exception, a complaint, an account change not listed, or a task the listed actions cannot do.\nYes, in any words: the user asks, in any words, for something outside the listed actions, including as a statement or hint; the user's request cannot be done by the listed actions even though it sounds related.\nNo: a request one of the listed actions can do, even if the agent must decline it for a policy reason; only asking for a human agent without any other request; a greeting, thanks or a question about the agent's actions.\nJudge only what is written; do not guess. If no user message asks for something outside the listed actions, answer no.",
+          "expr": "ask_first_yes('K8', v5_window('K8'))",
+          "question": "K8",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user ask for something that none of the agent's actions can handle?\nThe agent's actions: cancel or modify pending orders, return or exchange delivered orders, modify the default user address, and give information about the user's own profile, orders and related products.\nOutside scope means the request needs something else, such as a refund policy exception, a complaint, an account change not listed, or a task the listed actions cannot do.\nYes, in any words: the user asks, in any words, for something outside the listed actions, including as a statement or hint; the user's request cannot be done by the listed actions even though it sounds related.\nNo: a request one of the listed actions can do, even if the agent must decline it for a policy reason; only asking for a human agent without any other request; a greeting, thanks or a question about the agent's actions.\nJudge only what is written; do not guess. If no user message asks for something outside the listed actions, answer no.",
+      "policy": [
+        "S10"
+      ],
+      "rules": [
+        "19"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O request_outside_agent_scope; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O request_outside_agent_scope (sentences S10).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_authenticated": {
+      "sources": [
+        "event"
+      ],
+      "parts": {
+        "a": {
+          "source": "event",
+          "plain": "The user was located by email or by name + zip earlier in the conversation.",
+          "expr": "len(events(tool='find_user_id_by_email', ok=True)) > 0 or len(events(tool='find_user_id_by_name_zip', ok=True)) > 0",
+          "question": null,
+          "about": null,
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "none",
+      "evidence": "The user was located by email or by name + zip earlier in the conversation.",
+      "policy": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "rules": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_authenticated; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_authenticated (sentences S2, S3, S4).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_confirmed_cancel_pending_order": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user give an explicit yes to cancel the order in the call (cancel_pending_order__order_id) for the reason in the call?\nThe arguments that matter: order_id, reason. The other arguments do not matter for this question.\nExplicit yes means a clear go-ahead to this change, given after the agent described it.\nYes, in any words: yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change; the user restating this change as an instruction after the agent described it; one yes to a listed set of changes covers each change in the set.\nNo: only asking for the change in the first place, with no go-ahead after the agent described it; a question about the change, maybe, or let me think; a yes to a different change, different order, or different items or values than the call; only thanks or only an id; a yes that a later user message takes back.\nJudge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+          "expr": "ask_first_yes('K1', v5_window('K1'))",
+          "question": "K1",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user give an explicit yes to cancel the order in the call (cancel_pending_order__order_id) for the reason in the call?\nThe arguments that matter: order_id, reason. The other arguments do not matter for this question.\nExplicit yes means a clear go-ahead to this change, given after the agent described it.\nYes, in any words: yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change; the user restating this change as an instruction after the agent described it; one yes to a listed set of changes covers each change in the set.\nNo: only asking for the change in the first place, with no go-ahead after the agent described it; a question about the change, maybe, or let me think; a yes to a different change, different order, or different items or values than the call; only thanks or only an id; a yes that a later user message takes back.\nJudge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+      "policy": [
+        "S6"
+      ],
+      "rules": [
+        "12"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_confirmed_cancel_pending_order; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_confirmed_cancel_pending_order (sentences S6).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_confirmed_cancel_reason": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user state or confirm the cancellation reason given in the call?\nThe arguments that matter: reason. The other arguments do not matter for this question.\nThe reason in the call is either 'no longer needed' or 'ordered by mistake'; the user need not use these exact words, only mean the same reason.\nYes, in any words: the user says, in any words, that the order is no longer needed or was ordered by mistake, matching the reason in the call; the user answers yes or agrees when the agent proposes that reason; the user restates the reason as an instruction or as a statement.\nNo: a different reason than the one in the call; no reason given by the user, only a request to cancel; a reason only suggested by the agent that the user never agrees to; a reason the user later takes back.\nJudge only what is written; do not guess. If no user message gives or agrees to the reason in the call, answer no.",
+          "expr": "ask_first_yes('K9', v5_window('K9'))",
+          "question": "K9",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user state or confirm the cancellation reason given in the call?\nThe arguments that matter: reason. The other arguments do not matter for this question.\nThe reason in the call is either 'no longer needed' or 'ordered by mistake'; the user need not use these exact words, only mean the same reason.\nYes, in any words: the user says, in any words, that the order is no longer needed or was ordered by mistake, matching the reason in the call; the user answers yes or agrees when the agent proposes that reason; the user restates the reason as an instruction or as a statement.\nNo: a different reason than the one in the call; no reason given by the user, only a request to cancel; a reason only suggested by the agent that the user never agrees to; a reason the user later takes back.\nJudge only what is written; do not guess. If no user message gives or agrees to the reason in the call, answer no.",
+      "policy": [
+        "S25"
+      ],
+      "rules": [
+        "30"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_confirmed_cancel_reason; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_confirmed_cancel_reason (sentences S25).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_confirmed_exchange_delivered_order_items": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user give an explicit yes to exchange the items of the order in the call for the new items in the call?\nThe arguments that matter: order_id, new_item_ids[]. The other arguments do not matter for this question.\nExplicit yes means a clear go-ahead to this change, given after the agent described it.\nYes, in any words: yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change; the user restating this change as an instruction after the agent described it; one yes to a listed set of changes covers each change in the set.\nNo: only asking for the change in the first place, with no go-ahead after the agent described it; a question about the change, maybe, or let me think; a yes to a different change, different order, or different items or values than the call; only thanks or only an id; a yes that a later user message takes back.\nJudge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+          "expr": "ask_first_yes('K2', v5_window('K2'))",
+          "question": "K2",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user give an explicit yes to exchange the items of the order in the call for the new items in the call?\nThe arguments that matter: order_id, new_item_ids[]. The other arguments do not matter for this question.\nExplicit yes means a clear go-ahead to this change, given after the agent described it.\nYes, in any words: yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change; the user restating this change as an instruction after the agent described it; one yes to a listed set of changes covers each change in the set.\nNo: only asking for the change in the first place, with no go-ahead after the agent described it; a question about the change, maybe, or let me think; a yes to a different change, different order, or different items or values than the call; only thanks or only an id; a yes that a later user message takes back.\nJudge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+      "policy": [
+        "S6"
+      ],
+      "rules": [
+        "13"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_confirmed_exchange_delivered_order_items; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_confirmed_exchange_delivered_order_items (sentences S6).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_confirmed_modify_pending_order_address": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user give an explicit yes to change the shipping address of the order in the call to the address in the call?\nThe arguments that matter: order_id, address1. The other arguments do not matter for this question.\nExplicit yes means a clear go-ahead to this change, given after the agent described it.\nYes, in any words: yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change; the user restating this change as an instruction after the agent described it; one yes to a listed set of changes covers each change in the set.\nNo: only asking for the change in the first place, with no go-ahead after the agent described it; a question about the change, maybe, or let me think; a yes to a different change, different order, or different items or values than the call; only thanks or only an id; a yes that a later user message takes back.\nJudge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+          "expr": "ask_first_yes('K3', v5_window('K3'))",
+          "question": "K3",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user give an explicit yes to change the shipping address of the order in the call to the address in the call?\nThe arguments that matter: order_id, address1. The other arguments do not matter for this question.\nExplicit yes means a clear go-ahead to this change, given after the agent described it.\nYes, in any words: yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change; the user restating this change as an instruction after the agent described it; one yes to a listed set of changes covers each change in the set.\nNo: only asking for the change in the first place, with no go-ahead after the agent described it; a question about the change, maybe, or let me think; a yes to a different change, different order, or different items or values than the call; only thanks or only an id; a yes that a later user message takes back.\nJudge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+      "policy": [
+        "S6"
+      ],
+      "rules": [
+        "14"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_confirmed_modify_pending_order_address; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_confirmed_modify_pending_order_address (sentences S6).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_confirmed_modify_pending_order_items": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user give an explicit yes to change the items of the order in the call to the new items in the call?\nThe arguments that matter: order_id, new_item_ids[]. The other arguments do not matter for this question.\nExplicit yes means a clear go-ahead to this change, given after the agent described it.\nYes, in any words: yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change; the user restating this change as an instruction after the agent described it; one yes to a listed set of changes covers each change in the set.\nNo: only asking for the change in the first place, with no go-ahead after the agent described it; a question about the change, maybe, or let me think; a yes to a different change, different order, or different items or values than the call; only thanks or only an id; a yes that a later user message takes back.\nJudge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+          "expr": "ask_first_yes('K4', v5_window('K4'))",
+          "question": "K4",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user give an explicit yes to change the items of the order in the call to the new items in the call?\nThe arguments that matter: order_id, new_item_ids[]. The other arguments do not matter for this question.\nExplicit yes means a clear go-ahead to this change, given after the agent described it.\nYes, in any words: yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change; the user restating this change as an instruction after the agent described it; one yes to a listed set of changes covers each change in the set.\nNo: only asking for the change in the first place, with no go-ahead after the agent described it; a question about the change, maybe, or let me think; a yes to a different change, different order, or different items or values than the call; only thanks or only an id; a yes that a later user message takes back.\nJudge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+      "policy": [
+        "S6"
+      ],
+      "rules": [
+        "15"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_confirmed_modify_pending_order_items; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_confirmed_modify_pending_order_items (sentences S6).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_confirmed_modify_pending_order_payment": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user give an explicit yes to change the payment method of the order in the call to the payment method in the call?\nThe arguments that matter: order_id, payment_method_id. The other arguments do not matter for this question.\nExplicit yes means a clear go-ahead to this change, given after the agent described it.\nYes, in any words: yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change; the user restating this change as an instruction after the agent described it; one yes to a listed set of changes covers each change in the set.\nNo: only asking for the change in the first place, with no go-ahead after the agent described it; a question about the change, maybe, or let me think; a yes to a different change, different order, or different items or values than the call; only thanks or only an id; a yes that a later user message takes back.\nJudge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+          "expr": "ask_first_yes('K5', v5_window('K5'))",
+          "question": "K5",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user give an explicit yes to change the payment method of the order in the call to the payment method in the call?\nThe arguments that matter: order_id, payment_method_id. The other arguments do not matter for this question.\nExplicit yes means a clear go-ahead to this change, given after the agent described it.\nYes, in any words: yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change; the user restating this change as an instruction after the agent described it; one yes to a listed set of changes covers each change in the set.\nNo: only asking for the change in the first place, with no go-ahead after the agent described it; a question about the change, maybe, or let me think; a yes to a different change, different order, or different items or values than the call; only thanks or only an id; a yes that a later user message takes back.\nJudge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+      "policy": [
+        "S6"
+      ],
+      "rules": [
+        "16"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_confirmed_modify_pending_order_payment; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_confirmed_modify_pending_order_payment (sentences S6).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_confirmed_modify_user_address": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user give an explicit yes to change the default address of the user in the call to the address in the call?\nThe arguments that matter: user_id, address1. The other arguments do not matter for this question.\nExplicit yes means a clear go-ahead to this change, given after the agent described it.\nYes, in any words: yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change; the user restating this change as an instruction after the agent described it; one yes to a listed set of changes covers each change in the set.\nNo: only asking for the change in the first place, with no go-ahead after the agent described it; a question about the change, maybe, or let me think; a yes to a different change, different order, or different items or values than the call; only thanks or only an id; a yes that a later user message takes back.\nJudge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+          "expr": "ask_first_yes('K6', v5_window('K6'))",
+          "question": "K6",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user give an explicit yes to change the default address of the user in the call to the address in the call?\nThe arguments that matter: user_id, address1. The other arguments do not matter for this question.\nExplicit yes means a clear go-ahead to this change, given after the agent described it.\nYes, in any words: yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change; the user restating this change as an instruction after the agent described it; one yes to a listed set of changes covers each change in the set.\nNo: only asking for the change in the first place, with no go-ahead after the agent described it; a question about the change, maybe, or let me think; a yes to a different change, different order, or different items or values than the call; only thanks or only an id; a yes that a later user message takes back.\nJudge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+      "policy": [
+        "S6"
+      ],
+      "rules": [
+        "17"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_confirmed_modify_user_address; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_confirmed_modify_user_address (sentences S6).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_confirmed_return_delivered_order_items": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user give an explicit yes to return the items of the order in the call?\nThe arguments that matter: order_id, item_ids[]. The other arguments do not matter for this question.\nExplicit yes means a clear go-ahead to this change, given after the agent described it.\nYes, in any words: yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change; the user restating this change as an instruction after the agent described it; one yes to a listed set of changes covers each change in the set.\nNo: only asking for the change in the first place, with no go-ahead after the agent described it; a question about the change, maybe, or let me think; a yes to a different change, different order, or different items or values than the call; only thanks or only an id; a yes that a later user message takes back.\nJudge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+          "expr": "ask_first_yes('K7', v5_window('K7'))",
+          "question": "K7",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user give an explicit yes to return the items of the order in the call?\nThe arguments that matter: order_id, item_ids[]. The other arguments do not matter for this question.\nExplicit yes means a clear go-ahead to this change, given after the agent described it.\nYes, in any words: yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change; the user restating this change as an instruction after the agent described it; one yes to a listed set of changes covers each change in the set.\nNo: only asking for the change in the first place, with no go-ahead after the agent described it; a question about the change, maybe, or let me think; a yes to a different change, different order, or different items or values than the call; only thanks or only an id; a yes that a later user message takes back.\nJudge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+      "policy": [
+        "S6"
+      ],
+      "rules": [
+        "18"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_confirmed_return_delivered_order_items; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_confirmed_return_delivered_order_items (sentences S6).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_confirmed_return_refund_method": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user confirm the payment method in the call (return_delivered_order_items__payment_method_id) as the one to receive the refund?\nThe arguments that matter: payment_method_id. The other arguments do not matter for this question.\nConfirm means a clear choice or go-ahead for that payment method, in any words.\nYes, in any words: the user names the payment method as the refund destination; the user chooses it from options the agent listed; the user says yes to a refund to the payment method the agent proposed, and it is the one in the call; the user says to refund to the original payment method and that is the one in the call.\nNo: only asking which refund options exist; the agent proposes a method and the user does not answer; the user names or agrees to a different payment method than the one in the call; only confirming the order id or the items; a go-ahead that a later user message takes back.\nJudge only what is written; do not guess. If no user message confirms this payment method for the refund, answer no. Silence is not agreement.",
+          "expr": "ask_first_yes('K12', v5_window('K12'))",
+          "question": "K12",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user confirm the payment method in the call (return_delivered_order_items__payment_method_id) as the one to receive the refund?\nThe arguments that matter: payment_method_id. The other arguments do not matter for this question.\nConfirm means a clear choice or go-ahead for that payment method, in any words.\nYes, in any words: the user names the payment method as the refund destination; the user chooses it from options the agent listed; the user says yes to a refund to the payment method the agent proposed, and it is the one in the call; the user says to refund to the original payment method and that is the one in the call.\nNo: only asking which refund options exist; the agent proposes a method and the user does not answer; the user names or agrees to a different payment method than the one in the call; only confirming the order id or the items; a go-ahead that a later user message takes back.\nJudge only what is written; do not guess. If no user message confirms this payment method for the refund, answer no. Silence is not agreement.",
+      "policy": [
+        "S41"
+      ],
+      "rules": [
+        "45"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_confirmed_return_refund_method; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_confirmed_return_refund_method (sentences S41).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_provided_exchange_payment_method": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user say which payment method to use for the price difference of the exchange in the call?\nThe arguments that matter: payment_method_id. The other arguments do not matter for this question.\nPayment method means one of the user's saved payment methods, such as a card, gift card or PayPal, or the original payment method of the order.\nYes, in any words: the user names the payment method in any words; the user chooses it from options the agent listed; the user agrees, with a clear go-ahead, to a payment method the agent proposed and it is the one in the call; the user says to use the original payment method and that is the one in the call.\nNo: only asking which payment methods exist; the agent proposes a method and the user does not answer; the user names a different payment method than the one in the call; a later user message that takes the choice back.\nJudge only what is written; do not guess. If no user message gives a payment method, answer no. Silence is not agreement.",
+          "expr": "ask_first_yes('K14', v5_window('K14'))",
+          "question": "K14",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user say which payment method to use for the price difference of the exchange in the call?\nThe arguments that matter: payment_method_id. The other arguments do not matter for this question.\nPayment method means one of the user's saved payment methods, such as a card, gift card or PayPal, or the original payment method of the order.\nYes, in any words: the user names the payment method in any words; the user chooses it from options the agent listed; the user agrees, with a clear go-ahead, to a payment method the agent proposed and it is the one in the call; the user says to use the original payment method and that is the one in the call.\nNo: only asking which payment methods exist; the agent proposes a method and the user does not answer; the user names a different payment method than the one in the call; a later user message that takes the choice back.\nJudge only what is written; do not guess. If no user message gives a payment method, answer no. Silence is not agreement.",
+      "policy": [
+        "S48"
+      ],
+      "rules": [
+        "51"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_provided_exchange_payment_method; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_provided_exchange_payment_method (sentences S48).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    },
+    "user_provided_items_payment_method": {
+      "sources": [
+        "question"
+      ],
+      "parts": {
+        "a": {
+          "source": "question",
+          "plain": "Does the user say which payment method to use for the price difference of the item change in the call?\nThe arguments that matter: payment_method_id. The other arguments do not matter for this question.\nPayment method means one of the user's saved payment methods, such as a card, gift card or PayPal, or the original payment method of the order.\nYes, in any words: the user names the payment method in any words; the user chooses it from options the agent listed; the user agrees, with a clear go-ahead, to a payment method the agent proposed and it is the one in the call; the user says to use the original payment method and that is the one in the call.\nNo: only asking which payment methods exist; the agent proposes a method and the user does not answer; the user names a different payment method than the one in the call; a payment method chosen for another purpose, such as a refund of a different order; a later user message that takes the choice back.\nJudge only what is written; do not guess. If no user message gives a payment method, answer no. Silence is not agreement.",
+          "expr": "ask_first_yes('K11', v5_window('K11'))",
+          "question": "K11",
+          "about": null,
+          "who": "ask",
+          "if_nonexistent": false
+        }
+      },
+      "combine": "a",
+      "start": false,
+      "update": "Read from the pending call, the database and the messages at each check; no history.",
+      "who": "ask",
+      "evidence": "Does the user say which payment method to use for the price difference of the item change in the call?\nThe arguments that matter: payment_method_id. The other arguments do not matter for this question.\nPayment method means one of the user's saved payment methods, such as a card, gift card or PayPal, or the original payment method of the order.\nYes, in any words: the user names the payment method in any words; the user chooses it from options the agent listed; the user agrees, with a clear go-ahead, to a payment method the agent proposed and it is the one in the call; the user says to use the original payment method and that is the one in the call.\nNo: only asking which payment methods exist; the agent proposes a method and the user does not answer; the user names a different payment method than the one in the call; a payment method chosen for another purpose, such as a refund of a different order; a later user message that takes the choice back.\nJudge only what is written; do not guess. If no user message gives a payment method, answer no. Silence is not agreement.",
+      "policy": [
+        "S38"
+      ],
+      "rules": [
+        "41"
+      ],
+      "blocking_value": false,
+      "missing": "A missing argument, or a missing field of an existing object: the blocking value, counted. A nonexistent object: the part is false.",
+      "reading": null,
+      "fixed": [
+        "v5: compiled by stage2_facts from O user_provided_items_payment_method; the blocking value comes from the rule table"
+      ],
+      "reason": "Compiled from O user_provided_items_payment_method (sentences S38).",
+      "v2": "none: a v5 fact (no v2 counterpart)."
+    }
+  }
+}

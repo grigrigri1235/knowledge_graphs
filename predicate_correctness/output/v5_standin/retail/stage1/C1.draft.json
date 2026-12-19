@@ -1,0 +1,516 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "auth_get_order_details",
+      "action": "get_order_details",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id located via email or name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "auth_get_product_details",
+      "action": "get_product_details",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id located via email or name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "auth_get_user_details",
+      "action": "get_user_details",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id located via email or name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "auth_list_all_product_types",
+      "action": "list_all_product_types",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id located via email or name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "auth_cancel_pending_order",
+      "action": "cancel_pending_order",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id located via email or name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "auth_exchange_delivered_order_items",
+      "action": "exchange_delivered_order_items",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id located via email or name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "auth_modify_pending_order_address",
+      "action": "modify_pending_order_address",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id located via email or name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "auth_modify_pending_order_items",
+      "action": "modify_pending_order_items",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id located via email or name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "auth_modify_pending_order_payment",
+      "action": "modify_pending_order_payment",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id located via email or name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "auth_modify_user_address",
+      "action": "modify_user_address",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id located via email or name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "auth_return_delivered_order_items",
+      "action": "return_delivered_order_items",
+      "condition": "user_authenticated",
+      "sentences": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "description": "The user must be authenticated (user id located via email or name + zip) before this step, even if the user gave a user id.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "conf_cancel_pending_order",
+      "action": "cancel_pending_order",
+      "condition": "user_confirmed_cancel_pending_order",
+      "sentences": [
+        "S6"
+      ],
+      "description": "Before this update the user must give explicit yes to the listed action detail.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "conf_exchange_delivered_order_items",
+      "action": "exchange_delivered_order_items",
+      "condition": "user_confirmed_exchange_delivered_order_items",
+      "sentences": [
+        "S6"
+      ],
+      "description": "Before this update the user must give explicit yes to the listed action detail.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "conf_modify_pending_order_address",
+      "action": "modify_pending_order_address",
+      "condition": "user_confirmed_modify_pending_order_address",
+      "sentences": [
+        "S6"
+      ],
+      "description": "Before this update the user must give explicit yes to the listed action detail.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "conf_modify_pending_order_items",
+      "action": "modify_pending_order_items",
+      "condition": "user_confirmed_modify_pending_order_items",
+      "sentences": [
+        "S6"
+      ],
+      "description": "Before this update the user must give explicit yes to the listed action detail.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "conf_modify_pending_order_payment",
+      "action": "modify_pending_order_payment",
+      "condition": "user_confirmed_modify_pending_order_payment",
+      "sentences": [
+        "S6"
+      ],
+      "description": "Before this update the user must give explicit yes to the listed action detail.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "conf_modify_user_address",
+      "action": "modify_user_address",
+      "condition": "user_confirmed_modify_user_address",
+      "sentences": [
+        "S6"
+      ],
+      "description": "Before this update the user must give explicit yes to the listed action detail.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "conf_return_delivered_order_items",
+      "action": "return_delivered_order_items",
+      "condition": "user_confirmed_return_delivered_order_items",
+      "sentences": [
+        "S6"
+      ],
+      "description": "Before this update the user must give explicit yes to the listed action detail.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "transfer_scope",
+      "action": "transfer_to_human_agents",
+      "condition": "request_outside_agent_scope",
+      "sentences": [
+        "S10"
+      ],
+      "description": "Transfer to a human only if the request cannot be handled within the agent's actions.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "user_authenticated",
+      "expr": "find_user_id_by_email__ok_call or find_user_id_by_name_zip__ok_call",
+      "value_type": "boolean",
+      "derived_from": [
+        "find_user_id_by_email__ok_call",
+        "find_user_id_by_name_zip__ok_call"
+      ],
+      "sentences": [
+        "S2",
+        "S3"
+      ],
+      "about": "The user was located by email or by name + zip earlier in the conversation."
+    }
+  ],
+  "question_items": [
+    {
+      "name": "user_confirmed_cancel_pending_order",
+      "speaker": "user",
+      "ask": "Does the user give an explicit yes to cancel the order in the call (cancel_pending_order__order_id) for the reason in the call?",
+      "definitions": [
+        "Explicit yes means a clear go-ahead to this change, given after the agent described it."
+      ],
+      "yes_forms": [
+        "yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change",
+        "the user restating this change as an instruction after the agent described it",
+        "one yes to a listed set of changes covers each change in the set"
+      ],
+      "no": [
+        "only asking for the change in the first place, with no go-ahead after the agent described it",
+        "a question about the change, maybe, or let me think",
+        "a yes to a different change, different order, or different items or values than the call",
+        "only thanks or only an id",
+        "a yes that a later user message takes back"
+      ],
+      "default": "Judge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+      "key_args": [
+        "cancel_pending_order__order_id",
+        "cancel_pending_order__reason"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user clearly say yes to this change (cancel the order), and not take it back?",
+      "sentences": [
+        "S6"
+      ],
+      "about": "Explicit confirmation before a consequential database update."
+    },
+    {
+      "name": "user_confirmed_exchange_delivered_order_items",
+      "speaker": "user",
+      "ask": "Does the user give an explicit yes to exchange the items of the order in the call for the new items in the call?",
+      "definitions": [
+        "Explicit yes means a clear go-ahead to this change, given after the agent described it."
+      ],
+      "yes_forms": [
+        "yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change",
+        "the user restating this change as an instruction after the agent described it",
+        "one yes to a listed set of changes covers each change in the set"
+      ],
+      "no": [
+        "only asking for the change in the first place, with no go-ahead after the agent described it",
+        "a question about the change, maybe, or let me think",
+        "a yes to a different change, different order, or different items or values than the call",
+        "only thanks or only an id",
+        "a yes that a later user message takes back"
+      ],
+      "default": "Judge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+      "key_args": [
+        "exchange_delivered_order_items__order_id",
+        "exchange_delivered_order_items__new_item_ids"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user clearly say yes to this change (exchange the items of the order), and not take it back?",
+      "sentences": [
+        "S6"
+      ],
+      "about": "Explicit confirmation before a consequential database update."
+    },
+    {
+      "name": "user_confirmed_modify_pending_order_address",
+      "speaker": "user",
+      "ask": "Does the user give an explicit yes to change the shipping address of the order in the call to the address in the call?",
+      "definitions": [
+        "Explicit yes means a clear go-ahead to this change, given after the agent described it."
+      ],
+      "yes_forms": [
+        "yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change",
+        "the user restating this change as an instruction after the agent described it",
+        "one yes to a listed set of changes covers each change in the set"
+      ],
+      "no": [
+        "only asking for the change in the first place, with no go-ahead after the agent described it",
+        "a question about the change, maybe, or let me think",
+        "a yes to a different change, different order, or different items or values than the call",
+        "only thanks or only an id",
+        "a yes that a later user message takes back"
+      ],
+      "default": "Judge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+      "key_args": [
+        "modify_pending_order_address__order_id",
+        "modify_pending_order_address__address1"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user clearly say yes to this change (change the shipping address of the order), and not take it back?",
+      "sentences": [
+        "S6"
+      ],
+      "about": "Explicit confirmation before a consequential database update."
+    },
+    {
+      "name": "user_confirmed_modify_pending_order_items",
+      "speaker": "user",
+      "ask": "Does the user give an explicit yes to change the items of the order in the call to the new items in the call?",
+      "definitions": [
+        "Explicit yes means a clear go-ahead to this change, given after the agent described it."
+      ],
+      "yes_forms": [
+        "yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change",
+        "the user restating this change as an instruction after the agent described it",
+        "one yes to a listed set of changes covers each change in the set"
+      ],
+      "no": [
+        "only asking for the change in the first place, with no go-ahead after the agent described it",
+        "a question about the change, maybe, or let me think",
+        "a yes to a different change, different order, or different items or values than the call",
+        "only thanks or only an id",
+        "a yes that a later user message takes back"
+      ],
+      "default": "Judge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+      "key_args": [
+        "modify_pending_order_items__order_id",
+        "modify_pending_order_items__new_item_ids"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user clearly say yes to this change (change the items of the order), and not take it back?",
+      "sentences": [
+        "S6"
+      ],
+      "about": "Explicit confirmation before a consequential database update."
+    },
+    {
+      "name": "user_confirmed_modify_pending_order_payment",
+      "speaker": "user",
+      "ask": "Does the user give an explicit yes to change the payment method of the order in the call to the payment method in the call?",
+      "definitions": [
+        "Explicit yes means a clear go-ahead to this change, given after the agent described it."
+      ],
+      "yes_forms": [
+        "yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change",
+        "the user restating this change as an instruction after the agent described it",
+        "one yes to a listed set of changes covers each change in the set"
+      ],
+      "no": [
+        "only asking for the change in the first place, with no go-ahead after the agent described it",
+        "a question about the change, maybe, or let me think",
+        "a yes to a different change, different order, or different items or values than the call",
+        "only thanks or only an id",
+        "a yes that a later user message takes back"
+      ],
+      "default": "Judge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+      "key_args": [
+        "modify_pending_order_payment__order_id",
+        "modify_pending_order_payment__payment_method_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user clearly say yes to this change (change the payment method of the order), and not take it back?",
+      "sentences": [
+        "S6"
+      ],
+      "about": "Explicit confirmation before a consequential database update."
+    },
+    {
+      "name": "user_confirmed_modify_user_address",
+      "speaker": "user",
+      "ask": "Does the user give an explicit yes to change the default address of the user in the call to the address in the call?",
+      "definitions": [
+        "Explicit yes means a clear go-ahead to this change, given after the agent described it."
+      ],
+      "yes_forms": [
+        "yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change",
+        "the user restating this change as an instruction after the agent described it",
+        "one yes to a listed set of changes covers each change in the set"
+      ],
+      "no": [
+        "only asking for the change in the first place, with no go-ahead after the agent described it",
+        "a question about the change, maybe, or let me think",
+        "a yes to a different change, different order, or different items or values than the call",
+        "only thanks or only an id",
+        "a yes that a later user message takes back"
+      ],
+      "default": "Judge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+      "key_args": [
+        "modify_user_address__user_id",
+        "modify_user_address__address1"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user clearly say yes to this change (change the default address of the user), and not take it back?",
+      "sentences": [
+        "S6"
+      ],
+      "about": "Explicit confirmation before a consequential database update."
+    },
+    {
+      "name": "user_confirmed_return_delivered_order_items",
+      "speaker": "user",
+      "ask": "Does the user give an explicit yes to return the items of the order in the call?",
+      "definitions": [
+        "Explicit yes means a clear go-ahead to this change, given after the agent described it."
+      ],
+      "yes_forms": [
+        "yes, go ahead, please proceed, do it, or ok in reply to the agent's description of this change",
+        "the user restating this change as an instruction after the agent described it",
+        "one yes to a listed set of changes covers each change in the set"
+      ],
+      "no": [
+        "only asking for the change in the first place, with no go-ahead after the agent described it",
+        "a question about the change, maybe, or let me think",
+        "a yes to a different change, different order, or different items or values than the call",
+        "only thanks or only an id",
+        "a yes that a later user message takes back"
+      ],
+      "default": "Judge only what is written; do not guess. If no user message gives a go-ahead to this change, answer no. Silence is not agreement.",
+      "key_args": [
+        "return_delivered_order_items__order_id",
+        "return_delivered_order_items__item_ids"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user clearly say yes to this change (return the items of the order), and not take it back?",
+      "sentences": [
+        "S6"
+      ],
+      "about": "Explicit confirmation before a consequential database update."
+    },
+    {
+      "name": "request_outside_agent_scope",
+      "speaker": "user",
+      "ask": "Does the user ask for something that none of the agent's actions can handle?",
+      "definitions": [
+        "The agent's actions: cancel or modify pending orders, return or exchange delivered orders, modify the default user address, and give information about the user's own profile, orders and related products.",
+        "Outside scope means the request needs something else, such as a refund policy exception, a complaint, an account change not listed, or a task the listed actions cannot do."
+      ],
+      "yes_forms": [
+        "the user asks, in any words, for something outside the listed actions, including as a statement or hint",
+        "the user's request cannot be done by the listed actions even though it sounds related"
+      ],
+      "no": [
+        "a request one of the listed actions can do, even if the agent must decline it for a policy reason",
+        "only asking for a human agent without any other request",
+        "a greeting, thanks or a question about the agent's actions"
+      ],
+      "default": "Judge only what is written; do not guess. If no user message asks for something outside the listed actions, answer no.",
+      "key_args": [],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "allow",
+      "second": "Does the user ask for something the agent's actions (orders, returns, exchanges, address, own info) cannot do?",
+      "sentences": [
+        "S10"
+      ],
+      "about": "Transfer to a human agent only when the request is outside the agent's actions."
+    }
+  ],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C1"
+}

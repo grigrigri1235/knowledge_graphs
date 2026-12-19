@@ -1,0 +1,177 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "exchange_delivered_order_items",
+      "condition": "order_is_delivered",
+      "sentences": [
+        "S44"
+      ],
+      "description": "An order can only be exchanged if its status is 'delivered'.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "exchange_delivered_order_items",
+      "condition": "get_order_details__order_id_ok_call",
+      "sentences": [
+        "S44"
+      ],
+      "description": "The order status must have been checked (order details looked up) before exchanging.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r3",
+      "action": "exchange_delivered_order_items",
+      "condition": "agent_asked_exchange_items_complete",
+      "sentences": [
+        "S45"
+      ],
+      "description": "The agent must remind the customer to confirm they have provided all items to be exchanged.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r4",
+      "action": "exchange_delivered_order_items",
+      "condition": "exchange_item_change_allowed",
+      "sentences": [
+        "S46",
+        "S47"
+      ],
+      "description": "Each item may only be exchanged to an available item of the same product with a different option.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r5",
+      "action": "exchange_delivered_order_items",
+      "condition": "user_provided_exchange_payment_method",
+      "sentences": [
+        "S48"
+      ],
+      "description": "The user must provide the payment method for the price difference.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r6",
+      "action": "exchange_delivered_order_items",
+      "condition": "gift_card_covers_exchange_difference",
+      "sentences": [
+        "S49"
+      ],
+      "description": "A gift card must have enough balance to cover the price difference.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "exchange_item_change_allowed",
+      "expr": "item_change_valid(exchange_delivered_order_items__item_ids, exchange_delivered_order_items__new_item_ids, order__items__item_id, [db('product', p).get('variants') for p in order__items__product_id])",
+      "value_type": "boolean",
+      "derived_from": [
+        "exchange_delivered_order_items__item_ids",
+        "exchange_delivered_order_items__new_item_ids",
+        "order__items__item_id",
+        "order__items__product_id"
+      ],
+      "sentences": [
+        "S46",
+        "S47"
+      ],
+      "about": "Same helper as the pending-order item change."
+    },
+    {
+      "name": "gift_card_covers_exchange_difference",
+      "expr": "payment_method__source != 'gift_card' or payment_method__balance >= item_price_difference(exchange_delivered_order_items__item_ids, exchange_delivered_order_items__new_item_ids, order__items__item_id, [db('product', p).get('variants') for p in order__items__product_id])",
+      "value_type": "boolean",
+      "derived_from": [
+        "payment_method__source",
+        "payment_method__balance",
+        "exchange_delivered_order_items__item_ids",
+        "exchange_delivered_order_items__new_item_ids",
+        "order__items__item_id",
+        "order__items__product_id"
+      ],
+      "sentences": [
+        "S49"
+      ],
+      "about": "Price difference = new item prices minus old item prices.",
+      "broken": true,
+      "broken_reason": "O after merge: item 'gift_card_covers_exchange_difference': expr: unknown name 'item_price_difference' (not an O item or subtype, and not in the expression language)"
+    }
+  ],
+  "question_items": [
+    {
+      "name": "agent_asked_exchange_items_complete",
+      "speaker": "agent",
+      "ask": "Does the agent ask the user to confirm that they have provided all the items they want to exchange in the order?",
+      "definitions": [
+        "Provided all items means the user states that the list of items to exchange is complete, or the agent asks whether anything else is to be exchanged."
+      ],
+      "yes_forms": [
+        "the agent asks, in any words, whether the listed items are all the items to exchange",
+        "the agent reminds the user that the exchange can be done only once and asks them to confirm the list is complete",
+        "the agent restates the items to exchange and asks whether anything is missing"
+      ],
+      "no": [
+        "only asking the user to confirm the new items or the price",
+        "only asking for the payment method",
+        "only greeting or giving order details",
+        "a reminder about a different order"
+      ],
+      "default": "Judge only what is written; do not guess. If no agent message does this, answer no.",
+      "key_args": [
+        "exchange_delivered_order_items__order_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the agent ask the user to confirm the list of items to exchange is complete?",
+      "sentences": [
+        "S45"
+      ],
+      "about": null
+    },
+    {
+      "name": "user_provided_exchange_payment_method",
+      "speaker": "user",
+      "ask": "Does the user say which payment method to use for the price difference of the exchange in the call?",
+      "definitions": [
+        "Payment method means one of the user's saved payment methods, such as a card, gift card or PayPal, or the original payment method of the order."
+      ],
+      "yes_forms": [
+        "the user names the payment method in any words",
+        "the user chooses it from options the agent listed",
+        "the user agrees, with a clear go-ahead, to a payment method the agent proposed and it is the one in the call",
+        "the user says to use the original payment method and that is the one in the call"
+      ],
+      "no": [
+        "only asking which payment methods exist",
+        "the agent proposes a method and the user does not answer",
+        "the user names a different payment method than the one in the call",
+        "a later user message that takes the choice back"
+      ],
+      "default": "Judge only what is written; do not guess. If no user message gives a payment method, answer no. Silence is not agreement.",
+      "key_args": [
+        "exchange_delivered_order_items__payment_method_id"
+      ],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Did the user choose the payment method in the call for paying or receiving the price difference?",
+      "sentences": [
+        "S48"
+      ],
+      "about": null
+    }
+  ],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C8"
+}

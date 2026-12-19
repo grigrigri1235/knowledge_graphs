@@ -1,0 +1,57 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {
+      "id": "r1",
+      "action": "return_delivered_order_items",
+      "condition": "order_is_delivered",
+      "sentences": [
+        "S40"
+      ],
+      "description": "Only a delivered order is returned.",
+      "exception_of": null,
+      "exception_subtype": null
+    },
+    {
+      "id": "r2",
+      "action": "return_delivered_order_items",
+      "condition": "refund_to_gift_card",
+      "sentences": [
+        "S42"
+      ],
+      "description": "The refund goes to an existing gift card.",
+      "exception_of": null,
+      "exception_subtype": null
+    }
+  ],
+  "code_items": [
+    {
+      "name": "order_is_delivered",
+      "expr": "order__status == 'delivered'",
+      "value_type": "boolean",
+      "derived_from": [
+        "order__status"
+      ],
+      "sentences": [
+        "S40"
+      ],
+      "about": null
+    },
+    {
+      "name": "refund_to_gift_card",
+      "expr": "payment_method__source == 'gift_card'",
+      "value_type": "boolean",
+      "derived_from": [
+        "payment_method__source"
+      ],
+      "sentences": [
+        "S42"
+      ],
+      "about": null
+    }
+  ],
+  "question_items": [],
+  "subtypes": [],
+  "helper_items": [],
+  "chunk_id": "C7"
+}

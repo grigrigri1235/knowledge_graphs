@@ -1,0 +1,34 @@
+{
+  "no_rule_reason": null,
+  "rules": [
+    {"id": "r1", "action": "modify_pending_order_items", "condition": "new_items_available", "sentences": ["S36"], "description": "Each new item must be an available item.", "exception_of": null, "exception_subtype": null},
+    {"id": "r2", "action": "modify_pending_order_items", "condition": "modify_payment_method_provided", "sentences": ["S38"], "description": "A payment method must be given to pay or receive the price difference.", "exception_of": null, "exception_subtype": null},
+    {"id": "r3", "action": "modify_pending_order_items", "condition": "gift_card_covers_price_difference", "sentences": ["S39"], "description": "A gift card used must have enough balance to cover the price difference.", "exception_of": null, "exception_subtype": null},
+    {"id": "r4", "action": "modify_pending_order_items", "condition": "user_confirmed_all_items_provided", "sentences": ["S35"], "description": "The user must confirm they have provided all items to be modified.", "exception_of": null, "exception_subtype": null}
+  ],
+  "code_items": [
+    {"name": "new_items_available", "expr": "all(db('variant', n)['available'] for n in args['new_item_ids'])", "value_type": "boolean", "derived_from": [], "sentences": ["S36"], "about": "Same-product and different-option checks cannot be derived: a variant has no product field in O."},
+    {"name": "modify_payment_method_provided", "expr": "exists(db('payment_method', args['payment_method_id']))", "value_type": "boolean", "derived_from": [], "sentences": ["S38"], "about": null},
+    {"name": "gift_card_covers_price_difference", "expr": "db('payment_method', args['payment_method_id'])['source'] != 'gift_card' or db('payment_method', args['payment_method_id'])['balance'] >= sum([db('variant', n)['price'] for n in args['new_item_ids']]) - sum([i['price'] for i in db('order', args['order_id'])['items'] if i['item_id'] in args['item_ids']])", "value_type": "boolean", "derived_from": [], "sentences": ["S39"], "about": "Price difference = sum of new item prices minus sum of old item prices."}
+  ],
+  "question_items": [
+    {
+      "name": "user_confirmed_all_items_provided",
+      "speaker": "user",
+      "ask": "Does the user confirm that they have given all the items they want to modify in this order?",
+      "definitions": ["All items means the complete list of items the user wants changed in this one order."],
+      "yes_forms": ["a clear yes to the agent's reminder or question about whether the list is complete", "the user saying that is everything, nothing else to change, or that is all", "the user restating the full list as final"],
+      "no": ["the user only naming some items to change", "the user saying they may want to change more", "a yes to a different question", "a confirmation that a later message takes back"],
+      "default": "Judge only what is written. If no user message confirms the list is complete, answer no. Silence is not confirmation.",
+      "key_args": ["modify_pending_order_items__item_ids"],
+      "skip": null,
+      "skip_value": null,
+      "on_unclear": "block",
+      "second": "Does the user say the list of items to modify is complete, and not take it back?",
+      "sentences": ["S35"],
+      "about": null
+    }
+  ],
+  "subtypes": [],
+  "helper_items": []
+}

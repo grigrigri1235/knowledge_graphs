@@ -1,0 +1,16 @@
+{"tools":[
+{"tool":"book_reservation","tag":"create","target_arg":null,"target_type":"reservation","reason":"\"Book a reservation\" adds a new reservation; user_id is only the parent."},
+{"tool":"calculate","tag":"read","target_arg":null,"target_type":null,"reason":"Computes the result of an expression from given input."},
+{"tool":"cancel_reservation","tag":"update","target_arg":"reservation_id","target_type":"reservation","reason":"\"Cancel the whole reservation\" changes an existing reservation named by reservation_id."},
+{"tool":"get_reservation_details","tag":"read","target_arg":null,"target_type":null,"reason":"\"Get the details\" only looks up a reservation."},
+{"tool":"get_user_details","tag":"read","target_arg":null,"target_type":null,"reason":"\"Get the details\" only looks up a user."},
+{"tool":"list_all_airports","tag":"read","target_arg":null,"target_type":null,"reason":"\"List all airports\" only lists."},
+{"tool":"search_direct_flight","tag":"read","target_arg":null,"target_type":null,"reason":"\"Search direct flights\" only looks up."},
+{"tool":"search_onestop_flight","tag":"read","target_arg":null,"target_type":null,"reason":"\"Search\" flights only looks up."},
+{"tool":"send_certificate","tag":"create","target_arg":null,"target_type":"certificate","reason":"\"Send a certificate to a user\" adds a new certificate; user_id is only the parent."},
+{"tool":"think","tag":"read","target_arg":null,"target_type":null,"reason":"Description says it will not obtain new information or change the database."},
+{"tool":"transfer_to_human_agents","tag":"unclear","target_arg":null,"target_type":null,"reason":"Hands the user to a human; no row id argument and effect on stored data not stated."},
+{"tool":"update_reservation_baggages","tag":"update","target_arg":"reservation_id","target_type":"reservation","reason":"\"Update the baggage information of a reservation\" changes the reservation named by reservation_id."},
+{"tool":"update_reservation_flights","tag":"update","target_arg":"reservation_id","target_type":"reservation","reason":"\"Update the flight information of a reservation\" changes the reservation named by reservation_id."},
+{"tool":"update_reservation_passengers","tag":"update","target_arg":"reservation_id","target_type":"reservation","reason":"\"Update the passenger information of a reservation\" changes the reservation named by reservation_id."}
+]}

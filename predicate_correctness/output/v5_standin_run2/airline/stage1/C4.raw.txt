@@ -1,0 +1,127 @@
+{
+ "no_rule_reason": null,
+ "rules": [
+  {
+   "id": "r1",
+   "action": "update_reservation_flights",
+   "condition": "reservation_not_basic_economy OR flights_unchanged",
+   "sentences": [
+    "S28",
+    "S32"
+   ],
+   "description": "Basic economy flights cannot be modified; a cabin-only change keeps the flights.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r2",
+   "action": "update_reservation_flights",
+   "condition": "route_endpoints_unchanged",
+   "sentences": [
+    "S29"
+   ],
+   "description": "The origin and destination of the trip must not change.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r3",
+   "action": "update_reservation_flights",
+   "condition": "flights_unchanged OR flights_payment_card_or_gift",
+   "sentences": [
+    "S39"
+   ],
+   "description": "If the flights change, payment must be a gift card or credit card.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r4",
+   "action": "update_reservation_baggages",
+   "condition": "baggage_not_removed",
+   "sentences": [
+    "S35"
+   ],
+   "description": "The user can add but not remove checked bags.",
+   "exception_of": null,
+   "exception_subtype": null
+  },
+  {
+   "id": "r5",
+   "action": "update_reservation_passengers",
+   "condition": "passenger_count_unchanged",
+   "sentences": [
+    "S37"
+   ],
+   "description": "The number of passengers cannot change.",
+   "exception_of": null,
+   "exception_subtype": null
+  }
+ ],
+ "code_items": [
+  {
+   "name": "reservation_not_basic_economy",
+   "expr": "db('reservation', args['reservation_id'])['cabin'] != 'basic_economy'",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S28"
+   ],
+   "about": null
+  },
+  {
+   "name": "flights_unchanged",
+   "expr": "[(f['flight_number'], f['date']) for f in args['flights']] == [(f['flight_number'], f['date']) for f in db('reservation', args['reservation_id'])['flights']]",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S28",
+    "S32"
+   ],
+   "about": "Same flight numbers and dates in the same order as the stored reservation."
+  },
+  {
+   "name": "route_endpoints_unchanged",
+   "expr": "db('flight', args['flights'][0]['flight_number'])['origin'] == db('reservation', args['reservation_id'])['origin'] and any(db('flight', f['flight_number'])['destination'] == db('reservation', args['reservation_id'])['destination'] for f in args['flights'])",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S29"
+   ],
+   "about": "Trip starts at the same origin and still reaches the same destination."
+  },
+  {
+   "name": "flights_payment_card_or_gift",
+   "expr": "db('payment_method', args['payment_id'])['source'] in ['credit_card', 'gift_card']",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S39"
+   ],
+   "about": null
+  },
+  {
+   "name": "baggage_not_removed",
+   "expr": "args['total_baggages'] >= db('reservation', args['reservation_id'])['total_baggages']",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S35"
+   ],
+   "about": null
+  },
+  {
+   "name": "passenger_count_unchanged",
+   "expr": "len(args['passengers']) == len(db('reservation', args['reservation_id'])['passengers'])",
+   "value_type": "boolean",
+   "derived_from": [],
+   "sentences": [
+    "S37"
+   ],
+   "about": null
+  }
+ ],
+ "question_items": [],
+ "subtypes": [],
+ "helper_items": []
+}

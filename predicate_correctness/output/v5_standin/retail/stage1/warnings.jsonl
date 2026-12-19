@@ -1,0 +1,3 @@
+{"chunk": "C1", "class": "wording", "part": "user_confirmed_return_delivered_order_items", "problem": "question item 'user_confirmed_return_delivered_order_items': second must be shorter than ask"}
+{"chunk": "C1", "class": "wording", "part": "request_outside_agent_scope", "problem": "question item 'request_outside_agent_scope': second must be shorter than ask"}
+{"chunk": "C3", "class": "wording", "part": "user_confirmed_cancel_reason", "problem": "question item 'user_confirmed_cancel_reason': second must be shorter than ask"}

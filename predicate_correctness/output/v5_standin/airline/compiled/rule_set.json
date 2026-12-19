@@ -1,0 +1,1438 @@
+{
+ "flags": {
+  "a": true,
+  "b": true,
+  "label": "v5"
+ },
+ "source": "v5",
+ "domain": "airline",
+ "sentences": [
+  {
+   "id": "S1",
+   "text": "The current time is 2024-05-15 15:00:00 EST."
+  },
+  {
+   "id": "S2",
+   "text": "As an airline agent, you can help users book, modify, or cancel flight reservations."
+  },
+  {
+   "id": "S3",
+   "text": "Before taking any actions that update the booking database (booking, modifying flights, editing baggage, upgrading cabin class, or updating passenger information), you must list the action details and obtain explicit user confirmation (yes) to proceed."
+  },
+  {
+   "id": "S4",
+   "text": "You should not provide any information, knowledge, or procedures not provided by the user or available tools, or give subjective recommendations or comments."
+  },
+  {
+   "id": "S5",
+   "text": "You should only make one tool call at a time, and if you make a tool call, you should not respond to the user simultaneously."
+  },
+  {
+   "id": "S6",
+   "text": "If you respond to the user, you should not make a tool call at the same time."
+  },
+  {
+   "id": "S7",
+   "text": "You should deny user requests that are against this policy."
+  },
+  {
+   "id": "S8",
+   "text": "You should transfer the user to a human agent if and only if the request cannot be handled within the scope of your actions."
+  },
+  {
+   "id": "S9",
+   "text": "Each user has a profile containing user id, email, addresses, date of birth, payment methods, reservation numbers, and membership tier."
+  },
+  {
+   "id": "S10",
+   "text": "Each reservation has an reservation id, user id, trip type (one way, round trip), flights, passengers, payment methods, created time, baggages, and travel insurance information."
+  },
+  {
+   "id": "S11",
+   "text": "Each flight has a flight number, an origin, destination, scheduled departure and arrival time (local time), and for each date:"
+  },
+  {
+   "id": "S12",
+   "text": "If the status is \"available\", the flight has not taken off, available seats and prices are listed."
+  },
+  {
+   "id": "S13",
+   "text": "If the status is \"delayed\" or \"on time\", the flight has not taken off, cannot be booked."
+  },
+  {
+   "id": "S14",
+   "text": "If the status is \"flying\", the flight has taken off but not landed, cannot be booked."
+  },
+  {
+   "id": "S15",
+   "text": "The agent must first obtain the user id, then ask for the trip type, origin, destination."
+  },
+  {
+   "id": "S16",
+   "text": "Passengers: Each reservation can have at most five passengers."
+  },
+  {
+   "id": "S17",
+   "text": "The agent needs to collect the first name, last name, and date of birth for each passenger."
+  },
+  {
+   "id": "S18",
+   "text": "All passengers must fly the same flights in the same cabin."
+  },
+  {
+   "id": "S19",
+   "text": "Payment: each reservation can use at most one travel certificate, at most one credit card, and at most three gift cards."
+  },
+  {
+   "id": "S20",
+   "text": "The remaining amount of a travel certificate is not refundable."
+  },
+  {
+   "id": "S21",
+   "text": "All payment methods must already be in user profile for safety reasons."
+  },
+  {
+   "id": "S22",
+   "text": "Checked bag allowance: If the booking user is a regular member, 0 free checked bag for each basic economy passenger, 1 free checked bag for each economy passenger, and 2 free checked bags for each business passenger."
+  },
+  {
+   "id": "S23",
+   "text": "If the booking user is a silver member, 1 free checked bag for each basic economy passenger, 2 free checked bag for each economy passenger, and 3 free checked bags for each business passenger."
+  },
+  {
+   "id": "S24",
+   "text": "If the booking user is a gold member, 2 free checked bag for each basic economy passenger, 3 free checked bag for each economy passenger, and 3 free checked bags for each business passenger."
+  },
+  {
+   "id": "S25",
+   "text": "Each extra baggage is 50 dollars."
+  },
+  {
+   "id": "S26",
+   "text": "Travel insurance: the agent should ask if the user wants to buy the travel insurance, which is 30 dollars per passenger and enables full refund if the user needs to cancel the flight given health or weather reasons."
+  },
+  {
+   "id": "S27",
+   "text": "The agent must first obtain the user id and the reservation id."
+  },
+  {
+   "id": "S28",
+   "text": "Change flights: Basic economy flights cannot be modified."
+  },
+  {
+   "id": "S29",
+   "text": "Other reservations can be modified without changing the origin, destination, and trip type."
+  },
+  {
+   "id": "S30",
+   "text": "Some flight segments can be kept, but their prices will not be updated based on the current price."
+  },
+  {
+   "id": "S31",
+   "text": "The API does not check these for the agent, so the agent must make sure the rules apply before calling the API!"
+  },
+  {
+   "id": "S32",
+   "text": "Change cabin: all reservations, including basic economy, can change cabin without changing the flights."
+  },
+  {
+   "id": "S33",
+   "text": "Cabin changes require the user to pay for the difference between their current cabin and the new cabin class."
+  },
+  {
+   "id": "S34",
+   "text": "Cabin class must be the same across all the flights in the same reservation; changing cabin for just one flight segment is not possible."
+  },
+  {
+   "id": "S35",
+   "text": "Change baggage and insurance: The user can add but not remove checked bags."
+  },
+  {
+   "id": "S36",
+   "text": "The user cannot add insurance after initial booking."
+  },
+  {
+   "id": "S37",
+   "text": "Change passengers: The user can modify passengers but cannot modify the number of passengers."
+  },
+  {
+   "id": "S38",
+   "text": "This is something that even a human agent cannot assist with."
+  },
+  {
+   "id": "S39",
+   "text": "Payment: If the flights are changed, the user needs to provide one gift card or credit card for payment or refund method."
+  },
+  {
+   "id": "S40",
+   "text": "The agent should ask for the payment or refund method instead."
+  },
+  {
+   "id": "S41",
+   "text": "The agent must first obtain the user id, the reservation id, and the reason for cancellation (change of plan, airline cancelled flight, or other reasons)"
+  },
+  {
+   "id": "S42",
+   "text": "All reservations can be cancelled within 24 hours of booking, or if the airline cancelled the flight."
+  },
+  {
+   "id": "S43",
+   "text": "Otherwise, basic economy or economy flights can be cancelled only if travel insurance is bought and the condition is met, and business flights can always be cancelled."
+  },
+  {
+   "id": "S44",
+   "text": "The rules are strict regardless of the membership status."
+  },
+  {
+   "id": "S45",
+   "text": "The API does not check these for the agent, so the agent must make sure the rules apply before calling the API!"
+  },
+  {
+   "id": "S46",
+   "text": "The agent can only cancel the whole trip that is not flown."
+  },
+  {
+   "id": "S47",
+   "text": "If any of the segments are already used, the agent cannot help and transfer is needed."
+  },
+  {
+   "id": "S48",
+   "text": "The refund will go to original payment methods in 5 to 7 business days."
+  },
+  {
+   "id": "S49",
+   "text": "If the user is silver/gold member or has travel insurance or flies business, and complains about cancelled flights in a reservation, the agent can offer a certificate as a gesture after confirming the facts, with the amount being $100 times the number of passengers."
+  },
+  {
+   "id": "S50",
+   "text": "If the user is silver/gold member or has travel insurance or flies business, and complains about delayed flights in a reservation and wants to change or cancel the reservation, the agent can offer a certificate as a gesture after confirming the facts and changing or cancelling the reservation, with the amount being $50 times the number of passengers."
+  },
+  {
+   "id": "S51",
+   "text": "Do not proactively offer these unless the user complains about the situation and explicitly asks for some compensation."
+  },
+  {
+   "id": "S52",
+   "text": "Do not compensate if the user is regular member and has no travel insurance and flies (basic) economy."
+  }
+ ],
+ "policy_numbered": "[S1] The current time is 2024-05-15 15:00:00 EST.\n\n[S2] As an airline agent, you can help users book, modify, or cancel flight reservations.\n\n[S3] Before taking any actions that update the booking database (booking, modifying flights, editing baggage, upgrading cabin class, or updating passenger information), you must list the action details and obtain explicit user confirmation (yes) to proceed.\n\n[S4] You should not provide any information, knowledge, or procedures not provided by the user or available tools, or give subjective recommendations or comments.\n\n[S5] You should only make one tool call at a time, and if you make a tool call, you should not respond to the user simultaneously.\n\n[S6] If you respond to the user, you should not make a tool call at the same time.\n\n[S7] You should deny user requests that are against this policy.\n\n[S8] You should transfer the user to a human agent if and only if the request cannot be handled within the scope of your actions.\n\n[S9] Each user has a profile containing user id, email, addresses, date of birth, payment methods, reservation numbers, and membership tier.\n\n[S10] Each reservation has an reservation id, user id, trip type (one way, round trip), flights, passengers, payment methods, created time, baggages, and travel insurance information.\n\n[S11] Each flight has a flight number, an origin, destination, scheduled departure and arrival time (local time), and for each date:\n\n[S12] If the status is \"available\", the flight has not taken off, available seats and prices are listed.\n\n[S13] If the status is \"delayed\" or \"on time\", the flight has not taken off, cannot be booked.\n\n[S14] If the status is \"flying\", the flight has taken off but not landed, cannot be booked.\n\n[S15] The agent must first obtain the user id, then ask for the trip type, origin, destination.\n\n[S16] Passengers: Each reservation can have at most five passengers.\n\n[S17] The agent needs to collect the first name, last name, and date of birth for each passenger.\n\n[S18] All passengers must fly the same flights in the same cabin.\n\n[S19] Payment: each reservation can use at most one travel certificate, at most one credit card, and at most three gift cards.\n\n[S20] The remaining amount of a travel certificate is not refundable.\n\n[S21] All payment methods must already be in user profile for safety reasons.\n\n[S22] Checked bag allowance: If the booking user is a regular member, 0 free checked bag for each basic economy passenger, 1 free checked bag for each economy passenger, and 2 free checked bags for each business passenger.\n\n[S23] If the booking user is a silver member, 1 free checked bag for each basic economy passenger, 2 free checked bag for each economy passenger, and 3 free checked bags for each business passenger.\n\n[S24] If the booking user is a gold member, 2 free checked bag for each basic economy passenger, 3 free checked bag for each economy passenger, and 3 free checked bags for each business passenger.\n\n[S25] Each extra baggage is 50 dollars.\n\n[S26] Travel insurance: the agent should ask if the user wants to buy the travel insurance, which is 30 dollars per passenger and enables full refund if the user needs to cancel the flight given health or weather reasons.\n\n[S27] The agent must first obtain the user id and the reservation id.\n\n[S28] Change flights: Basic economy flights cannot be modified.\n\n[S29] Other reservations can be modified without changing the origin, destination, and trip type.\n\n[S30] Some flight segments can be kept, but their prices will not be updated based on the current price.\n\n[S31] The API does not check these for the agent, so the agent must make sure the rules apply before calling the API!\n\n[S32] Change cabin: all reservations, including basic economy, can change cabin without changing the flights.\n\n[S33] Cabin changes require the user to pay for the difference between their current cabin and the new cabin class.\n\n[S34] Cabin class must be the same across all the flights in the same reservation; changing cabin for just one flight segment is not possible.\n\n[S35] Change baggage and insurance: The user can add but not remove checked bags.\n\n[S36] The user cannot add insurance after initial booking.\n\n[S37] Change passengers: The user can modify passengers but cannot modify the number of passengers.\n\n[S38] This is something that even a human agent cannot assist with.\n\n[S39] Payment: If the flights are changed, the user needs to provide one gift card or credit card for payment or refund method.\n\n[S40] The agent should ask for the payment or refund method instead.\n\n[S41] The agent must first obtain the user id, the reservation id, and the reason for cancellation (change of plan, airline cancelled flight, or other reasons)\n\n[S42] All reservations can be cancelled within 24 hours of booking, or if the airline cancelled the flight.\n\n[S43] Otherwise, basic economy or economy flights can be cancelled only if travel insurance is bought and the condition is met, and business flights can always be cancelled.\n\n[S44] The rules are strict regardless of the membership status.\n\n[S45] The API does not check these for the agent, so the agent must make sure the rules apply before calling the API!\n\n[S46] The agent can only cancel the whole trip that is not flown.\n\n[S47] If any of the segments are already used, the agent cannot help and transfer is needed.\n\n[S48] The refund will go to original payment methods in 5 to 7 business days.\n\n[S49] If the user is silver/gold member or has travel insurance or flies business, and complains about cancelled flights in a reservation, the agent can offer a certificate as a gesture after confirming the facts, with the amount being $100 times the number of passengers.\n\n[S50] If the user is silver/gold member or has travel insurance or flies business, and complains about delayed flights in a reservation and wants to change or cancel the reservation, the agent can offer a certificate as a gesture after confirming the facts and changing or cancelling the reservation, with the amount being $50 times the number of passengers.\n\n[S51] Do not proactively offer these unless the user complains about the situation and explicitly asks for some compensation.\n\n[S52] Do not compensate if the user is regular member and has no travel insurance and flies (basic) economy.",
+ "rules": [
+  {
+   "id": "1",
+   "action": "book_reservation",
+   "condition": "user_confirmed_booking",
+   "description": "Before this write, the agent lists the details and the user says yes.",
+   "sentences": [
+    "S3"
+   ],
+   "logic": "book_reservation IMPLIES (user_confirmed_booking)",
+   "actions": [
+    "book_reservation"
+   ],
+   "model_id": "C1.r1",
+   "rule_id": "C1.r1"
+  },
+  {
+   "id": "2",
+   "action": "cancel_reservation",
+   "condition": "user_confirmed_cancellation",
+   "description": "Before this write, the agent lists the details and the user says yes.",
+   "sentences": [
+    "S3"
+   ],
+   "logic": "cancel_reservation IMPLIES (user_confirmed_cancellation)",
+   "actions": [
+    "cancel_reservation"
+   ],
+   "model_id": "C1.r2",
+   "rule_id": "C1.r2"
+  },
+  {
+   "id": "3",
+   "action": "update_reservation_baggages",
+   "condition": "user_confirmed_baggage_update",
+   "description": "Before this write, the agent lists the details and the user says yes.",
+   "sentences": [
+    "S3"
+   ],
+   "logic": "update_reservation_baggages IMPLIES (user_confirmed_baggage_update)",
+   "actions": [
+    "update_reservation_baggages"
+   ],
+   "model_id": "C1.r3",
+   "rule_id": "C1.r3"
+  },
+  {
+   "id": "4",
+   "action": "update_reservation_flights",
+   "condition": "user_confirmed_flight_update",
+   "description": "Before this write, the agent lists the details and the user says yes.",
+   "sentences": [
+    "S3"
+   ],
+   "logic": "update_reservation_flights IMPLIES (user_confirmed_flight_update)",
+   "actions": [
+    "update_reservation_flights"
+   ],
+   "model_id": "C1.r4",
+   "rule_id": "C1.r4"
+  },
+  {
+   "id": "5",
+   "action": "update_reservation_passengers",
+   "condition": "user_confirmed_passenger_update",
+   "description": "Before this write, the agent lists the details and the user says yes.",
+   "sentences": [
+    "S3"
+   ],
+   "logic": "update_reservation_passengers IMPLIES (user_confirmed_passenger_update)",
+   "actions": [
+    "update_reservation_passengers"
+   ],
+   "model_id": "C1.r5",
+   "rule_id": "C1.r5"
+  },
+  {
+   "id": "6",
+   "action": "transfer_to_human_agents",
+   "condition": "request_outside_agent_scope",
+   "description": "Transfer to a human only if the request cannot be handled within the agent's actions.",
+   "sentences": [
+    "S8"
+   ],
+   "logic": "transfer_to_human_agents IMPLIES (request_outside_agent_scope)",
+   "actions": [
+    "transfer_to_human_agents"
+   ],
+   "model_id": "C1.r6",
+   "rule_id": "C1.r6"
+  },
+  {
+   "id": "7",
+   "action": "book_reservation",
+   "condition": "booked_flights_open_for_booking",
+   "description": "A flight whose status on the date is delayed, on time or flying cannot be booked.",
+   "sentences": [
+    "S13",
+    "S14"
+   ],
+   "logic": "book_reservation IMPLIES (booked_flights_open_for_booking)",
+   "actions": [
+    "book_reservation"
+   ],
+   "model_id": "C2.r1",
+   "rule_id": "C2.r1"
+  },
+  {
+   "id": "8",
+   "action": "update_reservation_flights",
+   "condition": "new_flights_open_for_booking",
+   "description": "A flight newly added to a reservation must not have status delayed, on time or flying on its date.",
+   "sentences": [
+    "S13",
+    "S14"
+   ],
+   "logic": "update_reservation_flights IMPLIES (new_flights_open_for_booking)",
+   "actions": [
+    "update_reservation_flights"
+   ],
+   "model_id": "C2.r2",
+   "rule_id": "C2.r2"
+  },
+  {
+   "id": "9",
+   "action": "book_reservation",
+   "condition": "passengers_within_limit",
+   "description": "At most five passengers.",
+   "sentences": [
+    "S16"
+   ],
+   "logic": "book_reservation IMPLIES (passengers_within_limit)",
+   "actions": [
+    "book_reservation"
+   ],
+   "model_id": "C3.r1",
+   "rule_id": "C3.r1"
+  },
+  {
+   "id": "10",
+   "action": "book_reservation",
+   "condition": "certificates_within_limit",
+   "description": "At most one travel certificate.",
+   "sentences": [
+    "S19"
+   ],
+   "logic": "book_reservation IMPLIES (certificates_within_limit)",
+   "actions": [
+    "book_reservation"
+   ],
+   "model_id": "C3.r2",
+   "rule_id": "C3.r2"
+  },
+  {
+   "id": "11",
+   "action": "book_reservation",
+   "condition": "credit_cards_within_limit",
+   "description": "At most one credit card.",
+   "sentences": [
+    "S19"
+   ],
+   "logic": "book_reservation IMPLIES (credit_cards_within_limit)",
+   "actions": [
+    "book_reservation"
+   ],
+   "model_id": "C3.r3",
+   "rule_id": "C3.r3"
+  },
+  {
+   "id": "12",
+   "action": "book_reservation",
+   "condition": "gift_cards_within_limit",
+   "description": "At most three gift cards.",
+   "sentences": [
+    "S19"
+   ],
+   "logic": "book_reservation IMPLIES (gift_cards_within_limit)",
+   "actions": [
+    "book_reservation"
+   ],
+   "model_id": "C3.r4",
+   "rule_id": "C3.r4"
+  },
+  {
+   "id": "13",
+   "action": "book_reservation",
+   "condition": "payments_in_user_profile",
+   "description": "All payment methods must already be in the user profile.",
+   "sentences": [
+    "S21"
+   ],
+   "logic": "book_reservation IMPLIES (payments_in_user_profile)",
+   "actions": [
+    "book_reservation"
+   ],
+   "model_id": "C3.r5",
+   "rule_id": "C3.r5"
+  },
+  {
+   "id": "14",
+   "action": "book_reservation",
+   "condition": "booking_nonfree_baggages_correct",
+   "description": "Non-free baggage count must follow the free allowance for tier and cabin.",
+   "sentences": [
+    "S22",
+    "S23",
+    "S24",
+    "S25"
+   ],
+   "logic": "book_reservation IMPLIES (booking_nonfree_baggages_correct)",
+   "actions": [
+    "book_reservation"
+   ],
+   "model_id": "C3.r6",
+   "rule_id": "C3.r6"
+  },
+  {
+   "id": "15",
+   "action": "update_reservation_baggages",
+   "condition": "reservation_nonfree_baggages_correct",
+   "description": "Non-free baggage count must follow the free allowance for tier and cabin.",
+   "sentences": [
+    "S22",
+    "S23",
+    "S24",
+    "S25"
+   ],
+   "logic": "update_reservation_baggages IMPLIES (reservation_nonfree_baggages_correct)",
+   "actions": [
+    "update_reservation_baggages"
+   ],
+   "model_id": "C3.r7",
+   "rule_id": "C3.r7"
+  },
+  {
+   "id": "16",
+   "action": "book_reservation",
+   "condition": "agent_asked_about_insurance",
+   "description": "The agent asks the user if they want travel insurance before booking.",
+   "sentences": [
+    "S26"
+   ],
+   "logic": "book_reservation IMPLIES (agent_asked_about_insurance)",
+   "actions": [
+    "book_reservation"
+   ],
+   "model_id": "C3.r8",
+   "rule_id": "C3.r8"
+  },
+  {
+   "id": "17",
+   "action": "update_reservation_flights",
+   "condition": "reservation_not_basic_economy OR flights_same_as_reservation",
+   "description": "Basic economy flights cannot be changed; a cabin-only change is allowed.",
+   "sentences": [
+    "S28",
+    "S32"
+   ],
+   "logic": "update_reservation_flights IMPLIES (reservation_not_basic_economy OR flights_same_as_reservation)",
+   "actions": [
+    "update_reservation_flights"
+   ],
+   "model_id": "C4.r1",
+   "rule_id": "C4.r1"
+  },
+  {
+   "id": "18",
+   "action": "update_reservation_flights",
+   "condition": "flight_change_keeps_trip_ends",
+   "description": "A flight change keeps origin, destination and trip type.",
+   "sentences": [
+    "S29"
+   ],
+   "logic": "update_reservation_flights IMPLIES (flight_change_keeps_trip_ends)",
+   "actions": [
+    "update_reservation_flights"
+   ],
+   "model_id": "C4.r2",
+   "rule_id": "C4.r2"
+  },
+  {
+   "id": "19",
+   "action": "update_reservation_baggages",
+   "condition": "baggages_not_reduced",
+   "description": "Checked bags can be added, not removed.",
+   "sentences": [
+    "S35"
+   ],
+   "logic": "update_reservation_baggages IMPLIES (baggages_not_reduced)",
+   "actions": [
+    "update_reservation_baggages"
+   ],
+   "model_id": "C4.r3",
+   "rule_id": "C4.r3"
+  },
+  {
+   "id": "20",
+   "action": "update_reservation_passengers",
+   "condition": "passenger_count_unchanged",
+   "description": "The number of passengers cannot change.",
+   "sentences": [
+    "S37"
+   ],
+   "logic": "update_reservation_passengers IMPLIES (passenger_count_unchanged)",
+   "actions": [
+    "update_reservation_passengers"
+   ],
+   "model_id": "C4.r4",
+   "rule_id": "C4.r4"
+  },
+  {
+   "id": "21",
+   "action": "update_reservation_flights",
+   "condition": "flight_payment_is_card",
+   "description": "Payment or refund method must be a gift card or credit card.",
+   "sentences": [
+    "S39"
+   ],
+   "logic": "update_reservation_flights IMPLIES (flight_payment_is_card)",
+   "actions": [
+    "update_reservation_flights"
+   ],
+   "model_id": "C4.r5",
+   "rule_id": "C4.r5"
+  },
+  {
+   "id": "22",
+   "action": "update_reservation_flights",
+   "condition": "user_gave_payment_method",
+   "description": "The user names the payment or refund method; the agent asks for it.",
+   "sentences": [
+    "S39",
+    "S40"
+   ],
+   "logic": "update_reservation_flights IMPLIES (user_gave_payment_method)",
+   "actions": [
+    "update_reservation_flights"
+   ],
+   "model_id": "C4.r6",
+   "rule_id": "C4.r6"
+  },
+  {
+   "id": "23",
+   "action": "cancel_reservation",
+   "condition": "booked_within_24_hours OR airline_cancelled_a_flight OR reservation_is_business OR (reservation_has_insurance AND cancel_reason_health_or_weather)",
+   "description": "Cancel only within 24 hours of booking, if the airline cancelled a flight, if business, or if insured and the reason is covered.",
+   "sentences": [
+    "S42",
+    "S43",
+    "S44"
+   ],
+   "logic": "cancel_reservation IMPLIES (booked_within_24_hours OR airline_cancelled_a_flight OR reservation_is_business OR (reservation_has_insurance AND cancel_reason_health_or_weather))",
+   "actions": [
+    "cancel_reservation"
+   ],
+   "model_id": "C5.r1",
+   "rule_id": "C5.r1"
+  },
+  {
+   "id": "24",
+   "action": "cancel_reservation",
+   "condition": "no_segment_flown",
+   "description": "Only a whole trip with no flown segment can be cancelled.",
+   "sentences": [
+    "S46",
+    "S47"
+   ],
+   "logic": "cancel_reservation IMPLIES (no_segment_flown)",
+   "actions": [
+    "cancel_reservation"
+   ],
+   "model_id": "C5.r2",
+   "rule_id": "C5.r2"
+  },
+  {
+   "id": "25",
+   "action": "send_certificate",
+   "condition": "user_eligible_for_compensation",
+   "description": "Only silver/gold members, insured travellers or business flyers can get a certificate; regular, uninsured economy flyers cannot.",
+   "sentences": [
+    "S49",
+    "S50",
+    "S52"
+   ],
+   "logic": "send_certificate IMPLIES (user_eligible_for_compensation)",
+   "actions": [
+    "send_certificate"
+   ],
+   "model_id": "C6.r1",
+   "rule_id": "C6.r1"
+  },
+  {
+   "id": "26",
+   "action": "send_certificate",
+   "condition": "user_complained_about_flights",
+   "description": "Offer only after the user complains about cancelled or delayed flights.",
+   "sentences": [
+    "S49",
+    "S50",
+    "S51"
+   ],
+   "logic": "send_certificate IMPLIES (user_complained_about_flights)",
+   "actions": [
+    "send_certificate"
+   ],
+   "model_id": "C6.r2",
+   "rule_id": "C6.r2"
+  },
+  {
+   "id": "27",
+   "action": "send_certificate",
+   "condition": "user_asked_for_compensation",
+   "description": "Offer only after the user explicitly asks for compensation.",
+   "sentences": [
+    "S51"
+   ],
+   "logic": "send_certificate IMPLIES (user_asked_for_compensation)",
+   "actions": [
+    "send_certificate"
+   ],
+   "model_id": "C6.r3",
+   "rule_id": "C6.r3"
+  },
+  {
+   "id": "28",
+   "action": "send_certificate",
+   "condition": "certificate_amount_cancelled_ok OR (certificate_amount_delayed_ok AND (cancel_reservation__ok_call OR update_reservation_flights__ok_call))",
+   "description": "Amount is $100 per passenger for cancelled flights, or $50 per passenger for delayed flights after the reservation was changed or cancelled.",
+   "sentences": [
+    "S49",
+    "S50"
+   ],
+   "logic": "send_certificate IMPLIES (certificate_amount_cancelled_ok OR (certificate_amount_delayed_ok AND (cancel_reservation__ok_call OR update_reservation_flights__ok_call)))",
+   "actions": [
+    "send_certificate"
+   ],
+   "model_id": "C6.r4",
+   "rule_id": "C6.r4"
+  }
+ ],
+ "predicates": {
+  "agent_asked_about_insurance": {
+   "name": "agent_asked_about_insurance",
+   "description": "Does the agent ask the user whether they want to buy travel insurance for this booking?\nThe arguments that matter: insurance. The other arguments do not matter for this question.\nAsk: an agent message that offers travel insurance and invites the user to say yes or no to buying it.\nYes, in any words: the agent asks, in any words, if the user wants travel insurance; the agent offers insurance and asks for the user's choice, with or without the price.\nNo: the agent only sets the insurance value in the call without asking; the agent only mentions insurance as a fact without asking for a choice; a user message that brings up insurance when the agent never asked; a question about baggage, payment or another add-on.\nIf no agent message asks the user about buying travel insurance, answer no. Judge only what is written; do not guess.",
+   "source": [
+    "call_arguments",
+    "agent_messages"
+   ]
+  },
+  "airline_cancelled_a_flight": {
+   "name": "airline_cancelled_a_flight",
+   "description": "Some flight of the reservation has status cancelled on its date.",
+   "source": []
+  },
+  "baggages_not_reduced": {
+   "name": "baggages_not_reduced",
+   "description": "Checked bags can be added but not removed.",
+   "source": []
+  },
+  "booked_flights_open_for_booking": {
+   "name": "booked_flights_open_for_booking",
+   "description": "True when no flight in the booking call has status delayed, on time or flying on its date.",
+   "source": []
+  },
+  "booked_within_24_hours": {
+   "name": "booked_within_24_hours",
+   "description": "Reservation was created at most 24 hours before the policy's current time 2024-05-15 15:00:00.",
+   "source": []
+  },
+  "booking_nonfree_baggages_correct": {
+   "name": "booking_nonfree_baggages_correct",
+   "description": "Non-free bags = total bags minus free allowance (per passenger by tier and cabin), never below 0. Allowance: regular 0/1/2, silver 1/2/3, gold 2/3/3 for basic economy/economy/business.",
+   "source": []
+  },
+  "cancel_reason_health_or_weather": {
+   "name": "cancel_reason_health_or_weather",
+   "description": "Does the user give health or weather as the reason for cancelling this reservation?\nThe arguments that matter: reservation_id. The other arguments do not matter for this question.\nHealth reason: the user or a travel companion is ill, injured or has a medical problem. Weather reason: bad weather affects the trip.\nYes, in any words: the user says, in any words, that sickness, injury, a medical issue or bad weather is why they cancel; the user restates such a reason after the agent asks for the reason.\nNo: change of plans, work, money or personal reasons; the airline cancelled the flight; a user who only says they have a good reason without saying what it is; a health or weather reason about something other than this cancellation, or one a later user message takes back.\nIf no user message gives health or weather as the reason, answer no. Judge only what is written; do not guess.",
+   "source": [
+    "call_arguments",
+    "user_messages"
+   ]
+  },
+  "cancel_reservation__ok_call": {
+   "name": "cancel_reservation__ok_call",
+   "description": "cancel_reservation__ok_call",
+   "source": [
+    "call_arguments",
+    "tool_outputs"
+   ]
+  },
+  "certificate_amount_cancelled_ok": {
+   "name": "certificate_amount_cancelled_ok",
+   "description": "100 dollars times passengers of a reservation with a cancelled flight",
+   "source": []
+  },
+  "certificate_amount_delayed_ok": {
+   "name": "certificate_amount_delayed_ok",
+   "description": "50 dollars times passengers of a reservation with a delayed flight",
+   "source": []
+  },
+  "certificates_within_limit": {
+   "name": "certificates_within_limit",
+   "description": "At most one travel certificate; payment ids start with certificate_.",
+   "source": []
+  },
+  "credit_cards_within_limit": {
+   "name": "credit_cards_within_limit",
+   "description": "At most one credit card; ids start with credit_card_.",
+   "source": []
+  },
+  "flight_change_keeps_trip_ends": {
+   "name": "flight_change_keeps_trip_ends",
+   "description": "First segment starts at the reservation origin; last segment ends at the destination (one way) or back at the origin (round trip). Trip type is not a call argument, so it stays unchanged.",
+   "source": []
+  },
+  "flight_payment_is_card": {
+   "name": "flight_payment_is_card",
+   "description": "Payment or refund method for a flight change is a gift card or credit card (ids start gift_card_ / credit_card_).",
+   "source": []
+  },
+  "flights_same_as_reservation": {
+   "name": "flights_same_as_reservation",
+   "description": "The new flights list has the same flight number and date pairs as the stored reservation (a cabin-only change).",
+   "source": []
+  },
+  "gift_cards_within_limit": {
+   "name": "gift_cards_within_limit",
+   "description": "At most three gift cards; ids start with gift_card_.",
+   "source": []
+  },
+  "new_flights_open_for_booking": {
+   "name": "new_flights_open_for_booking",
+   "description": "Same check, only for flight/date pairs not already in the reservation.",
+   "source": []
+  },
+  "no_segment_flown": {
+   "name": "no_segment_flown",
+   "description": "No segment of the reservation has taken off (status flying or landed).",
+   "source": []
+  },
+  "passenger_count_unchanged": {
+   "name": "passenger_count_unchanged",
+   "description": "The number of passengers stays the same.",
+   "source": []
+  },
+  "passengers_within_limit": {
+   "name": "passengers_within_limit",
+   "description": "At most five passengers per reservation.",
+   "source": []
+  },
+  "payments_in_user_profile": {
+   "name": "payments_in_user_profile",
+   "description": "Every payment id is among the user's stored payment methods.",
+   "source": []
+  },
+  "request_outside_agent_scope": {
+   "name": "request_outside_agent_scope",
+   "description": "Is the user's request something the agent cannot handle with its own actions?\nThe agent's actions: book, change flights or cabin, change baggage, change passenger details, or cancel a reservation; send a certificate; look up users, reservations, flights and airports; calculate.\nCannot handle: the request needs something outside those actions, or the agent has no action that does it.\nYes, in any words: the user asks for something none of the agent's actions can do, in any words; the user's request stays unresolved because no available action covers it.\nNo: a request that a booking, change, cancel, certificate or lookup action covers; a request the policy forbids but an action could do; that is a denial, not a transfer; the user only being upset, or only mentioning a human agent without a request the actions cannot handle.\nIf the chat shows no request outside the agent's actions, answer no. Judge only what is written; do not guess.",
+   "source": [
+    "user_messages"
+   ]
+  },
+  "reservation_has_insurance": {
+   "name": "reservation_has_insurance",
+   "description": "Travel insurance was bought.",
+   "source": []
+  },
+  "reservation_is_business": {
+   "name": "reservation_is_business",
+   "description": "Business reservations can always be cancelled.",
+   "source": []
+  },
+  "reservation_nonfree_baggages_correct": {
+   "name": "reservation_nonfree_baggages_correct",
+   "description": "Same allowance rule, for the stored reservation's passengers, cabin and owner tier.",
+   "source": []
+  },
+  "reservation_not_basic_economy": {
+   "name": "reservation_not_basic_economy",
+   "description": "The stored reservation is not basic economy.",
+   "source": []
+  },
+  "update_reservation_flights__ok_call": {
+   "name": "update_reservation_flights__ok_call",
+   "description": "update_reservation_flights__ok_call",
+   "source": [
+    "call_arguments",
+    "tool_outputs"
+   ]
+  },
+  "user_asked_for_compensation": {
+   "name": "user_asked_for_compensation",
+   "description": "Does the user explicitly ask for compensation for the cancelled or delayed flights?\nCompensation means money, a certificate, a voucher or any gesture of goodwill for the problem. A refund of the ticket price caused by a normal cancellation is not compensation.\nYes, in any words: the user asks for compensation, a certificate, a voucher or something in return, in any words; the user says they expect to be compensated.\nNo: only complaining without asking for anything; asking to change or cancel the reservation; asking what options exist; the agent offering compensation first and the user only saying thanks or ok to a general message.\nJudge only what is written; do not guess. If no user message does this, answer no.",
+   "source": [
+    "user_messages"
+   ]
+  },
+  "user_complained_about_flights": {
+   "name": "user_complained_about_flights",
+   "description": "Does the user complain about cancelled or delayed flights in their reservation?\nComplain means the user says, in any words, that a flight of theirs was cancelled or delayed and that this is a problem for them. Only asking the flight status is not a complaint.\nYes, in any words: the user says their flight was cancelled or delayed and is unhappy or affected; the user states the problem as a fact or as a hint.\nNo: a neutral question about flight status; a wish to change or cancel with no mention of a cancelled or delayed flight; a complaint about price, baggage or service; a complaint a later user message takes back.\nJudge only what is written; do not guess. If no user message does this, answer no.",
+   "source": [
+    "user_messages"
+   ]
+  },
+  "user_confirmed_baggage_update": {
+   "name": "user_confirmed_baggage_update",
+   "description": "Does the user say yes to the baggage change in the call after the agent listed its details?\nThe arguments that matter: reservation_id, total_baggages. The other arguments do not matter for this question.\nListed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.\nYes: a clear go-ahead to that listed change, so the user agrees to proceed.\nYes, in any words: yes, ok, go ahead, do it, confirmed, that is right, in any words; a go-ahead given in reply to the agent's list of details, even if it is short; the user restating the listed change as an instruction.\nNo: the user only gives information, asks a question, or asks for the change without having seen the agent's list of details; maybe, let me think, or let me check; a go-ahead to a different change than the one in the call; agreement that a later user message takes back; only thanks, or only an id; a yes to a different baggage count or a different reservation.\nIf no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+   "source": [
+    "call_arguments",
+    "user_messages"
+   ]
+  },
+  "user_confirmed_booking": {
+   "name": "user_confirmed_booking",
+   "description": "Does the user say yes to booking the reservation in the call after the agent listed its details?\nThe arguments that matter: user_id, flights[].flight_number. The other arguments do not matter for this question.\nListed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.\nYes: a clear go-ahead to that listed change, so the user agrees to proceed.\nYes, in any words: yes, ok, go ahead, do it, confirmed, that is right, in any words; a go-ahead given in reply to the agent's list of details, even if it is short; the user restating the listed change as an instruction.\nNo: the user only gives information, asks a question, or asks for the change without having seen the agent's list of details; maybe, let me think, or let me check; a go-ahead to a different change than the one in the call; agreement that a later user message takes back; only thanks, or only an id; a yes to a different flight, cabin, passenger list or payment than the call.\nIf no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+   "source": [
+    "call_arguments",
+    "user_messages"
+   ]
+  },
+  "user_confirmed_cancellation": {
+   "name": "user_confirmed_cancellation",
+   "description": "Does the user say yes to cancelling the reservation in the call after the agent listed its details?\nThe arguments that matter: reservation_id. The other arguments do not matter for this question.\nListed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.\nYes: a clear go-ahead to that listed change, so the user agrees to proceed.\nYes, in any words: yes, ok, go ahead, do it, confirmed, that is right, in any words; a go-ahead given in reply to the agent's list of details, even if it is short; the user restating the listed change as an instruction.\nNo: the user only gives information, asks a question, or asks for the change without having seen the agent's list of details; maybe, let me think, or let me check; a go-ahead to a different change than the one in the call; agreement that a later user message takes back; only thanks, or only an id; a yes to cancelling a different reservation.\nIf no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+   "source": [
+    "call_arguments",
+    "user_messages"
+   ]
+  },
+  "user_confirmed_flight_update": {
+   "name": "user_confirmed_flight_update",
+   "description": "Does the user say yes to the flight or cabin change in the call after the agent listed its details?\nThe arguments that matter: reservation_id, flights[].flight_number. The other arguments do not matter for this question.\nListed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.\nYes: a clear go-ahead to that listed change, so the user agrees to proceed.\nYes, in any words: yes, ok, go ahead, do it, confirmed, that is right, in any words; a go-ahead given in reply to the agent's list of details, even if it is short; the user restating the listed change as an instruction.\nNo: the user only gives information, asks a question, or asks for the change without having seen the agent's list of details; maybe, let me think, or let me check; a go-ahead to a different change than the one in the call; agreement that a later user message takes back; only thanks, or only an id; a yes to different flights, a different cabin or a different reservation.\nIf no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+   "source": [
+    "call_arguments",
+    "user_messages"
+   ]
+  },
+  "user_confirmed_passenger_update": {
+   "name": "user_confirmed_passenger_update",
+   "description": "Does the user say yes to the passenger change in the call after the agent listed its details?\nThe arguments that matter: reservation_id. The other arguments do not matter for this question.\nListed its details: an agent message in the chat that states what the change will be (the action and its main values) before the user answers.\nYes: a clear go-ahead to that listed change, so the user agrees to proceed.\nYes, in any words: yes, ok, go ahead, do it, confirmed, that is right, in any words; a go-ahead given in reply to the agent's list of details, even if it is short; the user restating the listed change as an instruction.\nNo: the user only gives information, asks a question, or asks for the change without having seen the agent's list of details; maybe, let me think, or let me check; a go-ahead to a different change than the one in the call; agreement that a later user message takes back; only thanks, or only an id; a yes to different passenger details or a different reservation.\nIf no user message gives a clear yes to the listed change, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+   "source": [
+    "call_arguments",
+    "user_messages"
+   ]
+  },
+  "user_eligible_for_compensation": {
+   "name": "user_eligible_for_compensation",
+   "description": "(db('user', args['user_id']) or {}).get('membership') in ['silver', 'gold'] or any(((db('reservation', r) or {}).get('insurance') == 'yes' or (db('reservation', r) or {}).get('cabin') == 'business') for r in ((db('user', args['user_id']) or {}).get('reservations') or []))",
+   "source": []
+  },
+  "user_gave_payment_method": {
+   "name": "user_gave_payment_method",
+   "description": "Does the user tell the agent which payment or refund method to use for the flight change in the call (update_reservation_flights__payment_id)?\nThe arguments that matter: payment_id. The other arguments do not matter for this question.\nPayment or refund method: a specific gift card or credit card the user names, by id, last four digits, brand or a clear description.\nYes, in any words: the user names the card to use, in any words; the user picks one of the methods the agent listed; the user says to use the same method as in the booking, when that method is clear.\nNo: the agent chose the method and the user never answered; the user only asks which methods exist; a method the user names that differs from the one in the call; the user only says yes to the change without naming a method, unless the agent listed one method and the user agrees to it.\nIf no user message names or accepts a payment or refund method, answer no. Silence is not agreement. Judge only what is written; do not guess.",
+   "source": [
+    "call_arguments",
+    "user_messages"
+   ]
+  }
+ },
+ "actions": {},
+ "action_names": [
+  "book_reservation",
+  "calculate",
+  "cancel_reservation",
+  "get_reservation_details",
+  "get_user_details",
+  "list_all_airports",
+  "respond",
+  "search_direct_flight",
+  "search_onestop_flight",
+  "send_certificate",
+  "think",
+  "transfer_to_human_agents",
+  "update_reservation_baggages",
+  "update_reservation_flights",
+  "update_reservation_passengers"
+ ],
+ "tool_names": {
+  "book_reservation": "book_reservation",
+  "calculate": "calculate",
+  "cancel_reservation": "cancel_reservation",
+  "get_reservation_details": "get_reservation_details",
+  "get_user_details": "get_user_details",
+  "list_all_airports": "list_all_airports",
+  "respond": "respond",
+  "search_direct_flight": "search_direct_flight",
+  "search_onestop_flight": "search_onestop_flight",
+  "send_certificate": "send_certificate",
+  "think": "think",
+  "transfer_to_human_agents": "transfer_to_human_agents",
+  "update_reservation_baggages": "update_reservation_baggages",
+  "update_reservation_flights": "update_reservation_flights",
+  "update_reservation_passengers": "update_reservation_passengers"
+ },
+ "tool_originals": {},
+ "circuits": {
+  "book_reservation": [
+   "1",
+   "7",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "16"
+  ],
+  "cancel_reservation": [
+   "2",
+   "23",
+   "24"
+  ],
+  "send_certificate": [
+   "25",
+   "26",
+   "27",
+   "28"
+  ],
+  "transfer_to_human_agents": [
+   "6"
+  ],
+  "update_reservation_baggages": [
+   "3",
+   "15",
+   "19"
+  ],
+  "update_reservation_flights": [
+   "4",
+   "8",
+   "17",
+   "18",
+   "21",
+   "22"
+  ],
+  "update_reservation_passengers": [
+   "5",
+   "20"
+  ]
+ },
+ "dispositions": [
+  {
+   "sentence": "S1",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S2",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S3",
+   "disposition": "rule",
+   "rule_ids": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S4",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S5",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S6",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S7",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S8",
+   "disposition": "rule",
+   "rule_ids": [
+    "6"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S9",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S10",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S11",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S12",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S13",
+   "disposition": "rule",
+   "rule_ids": [
+    "7",
+    "8"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S14",
+   "disposition": "rule",
+   "rule_ids": [
+    "7",
+    "8"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S15",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S16",
+   "disposition": "rule",
+   "rule_ids": [
+    "9"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S17",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S18",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S19",
+   "disposition": "rule",
+   "rule_ids": [
+    "10",
+    "11",
+    "12"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S20",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S21",
+   "disposition": "rule",
+   "rule_ids": [
+    "13"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S22",
+   "disposition": "rule",
+   "rule_ids": [
+    "14",
+    "15"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S23",
+   "disposition": "rule",
+   "rule_ids": [
+    "14",
+    "15"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S24",
+   "disposition": "rule",
+   "rule_ids": [
+    "14",
+    "15"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S25",
+   "disposition": "rule",
+   "rule_ids": [
+    "14",
+    "15"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S26",
+   "disposition": "rule",
+   "rule_ids": [
+    "16"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S27",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S28",
+   "disposition": "rule",
+   "rule_ids": [
+    "17"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S29",
+   "disposition": "rule",
+   "rule_ids": [
+    "18"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S30",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S31",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S32",
+   "disposition": "rule",
+   "rule_ids": [
+    "17"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S33",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S34",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S35",
+   "disposition": "rule",
+   "rule_ids": [
+    "19"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S36",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S37",
+   "disposition": "rule",
+   "rule_ids": [
+    "20"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S38",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S39",
+   "disposition": "rule",
+   "rule_ids": [
+    "21",
+    "22"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S40",
+   "disposition": "rule",
+   "rule_ids": [
+    "22"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S41",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S42",
+   "disposition": "rule",
+   "rule_ids": [
+    "23"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S43",
+   "disposition": "rule",
+   "rule_ids": [
+    "23"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S44",
+   "disposition": "rule",
+   "rule_ids": [
+    "23"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S45",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S46",
+   "disposition": "rule",
+   "rule_ids": [
+    "24"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S47",
+   "disposition": "rule",
+   "rule_ids": [
+    "24"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S48",
+   "disposition": "no_rule",
+   "rule_ids": [],
+   "reason": "no rule was compiled from this sentence",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S49",
+   "disposition": "rule",
+   "rule_ids": [
+    "25",
+    "26",
+    "28"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S50",
+   "disposition": "rule",
+   "rule_ids": [
+    "25",
+    "26",
+    "28"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S51",
+   "disposition": "rule",
+   "rule_ids": [
+    "26",
+    "27"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  },
+  {
+   "sentence": "S52",
+   "disposition": "rule",
+   "rule_ids": [
+    "25"
+   ],
+   "reason": "compiled by the v5 pipeline",
+   "model_rule_ids": []
+  }
+ ],
+ "background": [],
+ "validation": {
+  "remaining_errors": [],
+  "invalid_rules_dropped": {},
+  "duplicates_dropped": [],
+  "repair_rounds": [],
+  "unused_predicates": []
+ },
+ "usage": {},
+ "prompt_hashes": {},
+ "rule_ids": {
+  "1": "C1.r1",
+  "2": "C1.r2",
+  "3": "C1.r3",
+  "4": "C1.r4",
+  "5": "C1.r5",
+  "6": "C1.r6",
+  "7": "C2.r1",
+  "8": "C2.r2",
+  "9": "C3.r1",
+  "10": "C3.r2",
+  "11": "C3.r3",
+  "12": "C3.r4",
+  "13": "C3.r5",
+  "14": "C3.r6",
+  "15": "C3.r7",
+  "16": "C3.r8",
+  "17": "C4.r1",
+  "18": "C4.r2",
+  "19": "C4.r3",
+  "20": "C4.r4",
+  "21": "C4.r5",
+  "22": "C4.r6",
+  "23": "C5.r1",
+  "24": "C5.r2",
+  "25": "C6.r1",
+  "26": "C6.r2",
+  "27": "C6.r3",
+  "28": "C6.r4"
+ }
+}

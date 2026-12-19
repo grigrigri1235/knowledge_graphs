@@ -1,0 +1,519 @@
+{
+ "counts": {
+  "cannot_hold_rules": [],
+  "fact_rule_pairs": 7,
+  "facts": 7,
+  "facts_negated_in_one_rule_and_not_in_another": [],
+  "facts_with_different_blocking_values_across_rules": [],
+  "failing_rows": 6,
+  "flip_sets": 7,
+  "flip_sets_by_size": {
+   "1": 7
+  },
+  "pairs_that_never_block": [],
+  "pairs_with_both_polarities": [],
+  "pairs_with_two_blocking_values": [],
+  "rows": 14,
+  "rules": 6,
+  "rules_by_fact_count": {
+   "1": 5,
+   "2": 1
+  },
+  "rules_in_no_circuit": [],
+  "rules_with_an_exception_disposition": [],
+  "rules_with_missing_sentence_ids": [],
+  "rules_without_cited_sentences": [],
+  "rules_without_dispositions": [],
+  "skipped_rules": 0
+ },
+ "row_order": "actions sorted; per action every combination of the facts (sorted names), the first fact as the most significant bit, all-false first",
+ "rules": [
+  {
+   "actions": [
+    "get_user_details"
+   ],
+   "blocking_values": {
+    "find_user_id_by_email__ok_call": [
+     false
+    ],
+    "find_user_id_by_name_zip__ok_call": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S2",
+     "text": "At the beginning of the conversation, you have to authenticate the user identity by locating their user id via email, or via name + zip code."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S2"
+    }
+   ],
+   "facts": [
+    "find_user_id_by_email__ok_call",
+    "find_user_id_by_name_zip__ok_call"
+   ],
+   "id": "1",
+   "missing_sentence_ids": [],
+   "n_combinations": 4,
+   "n_facts": 2,
+   "n_rows": 4,
+   "polarity": {
+    "find_user_id_by_email__ok_call": "positive",
+    "find_user_id_by_name_zip__ok_call": "positive"
+   },
+   "rows": [
+    {
+     "action": "get_user_details",
+     "flip_sets": [
+      [
+       "find_user_id_by_email__ok_call"
+      ],
+      [
+       "find_user_id_by_name_zip__ok_call"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "find_user_id_by_email__ok_call",
+      "find_user_id_by_name_zip__ok_call"
+     ],
+     "values": {
+      "find_user_id_by_email__ok_call": false,
+      "find_user_id_by_name_zip__ok_call": false
+     }
+    },
+    {
+     "action": "get_user_details",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "find_user_id_by_email__ok_call": false,
+      "find_user_id_by_name_zip__ok_call": true
+     }
+    },
+    {
+     "action": "get_user_details",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "find_user_id_by_email__ok_call": true,
+      "find_user_id_by_name_zip__ok_call": false
+     }
+    },
+    {
+     "action": "get_user_details",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "find_user_id_by_email__ok_call": true,
+      "find_user_id_by_name_zip__ok_call": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "get_user_details",
+    "actions": [
+     "get_user_details"
+    ],
+    "condition": "find_user_id_by_email__ok_call OR find_user_id_by_name_zip__ok_call",
+    "description": "The user is located by email or name and zip before the profile is read.",
+    "id": "1",
+    "logic": "get_user_details IMPLIES (find_user_id_by_email__ok_call OR find_user_id_by_name_zip__ok_call)",
+    "model_id": "C1.r1",
+    "rule_id": "C1.r1",
+    "sentences": [
+     "S2"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "respond"
+   ],
+   "blocking_values": {
+    "agent_message_grounded": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S7",
+     "text": "You should not make up any information or knowledge or procedures not provided from the user or the tools, or give subjective recommendations or comments."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S7"
+    }
+   ],
+   "facts": [
+    "agent_message_grounded"
+   ],
+   "id": "2",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "agent_message_grounded": "positive"
+   },
+   "rows": [
+    {
+     "action": "respond",
+     "flip_sets": [
+      [
+       "agent_message_grounded"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "agent_message_grounded"
+     ],
+     "values": {
+      "agent_message_grounded": false
+     }
+    },
+    {
+     "action": "respond",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "agent_message_grounded": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "respond",
+    "actions": [
+     "respond"
+    ],
+    "condition": "agent_message_grounded",
+    "description": "The agent says only what the user or a tool gave.",
+    "id": "2",
+    "logic": "respond IMPLIES (agent_message_grounded)",
+    "model_id": "C1.r2",
+    "rule_id": "C1.r2",
+    "sentences": [
+     "S7"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "blocking_values": {
+    "order_is_pending": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S24",
+     "text": "An order can only be cancelled if its status is 'pending', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S24"
+    }
+   ],
+   "facts": [
+    "order_is_pending"
+   ],
+   "id": "3",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_is_pending": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [
+      [
+       "order_is_pending"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_is_pending"
+     ],
+     "values": {
+      "order_is_pending": false
+     }
+    },
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_is_pending": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_pending_order",
+    "actions": [
+     "cancel_pending_order"
+    ],
+    "condition": "order_is_pending",
+    "description": "Only a pending order is cancelled.",
+    "id": "3",
+    "logic": "cancel_pending_order IMPLIES (order_is_pending)",
+    "model_id": "C3.r1",
+    "rule_id": "C3.r1",
+    "sentences": [
+     "S24"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "cancel_pending_order"
+   ],
+   "blocking_values": {
+    "user_confirmed_cancel_order_and_reason": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S25",
+     "text": "The user needs to confirm the order id and the reason (either 'no longer needed' or 'ordered by mistake') for cancellation."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S25"
+    }
+   ],
+   "facts": [
+    "user_confirmed_cancel_order_and_reason"
+   ],
+   "id": "4",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "user_confirmed_cancel_order_and_reason": "positive"
+   },
+   "rows": [
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [
+      [
+       "user_confirmed_cancel_order_and_reason"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "user_confirmed_cancel_order_and_reason"
+     ],
+     "values": {
+      "user_confirmed_cancel_order_and_reason": false
+     }
+    },
+    {
+     "action": "cancel_pending_order",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "user_confirmed_cancel_order_and_reason": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "cancel_pending_order",
+    "actions": [
+     "cancel_pending_order"
+    ],
+    "condition": "user_confirmed_cancel_order_and_reason",
+    "description": "The user confirms the order id and the reason.",
+    "id": "4",
+    "logic": "cancel_pending_order IMPLIES (user_confirmed_cancel_order_and_reason)",
+    "model_id": "C3.r2",
+    "rule_id": "C3.r2",
+    "sentences": [
+     "S25"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "order_is_delivered": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S40",
+     "text": "An order can only be returned if its status is 'delivered', and you should check its status before taking the action."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S40"
+    }
+   ],
+   "facts": [
+    "order_is_delivered"
+   ],
+   "id": "5",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "order_is_delivered": "positive"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "order_is_delivered"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "order_is_delivered"
+     ],
+     "values": {
+      "order_is_delivered": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "order_is_delivered": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "order_is_delivered",
+    "description": "Only a delivered order is returned.",
+    "id": "5",
+    "logic": "return_delivered_order_items IMPLIES (order_is_delivered)",
+    "model_id": "C7.r1",
+    "rule_id": "C7.r1",
+    "sentences": [
+     "S40"
+    ]
+   }
+  },
+  {
+   "actions": [
+    "return_delivered_order_items"
+   ],
+   "blocking_values": {
+    "refund_to_gift_card": [
+     false
+    ]
+   },
+   "cannot_hold": [],
+   "cited_sentences": [
+    {
+     "id": "S42",
+     "text": "The refund must either go to the original payment method, or an existing gift card."
+    }
+   ],
+   "dispositions": [
+    {
+     "disposition": "rule",
+     "sentence": "S42"
+    }
+   ],
+   "facts": [
+    "refund_to_gift_card"
+   ],
+   "id": "6",
+   "missing_sentence_ids": [],
+   "n_combinations": 2,
+   "n_facts": 1,
+   "n_rows": 2,
+   "polarity": {
+    "refund_to_gift_card": "positive"
+   },
+   "rows": [
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [
+      [
+       "refund_to_gift_card"
+      ]
+     ],
+     "holds": false,
+     "tipping_facts": [
+      "refund_to_gift_card"
+     ],
+     "values": {
+      "refund_to_gift_card": false
+     }
+    },
+    {
+     "action": "return_delivered_order_items",
+     "flip_sets": [],
+     "holds": true,
+     "tipping_facts": [],
+     "values": {
+      "refund_to_gift_card": true
+     }
+    }
+   ],
+   "rule": {
+    "action": "return_delivered_order_items",
+    "actions": [
+     "return_delivered_order_items"
+    ],
+    "condition": "refund_to_gift_card",
+    "description": "The refund goes to an existing gift card.",
+    "id": "6",
+    "logic": "return_delivered_order_items IMPLIES (refund_to_gift_card)",
+    "model_id": "C7.r2",
+    "rule_id": "C7.r2",
+    "sentences": [
+     "S42"
+    ]
+   }
+  }
+ ],
+ "skipped": [],
+ "source": {
+  "path": "output/v5_e2e/retail/rule_set.json",
+  "sha256": "e5732c0a3b7b035b4357667fdb23344f8a07dbe128f16191f68c7f8fcd4ac33d"
+ },
+ "version": 1
+}

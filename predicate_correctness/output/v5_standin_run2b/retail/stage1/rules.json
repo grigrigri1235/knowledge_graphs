@@ -1,0 +1,588 @@
+[
+  {
+    "id": "C1.r1",
+    "action": "get_user_details",
+    "condition": "user_authenticated",
+    "sentences": [
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "chunk_id": "C1",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r2",
+    "action": "get_order_details",
+    "condition": "user_authenticated",
+    "sentences": [
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "chunk_id": "C1",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r3",
+    "action": "get_product_details",
+    "condition": "user_authenticated",
+    "sentences": [
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "chunk_id": "C1",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r4",
+    "action": "list_all_product_types",
+    "condition": "user_authenticated",
+    "sentences": [
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "chunk_id": "C1",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r5",
+    "action": "cancel_pending_order",
+    "condition": "user_authenticated",
+    "sentences": [
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "chunk_id": "C1",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r6",
+    "action": "exchange_delivered_order_items",
+    "condition": "user_authenticated",
+    "sentences": [
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "chunk_id": "C1",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r7",
+    "action": "modify_pending_order_address",
+    "condition": "user_authenticated",
+    "sentences": [
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "chunk_id": "C1",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r8",
+    "action": "modify_pending_order_items",
+    "condition": "user_authenticated",
+    "sentences": [
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "chunk_id": "C1",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r9",
+    "action": "modify_pending_order_payment",
+    "condition": "user_authenticated",
+    "sentences": [
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "chunk_id": "C1",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r10",
+    "action": "modify_user_address",
+    "condition": "user_authenticated",
+    "sentences": [
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "chunk_id": "C1",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r11",
+    "action": "return_delivered_order_items",
+    "condition": "user_authenticated",
+    "sentences": [
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "chunk_id": "C1",
+    "description": "The user must be authenticated (user id found by email or by name + zip) before this step, even if the user gave a user id.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r12",
+    "action": "cancel_pending_order",
+    "condition": "user_confirmed_pending_action",
+    "sentences": [
+      "S6"
+    ],
+    "chunk_id": "C1",
+    "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r13",
+    "action": "exchange_delivered_order_items",
+    "condition": "user_confirmed_pending_action",
+    "sentences": [
+      "S6"
+    ],
+    "chunk_id": "C1",
+    "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r14",
+    "action": "modify_pending_order_address",
+    "condition": "user_confirmed_pending_action",
+    "sentences": [
+      "S6"
+    ],
+    "chunk_id": "C1",
+    "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r15",
+    "action": "modify_pending_order_items",
+    "condition": "user_confirmed_pending_action",
+    "sentences": [
+      "S6"
+    ],
+    "chunk_id": "C1",
+    "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r16",
+    "action": "modify_pending_order_payment",
+    "condition": "user_confirmed_pending_action",
+    "sentences": [
+      "S6"
+    ],
+    "chunk_id": "C1",
+    "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r17",
+    "action": "modify_user_address",
+    "condition": "user_confirmed_pending_action",
+    "sentences": [
+      "S6"
+    ],
+    "chunk_id": "C1",
+    "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r18",
+    "action": "return_delivered_order_items",
+    "condition": "user_confirmed_pending_action",
+    "sentences": [
+      "S6"
+    ],
+    "chunk_id": "C1",
+    "description": "Before this update, the user must explicitly confirm (yes) the action detail.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r19",
+    "action": "respond",
+    "condition": "reply_neutral",
+    "sentences": [
+      "S7"
+    ],
+    "chunk_id": "C1",
+    "description": "The agent must not give subjective recommendations or comments.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C1.r20",
+    "action": "transfer_to_human_agents",
+    "condition": "request_outside_agent_scope",
+    "sentences": [
+      "S10"
+    ],
+    "chunk_id": "C1",
+    "description": "Transfer to a human only when the request cannot be handled within the agent's actions.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C2.r1",
+    "action": "cancel_pending_order",
+    "condition": "order_open_for_action",
+    "sentences": [
+      "S21"
+    ],
+    "chunk_id": "C2",
+    "description": "Action is only allowed on an order that is pending or delivered.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C2.r2",
+    "action": "exchange_delivered_order_items",
+    "condition": "order_open_for_action",
+    "sentences": [
+      "S21"
+    ],
+    "chunk_id": "C2",
+    "description": "Action is only allowed on an order that is pending or delivered.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C2.r3",
+    "action": "modify_pending_order_address",
+    "condition": "order_open_for_action",
+    "sentences": [
+      "S21"
+    ],
+    "chunk_id": "C2",
+    "description": "Action is only allowed on an order that is pending or delivered.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C2.r4",
+    "action": "modify_pending_order_items",
+    "condition": "order_open_for_action",
+    "sentences": [
+      "S21"
+    ],
+    "chunk_id": "C2",
+    "description": "Action is only allowed on an order that is pending or delivered.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C2.r5",
+    "action": "modify_pending_order_payment",
+    "condition": "order_open_for_action",
+    "sentences": [
+      "S21"
+    ],
+    "chunk_id": "C2",
+    "description": "Action is only allowed on an order that is pending or delivered.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C2.r6",
+    "action": "return_delivered_order_items",
+    "condition": "order_open_for_action",
+    "sentences": [
+      "S21"
+    ],
+    "chunk_id": "C2",
+    "description": "Action is only allowed on an order that is pending or delivered.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C2.r7",
+    "action": "exchange_delivered_order_items",
+    "condition": "NOT exchange_delivered_order_items__order_id_ok_call",
+    "sentences": [
+      "S22"
+    ],
+    "chunk_id": "C2",
+    "description": "The exchange tool can only be called once for an order.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C2.r8",
+    "action": "modify_pending_order_items",
+    "condition": "NOT modify_pending_order_items__order_id_ok_call",
+    "sentences": [
+      "S22"
+    ],
+    "chunk_id": "C2",
+    "description": "The modify-items tool can only be called once for an order.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C3.r1",
+    "action": "cancel_pending_order",
+    "condition": "order_is_pending",
+    "sentences": [
+      "S24"
+    ],
+    "chunk_id": "C3",
+    "description": "Only an order whose status is 'pending' can be cancelled.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C3.r2",
+    "action": "cancel_pending_order",
+    "condition": "get_order_details__order_id_ok_call",
+    "sentences": [
+      "S24"
+    ],
+    "chunk_id": "C3",
+    "description": "The order status must be checked (get_order_details on this order) before cancelling.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C3.r3",
+    "action": "cancel_pending_order",
+    "condition": "user_confirmed_cancel_order_id",
+    "sentences": [
+      "S25"
+    ],
+    "chunk_id": "C3",
+    "description": "The user must confirm the order id to cancel.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C3.r4",
+    "action": "cancel_pending_order",
+    "condition": "user_confirmed_cancel_reason",
+    "sentences": [
+      "S25"
+    ],
+    "chunk_id": "C3",
+    "description": "The user must confirm the cancellation reason.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C4.r1",
+    "action": "modify_pending_order_address",
+    "condition": "order_is_pending",
+    "sentences": [
+      "S27"
+    ],
+    "chunk_id": "C4",
+    "description": "Only an order whose status is 'pending' can be modified.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C4.r2",
+    "action": "modify_pending_order_address",
+    "condition": "get_order_details__order_id_ok_call",
+    "sentences": [
+      "S27"
+    ],
+    "chunk_id": "C4",
+    "description": "The order status must be checked (get_order_details on this order) before modifying.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C4.r3",
+    "action": "modify_pending_order_payment",
+    "condition": "order_is_pending",
+    "sentences": [
+      "S27"
+    ],
+    "chunk_id": "C4",
+    "description": "Only an order whose status is 'pending' can be modified.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C4.r4",
+    "action": "modify_pending_order_payment",
+    "condition": "get_order_details__order_id_ok_call",
+    "sentences": [
+      "S27"
+    ],
+    "chunk_id": "C4",
+    "description": "The order status must be checked (get_order_details on this order) before modifying.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C4.r5",
+    "action": "modify_pending_order_items",
+    "condition": "order_is_pending",
+    "sentences": [
+      "S27"
+    ],
+    "chunk_id": "C4",
+    "description": "Only an order whose status is 'pending' can be modified.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C4.r6",
+    "action": "modify_pending_order_items",
+    "condition": "get_order_details__order_id_ok_call",
+    "sentences": [
+      "S27"
+    ],
+    "chunk_id": "C4",
+    "description": "The order status must be checked (get_order_details on this order) before modifying.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C6.r4",
+    "action": "modify_pending_order_items",
+    "condition": "user_confirmed_all_items_provided",
+    "sentences": [
+      "S35"
+    ],
+    "chunk_id": "C6",
+    "description": "The user must confirm they have provided all items to be modified.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C7.r1",
+    "action": "return_delivered_order_items",
+    "condition": "order_is_delivered",
+    "sentences": [
+      "S40"
+    ],
+    "chunk_id": "C7",
+    "description": "Only an order whose status is 'delivered' can be returned.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C7.r2",
+    "action": "return_delivered_order_items",
+    "condition": "get_order_details__order_id_ok_call",
+    "sentences": [
+      "S40"
+    ],
+    "chunk_id": "C7",
+    "description": "The order status must be checked (get_order_details on this order) before returning.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C7.r3",
+    "action": "return_delivered_order_items",
+    "condition": "user_confirmed_return_order_id",
+    "sentences": [
+      "S41"
+    ],
+    "chunk_id": "C7",
+    "description": "The user must confirm the order id to return.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C7.r4",
+    "action": "return_delivered_order_items",
+    "condition": "user_confirmed_return_items",
+    "sentences": [
+      "S41"
+    ],
+    "chunk_id": "C7",
+    "description": "The user must confirm the list of items to return.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C7.r5",
+    "action": "return_delivered_order_items",
+    "condition": "user_confirmed_return_refund_method",
+    "sentences": [
+      "S41"
+    ],
+    "chunk_id": "C7",
+    "description": "The user must confirm the payment method to receive the refund.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C8.r1",
+    "action": "exchange_delivered_order_items",
+    "condition": "order_is_delivered",
+    "sentences": [
+      "S44"
+    ],
+    "chunk_id": "C8",
+    "description": "Only an order whose status is 'delivered' can be exchanged.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C8.r2",
+    "action": "exchange_delivered_order_items",
+    "condition": "get_order_details__order_id_ok_call",
+    "sentences": [
+      "S44"
+    ],
+    "chunk_id": "C8",
+    "description": "The order status must be checked (get_order_details on this order) before exchanging.",
+    "exception_of": null,
+    "exception_subtype": null
+  },
+  {
+    "id": "C8.r3",
+    "action": "exchange_delivered_order_items",
+    "condition": "user_confirmed_all_exchange_items_provided",
+    "sentences": [
+      "S45"
+    ],
+    "chunk_id": "C8",
+    "description": "The user must confirm they have provided all items to be exchanged.",
+    "exception_of": null,
+    "exception_subtype": null
+  }
+]

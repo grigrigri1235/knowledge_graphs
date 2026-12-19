@@ -1,0 +1,35 @@
+{
+  "domain": "airline",
+  "status": "complete",
+  "rules": 30,
+  "facts": 27,
+  "questions": 5,
+  "helpers": 3,
+  "drops": {
+    "chunk": 0,
+    "rule": 0,
+    "code_item": 0,
+    "question_item": 0,
+    "subtype": 0,
+    "helper_item": 0,
+    "no_rule_reason": 0
+  },
+  "unexpected_drops": 0,
+  "dropped_rules": [],
+  "stubs": [],
+  "stub_rate": 0.0,
+  "rules_reaching_stub": 0.0,
+  "max_stub_rate": 10.0,
+  "failed": false,
+  "warnings": {
+    "wording": 0,
+    "field": 0
+  },
+  "lost_sentences": [],
+  "unknown_effect_tools": [
+    "send_certificate",
+    "transfer_to_human_agents"
+  ],
+  "problems": [],
+  "compiled_dir": "/home/azureuser/code_projects/predicate_correctness/output/v5_standin_run2/airline/compiled"
+}
