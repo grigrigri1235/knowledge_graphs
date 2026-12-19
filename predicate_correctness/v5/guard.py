@@ -284,18 +284,15 @@ class Guard:
                 if action not in known:
                     problems.append(f"circuit {action!r}: not an O action name")
         # F4-3: a circuit key must also be a tool of compiled.o, else the real tool's
-        # calls never select it and get `no_rule` allows. A fake O without `tools`
-        # (tests) is not checked here; a real Ontology always has the list.
-        o_tools = getattr(getattr(compiled, "o", None), "tools", None)
-        if o_tools is not None:
-            try:
-                o_names = {getattr(t, "name", None) for t in o_tools}
-            except TypeError:
-                problems.append("compiled O: tools is not a list")
-            else:
-                for action in raw_circ:
-                    if action not in o_names:
-                        problems.append(f"circuit {action!r}: not a tool of O.json")
+        # calls never select it and get `no_rule` allows.
+        try:
+            o_names = {getattr(t, "name", None) for t in compiled.o.tools}
+        except TypeError:
+            problems.append("compiled O: tools is not a list")
+        else:
+            for action in raw_circ:
+                if action not in o_names:
+                    problems.append(f"circuit {action!r}: not a tool of O.json")
         # A rule whose action has no circuit key, or whose circuit leaves it out, is a
         # problem (GD-015 ruling).
         for rid, rule in rules.items():
@@ -408,6 +405,7 @@ class Guard:
 
         values: dict[str, bool] = {}
         seen_q: set = set()
+        seen_f: set = set()
         any_pending = False
         bug: str | None = None
         for name in names:
@@ -417,13 +415,7 @@ class Guard:
             r = results[name]
             how, val = r.how, r.value
             rec.facts[name] = {"value": val, "how": how}
-            q = r.question
-            if q is not None and q.qid not in seen_q:
-                seen_q.add(q.qid)
-                rec.questions.append(_question_dict(q))
-            if r.allowed_unclear:
-                rec.allows.append({"fact": name, "qid": q.qid if q is not None else None,
-                                   "value": val})
+            _log_nested(r, name, rec, seen_q, seen_f)
             if r.fault is not None:
                 rec.errors.append(f"{name}: {getattr(r.fault, 'kind', r.fault)}")
             keys = tuple(r.pending or ())
@@ -472,6 +464,23 @@ class Guard:
                     sents.append(s)
         sents.sort(key=_sentence_key)
         return f"{_PREFIX} rule {', '.join(failing)} ({', '.join(sents)})."
+
+
+def _log_nested(r: Any, name: str, rec: "_Draft", seen_q: set, seen_f: set) -> None:
+    """R4 / fact_eval B22a: log questions and allows of r, then of r.inner, depth first,
+    each fact name once per check."""
+    if name in seen_f:
+        return
+    seen_f.add(name)
+    q = r.question
+    if q is not None and q.qid not in seen_q:
+        seen_q.add(q.qid)
+        rec.questions.append(_question_dict(q))
+    if r.allowed_unclear:
+        rec.allows.append({"fact": name, "qid": q.qid if q is not None else None,
+                           "value": r.value})
+    for sub in (getattr(r, "inner", None) or ()):
+        _log_nested(sub, sub.name, rec, seen_q, seen_f)
 
 
 def _question_dict(q: Any) -> dict:
