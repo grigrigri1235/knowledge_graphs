@@ -20,3 +20,6 @@ Paths: W = `/home/azureuser/wt/v5-p2-g1` (you work here). RB = `W/v5_architechtu
 
 ## Final reply (5 lines max)
 Files changed, tests passed/failed (and how many fail only on other groups' modules), disputes filed, amendment requests filed, anything the reviewer must look at.
+
+## Hygiene (added 2026-12-19)
+Run code only through pytest. Never delete files outside your module files (other sessions share `/tmp`). Use `PYTHONDONTWRITEBYTECODE=1`.

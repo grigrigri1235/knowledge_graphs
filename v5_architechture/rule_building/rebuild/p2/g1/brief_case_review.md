@@ -20,3 +20,6 @@ Keep the file under about 650 lines.
 
 ## Final reply (5 lines max)
 Verdict (ready for test writers / not ready), counts, the case-id ranges to give 2-3 test writers (about 25-45 cases each, cut at fixture-sharing seams), top 2 gaps.
+
+## Budget (added 2026-12-19 after two reviewers passed 100k)
+Edit with small targeted replacements; never re-read the whole case file after each edit. If you pass about 80k tokens, stop editing and list the unchecked case ids in your reply.
