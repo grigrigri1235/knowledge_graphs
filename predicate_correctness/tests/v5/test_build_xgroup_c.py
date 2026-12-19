@@ -2,7 +2,8 @@
 import pytest
 
 from g2_build_fakes import (
-    SUMMARY_KEYS, install_default_fakes, make_compiled, make_cfg, make_stub, make_stage1_result, run_main,
+    SUMMARY_KEYS, install_default_fakes, make_compiled, make_cfg, make_stub, make_stage1_result, real_env_root,
+    run_main,
 )
 
 
@@ -21,7 +22,8 @@ def test_BLD_120_real_stage2_real_formula(monkeypatch, tmp_path):
 
 
 def test_BLD_121_full_airline_smoke(tmp_path, capsys):
-    code, lines, err = run_main(["--domain", "airline", "--smoke", "--out", str(tmp_path / "o")], capsys)
+    code, lines, err = run_main(["--domain", "airline", "--smoke", "--out", str(tmp_path / "o"),
+                                  "--env-root", str(real_env_root())], capsys)
     assert code == 0
     import json
     s = json.loads((tmp_path / "o" / "summary.json").read_text())
