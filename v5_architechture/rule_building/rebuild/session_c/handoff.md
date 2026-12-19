@@ -6,7 +6,7 @@ Cost rules (user): hand off at 120k lead context; reports at most 100 words; lau
 ## Done (commits on v5-extract, from 968c079 to 8d344ee)
 - Step 0: BLD_22/58/59/121 green. Suite 4474 pass, 4 skip at ab1924e.
 - Step 1: trace.md, disputes.md merged. AR rulings in `session_c/ar_rulings_g1.md`, `_g23.md`. Contracts and amendments.md edited. 29 ruling tests (`test_*_sc_ar.py`). Formula bad_record fix (ab1924e).
-- User batch: Q4 only, PDF `session_c/user_batch_c.pdf`. NOT ANSWERED yet. Recommendation B (one write per message). When answered: ruling → guard contract edit → blind test → guard fix.
+- User batch: Q4 ANSWERED 2026-12-19: C without simulation. In live runs the guard checks each call right before it runs, against the live DB as it is after the earlier calls of the same message ran. Do: guard/state contract amendment → blind test (two writes in one message, call 2 sees call 1's effect) → fix. First check that the vendor loop runs calls one at a time so the guard can sit between them; if not, tell the user.
 - Step 2: e2e cases `RB/cases/e2e.md` (51), kit `tests/v5/e2e_kit.py`. Slice A 16/17 (E2E-016 fails, code likely wrong). Slice D 19/19 (check for loose asserts). Slice B+C 9/15: call-arg code facts give unbound_name (023 027 028 029 032); key_args not keyed by Arg.path (030).
 - Step 3 reviews done: O1 O2 O3 O4 O5 O7 O9 F1 F2 F3 F4 F5 F6 (files `session_c/reviews/`). Findings summary per review in log.md.
 
