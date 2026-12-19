@@ -9,3 +9,4 @@
 - L-G1-6. Each case file ends with a `## Trace` section (fact id → case ids). The lead copies them into `trace_rows.md`.
 
 ## Events
+- 2026-12-19 backends cases: designer 125, Opus review 123 live (+2, -4, 20 fixed). Ready. Slices A 1-41, B 42-68+116-127, C 69-115. Gaps: RealBackend check order, callable exception wrap, B9 'differs' (no amendment).
