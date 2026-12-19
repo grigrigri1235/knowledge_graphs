@@ -27,6 +27,7 @@ We only build code. No real-model runs. Every test and run is $0.
 - User batch rule: only questions whose answer changes what the guard blocks or allows, the cost, or the run shape go to the user. Anything a fact settles, or with no behavior effect, goes in the "lead decided" list.
 
 ## Phase 2: three parallel sessions (lane groups)
+Every phase-2 lead and subagent reads `RB/briefs/phase2_common.md`. It holds the walls (blind tests, builders never edit tests, Fable arbiter, per-group files).
 Each session owns its modules' files in `predicate_correctness/v5/` and `tests/v5/test_<module>_*.py`, and `RB/cases/<module>.md`. It never edits another group's files.
 | group | modules | worktree branch |
 |---|---|---|
@@ -35,19 +36,25 @@ Each session owns its modules' files in `predicate_correctness/v5/` and `tests/v
 | G3 guard + runtime + paid gate | paid_gate (first), conversation, state, window, questions, fact_eval, guard, replay | `v5-p2-g3` |
 Cross-group rules:
 - Tests use only the public interface of the module under test. Where it calls another group's module, the test passes a fake through the contract's seam (callable, dataclass). It never waits on the other group's code.
-- A needed contract change goes to `RB/amendments.md` via the user's main session (or the group lead logs it in `RB/disputes.md` and stops that item). Never edit a frozen contract silently.
+- A needed contract change goes into the group's `RB/p2/gN/amendment_requests.md`. The item it blocks stops until the main session rules. Groups never edit the shared `RB/trace.md`, `RB/amendments.md`, `RB/contracts/` or `RB/disputes.md`. Never edit a frozen contract silently.
 - Each group merges into `v5-extract` when its lanes are green. The end-to-end lane (plan Session B) runs after all three merge.
 - G3 lands `paid_gate` before any agent runs guard code outside pytest.
 
 First messages (one per session; each starts in its own terminal):
 ```
-/chief-of-staff Phase 2, group G1 (Stage 0 + Stage 1) of v5_architechture/rule_building/rebuild_plan.md, per next_time.md "Phase 2". Make worktree branch v5-p2-g1 from v5-extract. Modules: envload, ontology, backends, tagger, stage0, splitter, draft, draft_checks, stage1, in module-map order. Per lane: Sonnet case designer, Opus case reviewer, Sonnet test writers, Sonnet builder, Opus code reviewer. Subagents under 100k tokens and well under 10 minutes, lead context under 200k. Log in RB files. Merge into v5-extract when green. End with the handoff steps in next_time_g1.md.
+/chief-of-staff Phase 2, group G1 (Stage 0 + Stage 1) of v5_architechture/rule_building/rebuild_plan.md, per next_time.md "Phase 2". Make worktree branch v5-p2-g1 from v5-extract. Modules: envload, ontology, backends, tagger, stage0, splitter, draft, draft_checks, stage1, in module-map order. Per lane: Sonnet case designer, Opus case reviewer, Sonnet test writers, Sonnet builder, Opus code reviewer. Subagents under 100k tokens and well under 10 minutes, lead context under 200k. Read RB/briefs/phase2_common.md first and follow it (blind tests, tests worktree v5-p2-g1-tests, per-group files RB/p2/g1/). Merge into v5-extract when green. End with the handoff steps in next_time_g1.md.
 ```
 ```
-/chief-of-staff Phase 2, group G2 (Stage 2 + formula) of v5_architechture/rule_building/rebuild_plan.md, per next_time.md "Phase 2". Make worktree branch v5-p2-g2 from v5-extract. Modules: formula (Opus builder), helpers, stage2, build. Per lane: Sonnet case designer, Opus case reviewer, Sonnet test writers, builder, Opus code reviewer. Subagents under 100k tokens and well under 10 minutes, lead context under 200k. Log in RB files. Merge into v5-extract when green. End with the handoff steps in next_time_g2.md.
+/chief-of-staff Phase 2, group G2 (Stage 2 + formula) of v5_architechture/rule_building/rebuild_plan.md, per next_time.md "Phase 2". Make worktree branch v5-p2-g2 from v5-extract. Modules: formula (Opus builder), helpers, stage2, build. Per lane: Sonnet case designer, Opus case reviewer, Sonnet test writers, builder, Opus code reviewer (Fable for formula). Subagents under 100k tokens and well under 10 minutes, lead context under 200k. Read RB/briefs/phase2_common.md first and follow it (blind tests, tests worktree v5-p2-g2-tests, per-group files RB/p2/g2/). Merge into v5-extract when green. End with the handoff steps in next_time_g2.md.
 ```
 ```
-/chief-of-staff Phase 2, group G3 (paid gate + guard + runtime) of v5_architechture/rule_building/rebuild_plan.md, per next_time.md "Phase 2". Make worktree branch v5-p2-g3 from v5-extract. paid_gate first (Opus builder), then conversation, state, window, questions, fact_eval, guard (Opus builder), replay. Per lane: Sonnet case designer, Opus case reviewer, Sonnet test writers, builder, Opus code reviewer. Subagents under 100k tokens and well under 10 minutes, lead context under 200k. Log in RB files. Merge into v5-extract when green. End with the handoff steps in next_time_g3.md.
+/chief-of-staff Phase 2, group G3 (paid gate + guard + runtime) of v5_architechture/rule_building/rebuild_plan.md, per next_time.md "Phase 2". Make worktree branch v5-p2-g3 from v5-extract. paid_gate first (Opus builder), then conversation, state, window, questions, fact_eval, guard (Opus builder), replay. Per lane: Sonnet case designer, Opus case reviewer, Sonnet test writers, builder, Opus code reviewer (Fable for paid_gate and guard). Subagents under 100k tokens and well under 10 minutes, lead context under 200k. Read RB/briefs/phase2_common.md first and follow it (blind tests, tests worktree v5-p2-g3-tests, per-group files RB/p2/g3/). Merge into v5-extract when green. End with the handoff steps in next_time_g3.md.
+```
+
+## After phase 2: Session C (one session)
+Runs only after G1, G2 and G3 have all merged into `v5-extract`.
+```
+/chief-of-staff Session C (end-to-end lane + phase 3) of v5_architechture/rule_building/rebuild_plan.md, per next_time.md "After phase 2". Read RB/briefs/phase2_common.md first and follow it. Start only if G1, G2 and G3 are all merged into v5-extract. (1) Merge the per-group files RB/p2/g*/ into the shared RB/trace.md, RB/amendments.md and RB/disputes.md, rule on the open amendment requests, and send one user batch only if the batch rule lets anything through. (2) End-to-end lane with the same lane roles as phase 2: cases from Stage 0 to the guard, on a made-up domain and on airline and retail with canned drafts. (3) Phase 3 in parallel: Fable spec-gap reviewers, one per slice of about 300-600 lines of new code, high or xhigh effort, reading the spec and the new code, blocker gaps go back as a case plus a fix; then the stand-in run: replay about 10 saved airline conversations from data/partner_runs, Sonnet 5.5 medium plays gpt-5.3-codex for the tagger and Stage 1 answers, Haiku 5.5 plays gpt-6-luna for the run-time questions, many agents in parallel, output in a new folder predicate_correctness/output/v5_rebuild_standin/. (4) Short report: Sonnet writes .tex to PDF, Opus reviews it, check the rendered pages. Subagents under 100k tokens and well under 10 minutes, lead context under 200k.
 ```
 
 ## Suggested skills
