@@ -194,7 +194,7 @@ def test_rp_024_unicode_preserved(tmp_path):
 
 def test_rp_025_domain_override(tmp_path, monkeypatch):
     # AMENDMENT A2 (provisional): load_saved(path, select=None, domain=None)
-    p = _write(tmp_path, "x", [_row(0)])
+    p = _write(tmp_path, "S/library/none", [_row(0)])
     out = load_saved(p, domain="library")
     assert [c.domain for c in out] == ["library"]
     assert "library" in out[0].id

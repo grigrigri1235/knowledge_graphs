@@ -230,8 +230,8 @@ def test_rp_087_arm_selection(env):
 
 
 def test_rp_088_domain_override(env, tmp_path):
-    flat = tmp_path / "flat"
-    flat.mkdir()
+    flat = tmp_path / "S" / "library" / "none"
+    flat.mkdir(parents=True)
     (flat / "episodes.jsonl").write_text(json.dumps({"task_index": 0, "executed": MSGS}) + "\n")
     assert run(env.argv("--domain", "library", data=flat / "episodes.jsonl")) == 0
     assert env.domains == ["library"]
