@@ -104,6 +104,12 @@ class Item:
             return ex[key]
         raise AttributeError(key)
 
+    def __setattr__(self, key: str, value) -> None:
+        if key in _ITEM_FIELDS or key not in _ALL_KIND_KEYS:
+            object.__setattr__(self, key, value)
+        else:
+            self.__dict__.setdefault("extra", {})[key] = value
+
 
 # ---------------------------------------------------------------- key tables
 
@@ -120,6 +126,8 @@ KIND_KEYS: dict[str, list[str]] = {
                  "on_unclear", "broken", "broken_reason"],
     "helper": ["params", "docstring", "python"],
 }
+_ITEM_FIELDS = frozenset(["name", "kind", "provenance", "sentences", "derived_from", "about", "extra"])
+_ALL_KIND_KEYS = frozenset(k for ks in KIND_KEYS.values() for k in ks) - _ITEM_FIELDS
 # keys that may be absent when the record is not broken
 KIND_OPTIONAL = {"skip", "skip_value", "on_unclear", "broken", "broken_reason"}
 KIND_DEFAULTS = {"broken": False, "broken_reason": None, "on_unclear": "block"}
@@ -218,7 +226,6 @@ class O:
                 for a in tl.args:
                     if a.path == tl.target_arg:
                         return a.value_type
-                return "string"
             return None
         return None
 
@@ -431,7 +438,7 @@ def from_dict(d: dict) -> O:
                 args.append(Arg(a.get("path"), a.get("value_type"), a.get("owner", False),
                                 a.get("enum"), a.get("refers_to")))
         if not any(pr.startswith(p) for pr in probs):
-            kind = t.get("kind") or ("write" if t["writes"] else "read")
+            kind = t["kind"] if "kind" in t else ("write" if t["writes"] else "read")
             tools.append(Tool(t["name"], t["writes"], kind, args, t.get("original"), t.get("effect"),
                               t.get("target_type"), t.get("target_arg"), t.get("target_source"), t.get("about")))
 
@@ -444,6 +451,9 @@ def from_dict(d: dict) -> O:
         kind = it.get("kind")
         if "kind" not in it:
             probs.append(f"{p}: missing key 'kind'")
+            continue
+        if not isinstance(kind, str):
+            probs.append(f"{p}.kind: must be text")
             continue
         if kind not in KIND_KEYS:
             probs.append(f"{p}.kind: unknown kind {kind!r}")
@@ -492,10 +502,10 @@ def from_dict(d: dict) -> O:
 
 def load(path: str | Path) -> O:
     """Read JSON, then from_dict."""
-    text = Path(path).read_text(encoding="utf-8")
+    raw = Path(path).read_bytes()
     try:
-        d = json.loads(text)
-    except ValueError as e:
+        d = json.loads(raw.decode("utf-8"))
+    except ValueError as e:  # includes UnicodeDecodeError
         raise OntologyFormatError([f"{path}: not valid JSON ({e})"])
     if not isinstance(d, dict):
         raise OntologyFormatError([f"{path}: top level must be an object"])
@@ -825,7 +835,10 @@ def validate(o: O, *, content_check: Callable[[O], list[OProblem]] | None) -> li
         except Exception as e:  # hand-built O with wrong types: report, never raise
             out.append(_P(None, None, "shape", f"{chk.__name__.strip('_')} could not run: {type(e).__name__}: {e}"))
     if content_check is not None:
-        out.extend(content_check(o))
+        try:
+            out.extend(content_check(o))
+        except Exception as e:
+            out.append(_P(None, None, "shape", f"content_check could not run: {type(e).__name__}: {e}"))
     return out
 
 
