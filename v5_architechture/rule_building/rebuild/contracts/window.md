@@ -87,6 +87,7 @@ Inputs from `conversation` [S45, S47]: `conv.talk_before(step.index)` gives `Tal
 |---|---|
 | B16 | Update with no usable target value (missing, empty, non-string non-int): match ids are empty. (F6.34, G6.19) |
 | B17 | `has_id(text, id)`: true when `id` occurs in `text` with no letter, digit or `_` directly before or after, comparing case-insensitively. `#`, `-`, spaces, other punctuation next to it are fine. (F6.51) |
+| B17a | `has_id` tries every start position, overlapping ones included. The id counts when any one occurrence has a clean edge on both sides. Example: `has_id("xa-a-a", "a-a")` is true; the occurrence that starts at the second `a` has `-` before it and the text end after it. `has_id("xa-a", "a-a")` is false. (3526fde) |
 | B18 | `has_id` is exact on the id text. No fuzzy match, no partial token, no other value (dates, names, amounts). "BK7731x" does not hold "BK7731". "bk7731_" does not either. (F6.52) |
 | B19 | A letter is anything `str.isalpha()`, a digit anything `str.isdigit()`. The id itself may contain `-` or `_`. `xmia_li_3468` does not match `mia_li_3468`. (F6.51) |
 
@@ -144,12 +145,23 @@ Inputs from `conversation` [S45, S47]: `conv.talk_before(step.index)` gives `Tal
 |---|---|
 | B49 | Fallback runs when no counted mention exists: no match ids, no message mentions one, or only agent messages with no user message after them mention one. `kind="fallback"`. (F6.57) |
 | B50 | The fallback window is the last agent message plus the last `FALLBACK_USER_TURNS`=2 user messages, in conversation order. One user turn = one user message. (F6.57, G6.25) |
-| B50w | Variant of B50 (W2): a write tool with no `refers_to` arg (today: transfer) can never anchor a window. Its fallback window gets every user/agent message after the floor, newest first, while added text stays within `WIDE_CHARS`; stops at the first that does not fit. Base B50 messages are kept and not counted. `kind="fallback"`, `wide="chat"`. |
-| B50x | `widen` (W1): same cap rule, agent messages only, base messages not counted, floor applies, no tool output. |
+| B50w | W2, wide chat. A record-free write gets a wider fallback window. Record-free write: pending kind update, create or unknown (B5), O `writes` true, and no arg with `refers_to`. Transfer is one case, not the only one. Its fallback window adds every user and agent message after the floor, newest first, while the added text stays within `WIDE_CHARS`=12,000 chars. It stops at the first message that does not fit. Base B50 messages are kept and not counted. The result is in conversation order. `kind="fallback"`, `retry=None`, `wide="chat"`. W2 runs only on the fallback path. A record-free update whose target value is mentioned gets a mention window and no W2. [P4-R2] (83b25f9) |
+| B50x | W1, widen. `widen(ws, quote_from)` runs in `questions.ask` for every question (questions B41). It acts only when `quote_from` is `agent`, `pool` is not empty, and `wide` is None. It adds agent messages after the floor, newest first, to `first` and to `retry` (when present). Each window has its own `WIDE_CHARS` cap. Base messages are kept and not counted. It applies to mention and fallback windows. It sets `wide="agent"`. A W2 window is never widened again. A `respond` pending has an empty pool, so it is never widened. No tool output. (267c9c6) |
 | B51 | Fallback messages are chosen from `talk_before(step.index)` after the floor, not only from the 8-message span. Messages at or before the floor never enter any window. (U6, F6.38) `[1e:16]` |
 | B52 | Fewer than that exist: take what exists. No agent message: only the user messages. (G6.25) |
 | B53 | No messages at all (empty `talk_before`, or nothing after the floor): `first.msgs=()`, `kind="empty"`. `questions` then makes no LLM call. (F6.88, F6.89) |
 | B54 | `kind="empty"` only when `first` is empty. [S44] A non-empty first window with `kind="mention"` or `"fallback"` is never reported empty. `[B-X47]` (F6.88) |
+
+### Window cases (base, W2, W1)
+The fallback window has three cases: base, W2 and W1. W1 also widens mention windows. No window holds tool output (M1, B3).
+
+| case | when | messages | `kind` | `wide` | `window_type` logged |
+|---|---|---|---|---|---|
+| Base (B50) | no counted mention; pending is not a record-free write | last agent message + last 2 user turns after the floor | `fallback` | None | `generic_v5` |
+| W2, wide chat (B50w) | no counted mention; pending is a record-free write (update, create or unknown; no arg with `refers_to`) | base messages + every user and agent message after the floor, newest first, added text within 12,000 chars | `fallback` | `chat` | `wide_chat` |
+| W1, widen (B50x) | question with `quote_from: agent`; `pool` not empty; not already wide | the window (first, and retry when present) + every agent message after the floor, newest first, added text within 12,000 chars per window | `mention` or `fallback` | `agent` | `wide_agent` |
+
+`questions` sets `window_type` from `wide` (questions B41). The base value is `generic_v5`.
 
 ### Edge cases
 | id | case | result |
@@ -171,7 +183,7 @@ Inputs from `conversation` [S45, S47]: `conv.talk_before(step.index)` gives `Tal
 | path | use |
 |---|---|
 | `/usr/share/dict/words`, `/usr/share/dict/american-english`, `/usr/share/dict/british-english` | one word per line; first that exists wins (B13) |
-`questions` logs the window kind (`mention`, `fallback`, `empty`) and, per G6.28, the window type (S44: `generic_v5` is now a window kind). Both log keys are owned by `questions`/`guard`.
+`questions` logs the window kind (`mention`, `fallback`, `empty`) and, per G6.28, the window type (`generic_v5`, `wide_chat` or `wide_agent`; see Window cases). Both log keys are owned by `questions`/`guard`.
 
 ## Errors and exit codes
 | class | raised when |
