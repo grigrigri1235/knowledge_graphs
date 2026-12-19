@@ -9,7 +9,7 @@ o = O.load(path)            # raises O.OntologyFormatError (.problems) when the 
 problems = O.validate(o)    # [] when fine; never raises
 O.save(o, path)             # stable: fixed key order, indent 2, trailing newline
 O.validate_dict(d)          # shape + meaning on parsed JSON; never raises
-o.edges()                   # [(edge kind, from, to)]
+o.edges()                   # [(edge kind, from, to)]; kind: subtype_of, derived_from, subtype_test
 o.value_type(name)          # value type of an item or subtype (None for a helper)
 o.actions()                 # every possible rule action: all tools (read, write) and respond
 O.expr_names(expr, o)       # {"names": O names used, "kinds": types used, "helpers": O helpers called}; raises on a bad expression
@@ -56,13 +56,18 @@ Field: `path` (dotted path; `[]` = each element of a list or map, e.g. `cards[].
 | `kind` | `read` / `write` / `respond` | what the action does. Missing on load: `write` if `writes`, else `read`. `save` always writes it. |
 | `original` | optional text | the tool's real name (what the agent calls) when it differs from `name` |
 | `args` | list of Arg | |
-| `effect` | `create` / `update` | write tools only. Cancel and delete count as `update`. |
-| `target_type` | type name | write tools only: the type of the row written |
+| `effect` | `create` / `update` or null | write tools only. Cancel and delete count as `update`. Null only in the unknown-effect form (below). |
+| `target_type` | type name or null | write tools only: the type of the row written. Null only in the unknown-effect form. |
 | `target_arg` | arg path or null | `update`: the arg holding the target id. `create`: null. |
 | `target_source` | `foreign_key` / `tagged` or null | `update`: how the target arg was found (schema foreign key, or tagged by the schema LLM). `create`: null. |
 | `about` | optional text | |
 
 Read tools and `respond` have no `effect`, `target_*` keys (save leaves them out).
+Unknown-effect form: a write tool may have `effect`, `target_type`, `target_arg` and `target_source` all null.
+This is valid. Stage 0 writes it when the effect tag fails its checks (stage0 B33). Such a tool gets no `target_id` item.
+Partly null is a problem: the four are null together, or they follow the create and update rules.
+`o.unknown_effect_tools()` lists the real names of these tools, in `tools` order.
+`save` keeps the four keys, as nulls. (ontology B44, B46, B67; seam S9; amendment A1)
 Read tools keep their args; an arg holding the id of a type has `refers_to` (from the foreign-key names, as for writes).
 
 ### Actions
@@ -75,7 +80,10 @@ plain message to `respond`.
 ### Safe names
 The rule logic needs lower-case names. Stage 0 maps every tool and type name with `safe_name`: camelCase -> camel_case,
 any other character -> `_`, lower case, `n_` before a leading digit (`getUserDetails` -> `get_user_details`). Type names
-are then made singular as before. A clash gets `_2`, `_3`; a reserved word gets `_tool` (tools) or a prefix (types).
+are then made singular as before. Every real tool name is reserved before any safe name is given out.
+So a safe name never equals the real name of another tool (ontology B20).
+A clash after that gets `_2`, `_3`. The tool earlier in schema order keeps the plain name (ontology B22).
+A reserved word gets `_tool` (tools) or a prefix (types).
 The source name stays in `original`. Field and arg `path`s stay the real keys: they read the DB rows and the call's
 arguments. Item names use the safe form of each path part (`dueDate` -> `book_loan__due_date`).
 `validate` requires lower-case tool names; type, subtype and item names must be identifiers (Stage 0 makes them lower case).
@@ -86,7 +94,7 @@ Arg: `path`, `value_type`, optional `enum`, optional `refers_to` (type whose id 
 |---|---|---|
 | `name` | identifier | |
 | `parent` | name | a type or another subtype (edge `subtype_of`) |
-| `test` | `{"expr": code}` or `{"item": name}` | exactly one. `item` names a `non_code` item. |
+| `test` | `{"expr": code}` or `{"item": name}` | exactly one. `item` names a `non_code` item. That link is the edge `subtype_test` (subtype to item). |
 | `provenance` | `layer0` / `added` | |
 | `sentences` | list of `S<n>` | required non-empty when `added`; empty when `layer0` |
 | `about` | optional text | |
@@ -111,8 +119,15 @@ Common keys: `name` (identifier), `kind`, `provenance`, optional `about`, `sente
 `non_code` keys: `question` (non-empty text). `second` (required): the second, shorter wording used by the retry
 (lessons/reask_proposal.md); non-empty, should differ from `question` (case and spacing ignored) and be shorter; if not, that is a warning only.
 `quote_from` (required): whose message the judge's quote must come from: `user`, `agent` or `either`. `key_args`
-(default []): 0-2 names of `call_arg` / `target_id` items, all of one action: the arguments the question names. They
-do not need to be in `derived_from` (P6 put them there; F1b decides if it keeps doing so). `skip` (code expression or null): when it is true, the question is not asked and the item takes `skip_value` (bool; required when `skip` is set, null otherwise). `on_unclear`: `block` (default when missing) or `allow`. The question window is not stored: it comes from the general window rule.
+(default []): 0-2 item names of `call_arg` / `target_id` items, all of one action: the arguments the question names.
+They are item names (`renew_loan__new_due_date`), not arg paths (`new_due_date`).
+A bare arg path from the Stage 1 model is mapped to its item name before O sees it (draft B43b). O does no such fix-up.
+They do not need to be in `derived_from`.
+`skip` (code expression or null): when it is true, the question is not asked and the item takes `skip_value`.
+`skip_value` is a bool or null. It is required when `skip` is set.
+`skip` null with a bool `skip_value` is valid. It means "cleared skip": the kept value stays on the item. There is no `cleared_skip_value` key.
+`skip` null with `skip_value` null is valid too. (ontology B54; seam S10; amendment A2)
+`on_unclear`: `block` (default when missing) or `allow`. The question window is not stored: it comes from the general window rule.
 
 `helper` keys: `params` (list of argument names), `docstring` (non-empty text), `python` (source of ONE function
 named `name` whose arguments are exactly `params`). No `derived_from` (a helper is a pure function, not data). Needs
@@ -180,9 +195,12 @@ helper name that is also a registered v4 helper is refused (`validate` and `scop
 1. Names: identifier (`^[A-Za-z][A-Za-z0-9_]*$`), not reserved (`args today db db_all shown shown_all events date len sum any all item get self this`, Python keywords, `AND OR NOT`). Types, subtypes and items share one namespace and are unique in it. Tool names are unique among tools.
 2. Types: field paths valid and unique; `value_type` valid; `id_field` is a field; each foreign key is a field and points to an existing type; `nested_in.type` exists, is not itself, and `nested_in.path` is a field of it.
 3. Tools: `kind` in {read, write, respond} and `writes` true exactly for `write`; at most one `respond`, with args exactly `[text: string]`; tool names lower case. Arg paths valid and unique; `refers_to` is a type; `owner` needs `refers_to`; at most one owner. Read tool: no `effect`/`target_*`. Write tool: `effect` in {create, update}; `target_type` is a type. Update: `target_arg` is an arg that `refers_to` the `target_type`; `target_source` set. Create: `target_arg` and `target_source` null.
+   - Unknown effect: a write tool with `effect`, `target_type`, `target_arg`, `target_source` all null is valid. Partly null is a problem. (ontology B44-B46; amendment A1)
+   - Real names: the real name is `original`, else `name`. Real names are unique among tools. A repeat is a problem ("real name 'X' used by tools a and b"). A tool `name` equal to another tool's `original` is a problem. (ontology B16)
+   - The generic `respond` tool (kind `respond`, `original` null) is exempt from both real-name checks. A tool named `respond` of another kind, or with an `original`, is checked like any other tool. (ontology B16)
 4. Subtypes: parent is a type or subtype; test has exactly one of `expr`/`item`; `expr` passes the expression check; `item` is a `non_code` item.
-5. Items: provenance fixed by kind (4 layer0 kinds, 2 added kinds). Layer 0: no `sentences`, no `derived_from`. Added (items and subtypes): at least one sentence id, each `S<n>`. `derived_from` names exist, no self, no repeats. Kind references hold (type field, write tool arg, update tool, tool arg). `code`: `value_type` valid; `expr` passes; `derived_from` equals exactly the O names the `expr` uses (helpers called are not names). `non_code`: question non-empty; `second` non-empty (a `second` that equals or is not shorter than `question` is a warning, not a problem); `quote_from` in {user, agent, either}; `key_args` at most 2, no repeats, each a `call_arg` / `target_id` item, all of one action; `on_unclear` in {block, allow}; `skip` passes and its names are in `derived_from`; `skip_value` bool iff `skip` set. `helper`: docstring non-empty, no `derived_from`, the static check passes, name not a registered v4 helper. No `derived_from` names a helper.
-6. No cycles over `subtype_of`, `derived_from` and subtype-test references.
+5. Items: provenance fixed by kind (4 layer0 kinds, 2 added kinds). Layer 0: no `sentences`, no `derived_from`. Added (items and subtypes): at least one sentence id, each `S<n>`. `derived_from` names exist, no self, no repeats. Kind references hold (type field, write tool arg, update tool, tool arg). `code`: `value_type` valid; `expr` passes; `derived_from` equals exactly the O names the `expr` uses (helpers called are not names). `non_code`: question non-empty; `second` non-empty (a `second` that equals or is not shorter than `question` is a warning, not a problem); `quote_from` in {user, agent, either}; `key_args` at most 2, no repeats, each a `call_arg` / `target_id` item, all of one action; `on_unclear` in {block, allow}; `skip` passes and its names are in `derived_from`; `skip` set needs a bool `skip_value`; `skip` null allows a bool `skip_value` (cleared skip) or null. `helper`: docstring non-empty, no `derived_from`, the static check passes, name not a registered v4 helper. No `derived_from` names a helper.
+6. No cycles over the three edge kinds: `subtype_of`, `derived_from` and `subtype_test` (subtype-test references).
 7. Unused items are never a problem.
 
 Expression check: parses (Python `eval` mode), stays in the language, names only O items/subtypes or language names, calls only language functions or O helpers (right number of arguments), `db()`/`shown()` kinds are O types.

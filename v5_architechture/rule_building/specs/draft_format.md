@@ -37,7 +37,7 @@ All keys are in the schema's `required` lists, because strict structured output 
 | `sentences` | list of `S<n>` | Sentences of this chunk. At least one. |
 | `description` | text or null | |
 | `exception_of` | text or null | The rule this one loosens: a local id earlier in this draft, or the global id of an earlier rule. |
-| `exception_subtype` | text or null | The subtype the exception is for. Set if and only if `exception_of` is set. |
+| `exception_subtype` | text or null | The subtype the exception is for. Null when `exception_of` is null. Set when `exception_of` is set, with one case: it may be null when the action is record-free (no argument has `refers_to`; `respond` counts). See the table under "Exception link". |
 
 ### Condition: a boolean formula over boolean O names
 Grammar: `NOT`, `AND`, `OR` (upper case), parentheses, `TRUE`, `FALSE`, and names. Precedence is OR < AND < NOT. `IMPLIES` and the time operators are refused. Each name must be lower case and must be an O item or subtype whose value type is boolean. That means a subtype, a non-code item, a log event, a boolean code item, or a boolean field or argument. A comparison such as `loan__renewals < 2` is not allowed in a condition. It becomes a boolean code item first. An O name with upper-case letters can't be an atom either. Wrap it in a lower-case code item (`x_ok` = `SomeFlag`).
@@ -50,14 +50,27 @@ Why this form, and not the other two:
 - **This form** is the grammar v4's rule logic already parses (`vendor/tgr/repro_core/ltlf.py`, lower-case names). P8 copies the text, and the exception rewrite is text glue. Every comparison lives in a code item, so it is checked by the expression language once.
 
 ### Exception link
-An exception rule is not a rule of its own. The compiler rewrites the parent:
-`parent_cond` -> `(parent_cond) OR (exception_subtype AND (exception_cond))` (`D.exception_rewrite`). The exception rule is then dropped. A rule with no link stays a plain rule. That is the safe side: the guard blocks.
+An exception rule is not a rule of its own. Stage 2 rewrites the parent (contract stage2 B10):
+- With a subtype: `parent_cond` -> `(parent_cond) OR (exception_subtype AND (exception_cond))`.
+- With a null subtype (record-free action only): `parent_cond` -> `(parent_cond) OR (exception_cond)`.
+
+The exception rule is then dropped. A rule with no link stays a plain rule. That is the safe side: the guard blocks.
+
+| `exception_of` | `exception_subtype` | action | result |
+|---|---|---|---|
+| null | null | any | plain rule, valid |
+| null | set | any | `exception_pair` |
+| set | set | any | valid exception; the checks below still run |
+| set | null | record-free (no arg has `refers_to`; `respond` counts) | valid exception; fold `(parent_cond) OR (exception_cond)` |
+| set | null | names a record, or not a tool of O | `exception_pair` |
+
+`D.record_free(o, action)` is the public test for the "record-free" column (draft B21).
 
 Checks:
 - The parent exists. It is earlier in this draft, or it is an earlier global id.
 - The parent is not itself an exception (no chains).
 - The parent has the same action.
-- The subtype exists in O or in this draft.
+- The subtype exists in O or in this draft. Or it is null, and the action is record-free (table above).
 
 The condition may be `TRUE` when the subtype alone is the exception.
 
@@ -84,9 +97,9 @@ The parts follow `lessons/question_style.md` section 2. Few-shot examples are no
 | `yes_forms` | list of text, non-empty | Forms that count as yes, in any words, including indirect forms. |
 | `no` | list of text, non-empty | The look-alikes that are no. |
 | `default` | text | What a chat with nothing relevant gets. |
-| `key_args` | list, 0-2 | `call_arg` or `target_id` item names of one action. The question names only these (user decision). A real field of the O item (`key_args`), not part of `derived_from`. A question with key_args is tied to that action. A question shared by several actions uses `key_args: []`. |
+| `key_args` | list, 0-2 | `call_arg` or `target_id` item names of one action (`renew_loan__new_due_date`, not `new_due_date`). The question names only these (user decision). A real field of the O item (`key_args`), not part of `derived_from`. A question with key_args is tied to that action. A question shared by several actions uses `key_args: []`. A bare arg path is fixed up before the check: see validation rule 5. |
 | `skip` | expr or null | When true, the question is not asked. |
-| `skip_value` | bool or null | The item's value when skipped. Null if and only if `skip` is null. |
+| `skip_value` | bool or null | The item's value when skipped. Required (a bool) when `skip` is set. With `skip` null it may be a bool: a "cleared skip", the kept value stays on the item. Or it is null. |
 | `on_unclear` | `block` / `allow` | `block` by default. |
 | `second` | text | REQUIRED. The shorter second wording the retry uses (lessons/reask_proposal.md). Non-empty, different from `ask`, and shorter than the rendered question (O checks the last two). |
 | `sentences`, `about` | | |
@@ -123,8 +136,9 @@ Added when the model needs a function the expression language lacks. Same shape 
    - `ask` ends in `?`.
    - `yes_forms`, `no` and `default` are non-empty.
    - `key_args` has at most 2 entries, no repeats, and each is a `call_arg`/`target_id` item of one tool.
+   - Before this check, `normalize_draft` fixes a bare arg path in `key_args` (draft B43b). Take the actions of the draft's rules whose condition names the question. If exactly one `call_arg` item of those actions has that path, the entry becomes that item's name. The warning is `key_arg_resolved` (`<path> -> <item>`). Any other count leaves the entry, and this check gives `key_args_kind`.
    - `on_unclear` is valid.
-   - `skip_value` is set if and only if `skip` is set.
+   - `skip` set needs a bool `skip_value`. `skip` null allows a bool `skip_value` (cleared skip) or null. Anything else is `skip_pair`.
    - `second` is non-empty and differs from `ask`. O's check (rule 7) also requires it to be shorter than the rendered question.
 6. **Subtype.** Exactly one test.
    **Helper item.** The name follows rule 3. The docstring is non-empty, `params` and `python` pass the same static safety check as `ontology.validate` (`helpers.check`), and the name is not a registered v4 helper. These come through rule 7.
