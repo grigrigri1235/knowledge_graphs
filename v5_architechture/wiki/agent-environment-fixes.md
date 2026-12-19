@@ -23,3 +23,5 @@ Not applied as of 2026-12-19: persistent spec text copy with a section index (re
 - On 2026-12-19 a test writer (T1) never opened the contract it was pointed at and took a ruling's expected value as a return value. Fix at `v5-extract@e3e94b8` ("Session C part 4 retro"): `brief_fix.md` now makes test writers quote the contract row of each public function they call; `contracts/formula.md` header states evaluate returns bool or blocks. Source: `rule_building/rebuild/session_c/retro_part4.md`.
 - On 2026-12-19 a stand-in build exited 2 with no reason (out dir had files but no `build.log`). Runbook §2 now says how to start a fresh dir; code fix to print the reason is round 2 (P4-R2).
 - The `retro` skill is not installed under `~/.claude/skills/` (checked 2026-12-19). Retros run by hand from transcripts.
+
+- 2026-12-19: retro_part5 fixes at `grigrigri1235/knowledge_graphs@18fe15d`: `block_view.py` and rule map script for analysts, plus brief lines (`window_type` in checks.jsonl, rule_set.json shape). Source: `rule_building/rebuild/session_c/retro_part5.md`.

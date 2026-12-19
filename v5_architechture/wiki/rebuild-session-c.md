@@ -26,3 +26,13 @@ Sources: `RB/session_c/log.md` (part 3), `plan_multicall.md`, `standin_results.m
 - Runbook fix `b5e841f`: `TAU_BENCH_DIR` must point to `tau_bench/envs`.
 - Lesson: the stand-in analysis agent used 140k tokens. Split block analysis from rule listing.
 - Agent-environment findings and fixes: [agent-environment-fixes](agent-environment-fixes.md).
+
+## Part 4/5 (2026-12-19)
+Sources: `RB/session_c/log.md` (parts 4, 5), `handoff_part5.md`, `report_part4.tex`, `ar_rulings_part4.md` (R9-R11), `retro_part5.md`.
+- On 2026-12-19, the three stand-in fixes from part 3 were built. Fixes 1 (hours_since code for 24h) and 3 (window choice) took. Fix 2a (S47 on the transfer rule) did not: in runs 2 and 3 (2 of 2) the C5 stand-in put S47 on the cancel rule, not on the transfer action.
+- Stand-in runs, 2026-12-19: run 1 aborted after C2 (C1 dropped the S8 transfer rule, likely prompt-caused, n=1). Run 2 built exit 5 with a 21.7% stub rate (bare key_args), fixed by R8 (`v5-extract@34cbbc2`). Run 3 built exit 0, 22 rules, 0 stubs.
+- Replay of run 3, 2026-12-19: 12 blocks, 9 true, 2 false, 1 unclear. Part 3 had 15 blocks, 8 true, 6 false, 1 unclear. Rules went from 25 to 22.
+- Rulings R9-R11 (Fable, all minor, `ar_rulings_part4.md`): R9 one more prompt round for S47, R10 rule count change is variance, R11 the 36#3 allow rests on one Haiku answer, no action. M1 (tool output in the window) is major and parked for the user.
+- Work ran in worktree `.claude/worktrees/session-c-p5`, because background jobs cannot edit the main checkout.
+- Commits on `v5-extract-p5` (`grigrigri1235/knowledge_graphs@...`): retro_part5 fixes (block_view, rule_map, brief lines) `18fe15d`; report `8421f39` (`report_part4.tex`); replay run 3 analysis, R9-R11, retro `dc0c170`.
+

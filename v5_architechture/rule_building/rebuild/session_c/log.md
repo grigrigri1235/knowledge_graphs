@@ -111,3 +111,10 @@
 - 2026-12-19 R8 built 34cbbc2 (bare key_args resolved via rule action, draft B43b). K8-6 test bug (validate args) sent back to T. Run 2 dir renamed output/v5_rebuild_standin_p4_run2. Run 3 in output/v5_rebuild_standin_p4/: tagger + C1 reused (hash match), C2-C6 fresh.
 - 2026-12-19 run 3 C5: hours_since again; S47 again on cancel rule, no transfer exception (2 of 2). Handoff written handoff_part5.md (lead context near 120k).
 - 2026-12-19 run 3 build exit 0, 22 rules, 0 stubs. Handing off to a new coordinator session for replay, analysis, report.
+
+## 2026-12-19 part 5
+- Run 3 build exit 0, 22 rules, 0 stubs (d7ee897). Replay run 3: 12 blocks, 9 true, 2 false, 1 unclear (part 3: 15 blocks, 8/6/1). Fix 1 and 3 took; fix 2a did not (S47 not on transfer rule, 2 of 2).
+- 18fe15d retro fixes (block_view, rule_map, brief lines).
+- 8421f39 report_part4.
+- dc0c170 replay run 3 analysis, rulings R9-R11 (Fable, minor), retro_part5. M1 parked for user.
+- Work done in worktree session-c-p5 (background jobs cannot edit main checkout).

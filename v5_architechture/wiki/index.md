@@ -17,7 +17,7 @@ The current plan is `rule_building/rebuild_plan.md`. The spec is `rule_building/
 - [rebuild-p2-g3](rebuild-p2-g3.md): phase 2 group G3 (paid gate, guard, runtime) built and merged; lessons on disk, tmp dirs, cost (2026-12-19).
 - [rebuild-p2-g1](rebuild-p2-g1.md): phase 2 G1, Stage 0 + Stage 1 built blind, disputes, incidents (2026-12-19).
 - [rebuild-p2-g2](rebuild-p2-g2.md): phase 2 group G2 (formula, helpers, stage2, build) built and merged; review and fake-drift lessons (2026-12-19).
-- [rebuild-session-c](rebuild-session-c.md): Session C part 1, merges, rulings, e2e lane, spec-gap review blockers, usage-limit incident; part 3: per-call live loop, stand-in run (2026-12-19).
+- [rebuild-session-c](rebuild-session-c.md): Session C part 1, merges, rulings, e2e lane, spec-gap review blockers, usage-limit incident; part 3: per-call live loop, stand-in run; part 4/5: stand-in fixes, runs 1-3, replay 9/2/1, rulings R9-R11 (2026-12-19).
 - [agent-environment-fixes](agent-environment-fixes.md): retro findings and fixes C1-C4 for agent pytest and sizing (2026-12-19).
 
 Links inside these pages to deleted pages are dead on purpose. Read them at `v5-old` only if needed.
