@@ -293,7 +293,9 @@ def test_rp_096_paid_call_refused(env):
 
 
 def test_rp_097_gate_refused_in_summary(env):
-    env.gate = FakeGate(1)
+    env.gate = FakeGate(0)
+    _c = iter([0])
+    env.gate.count = lambda: next(_c, 1)  # 0 at start, 1 later: 1 refusal(s) during run
     assert run(env.argv()) == 2
     g = env.summary()["gate_refused"]
     assert g == 1 and isinstance(g, int) and not isinstance(g, list)
@@ -346,7 +348,9 @@ def test_rp_100_rerun_after_answers(env):
 
 
 def test_rp_101_gate_refused_beats_pending(env):
-    env.gate = FakeGate(2)
+    env.gate = FakeGate(0)
+    _c = iter([0])
+    env.gate.count = lambda: next(_c, 2)  # 0 at start, 2 later: 2 refusal(s) during run
     env.guard.decide = lambda conv, step: _rec(step.index, "pending", pending=["k1"])
     assert run(env.argv(backend="file", with_answers=True)) == 2
 
