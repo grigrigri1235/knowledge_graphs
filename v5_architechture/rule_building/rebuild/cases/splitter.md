@@ -90,7 +90,7 @@ Writers may use their own helper; they must not weaken the expected values.
 | SPL-49 | B6 | `split("# T\n- You may refund at most\n50.")` | sentences `["You may refund at most 50."]`; the `50` is kept | F4.10 |
 | SPL-50 | B6 | `split("# T\n- A thing\n  continues here.\n- Next.")` | sentences `["A thing continues here.", "Next."]` | F4.10 |
 | SPL-51 | B6 | `split("# T\n- You may refund at most\n  two bags\n  per trip.")` (two continuation lines) | sentences `["You may refund at most two bags per trip."]` | F4.10 |
-| SPL-52 | B6, B7 | `split("# T\n- A.\nB.")` (continuation then cut) | sentences `["A.", "B."]` | F4.10 |
+| SPL-52 | B6, B7 | `split("# T\n- Item one.\nNext.")` (continuation then cut) (changed per D-splitter-1 ruling) | sentences `["Item one.", "Next."]` | F4.10 |
 | SPL-126 | B6, B4 | `split("# T\n- Item one\n# Next\nBody.")` (a heading ends a list item; it is not appended) | shape = `[("T", ["Item one"]), ("Next", ["Body."])]` | F4.10, F4.8 |
 | SPL-53 | B6 | `split("# T\n1. You may refund at most\n50.")` | sentences `["You may refund at most 50."]` | F4.10 |
 
