@@ -161,8 +161,8 @@ def test_rp_050_state_error_row(tmp_path):
     g = FakeGuard(lambda c, s: state.StateError("x") if s == 1 else {})
     res, out = run([sconv("A#0", 3)], g, tmp_path)
     errs = jl(out / "errors.jsonl")
-    assert errs == [{"conv": "A#0", "step": 1, "error": "StateError", "text": "x"}]
-    assert [r["step"] for r in jl(out / "checks.jsonl")] == [0]
+    assert errs == [{"conv": "A#0", "step": 3, "error": "StateError", "text": "x"}]
+    assert [r["step"] for r in jl(out / "checks.jsonl")] == [1]
     assert len(g.calls) == 2
 
 
@@ -361,7 +361,7 @@ def test_rp_069_mismatch_listed_exit_1(tmp_path):
 
 
 def test_rp_070_expectations_met(tmp_path):
-    ok = {"expectations": [{"conv": "A#0", "step": 0, "decision": "allow"}]}
+    ok = {"expectations": [{"conv": "A#0", "step": 1, "decision": "allow"}]}
     res, _ = run([sconv("A#0")], FakeGuard(), tmp_path, expect=ok)
     assert res.mismatches == [] and res.exit_code == 0
 
@@ -374,9 +374,9 @@ def test_rp_071_three_outcomes(tmp_path):
             return {"questions": [{"qid": "K1", "window_kind": "mention"}]}
         return {}
     exp = {"expectations": [
-        {"conv": "A#0", "step": 0, "decision": "allow"},
-        {"conv": "A#0", "step": 1, "decision": "block", "rule": "2"},
-        {"conv": "A#0", "step": 2, "decision": "allow", "question": "K1", "window": "mention"}]}
+        {"conv": "A#0", "step": 1, "decision": "allow"},
+        {"conv": "A#0", "step": 3, "decision": "block", "rule": "2"},
+        {"conv": "A#0", "step": 5, "decision": "allow", "question": "K1", "window": "mention"}]}
     res, _ = run([sconv("A#0", 2)], FakeGuard(d), tmp_path, expect=exp)
     assert res.mismatches == []
 
