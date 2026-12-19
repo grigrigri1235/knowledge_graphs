@@ -10,6 +10,7 @@ Contract rows (RB/contracts/draft.md unless noted):
 - B35: `normalize_draft(draft, o, rules, chunk_id=None) -> (Draft, list[DraftWarning])` never raises, returns a new Draft.
 - validate_draft(obj, o, chunk, rules) -> list[DraftProblem]: field problems of a raw draft; never raises.
 - draft_checks B29/B11 (draft_checks.md): bad key_args problem -> stub reason `bad key_args: ...`.
+- ontology.validate(o, *, content_check: Callable|None) -> list[OProblem] (ontology.md [S11]).
 - check_and_fix(raw, o, rules, chunk) -> Outcome (S29): normalize, rounds, stubs, `applied` (apply_draft result).
 """
 from __future__ import annotations
@@ -196,7 +197,7 @@ def test_K8_6_c1_shape_through_check_and_fix():
     item = res.applied.o.item(name)
     assert list(item.key_args) == ["transfer_to_human_agents__summary"]
     assert not item.broken
-    assert not [p for p in ontology.validate(res.applied.o)
+    assert not [p for p in ontology.validate(res.applied.o, content_check=None)
                 if "key_args" in str(p) or name in str(p)]
 
 
