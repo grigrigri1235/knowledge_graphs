@@ -512,3 +512,11 @@ def test_ONT_355_on_unclear_default():
     del item_of(d, "user_approved_fare_increase")["on_unclear"]
     i = item_of(from_dict(d).to_dict(), "user_approved_fare_increase")
     assert i["on_unclear"] == "block"
+
+
+def test_ONT_356_generic_respond_exempt():
+    d = B()
+    t = next(t for t in d["tools"] if t["name"] == "open_booking")
+    t["name"] = "respond_tool"
+    t["original"] = "respond"
+    assert "namespace" not in codes(V(d))

@@ -321,3 +321,13 @@ def test_ST0_154_ticket_fixture():
     o, _ = ticket([sch("makeTicket", {"title": S()})])
     assert [t.name for t in o.types] == ["ticket", "user", "org"]
     assert o.type("ticket").foreign_keys == {"user_id": "user", "org_id": "org"}
+
+
+# ---- ST0-152 domain tool named respond (ruled by UQ-G1-1) ----
+
+def test_ST0_152_domain_respond_tool():
+    o, _ = build_o(inp({}, [sch("respond", {"text": S()})]), none_tags())
+    d = o.tool("respond_tool")
+    assert d is not None and d.original == "respond"
+    assert o.tools[-1].name == "respond"
+    assert sum(1 for t in o.tools if t.kind == "respond") == 1
