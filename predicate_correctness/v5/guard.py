@@ -32,6 +32,14 @@ _WINDOW_TYPE = "generic_v5"                                # notes LEAD-3
 _HOWS = ("combine", "skip", "blocking_value", "allow", "pending")
 _SENT_RE = re.compile(r"^S(\d+)$")
 _IMPLIES = " IMPLIES "
+# Exceptions that always propagate (B14, B24a). SystemExit: lead's call (review-1 fix 4).
+# Every other BaseException inside a check becomes a block, never an allow.
+_PASS_THROUGH = (PaidCallRefused, KeyboardInterrupt, SystemExit)
+
+
+def _is_id(rid: Any) -> bool:
+    """Rule id: a non-empty ASCII digit string ("²" is not one)."""
+    return isinstance(rid, str) and rid.isascii() and rid.isdigit()
 
 
 class GuardLoadError(Exception):
@@ -104,13 +112,12 @@ def _err_text(e: BaseException) -> str:
 
 
 def _walk(args: Any, path: str) -> tuple[bool, Any]:
-    """Value at a dotted `path` in `args`; (False, None) when missing."""
+    """Value at a dotted `path` in `args`; (False, None) when missing.
+    Maps only, like `state._at_path` (review-1 fix 6)."""
     cur = args
     for seg in path.split("."):
         if isinstance(cur, Mapping) and seg in cur:
             cur = cur[seg]
-        elif isinstance(cur, (list, tuple)) and seg.isdigit() and int(seg) < len(cur):
-            cur = cur[int(seg)]
         else:
             return False, None
     return True, cur
@@ -154,26 +161,28 @@ class Guard:
         """Read compiled/, validate, build (B1-B4). No key, no client, no call."""
         root = Path(dir)
         cdir = root / "compiled"
-        if not cdir.is_dir() and (root / "build_ok.json").is_file():
-            cdir = root  # `dir` is the compiled/ folder itself
         if not (cdir / "build_ok.json").is_file():
             raise GuardLoadError("build not passed")
 
         try:
             compiled = stage2.load(cdir)
-        except (PaidCallRefused, GuardLoadError):
+        except (PaidCallRefused, GuardLoadError, KeyboardInterrupt, SystemExit):
             raise
-        except Exception as e:  # CompiledFormatError, missing file, anything
+        except BaseException as e:  # CompiledFormatError, missing file, anything
             probs = getattr(e, "problems", None)
             probs = [str(p) for p in probs] if probs else [_err_text(e)]
             raise GuardLoadError("compiled/ unusable", probs) from e
 
         problems: list[str] = []
         try:
-            problems.extend(str(p) for p in (stage2.check(compiled) or []))
-        except PaidCallRefused:
+            found = stage2.check(compiled)
+            if isinstance(found, list):
+                problems.extend(str(p) for p in found)
+            else:   # review-1 fix 3: a non-list return is not "no problems"
+                problems.append(f"stage2.check returned {type(found).__name__}, not a list")
+        except _PASS_THROUGH:
             raise
-        except Exception as e:
+        except BaseException as e:
             problems.append(f"stage2.check failed: {_err_text(e)}")
 
         rules, circuits = cls._read_rules(compiled, problems)
@@ -200,11 +209,16 @@ class Guard:
         reported: set[str] = set()
         for i, r in enumerate(raw_rules):
             rid = r.get("id") if isinstance(r, Mapping) else None
-            if not isinstance(rid, str) or not rid.isdigit():
+            if not _is_id(rid):
                 problems.append(f"rules[{i}]: id {rid!r} is not a digit string")
                 continue
             if rid in rules or rid in reported:
                 problems.append(f"rule {rid}: duplicate id")
+                continue
+            twin = next((o for o in (*rules, *reported) if int(o) == int(rid)), None)
+            if twin is not None:   # review-1 fix 2: "1" and "01" are one integer
+                problems.append(f"rule {rid}: same number as rule {twin}")
+                reported.add(rid)
                 continue
             logic = r.get("logic")
             if not isinstance(logic, str) or _IMPLIES not in logic:
@@ -215,13 +229,15 @@ class Guard:
             action, cond_text = action.strip(), cond_text.strip()
             try:
                 tree = formula.parse_condition(cond_text)
-            except PaidCallRefused:
+            except _PASS_THROUGH:
                 raise
-            except Exception as e:
+            except BaseException as e:
                 problems.append(f"rule {rid}: logic does not parse: {_err_text(e)}")
                 reported.add(rid)
                 continue
-            sents = r.get("sentences") or []
+            sents = r.get("sentences", [])
+            if sents is None:
+                sents = []
             if not isinstance(sents, list):
                 problems.append(f"rule {rid}: sentences is not a list")
                 reported.add(rid)
@@ -239,7 +255,7 @@ class Guard:
                 continue
             sel: list[str] = []
             for rid in ids:
-                if not isinstance(rid, str) or not rid.isdigit():
+                if not _is_id(rid):
                     problems.append(f"circuit {action}: rule id {rid!r} is not a digit string")
                     continue
                 rule = rules.get(rid)
@@ -254,6 +270,24 @@ class Guard:
                 if rid not in sel:
                     sel.append(rid)
             circuits[str(action)] = sorted(sel, key=int)  # B4
+
+        # review-1 fix 1: a rule outside its circuit, or a circuit key that is not an
+        # O action, is never selected. Both would turn into `no_rule` allows (B19, F1.9).
+        names = rs.get("action_names")
+        if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+            problems.append("rule_set.json: action_names is not a list of strings")
+        else:
+            known = set(names)
+            for action in raw_circ:
+                if action not in known:
+                    problems.append(f"circuit {action!r}: not an O action name")
+        # Gap (disputes.md GD-015): a rule whose action has no circuit key at all still
+        # loads, because GD-015's fixture has such a rule. Only a circuit that exists
+        # and leaves out one of its action's rules is a problem here.
+        for rid, rule in rules.items():
+            ids = raw_circ.get(rule.action)
+            if isinstance(ids, list) and rid not in ids:
+                problems.append(f"rule {rid}: not in circuits[{rule.action!r}]")
         return rules, circuits
 
     @property
@@ -271,9 +305,9 @@ class Guard:
         rec = _Draft(step=step.index, tool=step.name, db=getattr(ss, "label", None))
         try:
             pending = self._select(step, rec)
-        except PaidCallRefused:
+        except _PASS_THROUGH:
             raise
-        except Exception as e:
+        except BaseException as e:   # B14; also internal aborts (fact_eval._Abort)
             return rec.guard_error(_err_text(e))
         if rec.done is not None:
             return rec.done
@@ -282,9 +316,9 @@ class Guard:
 
         try:
             return self._evaluate(conv, step, pending, db, set_answers, rec)
-        except PaidCallRefused:
+        except _PASS_THROUGH:
             raise
-        except Exception as e:
+        except BaseException as e:   # B14; also internal aborts (fact_eval._Abort)
             return rec.guard_error(_err_text(e))
 
     def _select(self, step: Any, rec: "_Draft") -> Any:
@@ -484,9 +518,9 @@ class EpisodeGuard:
             else:
                 recs = [self._guard.check(conv, s, {}) for s in steps]
                 rec = next((r for r in recs if r.decision != "allow"), recs[-1])  # LEAD-5
-        except PaidCallRefused:
+        except _PASS_THROUGH:
             raise
-        except Exception as e:   # B24a
+        except BaseException as e:   # B24a; also internal aborts
             rec = self._error_record(index, _err_text(e))
 
         record = rec.to_json()

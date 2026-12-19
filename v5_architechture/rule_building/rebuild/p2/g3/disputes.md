@@ -65,3 +65,6 @@ Builder changes nothing.
 
 ## RP-097, RP-101
 Tests: test_rp_097_gate_refused_in_summary, test_rp_101_gate_refused_beats_pending (test_replay_c.py). They go through `main` with a `FakeGate` whose count is fixed (1, 2) and expect exit 2. Review 1 fix 2 says gate_refused = count at end minus count at start, so a static count gives 0. The tests need a gate whose count rises during the run (or a pre-run count of 0 that grows). Fixed code follows review; tests encode the old cumulative reading.
+
+## GD-015 (guard review 1, fix 1a)
+Test: test_gd_015_reply_without_circuit_is_no_rule (test_guard_a.py). Fixture overrides `circuits={"book": ["2", "10"]}` but keeps the default rule 3 (`respond IMPLIES ...`) in `rules`. It expects a clean load and `no_rule` allow. Review 1 fix 1a says a rule not in `circuits[<its action>]` is a load problem (B19, F1.9), else it is never selected and its action allows. So the fixture should drop rule 3 from `rules`. Builder flags only a rule left out of a circuit that exists; a rule whose action has no circuit key still loads. Close the gap after the test fixture changes.
