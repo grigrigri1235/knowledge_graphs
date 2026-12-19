@@ -11,6 +11,7 @@ RB = `v5_architechture/rule_building/rebuild/` inside your worktree.
 | code reviewer | `/home/azureuser/wt/v5-p2-g3` | its review file `RB/p2/g3/reviews/<module>_<n>.md` only |
 
 - Never use the other worktree. Never edit another module's files. Do not commit, do not `git add`. The lead commits.
+- Never run `git stash`, `git checkout -- <file>`, `git reset` or `git restore`. Other agents edit files in the same worktree at the same time, and the stash is shared by every session on this machine. To see a run without a file, use `pytest --ignore=<test file>`; never move other files aside.
 - Case and test agents: the wall in `phase2_common.md` section 1 holds. You read only the contract, facts, `RB/module_map.md`, skeleton signatures (in your worktree they are the `fcfaef6` skeleton), `~/.claude/skills/tdd/SKILL.md` (+ `tests.md`, `mocking.md` there).
 - Facts: `RB/module_map.md` "facts" table names the fact ids per module. They are in `RB/facts/sec_*.md`. Grep the ids; do not read whole fact files.
 
