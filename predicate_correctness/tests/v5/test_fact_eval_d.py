@@ -5,6 +5,7 @@ Other groups' modules are skeletons, so they are faked through monkeypatch
 (seams: v5.formula.{evaluate,parse_condition,eval_condition,Scope.from_o}, v5.questions.ask).
 """
 from __future__ import annotations
+from pathlib import Path
 
 import sys
 from types import SimpleNamespace
@@ -161,13 +162,13 @@ def mkq(qid, outcome, branch="yes_first"):
 
 
 def pend(key):
-    e = AnswerPending(key)
+    e = AnswerPending(key, Path("/tmp/dummy_req.json"))
     e.key = key
     return e
 
 
 def stale(key):
-    e = StaleAnswer(key)
+    e = StaleAnswer(key, Path("/tmp/dummy_ans.json"))
     e.key = key
     return e
 

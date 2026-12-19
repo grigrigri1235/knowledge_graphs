@@ -1,4 +1,5 @@
 """Slice E of questions cases (QS-166..190): quote check in ask, CallLog, cache, misc."""
+from pathlib import Path
 import json
 
 import pytest
@@ -171,7 +172,7 @@ def test_qs_179_backend_error_not_cached():
     assert cache == {}
 
 
-@pytest.mark.parametrize("exc", [AnswerPending("k"), StaleAnswer("k")])
+@pytest.mark.parametrize("exc", [AnswerPending("k", Path("/tmp/dummy_req.json")), StaleAnswer("k", Path("/tmp/dummy_ans.json"))])
 def test_qs_180_pending_stale_not_cached(exc):
     cache = {}
     b = Fake(R("unclear"), exc)

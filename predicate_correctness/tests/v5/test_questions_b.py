@@ -1,4 +1,5 @@
 """Slice B of questions cases (QS-036..066, 076..079): empty window, set answer, no backend, errors."""
+from pathlib import Path
 import json
 
 import pytest
@@ -231,12 +232,12 @@ def test_qs_058_paid_call_refused_propagates():
 
 def test_qs_059_answer_pending_propagates():
     with pytest.raises(AnswerPending):
-        ask(entry(), pend(), ws(), FakeB(AnswerPending("k")))
+        ask(entry(), pend(), ws(), FakeB(AnswerPending("k", Path("/tmp/dummy_req.json"))))
 
 
 def test_qs_060_stale_answer_propagates():
     with pytest.raises(StaleAnswer):
-        ask(entry(), pend(), ws(), FakeB(StaleAnswer("k")))
+        ask(entry(), pend(), ws(), FakeB(StaleAnswer("k", Path("/tmp/dummy_ans.json"))))
 
 
 def test_qs_061_error_not_retried():
@@ -303,4 +304,4 @@ def test_qs_078_paid_refused_at_call2():
 
 def test_qs_079_answer_pending_at_call2():
     with pytest.raises(AnswerPending):
-        ask(entry(), pend(), ws(retry=win("I agree to it", "more")), FakeB(N, AnswerPending("k")))
+        ask(entry(), pend(), ws(retry=win("I agree to it", "more")), FakeB(N, AnswerPending("k", Path("/tmp/dummy_req.json"))))

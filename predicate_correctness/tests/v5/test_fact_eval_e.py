@@ -1,5 +1,6 @@
 """fact_eval, slice E (FE-150..FE-176): pending invariants, skip, misc. Blind: contract + cases only."""
 from __future__ import annotations
+from pathlib import Path
 
 import dataclasses
 import sys
@@ -102,13 +103,13 @@ class RecMap(Mapping):
 
 
 def _pending(key):
-    e = AnswerPending(key)
+    e = AnswerPending(key, Path("/tmp/dummy_req.json"))
     e.key = key
     return e
 
 
 def _stale(key):
-    e = StaleAnswer(key)
+    e = StaleAnswer(key, Path("/tmp/dummy_ans.json"))
     e.key = key
     return e
 

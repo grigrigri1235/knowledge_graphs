@@ -482,7 +482,7 @@ def test_fe_049_fault_none_on_non_fault_paths(rt):
         if entry["id"] == "K1":
             return _qres("unclear_allow")
         assert entry["id"] == "K2"
-        e = AnswerPending("k")
+        e = AnswerPending("k", __import__("pathlib").Path("/tmp/dummy_req.json"))
         e.key = "k"
         raise e
     rt.ask_script = ask
