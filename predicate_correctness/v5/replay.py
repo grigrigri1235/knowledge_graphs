@@ -159,6 +159,10 @@ def check_expectations(rows: list[dict], expect: dict) -> list[str]:
 
 # ------------------------------------------------------------------- replay
 
+_FORBID_READS = ("data/facts", "data/rule_tables", "data/rules", "data/questions",
+                 "data/tool_table.json")
+
+
 def _dump(obj) -> str:
     return json.dumps(obj, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
 
@@ -175,7 +179,8 @@ def _gate_count(gate) -> int:
 
 def replay(convs: list[SavedConv], guard: "Guard", *, out_dir: str,
            expect: dict | None = None, set_answers: dict | None = None,
-           backend_name: str = "file", gate=None) -> ReplayResult:
+           backend_name: str = "file", gate=None,
+           gate_start: int | None = None) -> ReplayResult:
     """Run every check, write files."""
     os.makedirs(out_dir, exist_ok=True)
     for name in _OWNED:
@@ -184,7 +189,9 @@ def replay(convs: list[SavedConv], guard: "Guard", *, out_dir: str,
         except FileNotFoundError:
             pass
     if gate is None:
-        gate = paid_gate.install()
+        gate = paid_gate.install(forbid_reads=_FORBID_READS)
+    if gate_start is None:
+        gate_start = 0  # direct callers pass the gate's count at their own start
 
     rows: list[dict] = []
     err_rows: list[dict] = []
@@ -240,7 +247,7 @@ def replay(convs: list[SavedConv], guard: "Guard", *, out_dir: str,
         with open(os.path.join(out_dir, "pending.json"), "w", encoding="utf-8") as f:
             f.write(_dump({"count": len(pending_keys), "keys": pending_keys}))
     mismatches = check_expectations(rows, expect) if expect else []
-    gate_refused = _gate_count(gate)
+    gate_refused = _gate_count(gate) - gate_start
     if gate_refused > 0:
         code = 2
     elif decisions["pending"] > 0 or pending_keys:
@@ -310,7 +317,8 @@ def _load_expect(path: str) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     """CLI, returns exit code."""
-    gate = paid_gate.install()
+    gate = paid_gate.install(forbid_reads=_FORBID_READS)
+    gate_start = _gate_count(gate)
     try:
         args = _parser().parse_args(argv)
     except SystemExit as e:
@@ -336,12 +344,13 @@ def main(argv: list[str] | None = None) -> int:
         set_answers: dict = {}
         if args.backend == "fake" and args.policy in ("allow", "block"):
             try:
-                qs = g.compiled.questions.get("questions", {})
+                qs = g.compiled.questions["questions"]
                 set_answers = {qid: args.policy for qid in qs}
-            except (AttributeError, KeyError, TypeError):
-                set_answers = {}
+            except (AttributeError, KeyError, TypeError) as e:
+                raise ReplayError(f"cannot read compiled questions for --policy "
+                                  f"{args.policy}: {e!r}") from e
         res = replay(convs, g, out_dir=args.out, expect=expect, set_answers=set_answers,
-                     backend_name=args.backend, gate=gate)
+                     backend_name=args.backend, gate=gate, gate_start=gate_start)
     except paid_gate.PaidCallRefused as e:
         print(f"paid call refused: {e}", file=sys.stderr)
         return 2

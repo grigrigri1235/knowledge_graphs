@@ -62,3 +62,6 @@ Not disputed, for the lead:
 - Wording gap: replay contract Files row for `errors.jsonl`, and case row RP-050, should say "`step` = `Step.index` of the raising step". Worth an amendment request and a line in `log.md`.
 
 Builder changes nothing.
+
+## RP-097, RP-101
+Tests: test_rp_097_gate_refused_in_summary, test_rp_101_gate_refused_beats_pending (test_replay_c.py). They go through `main` with a `FakeGate` whose count is fixed (1, 2) and expect exit 2. Review 1 fix 2 says gate_refused = count at end minus count at start, so a static count gives 0. The tests need a gate whose count rises during the run (or a pre-run count of 0 that grows). Fixed code follows review; tests encode the old cumulative reading.
