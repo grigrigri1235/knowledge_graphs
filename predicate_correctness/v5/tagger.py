@@ -58,11 +58,18 @@ def _pairs(pairs: list) -> dict:
     return out
 
 
+def _no_constant(name: str):
+    raise ValueError(f"{name} is not JSON")
+
+
 def _line(event: str, tool: str, detail: str) -> str:
-    return f"stage0: {event}: {tool}: {detail}"
+    one = lambda x: str(x).replace("\r", " ").replace("\n", " ")
+    return f"stage0: {event}: {one(tool)}: {one(detail)}"
 
 
 def _names(tool_schemas: list[dict]) -> list[str]:
+    if not isinstance(tool_schemas, list):
+        raise TaggerError(f"tool_schemas must be a list, got {type(tool_schemas).__name__}")
     names: list[str] = []
     for item in tool_schemas:
         fn = item.get("function") if isinstance(item, dict) else None
@@ -144,7 +151,7 @@ def parse_answer(answer: str, tool_names: list[str]) -> tuple[dict[str, Tag], li
     if not isinstance(answer, str):
         return unusable("not JSON")
     try:
-        data = json.loads(answer, object_pairs_hook=_pairs)
+        data = json.loads(answer, object_pairs_hook=_pairs, parse_constant=_no_constant)
     except _Dup as e:
         return unusable(f"repeated key '{e.key}'")
     except (ValueError, RecursionError):
