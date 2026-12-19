@@ -48,30 +48,41 @@ Rules on the parent reach the subtype: a rule on users also reaches gold members
 \emph{Derived from} links an item to the items its value comes from.
 A fare difference, for example, comes from the old fare and the new fare.
 Code computes the derived-from list from the item's expression (section~4): exactly the O names the expression reads.
-Functions the expression calls are not in it.
+Functions the expression calls, such as \code{db} or \code{hours\_since}, are not in it.
 
 % block 3.4 [F]
 \textbf{What Stage 0 makes.}
+Stage~0 reads the database files and the tool schemas.
+It makes types, actions, arguments and items.
+It gives each a safe name.
+The parts below take them in turn.
 
+\par\medskip\noindent{\bfseries\color{v5blue}Types}\par\nopagebreak
 % not-in-sheet: type rules (stage0.py docstring "types", "id field", "foreign key"; MAP_KEYS = 20, FK_OVERLAP = 0.9)
-\textbf{Types.}
-Each top-level data file gives one type.
-Its name is the file name, made singular and safe: \code{reservations} gives \code{reservation}.
-A map whose entries each carry their own key in one field gives a type of its own, nested in its parent: \code{payment\_methods} in \code{user} gives \code{payment\_method}.
+The table gives each input shape and what Stage~0 makes of it.
+
+\begin{xltabular}{\linewidth}{@{}L{4.8cm}L{4.4cm}Y@{}}
+\toprule
+\hd{Input shape} & \hd{Type name} & \hd{Id field} \\
+\midrule
+\endhead
+A top-level data file, such as \code{reservations}. & The file name, made singular and safe: \code{reservation}. & The field whose value equals the record's key in every record. If no field does, code adds the field \code{<type>\_id}. \\
+A map whose entries each carry their own key in one field, such as \code{payment\_methods} in \code{user}. & The map's name, made singular and safe: \code{payment\_method}. The type is nested in its parent. & Found by the same rule. \\
+A map with more than 20 distinct keys, or with a key that is not a name. & No type. Its keys get the path segment \code{[]}. & None. \\
+\bottomrule
+\end{xltabular}
+
 A field path joins nested keys with a dot.
 \code{[]} stands for each element of a list.
-A map with more than 20 distinct keys, or with a key that is not a name, gets the path segment \code{[]} for its keys.
-The id field is the field whose value equals the record's key in every record.
-If no field does, code adds the field \code{<type>\_id}.
-A text field is a foreign key when at least 90\% of its distinct values are ids of one type.
+A text field is a \emph{foreign key} when at least 90\% of its distinct values are ids of one type.
 
-\textbf{Actions.}
+\par\medskip\noindent{\bfseries\color{v5blue}Actions}\par\nopagebreak
 Every domain tool becomes an action, read or write.
 Stage~0 adds one more action to every domain: \code{respond}, with one argument \code{text}.
 At run time the reply reaches the rules under that argument name.
 
 % not-in-sheet: argument rules (stage0.py docstring "args", refers_to(); type list and oneOf from review ticket W1-I item 2)
-\textbf{Arguments.}
+\par\medskip\noindent{\bfseries\color{v5blue}Arguments}\par\nopagebreak
 Code reads a tool's arguments from its JSON schema.
 Their paths are built as for fields.
 A type list such as \code{["string", "null"]} is read by its non-null member.
@@ -87,9 +98,34 @@ So \code{new\_item\_ids} tries \code{new\_item\_ids}, \code{new\_item\_id}, \cod
 The first name that points to exactly one type decides.
 A name that points to two or more types is passed over.
 Only names are compared.
+The figure shows the order for \code{new\_item\_ids}.
+
+% figure: how an argument finds its type (try order from the text above; stage0.py refers_to)
+\begin{figure}[H]
+\begin{center}
+\begin{tikzpicture}[
+  every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  atry/.style={draw=v5blue,rounded corners=3pt,fill=v5blue!12,align=center,minimum height=11mm,text width=2.55cm,font=\small},
+  ares/.style={draw=black!60,fill=black!6,align=center,minimum height=9mm,font=\small,inner sep=4pt},
+  albl/.style={font=\scriptsize,color=black!70,inner sep=1pt},
+]
+\node[atry] (n1) at (0,0) {1. last segment\\ \code{new\_item\_ids}};
+\node[atry] (n2) at (3.4,0) {2. its singular\\ \code{new\_item\_id}};
+\node[atry] (n3) at (6.8,0) {3. shorter ending\\ \code{item\_ids}};
+\node[atry] (n4) at (10.2,0) {4. its singular\\ \code{item\_id}};
+\node[ares,text width=2.0cm] (none) at (13.6,0) {no name left: no type};
+\foreach \a/\b in {n1/n2,n2/n3,n3/n4,n4/none}
+  \draw[arr] (\a.east)--(\b.west);
+\node[ares,text width=12.2cm] (one) at (5.1,-2.2) {The name points to exactly one type: the argument refers to that type. Code stops.};
+\foreach \a in {n1,n2,n3,n4}
+  \draw[arr] (\a.south)--(\a.south |- one.north);
+\node[albl,anchor=north,text width=15.4cm,align=left] at (6.7,-2.9) {A name points to a type when it is that type's id field name, or the name of a foreign-key field that holds ids of that type. An arrow to the right: the name points to no type, or to two or more.};
+\end{tikzpicture}
+\end{center}
+\end{figure}
 
 % not-in-sheet: safe-name rules (specs/O_format.md "Safe names"; stage0.py tool_names)
-\textbf{Names.}
+\par\medskip\noindent{\bfseries\color{v5blue}Names}\par\nopagebreak
 Code gives each tool and each type a safe name in lower snake case.
 camelCase becomes camel\_case.
 Any other character becomes \code{\_}.
@@ -105,7 +141,7 @@ The guard maps the real name of each call to its action name once per check, bef
 Field and argument paths keep their real keys, because they read the database rows and the call.
 
 % not-in-sheet: item kinds, names and meanings (specs/O_format.md "Item", "Layer 0 names"; stage0.py layer0_items; validation rule 5)
-\textbf{Items.}
+\par\medskip\noindent{\bfseries\color{v5blue}Items}\par\nopagebreak
 Before any rule exists, Stage~0 makes four kinds of items.
 Log events come in two forms, so the table has five rows.
 None of these items cites a policy sentence or has a derived-from list.
@@ -183,6 +219,40 @@ Any other tag, or a failed check & Never. & Write tool with unknown effect. Targ
 \end{tabularx}
 \end{minipage}
 \smallskip
+
+% figure: from tag to effect (the table above as a flow; tagger.py tag_effects, stage0.py build_tool)
+\begin{figure}[H]
+\begin{center}
+\begin{tikzpicture}[
+  every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  tsrc/.style={draw=black!60,fill=black!6,align=center,text width=2.6cm,font=\small,inner sep=4pt},
+  ttag/.style={draw=black!60,fill=black!6,align=center,text width=2.0cm,minimum height=9mm,font=\small},
+  tchk/.style={draw=v5blue,rounded corners=3pt,fill=v5blue!12,align=center,text width=2.6cm,minimum height=9mm,font=\small},
+  tres/.style={draw=black!60,thick,fill=white,align=left,text width=3.4cm,minimum height=9mm,font=\small},
+  tlbl/.style={font=\scriptsize,color=black!70,inner sep=1pt},
+]
+\node[tsrc] (src) at (0,0) {The tag of one tool: from the caller's table, else from the tagger};
+\node[ttag] (t1) at (3.9,2.4) {\code{read}, exactly};
+\node[ttag] (t2) at (3.9,0.8) {\code{update}};
+\node[ttag] (t3) at (3.9,-0.8) {\code{create}};
+\node[ttag] (t4) at (3.9,-2.4) {any other tag, or no tag};
+\node[tchk] (c2) at (7.6,0.8) {the five checks of the table};
+\node[tchk] (c3) at (7.6,-0.8) {\code{target\_type} is a type in O};
+\node[tres] (e1) at (12.4,2.4) {Read tool. No target.};
+\node[tres] (e2) at (12.4,0.8) {Write, update. Target argument and target type. Target id item.};
+\node[tres] (e3) at (12.4,-0.8) {Write, create. Owner argument when exactly one fits.};
+\node[tres] (e4) at (12.4,-2.4) {Write, unknown effect.};
+\foreach \t in {t1,t2,t3,t4} \draw[arr] (src.east)--(\t.west);
+\draw[arr] (t1.east)--(e1.west);
+\draw[arr] (t2.east)--(c2.west);
+\draw[arr] (c2.east)--node[tlbl,above]{pass}(e2.west);
+\draw[arr] (t3.east)--(c3.west);
+\draw[arr] (c3.east)--node[tlbl,above]{pass}(e3.west);
+\draw[arr] (t4.east)--(e4.west);
+\node[tlbl,anchor=north west,text width=15.4cm,align=left] at (-1.5,-3.4) {Blue: a code check. A failed check also gives a write with unknown effect.};
+\end{tikzpicture}
+\end{center}
+\end{figure}
 
 % not-in-sheet: exact compare kept on purpose (council_valid verdict on P12-43; review section on held findings)
 Both type checks compare exact text against the type names in O.
