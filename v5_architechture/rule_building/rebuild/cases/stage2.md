@@ -370,3 +370,22 @@ Changed:
 
 Final slice sizes: 1 = 53 cases (1-50, 212-214); 2a = 50 (51-98, 100, 211); 2b = 45 (101-143, 215, 216); 3 = 68 (144-210, 217; 217 goes in `test_stage2_xgroup.py`).
 Open, sent to `RB/p2/g2/amendment_requests.md`: `sources` order; transitive "reaches"; `both_polarity` emitter and shape; `Compiled.stubs` after a respond drop; `Drop` for exceptions of a respond-dropped rule; `counts` definitions; `reason` when citing rules dropped for different reasons; stubs recomputed or kept across fixpoint rounds.
+
+## Review-1 additions (lead, 2026-12-19)
+Tests: `predicate_correctness/tests/v5/test_stage2_review1.py`. Item 8 (fixpoint cap) has no black-box test; STG2-226 only checks normal convergence.
+
+| id | input | expected | source | XG |
+|---|---|---|---|---|
+| STG2-218 | LIB; `renew_loan: loan__active`, `respond: loan__active` | respond rule dropped; `loan__active` in `stubs`; its fact `stub` not null | B35, B40, B41 | |
+| STG2-219 | `respond: zzz_unknown` plus a good rule | respond rule dropped; `stubs` lists `zzz_unknown` (reason `unknown name`); no fact for it | B37, B40, B42 | |
+| STG2-220 | same O twice: kind keys as attributes (empty `extra`) vs in `extra`; one broken item | identical facts, questions, rule_set, rule_table, and written bytes; broken item is a stub; `expr` not null; skip part `b` kept | B17, B32 | |
+| STG2-221 | non_code `q_skipq` whose skip reads a question; rule uses `q_skipq` | `q_skipq` in stubs; no question entry; `check` names nothing about `q_skipq` (reading atom not asserted) | B18, B34, B44 | |
+| STG2-222 | `check` on a valid set with a log_event and a stub fact; 34 single tampers: bad `flags`; `schema_version`/`version` not int 1; `domain` not text; extra or missing key in predicate, sentence, disposition, table fact, counts, stub, log_event entries; bad disposition/`kind`/`quote_from`/`on_unclear`/`by` enum; `"false"` string for `blocking_value`, table `blocking_value`, `if_nonexistent`, `allow`, `skip_value`; part `question` not `K<n>` | valid set `[]`; each tamper gives at least one problem | B54a | |
+| STG2-223 | table fact `rules` or `sentences` differ from facts; table fact removed or added | each gives a problem; unaltered `[]` | B54e, B48 | |
+| STG2-224 | policy text ending `\n`, `\n\n`, or none; write then load (fake O io) | `load(...).policy_text` equals original exactly | B51, B53 | |
+| STG2-225 | condition that does not parse; `formula.polarity` patched to return an unmappable word | `compile` raises `Stage2Error` | Errors | |
+| STG2-226 | normal rules including a respond drop | `compile` returns without error | B41 | |
+| STG2-227 | tool `reply` kind respond reaching a stub; tool `respond` with kind `read` reaching a bound `db_field` | `reply` rule dropped (`respond rule names a Stage 2 stub`); `respond` rule kept, no drops or stubs | B35, B40 | |
+| STG2-228 | broken code item reaching non_code `user_confirmed`, plus live `user_asked_renew` | only `user_asked_renew` has a question entry; no entry with empty `facts` | B34, B44 | |
+| STG2-229 | part `if_nonexistent` flipped; skip part `b` set true | `check` problem each | B21, B54 | |
+| STG2-230 | `allow[f]` flipped from `not blocking_value` | `check` problem | B31, B54 | |
