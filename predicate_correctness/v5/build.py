@@ -74,6 +74,8 @@ class _Run:
         self.warnings: list[dict] = []
         self.stdout: list[str] = []
         self.cleared = False
+        self.o = None
+        self.saved = False
 
     def note(self, event: str, detail: str = "") -> None:
         self.log.append(f"build: {event}: {detail}")
@@ -195,6 +197,7 @@ def _rate(run: _Run, s1) -> None:
 def _save_o(run: _Run, o) -> None:
     run.out.mkdir(parents=True, exist_ok=True)
     ontology.save(o, run.out / "O.json")
+    run.saved = True
 
 
 def _kind(o, name):
@@ -306,6 +309,7 @@ def _execute(run: _Run, gate, start_count: int) -> None:
     if tags.answer is not None:
         run.write_text("tagger/answer.txt", tags.answer)
     o, log0 = stage0.build_o(inputs, tags)
+    run.o = o
     run.write_text("stage0.log", "".join(line + "\n" for line in log0))
     fb = 0
     for line in log0:
@@ -325,18 +329,19 @@ def _execute(run: _Run, gate, start_count: int) -> None:
     except stage1.Stage1Pending as e:
         s["stage1_status"] = e.status
         if e.partial is not None:
-            _save_o(run, e.partial.o)
+            run.o = e.partial.o
             _absorb_stage1(run, e.partial)
         raise _Stop(3, f"pending at {e.chunk_id}")
     except stage1.Stage1Aborted as e:
         s["stage1_status"] = e.status
         if e.partial is not None:
-            _save_o(run, e.partial.o)
+            run.o = e.partial.o
             _absorb_stage1(run, e.partial)
         if isinstance(e.__cause__, paid_gate.PaidCallRefused):
             raise _Stop(2, "paid call refused")
         raise _Stop(2, f"aborted at {e.chunk_id}")
     s["stage1_status"] = s1.status
+    run.o = s1.o
     _save_o(run, s1.o)
     _absorb_stage1(run, s1)
     run.note("stage1", f"status={s1.status}")
@@ -392,6 +397,8 @@ def run_build(cfg: BuildConfig) -> BuildResult:
     try:
         _report(run)
         run.note("end", f"exit={code} refused={refused}")
+        if run.cleared and run.o is not None and not run.saved:
+            _save_o(run, run.o)
         if run.cleared:
             run.write_logs()
             run.write_summary()
