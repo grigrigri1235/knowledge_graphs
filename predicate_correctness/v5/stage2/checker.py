@@ -138,8 +138,15 @@ def run_check(c) -> list[str]:
     actions = rs["action_names"]
     sent_ids = {s["id"] for s in rs["sentences"]}
     rules = rs["rules"]
+    bad_rules: set = set()
     for r in rules:
-        _keys(p, f"rule {r.get('id')}", r, RULE_KEYS)
+        if _keys(p, f"rule {r.get('id')}", r, RULE_KEYS):
+            for k in ("sentences", "folded", "actions"):
+                if not (isinstance(r[k], list) and all(isinstance(x, str) for x in r[k])):
+                    p.append(f"rule {r.get('id')}: {k} is not a list of text")
+                    bad_rules.add(r.get("id"))
+            if isinstance(r["actions"], list) and r["actions"] != [r["action"]]:
+                p.append(f"rule {r.get('id')}: actions differ from action")
     # (d)
     ids = [r.get("id") for r in rules]
     if ids != [str(i + 1) for i in range(len(rules))]:
@@ -189,6 +196,17 @@ def run_check(c) -> list[str]:
         for a, pol in row["polarity"].items():
             if pol not in ("positive", "negative"):
                 p.append(f"table row {rid_}: polarity of {a} is {pol}")
+            elif row["blocking_values"].get(a) in ([True], [False]) and row["blocking_values"][a] != [pol == "negative"]:
+                p.append(f"table row {rid_}: blocking_values of {a} contradicts its polarity")
+        rule = next((r for r in rules if r.get("id") == rid_), None)
+        if rule is not None and rid_ not in bad_rules:
+            if row["rule_id"] != rule.get("rule_id") or row["action"] != rule.get("action"):
+                p.append(f"table row {rid_}: rule_id or action differs from the rule")
+            if row["cited_sentences"] != rule.get("sentences"):
+                p.append(f"table row {rid_}: cited_sentences differ from the rule sentences")
+            if row["facts"] != sorted(row["facts"]) or set(row["polarity"]) != set(row["facts"]) \
+                    or set(row["blocking_values"]) != set(row["facts"]):
+                p.append(f"table row {rid_}: facts, polarity and blocking_values keys differ")
     for a, v in need.items():
         if len(v) > 1:
             p.append(f"fact {a} needs two blocking values")
@@ -225,6 +243,16 @@ def run_check(c) -> list[str]:
                     p.append(f"fact {n} part {pid}: question {pt['question']} missing")
         if set(f["sources"]) != {pt.get("source") for pt in parts.values()} or not set(f["sources"]) <= SOURCES:
             p.append(f"fact {n}: sources do not match parts")
+        if len(set(f["sources"])) != len(f["sources"]):
+            p.append(f"fact {n}: sources has repeats")
+        qparts = [pid for pid, pt in parts.items() if isinstance(pt, dict) and pt.get("source") == "question"]
+        for pid in qparts:
+            if parts[pid].get("question") is None:
+                p.append(f"fact {n} part {pid}: source is question but question is null")
+        if len(qparts) > 1:
+            p.append(f"fact {n}: several question parts")
+        elif qparts and re.findall(r"[a-z]+", re.sub(r"\b(AND|OR|NOT)\b", " ", f["combine"]))[-1:] != qparts:
+            p.append(f"fact {n}: question part is not the last atom of combine")
         used_ids = set(re.findall(r"[a-z]+", re.sub(r"\b(AND|OR|NOT)\b", " ", f["combine"])))
         if used_ids != set(parts):
             p.append(f"fact {n}: combine uses {sorted(used_ids)} but parts are {sorted(parts)}")
@@ -233,8 +261,12 @@ def run_check(c) -> list[str]:
             b = parts.get("b")
             if b is None or b["expr"] != kv(item, "skip"):
                 p.append(f"fact {n}: skip part differs from the item skip")
+            elif f["combine"] != ("b OR a" if kv(item, "skip_value") else "NOT b AND a"):
+                p.append(f"fact {n}: combine differs from the skip value")
     # (g)
     for r in rules:
+        if r.get("id") in bad_rules:
+            continue
         for s in r.get("sentences", []):
             if s not in sent_ids:
                 p.append(f"rule {r['id']}: unknown sentence {s}")

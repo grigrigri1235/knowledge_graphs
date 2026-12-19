@@ -125,6 +125,26 @@ class Ctx:
             out |= self.closure(n)
         return frozenset(out)
 
+    def part_questions(self, name) -> dict[str, list[str]]:
+        """B19: part id -> non_code items its own expr reaches (code and subtype only)."""
+        def nc(names):
+            return sorted(n for n in self.closure_of(names) if self.kind(n) == "non_code")
+        if name in self.subtypes:
+            st = self.subtypes[name]
+            own = [st.test["item"]] if "item" in st.test else self.expr_names(st.test.get("expr"))
+            out = {"a": nc(own)}
+            if st.parent in self.subtypes:
+                out["p"] = nc([st.parent])
+            return out
+        it = self.items.get(name)
+        if it is not None and it.kind == "code":
+            return {"a": nc(self.expr_names(kv(it, "expr")))}
+        return {}
+
+    def several_questions(self, name) -> bool:
+        pq = self.part_questions(name)
+        return any(len(v) > 1 for v in pq.values()) or sum(1 for v in pq.values() if v) > 1
+
     def texts(self, clos) -> str:
         parts = []
         for n in clos:
@@ -210,14 +230,12 @@ def build_fact(cx: Ctx, name: str, bv: bool, twin_of: str | None, kmap: dict, st
                 expr = st.test["item"]
             else:
                 expr = st.test.get("expr")
-            clos = cx.closure(name)
-            ks = sorted({n for n in clos if cx.kind(n) == "non_code" and n in kmap})
-            q = kmap[ks[0]] if len(ks) == 1 else None
+            pq = cx.part_questions(name)
             src = cx.source_of([expr]) if "item" in st.test else _src_expr(cx, expr)
-            parts["a"] = part(src, expr, q)
+            parts["a"] = part(src, expr, _qid(pq["a"], kmap))
             if st.parent in cx.subtypes:
-                parts["p"] = part(cx.source_of([st.parent]), st.parent)
-                combine = "p AND a"
+                parts["p"] = part(cx.source_of([st.parent]), st.parent, _qid(pq["p"], kmap))
+                combine = "a AND p" if parts["p"]["source"] == "question" else "p AND a"
         else:
             it = cx.items[name]
             k = it.kind
@@ -229,10 +247,7 @@ def build_fact(cx: Ctx, name: str, bv: bool, twin_of: str | None, kmap: dict, st
                 parts["a"] = part("event", None, log_event={"tool": kv(it, "tool"), "arg": kv(it, "arg"), "ok": kv(it, "ok")})
             elif k == "code":
                 expr = kv(it, "expr")
-                clos = cx.closure(name)
-                ks = sorted({n for n in clos if cx.kind(n) == "non_code" and n in kmap})
-                q = kmap[ks[0]] if len(ks) == 1 else None
-                parts["a"] = part(_src_expr(cx, expr), expr, q)
+                parts["a"] = part(_src_expr(cx, expr), expr, _qid(cx.part_questions(name)["a"], kmap))
             elif k == "non_code":
                 parts["a"] = part("question", None, kmap.get(name))
                 skip = kv(it, "skip")
@@ -243,6 +258,10 @@ def build_fact(cx: Ctx, name: str, bv: bool, twin_of: str | None, kmap: dict, st
     return {"item": name, "kind": kind, "sources": [s for s in SOURCE_ORDER if s in srcs],
             "parts": parts, "combine": combine, "blocking_value": bv, "rules": [],
             "policy": policy, "missing": missing_text(bv), "stub": stub_obj}
+
+
+def _qid(ks, kmap):
+    return kmap.get(ks[0]) if len(ks) == 1 else None
 
 
 def _src_expr(cx: Ctx, expr) -> str:

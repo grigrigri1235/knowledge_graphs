@@ -96,6 +96,8 @@ def _analyze(cx, ents):
                 s2[a] = "skip reads a question"
             elif sq:
                 s2[a] = f"reaches stub {sq[0]}"
+            elif cx.several_questions(a):
+                s2[a] = "reaches several questions"
             elif any(a in formula.atoms(trees[e.rule.id]) and cx.unbound(a, e.rule.action) for e in ents):
                 s2[a] = "unbound name"
             for n in sq:
@@ -106,6 +108,16 @@ def _analyze(cx, ents):
             vals = {bv[a]} | ({True} if a in twins else set())
             if kv(it, "skip_value") in vals:
                 s2[a] = "kept skip value is blocking"
+    changed = True
+    while changed:  # a stub spreads to every atom that reaches it (B33)
+        changed = False
+        for a in needs:
+            if a in s2 or cx.kind(a) is None or cx.is_broken(a):
+                continue
+            hit = sorted(n for n in cx.closure(a) if n != a and n in s2)
+            if hit:
+                s2[a] = f"reaches stub {hit[0]}"
+                changed = True
     return trees, needs, bv, twins, both, s2
 
 
@@ -306,10 +318,12 @@ def load(out_dir: Path) -> Compiled:
 
     def rd(name, shape):
         p = out / name
-        if not p.is_file():
+        if not p.is_file() and not p.exists():
             raise fail(f"missing file {name}")
         try:
             d = json.loads(p.read_text(encoding="utf-8"))
+        except OSError as e:
+            raise fail(f"cannot read {name}: {e}")
         except ValueError as e:
             raise fail(f"bad JSON in {name}: {e}")
         if not isinstance(d, dict) or not all(isinstance(d.get(k), t) for k, t in shape.items()):
@@ -324,7 +338,10 @@ def load(out_dir: Path) -> Compiled:
     pp = out / FI.POLICY
     if not pp.is_file():
         raise fail(f"missing file {FI.POLICY}")
-    text = pp.read_bytes().decode("utf-8")
+    try:
+        text = pp.read_bytes().decode("utf-8")
+    except (OSError, ValueError) as e:
+        raise fail(f"bad {FI.POLICY}: {e}")
     return Compiled(o=o, policy_text=text[:-1] if text.endswith("\n") else text, rule_set=rs, facts=fa,
                     questions=qs, rule_table=rt, drops=[], stubs=[], warnings=[])
 
