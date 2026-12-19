@@ -5,7 +5,7 @@ import keyword
 import re
 
 RESERVED: frozenset[str] = frozenset(
-    "args today db db_all shown shown_all events date len sum any all min max abs round exists"
+    "args today db db_all shown shown_all events date len sum any all min max abs round exists hours_since"
     " item get self this".split()
 ) | frozenset(keyword.kwlist) | frozenset({"AND", "OR", "NOT"})
 

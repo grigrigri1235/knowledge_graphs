@@ -113,6 +113,21 @@ def _date(v: object) -> "datetime | None":
     return None
 
 
+def _hours_time(v: object) -> "datetime | None":
+    if not isinstance(v, str):
+        return None
+    try:
+        if _DATE_RE.match(v):
+            return datetime.strptime(v, "%Y-%m-%d")
+        if _DATETIME_RE.match(v):
+            return datetime.strptime(v, "%Y-%m-%d %H:%M:%S")
+        if re.match(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$", v):
+            return datetime.strptime(v, "%Y-%m-%dT%H:%M:%S")
+    except ValueError:
+        return None
+    return None
+
+
 def _has_none(v: object) -> bool:
     if v is None:
         return True
@@ -406,6 +421,13 @@ class _Run:
         if fname == "date":
             _deep_finite(a[0], "date argument")  # [T39]
             return _date(a[0])
+        if fname == "hours_since":
+            if self.env.today is None:
+                raise _Block("bad_operand", "hours_since needs today")
+            t = _hours_time(a[0])
+            if t is None:
+                raise _Block("bad_operand", "hours_since needs text YYYY-MM-DD[ T]HH:MM:SS")
+            return (self.env.today - t).total_seconds() / 3600.0
         if fname == "exists":
             _deep_finite(a[0], "exists argument")
             return a[0] is not None

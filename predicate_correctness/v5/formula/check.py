@@ -84,6 +84,7 @@ FUNCTIONS: Mapping[str, FunctionSpec] = {
     "shown_all": FunctionSpec(1, 1, (), "shown_all('type') gives the list of all records of that type shown in the conversation. The type must be a text constant."),
     "events": FunctionSpec(0, 1, ("tool", "ok"), "events(tool='action', ok=True) gives the list of earlier calls. tool must be a text constant naming an action; ok must be True or False."),
     "date": FunctionSpec(1, 1, (), "date('YYYY-MM-DD') or date('YYYY-MM-DD HH:MM:SS') gives a date-time (midnight when no clock time is given); any other value gives None."),
+    "hours_since": FunctionSpec(1, 1, (), "hours_since(x) gives the hours from the stored time x to today, as a number (negative when x is after today). x is text: YYYY-MM-DD, YYYY-MM-DD HH:MM:SS or YYYY-MM-DDTHH:MM:SS. Use it for a time window: hours_since(x) <= 24. date() does not read the form with a T; hours_since does."),
     "len": FunctionSpec(1, 1, (), "len(x) gives the length of a list, tuple or text."),
     "sum": FunctionSpec(1, 1, (), "sum(xs) adds the numbers of a list; True counts as 1 and False as 0."),
     "any": FunctionSpec(1, 1, (), "any(xs) is True when some element is True; every element must be True or False."),

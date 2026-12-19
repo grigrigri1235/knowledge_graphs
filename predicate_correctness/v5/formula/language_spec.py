@@ -61,6 +61,7 @@ _C_FIELD = "Read a field with x['k']. Use .get, exists or is None only when the 
 _C_TEXT = "< <= > >= on two texts compare letter by letter: '1000' <= '90' is True."
 _C_SUM = "sum counts True as 1 and False as 0. min, max, abs, round and arithmetic refuse True and False."
 _C_DATE = "date() gives midnight and today has a clock time, so date(x) == today is always False."
+_C_HOURS = "A time window is code: hours_since(x) <= N. date() does not read the stored form with a T; hours_since does."
 _C_GET = "x.get('k') != 'v' is True when k is absent."
 _C_NONBOOL = ("A non-bool under not, and, or, a comprehension if, or in any/all blocks. "
               "A NaN or infinite number blocks. A final value that is not True/False blocks.")
@@ -90,6 +91,7 @@ PROMPT_CLAIMS: tuple[tuple[str, str, str | None], ...] = (
     (_C_DBTYPE, "db('user', args['u']) is None", None),
     (_C_DBTYPE, "db(args['t'], 1) is None", "type_not_constant"),
     (_C_DBTYPE, "db('plane', 1) is None", "unknown_type"),
+    (_C_HOURS, "hours_since('2025-01-02 08:00:00') <= 24", None),
     (_C_POW, "2 ** 3 == 8", None),  # [B42] small power only (B25)
 )
 
@@ -103,6 +105,7 @@ RUNTIME_CLAIMS: tuple[tuple[str, str, Any, "bool | str"], ...] = (
     (_C_SUM, "sum([True, True, False]) == 2", _env(), True),
     (_C_SUM, "True + 1 == 2", _env(), "bad_operand"),
     (_C_DATE, "date('2025-01-02') == today", _env(), False),
+    (_C_HOURS, "hours_since('2025-01-02T08:00:00') == 1", _env(), True),
     (_C_GET, "args.get('m') != 'gold'", _env(args={}), True),
     (_C_ZERO, "price / 0 > 1", _env(), "zero_division"),
     (_C_HELPER_NONE, "is_gold(args.get('m'))", _env(args={}), "helper_none_arg"),

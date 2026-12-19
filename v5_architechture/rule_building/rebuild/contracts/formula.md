@@ -91,7 +91,7 @@ def language_section() -> str: ...              # the prompt text, generated fro
 - B2. Allowed nodes: constants (text, int, float, True, False, None); names; `list` and `tuple` displays; `x[key]` and `x[index]` including `x[-1]`; `x.get(k)` and `x.get(k, default)`; calls of FUNCTIONS and O helpers; comparisons; `and` `or` `not`; arithmetic; list comprehension; generator expression as the only argument of `min` `max` `sum` `any` `all`. (F4.75, F4.76, F4.77, F4.79, G4.3)
 - B3. Bare names: `args`, `today`, O item names in `scope.names`, and comprehension loop variables. Any other name → problem `unknown_name`. (F4.68)
 - B4. A helper name used as a bare value (not called) → problem `helper_as_value`. (G4.11)
-- B5. FUNCTIONS table (name: args): `db` 2; `db_all` 1; `shown` 2; `shown_all` 1; `events` 0–1 positional plus keywords `tool`, `ok`; `date` 1; `len` 1; `sum` 1; `any` 1; `all` 1; `min` 1–2; `max` 1–2; `abs` 1; `round` 1–2; `exists` 1. A wrong count → problem `arg_count`. (F4.69)
+- B5. FUNCTIONS table (name: args): `db` 2; `db_all` 1; `shown` 2; `shown_all` 1; `events` 0–1 positional plus keywords `tool`, `ok`; `date` 1; `hours_since` 1; `len` 1; `sum` 1; `any` 1; `all` 1; `min` 1–2; `max` 1–2; `abs` 1; `round` 1–2; `exists` 1. A wrong count → problem `arg_count`. (F4.69)
 - B6. O helpers are callable with exactly `scope.helpers[name]` positional arguments. Any other callee (`str(x)`) → problem `unknown_function`. (F4.70)
 - B7. Accepted comparisons: `==` `!=` `<` `<=` `>` `>=` `in` `not in` `is` `is not`. Accepted arithmetic: `+ - * / % // **` and unary minus. (F4.76, F4.77)
 - B8. Refused operators: `@ & | ^ << >> ~` and unary plus → problem `refused_operator`. (F4.78)
@@ -183,7 +183,9 @@ A bool is never a number for arithmetic and for `min` `max` `abs` `round`. It do
 | T55 | `False and 1` → False; `True or 1` → True (the right part is not run) | per value | | B21 `[lead]` |
 | T56 | `[r for r in rows if r['n']]` with `r['n']` not a bool | blocked | `not_bool` | F4.90 |
 | T57 | `True == 1`; `1 == 1.0`; `'1' == 1` | True; True; False (plain compare) | | F4.82 `[lead]` |
-| T58 | arithmetic on a date-time (`date(a) - date(b)`, `today + 1`) | blocked | `bad_operand` | `[lead]`; date math belongs in a helper |
+| T58 | arithmetic on a date-time (`date(a) - date(b)`, `today + 1`) | blocked | `bad_operand` | `[lead]`; stays true. A named function is not arithmetic: use `hours_since` (T58a) |
+| T58a | `hours_since('2024-05-14T16:03:16')` with `today` 2024-05-15 15:00:00; `hours_since('2024-05-14')`; `hours_since('2024-05-16 15:00:00')` | 22.93..; 39.0; -24.0 | | AR part4 R1. Forms `YYYY-MM-DD`, `YYYY-MM-DD HH:MM:SS`, `YYYY-MM-DDTHH:MM:SS`, naive. `date()` unchanged (T23 stays) |
+| T58b | `hours_since` with `today` None, or x not text in a form (`'yesterday'`, None, 5) | blocked | `bad_operand` | AR part4 R1 |
 | T59 | `x['a'] + 1 > 2` where `x['a']` is text or None | blocked | `bad_operand` | F4.85 |
 
 ### E. Blocking-value table 3: helpers
