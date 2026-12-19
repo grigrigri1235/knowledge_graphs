@@ -138,6 +138,17 @@ Replay fake: `run_tool(db, real, args)` appends `(real, args)` to `db["log"]` or
 | ST-111 | live view with calls: `run_tool` never called, replay never done | counts zero | B1 |
 | ST-112 | `unicode` ids and values (`"réservation-ü"`) in db, shown and event args | round trip intact | G6.18 |
 
+## Slice D
+Source: `RB/p2/g3/notes/lead_rulings.md` "state (code review 1)".
+| case id | input | expected output or error | fact id(s) |
+|---|---|---|---|
+| ST-119 | conv A and conv B share prefix `[c1]`; `vA = at(A, s)`, then `at(B, s')` with `[c1, c2]` | only `c2` is replayed; `vA` still shows the DB without `c2` and is not stale | B-X42, F6.5 |
+| ST-120 | as ST-119, B extends twice | `vA` stays equal to its own check | B-X42, F6.5 |
+| ST-121 | top-level table value is `None` or a string | `db` / `db_all` raise `ReadUnknown` | F6.17 |
+| ST-122 | replayed tool mutates its `args` dict | next `at()` still reuses the cache; `Call.args` unchanged | B-X42 |
+| ST-123 | `run_tool` raises on the second of two new calls | `StateError`; next `at()` restarts from `fresh_db()`; a still-latest view of another conversation keeps its data | B11, B-X42 |
+| ST-124 | extend the same conversation step by step (perf, optional) | no deep copy of the shared DB | B-X42 |
+
 ## Trace rows
 F6.5 -> ST-008, 009, 064–068; F6.93 -> ST-001, 002, 110; F6.94 -> ST-003, 041–044, 050; F6.95 -> ST-004, 038–040; F6.96 -> ST-005; F6.97 -> ST-006; F6.98 -> ST-007, 054; F6.99 -> ST-035–037; F6.100 -> none (documented limit); F7.44 -> ST-006; F9.6 -> ST-001, 009; F2.22 -> ST-001, 008; F6.17 -> ST-020–024; F3.12 -> ST-013, 015, 019; F3.14 -> ST-027, 028, 032, 033; F3.15 -> ST-029–031, 034; F3.17 -> ST-014, 016; F3.21 -> ST-017, 018; F6.4 -> ST-069–075, 079–084, 117; F3.17/L8 -> ST-086; F4.72 also -> ST-118; B-X42 -> ST-057, 058, 115, 116; F6.23 also -> ST-114; F6.5 also -> ST-113; F4.72 -> ST-076–078; F4.73 -> ST-087, 096, 099; F4.153 -> ST-093–095; F6.23 -> ST-088–091, 100; F6.33 -> ST-092; F4.68 -> ST-101–103, 106–108; F6.18 -> ST-085, 097; G6.16 -> ST-047, 048, 051; G6.17 -> ST-045, 052–063; G6.18 -> ST-010–012, 025, 026.
 
