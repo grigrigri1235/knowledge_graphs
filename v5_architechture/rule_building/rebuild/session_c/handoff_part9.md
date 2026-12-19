@@ -38,3 +38,4 @@ Worktree `/home/azureuser/code_projects/.claude/worktrees/session-c-p5`, branch 
 - P3 rows all fixed (17; p25 space kept). The P3 fixer's edits landed inside the lead's commit c5b113e, because the lead used `git commit -a`. Retro lesson: the lead never uses `commit -a` while agents edit the same worktree.
 - LOG concretizer used 148k (over budget, same cause as other concretizers).
 - Still in flight: SHEET concretizer, P1 row fixer.
+- P1 rows fixed e6f8863 (14 of 14; p2/p7 gaps gone; tag-to-effect flow figure dropped as a duplicate of its table; p3/p4 end 25-28% short, not looked at). Only the SHEET concretizer is still in flight.
