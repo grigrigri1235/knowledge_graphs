@@ -65,6 +65,7 @@ TWIN = "__bv_true"
 def _analyze(cx, ents):
     """One round of B26-B27, B35, B33, B38 over the kept rules."""
     from v5 import formula
+    from v5.stage2.facts import kv
     needs: dict[str, set] = {}
     both: set[str] = set()
     trees = {}
@@ -78,6 +79,9 @@ def _analyze(cx, ents):
     bv = {a: (n == {True}) for a, n in needs.items()}
     twins = {a for a, n in needs.items() if n == {False, True}}
     s2: dict[str, str] = {}
+    skipq = {n for n, it in cx.items.items()
+             if it.kind == "non_code" and not cx.is_broken(n)
+             and any(cx.kind(m) == "non_code" for m in cx.closure_of(cx.expr_names(kv(it, "skip"))))}
     for a in needs:
         if cx.kind(a) is None:
             s2[a] = "unknown name"
@@ -85,18 +89,22 @@ def _analyze(cx, ents):
             continue
         else:
             br = sorted(n for n in cx.closure(a) if n != a and cx.is_broken(n))
+            sq = sorted(n for n in cx.closure(a) if n != a and n in skipq)
             if br:
                 s2[a] = f"reaches broken {br[0]}"
-            elif cx.kind(a) == "non_code" and any(cx.kind(n) == "non_code"
-                    for n in cx.closure_of(cx.expr_names(cx.items[a].extra.get("skip")))):
+            elif a in skipq:
                 s2[a] = "skip reads a question"
+            elif sq:
+                s2[a] = f"reaches stub {sq[0]}"
             elif any(a in formula.atoms(trees[e.rule.id]) and cx.unbound(a, e.rule.action) for e in ents):
                 s2[a] = "unbound name"
+            for n in sq:
+                s2.setdefault(n, "skip reads a question")
     for a, it in cx.items.items():
-        if it.kind == "non_code" and a not in s2 and not cx.is_broken(a) and it.extra.get("skip") is None \
-                and it.extra.get("skip_value") is not None and a in needs:
+        if it.kind == "non_code" and a not in s2 and not cx.is_broken(a) and kv(it, "skip") is None \
+                and kv(it, "skip_value") is not None and a in needs:
             vals = {bv[a]} | ({True} if a in twins else set())
-            if it.extra["skip_value"] in vals:
+            if kv(it, "skip_value") in vals:
                 s2[a] = "kept skip value is blocking"
     return trees, needs, bv, twins, both, s2
 
@@ -104,7 +112,17 @@ def _analyze(cx, ents):
 def compile(o: "O", rules: "list[Rule]", chunks: "list[Chunk]", *,
             warnings: list[dict] | None = None) -> Compiled:
     """Fold, drop, compile, fill bookkeeping. Never evaluates, never calls a model. Raises Stage2Error on an internal fault."""
+    try:
+        return _compile(o, rules, chunks, warnings)
+    except Stage2Error:
+        raise
+    except Exception as e:
+        raise Stage2Error(f"internal fault: {type(e).__name__}: {e}") from e
+
+
+def _compile(o, rules, chunks, warnings):
     from v5 import formula, ontology, splitter
+    from v5.stage2.facts import kv
     from v5.stage2 import facts as F, files as FI, questions_file as Q, rule_table as RT, rules as R
     if not isinstance(rules, list) or not all(hasattr(r, "exception_of") for r in rules):
         raise Stage2Error("rules is not a list of Rule")
@@ -114,16 +132,20 @@ def compile(o: "O", rules: "list[Rule]", chunks: "list[Chunk]", *,
     drops = [Drop(r.id, r.chunk, why) for r, why in raw_drops]
     reason_of = {r.id: why for r, why in raw_drops}
     cap = len(o.items) + len(rules) + 1
-    for _ in range(cap + 1):
+    s2_all: dict[str, str] = {}
+    for _ in range(cap):
         trees, needs, bv, twins, both, s2 = _analyze(cx, ents)
+        for k, v in s2.items():
+            s2_all.setdefault(k, v)
         drop_now = []
         for e in ents:
-            if e.rule.action != "respond":
+            tool = cx.tools.get(e.rule.action)
+            if tool is None or tool.kind != "respond":
                 continue
             names = set()
             for a in formula.atoms(trees[e.rule.id]):
                 names |= cx.closure(a) | {a}
-            if names & set(s2):
+            if names & set(s2_all):
                 drop_now.append((e, "respond rule names a Stage 2 stub"))
             elif any(cx.kind(n) and cx.is_broken(n) for n in names):
                 drop_now.append((e, "respond rule names a stub"))
@@ -141,8 +163,10 @@ def compile(o: "O", rules: "list[Rule]", chunks: "list[Chunk]", *,
     rid = {e.rule.id: str(i + 1) for i, e in enumerate(ents)}
     reach_names: set[str] = set()
     for a in needs:
+        if a in s2_all or (cx.kind(a) and cx.is_broken(a)):
+            continue
         reach_names |= cx.closure(a) | {a}
-    stubbed = set(s2) | {n for n in reach_names if cx.kind(n) and cx.is_broken(n)}
+    stubbed = set(s2_all) | {n for n in reach_names if cx.kind(n) and cx.is_broken(n)}
     q_items = [i.name for i in o.items if i.kind == "non_code" and i.name in reach_names and i.name not in stubbed]
     kmap = {n: f"K{i + 1}" for i, n in enumerate(q_items)}
     rule_entries, row_info = [], {}
@@ -174,14 +198,18 @@ def compile(o: "O", rules: "list[Rule]", chunks: "list[Chunk]", *,
             sents_of.setdefault(base, []).extend(e.sentences)
     facts: dict[str, dict] = {}
     stubs: list[Stub] = []
+    for a in sorted(s2_all):
+        if a not in needs:
+            rc = cx.rec(a)
+            stubs.append(Stub(a, s2_all[a], bool(rc is not None and getattr(rc, "provenance", "") == "added")))
     for a in sorted(needs):
         rec = cx.rec(a)
         own = list(getattr(rec, "sentences", []) or []) if rec is not None and getattr(rec, "provenance", "") != "layer0" else []
         policy = FI.sort_sentences(own) or FI.sort_sentences(sents_of.get(a, []))
         stub = None
-        if a in s2:
-            stub = (s2[a], "stage2")
-            stubs.append(Stub(a, s2[a], bool(rec is not None and rec.provenance == "added")))
+        if a in s2_all:
+            stub = (s2_all[a], "stage2")
+            stubs.append(Stub(a, s2_all[a], bool(rec is not None and rec.provenance == "added")))
         elif cx.kind(a) is not None and cx.is_broken(a):
             stub = (cx.broken_reason(a), "stage1")
         for name, b in ((a, bv[a]), (a + TWIN, True)):
@@ -253,8 +281,7 @@ def write(c: Compiled, out_dir: Path) -> list[Path]:
     FI.write_json(paths[2], c.questions)
     FI.write_json(paths[3], c.rule_table)
     ontology.save(c.o, paths[4])
-    text = c.policy_text
-    paths[5].write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8")
+    paths[5].write_bytes((c.policy_text + "\n").encode("utf-8"))
     return paths
 
 
@@ -297,7 +324,7 @@ def load(out_dir: Path) -> Compiled:
     pp = out / FI.POLICY
     if not pp.is_file():
         raise fail(f"missing file {FI.POLICY}")
-    text = pp.read_text(encoding="utf-8")
+    text = pp.read_bytes().decode("utf-8")
     return Compiled(o=o, policy_text=text[:-1] if text.endswith("\n") else text, rule_set=rs, facts=fa,
                     questions=qs, rule_table=rt, drops=[], stubs=[], warnings=[])
 

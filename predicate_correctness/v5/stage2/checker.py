@@ -5,6 +5,7 @@ import re
 
 from v5 import formula
 from v5.stage2 import files as FI
+from v5.stage2.facts import kv
 
 RS_KEYS = {"flags", "domain", "rules", "rule_ids", "predicates", "action_names", "circuits", "sentences", "dispositions"}
 RULE_KEYS = {"id", "rule_id", "model_id", "chunk", "description", "action", "condition", "logic", "sentences", "actions", "folded"}
@@ -12,6 +13,16 @@ FACT_KEYS = {"item", "kind", "sources", "parts", "combine", "blocking_value", "r
 PART_KEYS = {"source", "expr", "question", "if_nonexistent", "about", "log_event"}
 Q_KEYS = {"id", "item", "facts", "question", "second", "quote_from", "key_args", "on_unclear", "skip", "skip_value", "allow", "text_sha256"}
 ROW_KEYS = {"id", "rule_id", "action", "facts", "polarity", "blocking_values", "cited_sentences"}
+PRED_KEYS = {"name", "description", "source"}
+SENT_KEYS = {"id", "text"}
+DISP_KEYS = {"sentence", "disposition", "rule_ids", "reason", "model_rule_ids"}
+TF_KEYS = {"blocking_value", "rules", "sentences"}
+COUNT_KEYS = {"rules", "facts", "twins", "stubs"}
+STUB_KEYS = {"reason", "by"}
+LOGEV_KEYS = {"tool", "arg", "ok"}
+FLAG_KEYS = {"a", "b", "label"}
+FACT_KINDS = {"code", "db_field", "call_arg", "target_id", "log_event", "non_code", "subtype"}
+K_RE = re.compile(r"K[0-9]+")
 SOURCES = {"database", "event", "arguments", "structure", "question"}
 
 
@@ -25,6 +36,91 @@ def _keys(p, label, d, want):
     return True
 
 
+def _is_bool(v):
+    return isinstance(v, bool)
+
+
+def _is_one(v):
+    return isinstance(v, int) and not isinstance(v, bool) and v == 1
+
+
+def _types(p, rs, fa, qs, rt):
+    """B54(a): value types, enums and nested key sets."""
+    for label, d, key in (("rule_set", rs, "domain"), ("facts.json", fa, "domain"),
+                          ("questions.json", qs, "domain"), ("rule_table", rt, "domain")):
+        if isinstance(d, dict) and key in d and not isinstance(d[key], str):
+            p.append(f"{label}: domain is not text")
+    for label, d, key in (("facts.json", fa, "schema_version"), ("questions.json", qs, "schema_version"),
+                          ("rule_table", rt, "version")):
+        if isinstance(d, dict) and key in d and not _is_one(d[key]):
+            p.append(f"{label}: {key} is not the int 1")
+    fl = rs.get("flags") if isinstance(rs, dict) else None
+    if fl is not None and _keys(p, "flags", fl, FLAG_KEYS):
+        if not _is_bool(fl["a"]) or not _is_bool(fl["b"]) or not isinstance(fl["label"], str):
+            p.append("flags: wrong value types")
+    if isinstance(rs, dict):
+        for k, e in (rs.get("predicates") or {}).items():
+            if _keys(p, f"predicate {k}", e, PRED_KEYS) and not isinstance(e["source"], list):
+                p.append(f"predicate {k}: source is not a list")
+        for e in rs.get("sentences") or []:
+            _keys(p, f"sentence {e.get('id') if isinstance(e, dict) else '?'}", e, SENT_KEYS)
+        for e in rs.get("dispositions") or []:
+            if _keys(p, f"disposition {e.get('sentence') if isinstance(e, dict) else '?'}", e, DISP_KEYS) \
+                    and e["disposition"] not in ("rule", "exception", "no_rule"):
+                p.append(f"disposition {e['sentence']}: bad disposition {e['disposition']!r}")
+    if isinstance(rt, dict):
+        for k, e in (rt.get("facts") or {}).items():
+            if _keys(p, f"table fact {k}", e, TF_KEYS) and not _is_bool(e["blocking_value"]):
+                p.append(f"table fact {k}: blocking_value is not a bool")
+        if isinstance(rt.get("counts"), dict) and _keys(p, "counts", rt["counts"], COUNT_KEYS):
+            if not all(isinstance(v, int) and not isinstance(v, bool) for v in rt["counts"].values()):
+                p.append("counts: values are not ints")
+    if isinstance(fa, dict) and isinstance(fa.get("facts"), dict):
+        for n, f in fa["facts"].items():
+            if not isinstance(f, dict):
+                continue
+            if "blocking_value" in f and not _is_bool(f["blocking_value"]):
+                p.append(f"fact {n}: blocking_value is not a bool")
+            if f.get("kind") not in FACT_KINDS:
+                p.append(f"fact {n}: bad kind {f.get('kind')!r}")
+            st = f.get("stub")
+            if st is not None and _keys(p, f"fact {n} stub", st, STUB_KEYS) and st["by"] not in ("stage1", "stage2"):
+                p.append(f"fact {n}: stub.by is {st['by']!r}")
+            for pid, pt in (f.get("parts") or {}).items():
+                if not isinstance(pt, dict):
+                    continue
+                if "if_nonexistent" in pt and not _is_bool(pt["if_nonexistent"]):
+                    p.append(f"fact {n} part {pid}: if_nonexistent is not a bool")
+                q = pt.get("question")
+                if q is not None and not (isinstance(q, str) and K_RE.fullmatch(q)):
+                    p.append(f"fact {n} part {pid}: question {q!r} is not K<n>")
+                le = pt.get("log_event")
+                if le is not None:
+                    _keys(p, f"fact {n} part {pid} log_event", le, LOGEV_KEYS)
+                if (_is_bool(f.get("blocking_value")) and _is_bool(pt.get("if_nonexistent"))
+                        and pt["if_nonexistent"] != (False if pid == "b" else f["blocking_value"])):
+                    p.append(f"fact {n} part {pid}: if_nonexistent differs from the blocking value (B21)")
+    if isinstance(qs, dict) and isinstance(qs.get("questions"), dict):
+        for k, e in qs["questions"].items():
+            if not isinstance(e, dict):
+                continue
+            if e.get("quote_from") not in ("user", "agent", "either"):
+                p.append(f"question {k}: bad quote_from {e.get('quote_from')!r}")
+            if e.get("on_unclear") not in ("block", "allow"):
+                p.append(f"question {k}: bad on_unclear {e.get('on_unclear')!r}")
+            if e.get("skip_value") is not None and not _is_bool(e["skip_value"]):
+                p.append(f"question {k}: skip_value is not a bool")
+            al = e.get("allow")
+            if isinstance(al, dict):
+                for n, v in al.items():
+                    if not _is_bool(v):
+                        p.append(f"question {k}: allow {n} is not a bool")
+                    else:
+                        bvf = (fa.get("facts", {}).get(n) or {}).get("blocking_value") if isinstance(fa, dict) else None
+                        if _is_bool(bvf) and v != (not bvf):
+                            p.append(f"question {k}: allow {n} differs from the blocking value (B31)")
+
+
 def run_check(c) -> list[str]:
     p: list[str] = []
     rs, fa, qs, rt = c.rule_set, c.facts, c.questions, c.rule_table
@@ -32,6 +128,7 @@ def run_check(c) -> list[str]:
     _keys(p, "facts.json", fa, {"schema_version", "domain", "facts"})
     _keys(p, "questions.json", qs, {"schema_version", "domain", "questions"})
     _keys(p, "rule_table", rt, {"version", "domain", "rules", "facts", "counts"})
+    _types(p, rs, fa, qs, rt)
     need_rs = {"rules", "rule_ids", "predicates", "action_names", "circuits", "sentences", "dispositions"}
     if (not isinstance(rs, dict) or not need_rs <= set(rs) or not isinstance(fa, dict) or "facts" not in fa
             or not isinstance(qs, dict) or "questions" not in qs or not isinstance(rt, dict)
@@ -95,6 +192,8 @@ def run_check(c) -> list[str]:
     for a, v in need.items():
         if len(v) > 1:
             p.append(f"fact {a} needs two blocking values")
+    if set(rt["facts"]) != set(facts):
+        p.append("rule table facts keys differ from facts keys")
     # facts
     for n, f in facts.items():
         if not _keys(p, f"fact {n}", f, FACT_KEYS):
@@ -105,6 +204,8 @@ def run_check(c) -> list[str]:
         tf = rt["facts"].get(n)
         if tf is None or tf.get("blocking_value") != f["blocking_value"]:
             p.append(f"fact {n}: blocking_value differs from the rule table")
+        elif tf.get("rules") != f["rules"] or tf.get("sentences") != f["policy"]:
+            p.append(f"fact {n}: rules or sentences differ from the rule table")
         if need.get(n) and need[n] != {f["blocking_value"]}:
             p.append(f"fact {n}: blocking_value differs from the values the rules need")
         if not f["policy"] or any(s not in sent_ids for s in f["policy"]):
@@ -128,9 +229,9 @@ def run_check(c) -> list[str]:
         if used_ids != set(parts):
             p.append(f"fact {n}: combine uses {sorted(used_ids)} but parts are {sorted(parts)}")
         item = c.o.item(f["item"])
-        if f["stub"] is None and item is not None and item.kind == "non_code" and item.extra.get("skip"):
+        if f["stub"] is None and item is not None and item.kind == "non_code" and kv(item, "skip"):
             b = parts.get("b")
-            if b is None or b["expr"] != item.extra["skip"]:
+            if b is None or b["expr"] != kv(item, "skip"):
                 p.append(f"fact {n}: skip part differs from the item skip")
     # (g)
     for r in rules:

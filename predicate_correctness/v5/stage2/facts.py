@@ -6,6 +6,16 @@ import re
 from v5 import formula
 from v5.stage2.files import sort_sentences
 
+def kv(it, key):
+    """Kind key of an item: attribute first, then `extra` (AR-G2-1)."""
+    v = getattr(it, key, None)
+    if v is None:
+        ex = getattr(it, "extra", None)
+        if isinstance(ex, dict):
+            v = ex.get(key)
+    return v
+
+
 SOURCE_ORDER = ("database", "event", "arguments", "structure", "question")
 
 
@@ -56,10 +66,10 @@ class Ctx:
         if name in self.subtypes:
             return bool(self.subtypes[name].broken)
         it = self.items.get(name)
-        return bool(it is not None and it.extra.get("broken"))
+        return bool(it is not None and kv(it, "broken"))
 
     def broken_reason(self, name) -> str:
-        r = self.subtypes[name].broken_reason if name in self.subtypes else self.items[name].extra.get("broken_reason")
+        r = self.subtypes[name].broken_reason if name in self.subtypes else kv(self.items[name], "broken_reason")
         return r or "broken"
 
     def expr_names(self, text) -> list[str]:
@@ -85,10 +95,10 @@ class Ctx:
         elif name in self.items:
             it = self.items[name]
             if it.kind == "code":
-                out += self.expr_names(it.extra.get("expr"))
+                out += self.expr_names(kv(it, "expr"))
             elif it.kind == "non_code":
-                out += self.expr_names(it.extra.get("skip"))
-                out += [k for k in (it.extra.get("key_args") or []) if self.known(k)]
+                out += self.expr_names(kv(it, "skip"))
+                out += [k for k in (kv(it, "key_args") or []) if self.known(k)]
         out = [n for n in dict.fromkeys(out) if self.known(n)]
         self._direct[name] = out
         return out
@@ -121,7 +131,7 @@ class Ctx:
             if n in self.subtypes:
                 parts.append(str(self.subtypes[n].test.get("expr") or ""))
             elif n in self.items and self.items[n].kind == "code":
-                parts.append(str(self.items[n].extra.get("expr") or ""))
+                parts.append(str(kv(self.items[n], "expr") or ""))
         return "\n".join(parts)
 
     def source_of(self, names) -> str:
@@ -154,12 +164,12 @@ class Ctx:
         if it is None:
             return None
         if it.kind == "db_field":
-            return it.extra.get("type")
-        if it.kind == "log_event" and it.extra.get("arg"):
-            tool = self.tools.get(it.extra.get("tool"))
+            return kv(it, "type")
+        if it.kind == "log_event" and kv(it, "arg"):
+            tool = self.tools.get(kv(it, "tool"))
             if tool is not None:
                 for a in tool.args:
-                    if a.path == it.extra["arg"]:
+                    if a.path == kv(it, "arg"):
                         return a.refers_to
         return None
 
@@ -216,19 +226,19 @@ def build_fact(cx: Ctx, name: str, bv: bool, twin_of: str | None, kmap: dict, st
             elif k in ("call_arg", "target_id"):
                 parts["a"] = part("arguments", None)
             elif k == "log_event":
-                parts["a"] = part("event", None, log_event={"tool": it.extra.get("tool"), "arg": it.extra.get("arg"), "ok": it.extra.get("ok")})
+                parts["a"] = part("event", None, log_event={"tool": kv(it, "tool"), "arg": kv(it, "arg"), "ok": kv(it, "ok")})
             elif k == "code":
-                expr = it.extra.get("expr")
+                expr = kv(it, "expr")
                 clos = cx.closure(name)
                 ks = sorted({n for n in clos if cx.kind(n) == "non_code" and n in kmap})
                 q = kmap[ks[0]] if len(ks) == 1 else None
                 parts["a"] = part(_src_expr(cx, expr), expr, q)
             elif k == "non_code":
                 parts["a"] = part("question", None, kmap.get(name))
-                skip = it.extra.get("skip")
+                skip = kv(it, "skip")
                 if skip:
                     parts["b"] = part(_src_expr(cx, skip), skip, None, False)
-                    combine = "b OR a" if it.extra.get("skip_value") else "NOT b AND a"
+                    combine = "b OR a" if kv(it, "skip_value") else "NOT b AND a"
     srcs = {p["source"] for p in parts.values()}
     return {"item": name, "kind": kind, "sources": [s for s in SOURCE_ORDER if s in srcs],
             "parts": parts, "combine": combine, "blocking_value": bv, "rules": [],
