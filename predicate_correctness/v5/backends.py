@@ -1,22 +1,42 @@
 """One LLM seam: file, fake, canned-draft, refused-real. Contract: backends.md."""
 from __future__ import annotations
 
+import hashlib
+import json
+import os
+import re
+import tempfile
 from pathlib import Path
 from typing import Any, Callable, Mapping, Protocol, Sequence
+
+from v5 import paid_gate
 
 
 class BackendError(Exception):
     pass
 
 
+_KEY_RE = re.compile(r"[A-Za-z0-9_.-]+")
+
+
 class AnswerPending(BackendError):
     key: str
     request_path: Path  # no answer file yet
+
+    def __init__(self, key: str, request_path: Path):
+        super().__init__(f"answer pending for {key}")
+        self.key = key
+        self.request_path = request_path
 
 
 class StaleAnswer(BackendError):
     key: str
     answer_path: Path  # answer file does not match the request
+
+    def __init__(self, key: str, answer_path: Path):
+        super().__init__(f"stale answer for {key}")
+        self.key = key
+        self.answer_path = answer_path
 
 
 class Backend(Protocol):
@@ -25,17 +45,91 @@ class Backend(Protocol):
         ...
 
 
+def _canon(request: Mapping[str, Any]) -> str:
+    try:
+        return json.dumps(request, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    except (TypeError, ValueError) as e:
+        raise BackendError(f"request not JSON-serialisable: {e}") from e
+
+
+def _check_key(key: Any) -> None:
+    if not isinstance(key, str) or not _KEY_RE.fullmatch(key):
+        raise BackendError(f"bad key: {key!r}")
+
+
+def request_hash(request: Mapping[str, Any]) -> str:
+    """sha256 hex of canonical JSON of the request."""
+    return hashlib.sha256(_canon(request).encode("utf-8")).hexdigest()
+
+
 class FileBackend:
     def __init__(self, dir: Path, *, write_requests: bool = True):
-        raise NotImplementedError("backends.FileBackend.__init__: contract B11")
+        self.dir = Path(dir)
+        self.write_requests = write_requests
+        if self.dir.exists() and not self.dir.is_dir():
+            raise BackendError(f"not a directory: {self.dir}")
+        try:
+            self.dir.mkdir(parents=True, exist_ok=True)
+        except OSError as e:
+            raise BackendError(f"cannot create {self.dir}: {e}") from e
+        self._pending: list[str] = []
+
+    def _write_request(self, path: Path, key: str, h: str, request: Mapping[str, Any]) -> None:
+        text = json.dumps({"key": key, "request_hash": h, "request": request}, indent=2, ensure_ascii=False)
+        try:
+            if path.exists() and path.read_text(encoding="utf-8") == text:
+                return
+        except OSError:
+            pass
+        fd, tmp = tempfile.mkstemp(dir=self.dir, prefix="." + key + ".", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(text)
+            os.replace(tmp, path)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+
+    def _pend(self, key: str, h: str, request: Mapping[str, Any], req_path: Path) -> AnswerPending:
+        if self.write_requests:
+            self._write_request(req_path, key, h, request)
+        if key not in self._pending:
+            self._pending.append(key)
+        return AnswerPending(key, req_path)
 
     def complete(self, key: str, request: Mapping[str, Any]) -> str:
         """Return the model text for this call."""
-        raise NotImplementedError("backends.FileBackend.complete: contract B6")
+        _check_key(key)
+        h = request_hash(request)
+        req_path = self.dir / f"{key}.request.json"
+        ans_path = self.dir / f"{key}.answer.json"
+        if not ans_path.exists():
+            raise self._pend(key, h, request, req_path)
+        try:
+            raw = ans_path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as e:
+            raise BackendError(f"cannot read {ans_path}: {e}") from e
+        if not raw.strip():
+            raise self._pend(key, h, request, req_path)
+        try:
+            ans = json.loads(raw)
+        except ValueError as e:
+            raise BackendError(f"answer file not valid JSON: {ans_path}") from e
+        if not isinstance(ans, dict) or "request_hash" not in ans or "text" not in ans \
+                or not isinstance(ans["text"], str):
+            raise BackendError(f"answer file malformed: {ans_path}")
+        if ans["request_hash"] != h:
+            if self.write_requests:
+                self._write_request(req_path, key, h, request)
+            raise StaleAnswer(key, ans_path)
+        return ans["text"]
 
     def pending(self) -> list[str]:
         """Keys that raised AnswerPending in this object."""
-        raise NotImplementedError("backends.FileBackend.pending: contract B6")
+        return list(self._pending)
 
 
 class FakeBackend:
@@ -43,32 +137,59 @@ class FakeBackend:
 
     def __init__(self, answers: Mapping[str, str | Sequence[str] | Callable[[Mapping[str, Any]], str]], *,
                  default: str | Callable[[Mapping[str, Any]], str] | None = None):
-        raise NotImplementedError("backends.FakeBackend.__init__: contract B12")
+        self._answers = dict(answers)
+        self._pos: dict[str, int] = {}
+        self._default = default
+        self.calls = []
 
     def complete(self, key: str, request: Mapping[str, Any]) -> str:
         """Return the model text for this call."""
-        raise NotImplementedError("backends.FakeBackend.complete: contract B12")
+        self.calls.append((key, request))
+        _check_key(key)
+        _canon(request)
+        if key in self._answers:
+            a = self._answers[key]
+            if isinstance(a, str):
+                return a
+            if callable(a):
+                return a(request)
+            i = self._pos.get(key, 0)
+            if i >= len(a):
+                raise BackendError("exhausted")
+            self._pos[key] = i + 1
+            return a[i]
+        d = self._default
+        if d is None:
+            raise BackendError(f"no fake answer for {key}")
+        return d(request) if callable(d) else d
 
 
 class CannedDraftBackend:
     def __init__(self, drafts: Mapping[str, str | Sequence[str]]):
-        raise NotImplementedError("backends.CannedDraftBackend.__init__: contract B13")
+        self._drafts = dict(drafts)
+        self._pos: dict[str, int] = {}
 
     def complete(self, key: str, request: Mapping[str, Any]) -> str:
         """Return the model text for this call."""
-        raise NotImplementedError("backends.CannedDraftBackend.complete: contract B13")
+        _check_key(key)
+        _canon(request)
+        if key not in self._drafts:
+            raise BackendError(f"no canned draft for {key}")
+        a = self._drafts[key]
+        if isinstance(a, str):
+            return a
+        i = self._pos.get(key, 0)
+        if i >= len(a):
+            raise BackendError(f"canned drafts exhausted for {key}")
+        self._pos[key] = i + 1
+        return a[i]
 
 
 class RealBackend:
     def __init__(self, *args: Any, **kwargs: Any):
         """Always accepts and ignores arguments."""
-        raise NotImplementedError("backends.RealBackend.__init__: contract B18")
 
     def complete(self, key: str, request: Mapping[str, Any]) -> str:
         """Always refuses."""
-        raise NotImplementedError("backends.RealBackend.complete: contract B18")
-
-
-def request_hash(request: Mapping[str, Any]) -> str:
-    """sha256 hex of canonical JSON of the request."""
-    raise NotImplementedError("backends.request_hash: contract B7")
+        paid_gate.refuse("RealBackend")
+        raise paid_gate.PaidCallRefused("RealBackend")
