@@ -61,7 +61,7 @@ No flag names a model, a key, an endpoint or a spend limit. Unknown flags are er
 |---|---|---|---|---|
 | 0 | build finished, no gate fired (F7.68) | false | false | yes |
 | 1 | `stage2.check` or `ontology.validate` found a problem (and nothing higher fired) | true | false | yes |
-| 2 | aborted (backend or network error, `PaidCallRefused`, internal error) or bad arguments | true | false | yes, except for bad arguments and `out dir is not a build dir` (nothing touched) |
+| 2 | aborted (backend or network error, `PaidCallRefused`, internal error), bad arguments, or env missing (B11, B11a) | true | false | yes, except for bad arguments, `out dir is not a build dir` and `env load: TAU_BENCH_DIR not set` (nothing touched) |
 | 3 | pending: a file answer is missing, blank or stale | false | true | yes |
 | 4 | not used (kept free so 5 and 6 keep their v4 numbers) | | | |
 | 5 | stub rate above the limit | true | false | yes |
@@ -73,7 +73,7 @@ When several gates fire, the highest code wins: 6 over 5 over 1 (F7.77). Codes 2
 
 | # | rule |
 |---|---|
-| B1 | Order of work: install `paid_gate`, clear old files, `load_domain`, tags, Stage 0, split, Stage 1, Stage 2 compile, `stage2.check`, write `compiled/`, gates, write `summary.json`, then (exit 0 only) write `compiled/build_ok.json` = `{"exit_code": 0}` as the last step. [A1-X3] Each stage sees O as the stage before left it. (F2.1, F2.2, F2.3, F1.7) |
+| B1 | Order of work: install `paid_gate`, check the env root (B11a), clear old files, `load_domain`, tags, Stage 0, split, Stage 1, Stage 2 compile, `stage2.check`, write `compiled/`, gates, write `summary.json`, then (exit 0 only) write `compiled/build_ok.json` = `{"exit_code": 0}` as the last step. [A1-X3] [69e288d] Each stage sees O as the stage before left it. (F2.1, F2.2, F2.3, F1.7) |
 | B2 | One run builds one domain. The build makes the rule files once per domain; the guard (Stage 3) is not part of the build and is never run here. (F1.7, F2.1, F2.2) |
 | B3 | Before any stage runs, delete `O.json`, `stage0.log`, `build.log`, `warnings.jsonl`, `summary.json` and every file under `compiled/` (`compiled/build_ok.json` included [A1-X3]). Also delete `tagger/request.json` and `tagger/answer.txt`; keep `<key>.request.json` and `<key>.answer.json` [A1-X16]. Clear `compiled/` only when `--out` is empty or holds `build.log`; otherwise exit 2, reason `out dir is not a build dir` [A1-X15]; on that exit the build writes no file into `--out` [AR-G2-B1]. Do not delete `tagger/` or `stage1/` (they hold the file answers a stand-in run needs). A failed build therefore never leaves an old pass. (F4.162, F7.79, C7.4) |
 | B4 | The build log `build.log` is plain text, one line per notable step: `build: <event>: <detail>`. No timestamps, so the file is the same on every run. Events: `start`, `backend`, `clear`, `tags`, `stage0`, `split`, `stage1`, `stage2`, `check`, `gate`, `end`. (F2.19) |
@@ -84,6 +84,7 @@ When several gates fire, the highest code wins: 6 over 5 over 1 (F7.77). Codes 2
 | B9 | Any other backend or network error stops the build, writes the files so far, sets `stage1_status` to `aborted at <chunk>` (or null if Stage 1 had not started), and exits 2. It never counts as a drop and never reaches the gates. Stage 1 abort arrives as `Stage1Aborted` → B9, exit 2; reason `paid call refused` when `__cause__` is `PaidCallRefused`. Tagger abort → reason `aborted at tagger`, plus `paid call refused` when `__cause__` is `PaidCallRefused` [AR-G2-B2]. [A1-X7, A1-X9] (F7.50, F4.158, G7.2) |
 | B10 | An unexpected exception inside a stage is handled like B9 with reason `internal error: <ExceptionClass>`: exit 2, `failed: true`. This covers `TaggerError`, `Stage0Error`, `Stage2Error`, `DraftCheckError`, `OntologyFormatError` and any other exception. Exit 1 means only a cross-file problem. The build never exits with a bare traceback after the run folder exists. [L1, A1-X8] `[drafter choice]` |
 | B11 | An envload error (`EnvLoadError`) stops the build before any stage. It exits 2 with reason `env load: <message>`; the summary is still written. `has_package` false → stop before the tagger, exit 2, reason `env load: no env package for <domain>`. [A1-X10] [1e:2] (F6.96 context) |
+| B11a | `--env-root` not given and `TAU_BENCH_DIR` unset → exit 2, reason `env load: TAU_BENCH_DIR not set`. Build checks this right after `paid_gate.install`, before B3 clears anything. So `compiled/` and every other file in `--out` stay as they were. No `summary.json` and no `build.log` is written on this exit. [69e288d] (retro C6) |
 | B12 | Gates run only when the build reaches its end (Stage 2 and `stage2.check` done). A failed build still writes every file it has. `compiled/build_ok.json` is written only on exit 0, after the summary; a build that does not exit 0 leaves no `compiled/build_ok.json`; that file is what tells the guard. Tests: exit 1, 5, 6 and a crash after the `compiled/` write each leave no `build_ok.json`. [A1-X3] (F7.67) |
 | B13 | Gate 6: any dropped rule, any lost chunk or lost sentence, `stage1_status` = `incomplete`, or `rules` = 0 → exit 6 with one reason each. `dropped_rules` = `Stage1Result.dropped_rules`, then one entry per `Compiled.drops` item: `{id: rule_id, action, sentences}` taken from the matching `Stage1Result.rules` entry, plus its `reason` and `problems: []`. `rules` = the rules left after Stage 2 drops. Test: a Stage 2 drop alone → exit 6. [A1-X4] A respond-rule drop counts as a dropped rule and keeps its own reason text from `draft_checks`/`stage2`. (F7.18, F7.20, F7.28, F7.70, F0.7, F7.64) |
 | B14 | A rule dropped inside a chunk that is later lost still counts: the gate reads the list `dropped_rules` kept across the whole Stage 1 run, not the rules of finished chunks. Gate 6 reads the merged `dropped_rules` list of B13. [A1-X4] (F7.30) |
@@ -181,6 +182,7 @@ Reason strings (fixed, one per fired cause):
 | `aborted at tagger` | 2 [A1-X9] |
 | `pending at tagger` | 3 [A1-X9] |
 | `env load: <message>` | 2 |
+| `env load: TAU_BENCH_DIR not set` | 2, nothing written (B11a) [69e288d] |
 | `env load: no env package for <domain>` | 2 [A1-X10] [1e:2] |
 | `internal error: <ExceptionClass>` | 2 |
 | `pending at <chunk>` | 3 |
@@ -195,7 +197,7 @@ Example (clean airline run, abridged):
  "unknown_effect_tools": [], "unchecked_reads": 0, "stage0_fallback_lines": 2, "problems": [], "gate_refused": 0}
 ```
 
-stdout lines: `DROPPED RULE …`, `STUB RATE …`, `PENDING at …`, then last line `build: exit <n>`. Argument errors go to stderr.
+stdout lines: `DROPPED RULE …`, `STUB RATE …`, `PENDING at …`, then last line `build: exit <n>`. Argument errors go to stderr. On exit 2, `main` also prints each reason to stderr as `build: <reason>`, before the last stdout line. [83b25f9]
 
 ## Errors and exit codes
 
@@ -207,7 +209,7 @@ stdout lines: `DROPPED RULE …`, `STUB RATE …`, `PENDING at …`, then last l
 | `Stage1Pending` | `stage1` | B8, exit 3 [A1-X7] |
 | `BackendError` (tagger only) | `backends` | B9, exit 2 [A1-X7] |
 | `Stage1Aborted` | `stage1` | B9, exit 2; reason `paid call refused` when `__cause__` is `PaidCallRefused` [A1-X7] |
-| `EnvLoadError` | `envload` | B11, exit 2 |
+| `EnvLoadError` | `envload` | B11, exit 2. Unset `TAU_BENCH_DIR` is caught by build first (B11a) [69e288d] |
 | `TaggerError`, `Stage0Error`, `Stage2Error`, `DraftCheckError`, `OntologyFormatError`, any other exception | any stage | B10, exit 2, reason `internal error: <Class>` [L1, A1-X8] |
 
 `run_build` returns a `BuildResult` in all of these cases. Only `parse_args` raises to its caller.
