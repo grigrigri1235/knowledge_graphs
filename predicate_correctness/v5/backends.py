@@ -125,8 +125,8 @@ class FileBackend:
             ans = json.loads(raw)
         except ValueError as e:
             raise BackendError(f"answer file not valid JSON: {ans_path}") from e
-        if not isinstance(ans, dict) or "request_hash" not in ans or "text" not in ans \
-                or not isinstance(ans["text"], str):
+        if not isinstance(ans, dict) or not isinstance(ans.get("request_hash"), str) \
+                or not isinstance(ans.get("text"), str):
             raise BackendError(f"answer file malformed: {ans_path}")
         if ans["request_hash"] != h:
             if self.write_requests:
@@ -160,15 +160,17 @@ class FakeBackend:
                 return a
             if callable(a):
                 return self._str(a(request))
+            if not isinstance(a, (list, tuple)):
+                raise BackendError(f"fake answer is not str or sequence: {type(a).__name__}")
             i = self._pos.get(key, 0)
             if i >= len(a):
                 raise BackendError("exhausted")
             self._pos[key] = i + 1
-            return a[i]
+            return self._str(a[i])
         d = self._default
         if d is None:
             raise BackendError(f"no fake answer for {key}")
-        return self._str(d(request)) if callable(d) else d
+        return self._str(d(request)) if callable(d) else self._str(d)
 
     @staticmethod
     def _str(v: Any) -> str:
@@ -195,6 +197,8 @@ class CannedDraftBackend:
         if i >= len(a):
             raise BackendError(f"canned drafts exhausted for {key}")
         self._pos[key] = i + 1
+        if not isinstance(a[i], str):
+            raise BackendError(f"canned draft is not str: {type(a[i]).__name__}")
         return a[i]
 
 

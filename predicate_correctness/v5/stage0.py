@@ -77,6 +77,12 @@ def _union(dicts: list) -> list:
     return list(seen)
 
 
+def _no_dots(keys) -> None:
+    for k in keys:
+        if "." in str(k) or "[]" in str(k):
+            raise Stage0Error("field key with '.'")
+
+
 def _analyze(spec: _Spec, queue: list) -> None:
     def emit(path, vals):
         spec.fields.append([path, _vtype(vals)])
@@ -84,7 +90,12 @@ def _analyze(spec: _Spec, queue: list) -> None:
 
     def elements(path, elems):  # path ends with []
         if elems and all(isinstance(e, dict) for e in elems):
-            for k in _union(elems):
+            keys = _union(elems)
+            _no_dots(keys)
+            if len(keys) > MAP_KEYS or any(not _KEY_RE.match(str(k)) for k in keys):
+                elements(path, [v for e in elems for v in e.values() if v is not None])
+                return
+            for k in keys:
                 visit(f"{path}.{k}", [e[k] for e in elems if e.get(k) is not None])
         else:
             emit(path, elems)
@@ -110,6 +121,7 @@ def _analyze(spec: _Spec, queue: list) -> None:
             elements(path + "[]", [e for lst in vals for e in lst if e is not None])
 
     recs = [r for _, r in spec.entries]
+    _no_dots(_union(recs))
     for k in _union(recs):
         visit(k, [r[k] for r in recs if r.get(k) is not None])
 
