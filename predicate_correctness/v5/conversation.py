@@ -1,6 +1,7 @@
 """Parse tau-bench chat messages into talk, calls with outputs, and steps. Stdlib only."""
 from __future__ import annotations
 
+import copy
 import json
 from dataclasses import dataclass
 
@@ -64,13 +65,15 @@ _ROLES = ("system", "user", "assistant", "tool")
 
 def _parse_args(raw: object) -> tuple[dict | None, str | None]:
     if isinstance(raw, dict):
-        return raw, None
+        return copy.deepcopy(raw), None
     if not isinstance(raw, str):
         return None, "arguments not a JSON string"
     if raw == "":
         return {}, None
     try:
         val = json.loads(raw)
+    except RecursionError:
+        return None, "invalid JSON: too deeply nested"
     except ValueError as e:
         return None, f"invalid JSON: {e}"
     if not isinstance(val, dict):
@@ -85,7 +88,7 @@ def parse(messages: list[dict]) -> Conversation:
     # Pass 1: validate; collect raw calls and tool messages.
     raw_calls: list[dict] = []  # index, pos, id, name, args, args_error
     by_msg: dict[int, list[dict]] = {}
-    by_id: dict[str, dict] = {}
+    by_id: dict[str, list[dict]] = {}
     null_pending: list[dict] = []  # null-id calls without output, in order
     talk: list[Talk] = []
     for i, m in enumerate(messages):
@@ -112,6 +115,8 @@ def parse(messages: list[dict]) -> Conversation:
                     raise ConversationError(f"message {i} call {pos} has no function.name")
                 args, err = _parse_args(fn.get("arguments"))
                 cid = tc.get("id")
+                if cid is not None and not isinstance(cid, str):
+                    raise ConversationError(f"message {i} call {pos} id is not a string")
                 rc = {"index": i, "pos": pos, "id": cid, "name": name,
                       "args": args, "args_error": err, "output": None, "executed": False}
                 raw_calls.append(rc)
@@ -119,7 +124,7 @@ def parse(messages: list[dict]) -> Conversation:
                 if cid is None:
                     null_pending.append(rc)
                 elif isinstance(cid, str):
-                    by_id.setdefault(cid, rc)
+                    by_id.setdefault(cid, []).append(rc)
         elif role == "tool":
             tid = m.get("tool_call_id")
             if tid is None:
@@ -129,8 +134,8 @@ def parse(messages: list[dict]) -> Conversation:
             else:
                 if not isinstance(tid, str) or tid not in by_id:
                     raise ConversationError(f"tool message {i} matches no call: {tid!r}")
-                target = by_id[tid]
-                if target["executed"]:
+                target = next((c for c in by_id[tid] if not c["executed"]), None)
+                if target is None:
                     continue
             target["output"] = content
             target["executed"] = True
