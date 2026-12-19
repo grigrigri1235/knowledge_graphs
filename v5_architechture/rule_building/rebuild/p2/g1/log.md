@@ -17,3 +17,5 @@
 - 2026-12-19 DISK FULL incident: / hit 0 bytes (6 phase-2 worktrees x 1.4G, mostly tracked predicate_correctness/output). Lead removed output/ and handbook/ from W and T and set sparse-checkout excluding them (git sparse-checkout disable restores). Freed about 2.6G. envload builder deleted old /tmp/pytest-of-azureuser dirs: may touch other sessions' pytest temp dirs (reported to user).
 - 2026-12-19 splitter tests (130; SPL-92 passes on skeleton: frozen dataclass, accepted) committed in T, merged.
 - 2026-12-19 backends built 8383c90: 133/139, 6 fail only on paid_gate (G3). envload built 730bfc2: 123/123. Tests-path check clean for both.
+- 2026-12-19 ontology cases: 353 after Opus review (29 fixed, +4). B20/B22 no contradiction (ONT-99 stays). AR-ontology-1, -2 filed. 6 writer slices of about 60.
+- 2026-12-19 stage1 cases: 131 live after Opus review (42 fixed, +1, -4). O_BASE fixture was wrong (fixed). AR-stage1-1, -2 filed. Lead decides: P10 "section 2" = template + worked example (S1-125/127 pin it); `.partial.calls` on a raising call not pinned. Reviewer used 132k tokens (over budget): retro candidate.

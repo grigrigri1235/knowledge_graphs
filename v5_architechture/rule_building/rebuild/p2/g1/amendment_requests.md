@@ -8,3 +8,18 @@ Format: `## AR-<module>-<n>`: contract line, the change, the reason, what it blo
 - Proposed text: "A `\d+.` or `\d+)` line is a list item when the line before is blank or a heading, or when the line before is a list item or its continuation whose stripped text ends with `.`, `?`, `!` or `:`. Otherwise it is a continuation (B6). The first line of the policy counts as after a blank line." Cost: an unpunctuated numbered list (`1. First step` / `2. Second step`) joins into one unit.
 - Alternative: a numbered line after a numbered item is a new item; after a `-`/`*`/`+` item it is a continuation. Keeps unpunctuated numbered lists, but joins `- Item.` / `3. Next.`.
 - Blocks: SPL-48 only (removed until ruled). Effect: which sentence ids exist. No change to what the guard blocks or allows, cost or run shape.
+
+## AR-ontology-1 (2026-12-19, Opus case reviewer, Q5)
+- Contract lines: ontology B1 + Files tables (a `broken` key on a helper or layer-0 item is an unknown key, a shape error) vs B64 (`validate` reports a `broken` problem).
+- Proposed: "B64: `broken`/`broken_reason` are listed keys on every item kind. `from_dict` accepts them, and `validate` reports a `broken` problem on a helper or layer-0 item. B66 still omits them on save."
+- Blocks: nothing. ONT-331/332 pin only what both readings agree on. The O is rejected either way, so no block/allow effect.
+
+## AR-ontology-2 (2026-12-19, Opus case reviewer, optional wording)
+- ontology B22: add "Real names reserved by B20 count as taken. 'Earlier keeps the plain name' applies only between safe names that are not real names of other tools." No behavior change; the reviewer found no contradiction (ONT-99 stays).
+
+## AR-stage1-1 (2026-12-19, Opus case reviewer, Q10)
+- stage1 B6a / draft_checks `Outcome.warnings`: the same warning can appear twice in `events` (from `Outcome.warnings` and `Applied.warnings`). Nothing says whether stage1 drops the duplicate.
+- Blocks: nothing pinned (no case asserts either way).
+
+## AR-stage1-2 (2026-12-19, Opus case reviewer, Q11)
+- stage1 Result: add one line "`dropped_rules` ids are global rule ids". Cases pin global ids (reviewer reading of the Result comment). Blocks: nothing.
