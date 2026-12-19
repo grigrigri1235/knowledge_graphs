@@ -21,4 +21,5 @@ Check each finding against the code before you write it down. No guesses: if not
 
 ## Write
 `RB/session_c/reviews/<slice>.md`: verdict line (CLEAN / GAPS), then the table of findings.
+Run any probe or test only with `~/.venvs/v5/bin/python` (pytest: `cd predicate_correctness && ~/.venvs/v5/bin/python -m pytest ...`). System python has no pytest.
 Stay under 80k context. Report at most 100 words: verdict, counts per class, the blocker ids with one line each.
