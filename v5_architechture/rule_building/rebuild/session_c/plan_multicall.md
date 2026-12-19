@@ -1,4 +1,4 @@
-# Plan: Session C part 3 (2026-12-19). Status: waiting for user approval.
+# Plan: Session C part 3 (2026-12-19). Status: approved by user 2026-12-19, D1 = skip confirmed.
 
 Inputs: `recon_multicall.md`, `recon_standin_tasks.md`, `retro_part3.md`. Ruling R5 / Q4 = C. Suite green at 9f0d33c (4695 pass, 4 skip).
 
@@ -14,7 +14,7 @@ Design calls (lead recommends; user may change):
 |---|---|---|---|
 | D1 | calls after a blocked one | not run; each gets reply "not run: call k was blocked" | later calls may depend on it; ran calls stay a prefix, so (index, pos) match offline replay |
 | D2 | `max_num_steps` counts | calls (`env.step`), as today | tau-bench meaning unchanged |
-| D3 | `cap` / `consecutive` | per call | with D1 same as per message |
+| D3 | `cap` / `consecutive` | per call | with D1 same as per message (superseded 2026-12-19: per message, see review_A3) |
 | D4 | calls after mid-list `done` | not run; reply "not run: episode ended" in log | `calculate_reward` overwrote data |
 | D5 | `executed` holds | assistant msg cut to calls that ran + their replies | guard history = what ran |
 | D6 | `several_calls` block | removed | replaced by per-call check |
