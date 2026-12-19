@@ -1,5 +1,7 @@
 # Session C fix brief (test writers and builders, 2026-12-19)
 
+**pytest exists only in `~/.venvs/v5`. Always run `cd /home/azureuser/code_projects/predicate_correctness && ~/.venvs/v5/bin/python -m pytest tests/v5/<file> -q`. Never stub pytest or skip running tests.**
+
 Root `/home/azureuser/code_projects`, branch `v5-extract`, main checkout. RB = `v5_architechture/rule_building/rebuild/`.
 Read first: `RB/briefs/phase2_common.md` sections 1, 2, 4. Then your row in `RB/session_c/fix_batch.md`.
 Other agents work in the same checkout at the same time. Commit only named paths (never `git add -A`, never `git commit -a`). If `.git/index.lock` exists, wait 10 s and retry.

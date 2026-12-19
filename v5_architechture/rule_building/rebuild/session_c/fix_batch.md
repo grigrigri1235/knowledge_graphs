@@ -32,3 +32,17 @@ Scope: every BLOCKER and SHOULD in the listed reviews. NITs are skipped. Items m
 ## Status (lead updates)
 | row | tests | build | lead grep |
 |---|---|---|---|
+| FX-RP | e88b08e, 4 fail | 743ba54 pass | clean |
+| FX-DC | b8d8491, 15 fail | running | |
+| FX-FM | 50711ac, 29 fail + 2 controls | running | |
+| FX-DC | b8d8491, 15 fail | 803fe03 pass | see log |
+| FX-S1 | 1de8f58, 6 fail | pass (2 commits) | clean |
+| FX-CW | 1 fail | 3526fde pass | clean |
+| FX-S0 | 05037ef, 8 fail | running | |
+| FX-S2 | 42085d9 + 44e88ea, 14 fail | running | |
+| FX-HL | 6 fail + 2 guards | pass 8/8 (3 commits) | clean |
+| FX-S0 | 05037ef, 8 fail | 38f66a6 pass | clean |
+| FX-FM | 50711ac | 647e154 pass 31/31 | clean |
+| FX-ON | 11 fail + 3 guards | running | |
+| FX-ST | de53b1a + 5011603, 7 fail + 6 guards | running | |
+| FX-GD | 6938072, 5 fail + 4 guards | waits FX-E2E | |
