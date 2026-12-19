@@ -206,7 +206,7 @@ Top: `schema_version` (int 1), `domain` (text), `questions` (object `K<n>` → E
 | `question` | text | wording 1 |
 | `second` | text | wording 2, sent as is |
 | `quote_from` | `user\|agent\|either` | |
-| `key_args` | list of text (0 to 2) | O names |
+| `key_args` | list of text (0 to 2) | O names. fact_eval maps them to arg paths at run time (fact_eval B19b) [AR-C4-R12] |
 | `on_unclear` | `block\|allow` | |
 | `skip` | text or null | copied from O, not rewritten (A2-X52) |
 | `skip_value` | bool or null | null iff `skip` null (a cleared skip keeps its value only on O, B38) |

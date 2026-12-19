@@ -100,7 +100,7 @@ B24. A quote that is only a speaker label fails. After normalization and strippi
 B25. A `yes` with an empty quote string fails the quote check (unresolved). (F6.7, G6.8)
 B26. Quote check uses the window that call read: call 1 → `first`; call 2 → `retry` (T3/T4) or `first` (T5). (F6.82)
 B27. `parse_answer`: raw must be one JSON object. Keys allowed: `answer`, `quote`, `missing`. `answer` required and one of `yes|no|unclear`; `quote` and `missing` optional strings (default `""`). Bad JSON, a non-object, an extra key, a wrong type, or an answer outside the set → `None` → status `invalid`. Leading/trailing whitespace and one surrounding ```` ``` ```` fence, whose opening may carry the info string `json` followed by whitespace, is tolerated; nothing else. [G3-A2] (G6.8, G6.12)
-B28. Key arguments: the user text names the action and the entry's `key_args`, each as `name=value` from `pending.args`. In `name=value`, a `str` value is written as is. Others: `json.dumps(v, ensure_ascii=False, separators=(",", ":"))`. [B-X29] `key_args` has 0 to 2 names. A name absent from `pending.args` renders `name=<missing>`. More than 2 names → `QuestionEntryError`. (F6.61, F6.64)
+B28. Key arguments: the user text names the action and the entry's `key_args`, each as `name=value` from `pending.args`. In `name=value`, a `str` value is written as is. Others: `json.dumps(v, ensure_ascii=False, separators=(",", ":"))`. [B-X29] `key_args` has 0 to 2 names. A name absent from `pending.args` renders `name=<missing>`. More than 2 names → `QuestionEntryError`. Each name in the entry `ask` receives is an arg path, a key of `pending.args`, and is shown as it is. `ask` does no mapping from O item names. `questions.json` holds O item names; fact_eval maps them to arg paths before it calls `ask` (fact_eval B19b). A direct caller passes arg paths. [AR-C4-R12] (F6.61, F6.64)
 B29. A question with `key_args == []` names no key argument: its action line is only the action name (the confirmation question). (F6.63)
 B30. Only the action name and `key_args` values are shown. The full call arguments are never shown. (F6.61)
 B31. For `respond`, the action line is `respond` and the user text carries a separate block `pending reply:` with the reply text. Other actions have no such block. (F6.62, G6.26)
@@ -131,7 +131,7 @@ B46. Test: `backend.complete` raises `PaidCallRefused` → it propagates out of 
 | `question` | str | wording 1 text (rendered by `draft.render_question`) |
 | `second` | str | wording 2 text |
 | `quote_from` | `"user"\|"agent"\|"either"` | speaker for the quote check |
-| `key_args` | list[str], len 0–2 | names shown in the action line |
+| `key_args` | list[str], len 0–2 | names shown in the action line. In the file: O item names. In the entry given to `ask`: arg paths (fact_eval B19b) [AR-C4-R12] |
 | `on_unclear` | `"block"\|"allow"` | see B10 table |
 | `allow` | `{fact: bool}` | not read by `questions`; `fact_eval` uses it on `unclear_allow` [S37] |
 | `skip`, `skip_value`, `item`, `text_sha256` | | not used here (`fact_eval` uses skip) |
