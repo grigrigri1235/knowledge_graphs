@@ -19,3 +19,21 @@
 - B24 defines it on kept rules. Build reads `Stage1Result.rules_reaching_stub`. With Stage 2 drops or Stage 2 stubs the two can differ. The contract does not say if build recomputes.
 - Tests pin only the case with no Stage 2 drops or stubs (BLD-100, BLD-101). Report-only key, so the lead decides. Ask: state copy or recompute.
 - AR-G2-2 update (lead, 2026-12-19): T54 blocks a non-bool `and` operand with `not_bool` when it runs. In `args and args['k'] > 5` the left operand is the dict `args`. So both B41b rows (args={} and args={'other': 1}) give `not_bool`. This supersedes the `missing_field` reading above. No guard effect: both rows block either way.
+
+## stage2 (case reviewer, 2026-12-19)
+None of these blocks a test: the cases avoid asserting them. Lead may rule and log.
+1. Fact `sources` order is not stated. The example `["database","question"]` fits both "sorted" and "B15 list order". Proposal: sorted.
+2. B15/B19 "reaches": the cases read it as transitive over the closure (a code item naming a code item that uses `args` → `arguments`). Confirm.
+3. B29 "the `both_polarity` warning stays": no contract line says who emits it or its `chunk`/`part`/`detail`. Cases assume Stage 2 adds it to `Compiled.warnings` (`stage "stage2"`, `kind "both_polarity"`). Confirm or move.
+4. B40/B42: when a respond drop removes the only user of a Stage 2 stub fact, the fact leaves `facts` (B14). Does its `Stub` stay in `Compiled.stubs`? Affects the stub rate (exit 5).
+5. B40 "exceptions folded into a dropped rule go with it": does each such exception get its own `Drop` (and which reason)? B9 gives one for B5/B8 parents.
+6. B41: is a stub caused only by a rule that later drops kept (monotone) or recomputed? Example: an `unbound name` stub found only through a respond rule that then drops.
+7. Rule table `counts`: `facts` includes twins? `stubs` counts Stage 1 stubs too? Cases assume: facts = len(facts) with twins, twins = `__bv_true` facts, stubs = facts with `stub` not null.
+8. B13 `reason` when every citing rule dropped but for different reasons: which reason? Proposal: the first citing rule in input order.
+9. Contract says `O.save`; the skeleton has module function `ontology.save(o, path)`. Cases patch `v5.ontology.save`/`load`.
+10. Ontology B49 limits `test.item` to non_code items, but A2-X51's reason says it may be a code item or field. Cases cover both (STG2-65 code, STG2-211 non_code).
+
+## AR-G2-F1 (non-blocking, reviewer reading applied, 2026-12-19): formula positional `events` argument
+- B5 allows `events` 0-1 positional args. B12 checks only `events(tool=X)`. The contract does not say what a positional arg means.
+- Reviewer reading (fail closed): a positional arg is the tool and follows the B12 rule. `events('nosuch')` → `events_argument`; `events('book')` runs as `tool='book'`. Cases FORMULA-407, 409.
+- Ask: state this in B12 of the shared contract.

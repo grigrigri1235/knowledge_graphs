@@ -90,7 +90,7 @@ class _Run:
                 self.warn(stage, None, None, "warning", str(w))
 
     def write_text(self, name: str, text: str) -> None:
-        self.out.mkdir(parents=True, exist_ok=True)
+        (self.out / name).parent.mkdir(parents=True, exist_ok=True)
         (self.out / name).write_text(text, encoding="utf-8")
 
     def write_logs(self) -> None:
@@ -133,30 +133,42 @@ def _load_tags_table(path: Path) -> dict:
 
 
 def _make_backends(run: _Run, chunks):
+    """Return (tagger backend, stage1 backend); the canned stage1 one is finished by _stage1_backend."""
     cfg = run.cfg
     backend = "canned" if cfg.smoke else cfg.backend
     if backend == "real":
         b = backends.RealBackend()
         return b, b
     if backend == "canned":
-        d = cfg.drafts_dir
-        mapping: dict[str, str] = {}
-        if d is not None and Path(d).is_dir():
-            tp = Path(d) / "tags.json"
-            if tp.is_file():
-                mapping[f"tag_{cfg.domain}"] = tp.read_text(encoding="utf-8")
-        for ch in chunks:
-            if not ch.sentences:
-                continue
-            p = Path(d) / f"{ch.id}.json" if d is not None else None
-            if p is not None and p.is_file():
-                mapping[f"stage1_{ch.id}"] = p.read_text(encoding="utf-8")
-            else:
-                mapping[f"stage1_{ch.id}"] = json.dumps(NO_DRAFT)
-        b = backends.CannedDraftBackend(mapping)
-        return b, b
+        return _canned(run, None), None
     return (backends.FileBackend(run.out / "tagger"),
             backends.FileBackend(run.out / "stage1"))
+
+
+def _canned(run: _Run, chunks):
+    cfg = run.cfg
+    d = cfg.drafts_dir
+    mapping: dict[str, str] = {}
+    if d is not None and Path(d).is_dir():
+        tp = Path(d) / "tags.json"
+        if tp.is_file():
+            mapping[f"tag_{cfg.domain}"] = tp.read_text(encoding="utf-8")
+    for ch in chunks or []:
+        if not ch.sentences:
+            continue
+        p = Path(d) / f"{ch.id}.json" if d is not None else None
+        if p is not None and p.is_file():
+            mapping[f"stage1_{ch.id}"] = p.read_text(encoding="utf-8")
+        else:
+            mapping[f"stage1_{ch.id}"] = json.dumps(NO_DRAFT)
+    return backends.CannedDraftBackend(mapping)
+
+
+def _stage1_backend(run: _Run, chunks, current):
+    cfg = run.cfg
+    if (cfg.smoke or cfg.backend == "canned"):
+        return _canned(run, chunks)
+    return current
 
 
 def _absorb_stage1(run: _Run, s1) -> None:
@@ -180,7 +192,7 @@ def _rate(run: _Run, s1) -> None:
 
 def _save_o(run: _Run, o) -> None:
     run.out.mkdir(parents=True, exist_ok=True)
-    ontology.save(o, run.out / "O.json")
+    o.save(run.out / "O.json")
 
 
 def _finish_stage2(run: _Run, s1, chunks, c, problems) -> None:
@@ -196,16 +208,14 @@ def _finish_stage2(run: _Run, s1, chunks, c, problems) -> None:
             "sentences": list(r.sentences) if r else [],
             "reason": d.reason, "problems": []})
     for st in c.stubs:
-        rec = c.o.item(st.name) or c.o.subtype(st.name)
         s["stubs"].append({"stage": 2, "chunk": None,
-                           "kind": getattr(rec, "kind", None) if rec else None,
+                           "kind": None,
                            "name": st.name, "reason": st.reason})
     names = {r["name"] for r in s["stubs"] if r["stage"] == 1}
     names |= {st.name for st in c.stubs if st.counts_in_rate}
     s["stub_rate"] = (len(names) / s1.added_parts * 100.0) if s1.added_parts else 0.0
     kset = set(kept)
-    stubbed = [r for r in s1.rules_reaching_stub if r in kset]
-    s["rules_reaching_stub"] = (len(stubbed) / len(kept) * 100.0) if kept else 0.0
+    s["rules_reaching_stub"] = float(s1.rules_reaching_stub) if kept else 0.0
     cid = {sid: ch.id for ch in chunks for sid in ch.sentence_ids}
     lost = set(s["lost_sentences"])
     unc: dict[str, list[str]] = {}
@@ -215,7 +225,9 @@ def _finish_stage2(run: _Run, s1, chunks, c, problems) -> None:
             if ch is not None and ch not in lost:
                 unc.setdefault(ch, []).append(row["sentence"])
     s["uncited_sentences"] = unc
-    s["problems"] = problems
+    extra = [f"stub: {st.name}: {st.reason}" for st in c.stubs
+             if st.reason.startswith("unbound name") and not any(st.name in p for p in problems)]
+    s["problems"] = list(problems) + extra
     run.add_warnings("stage2", c.warnings)
 
 
@@ -251,10 +263,11 @@ def _gates(run: _Run, problems: list[str]) -> int:
 def _execute(run: _Run, gate, start_count: int) -> None:
     cfg, s = run.cfg, run.s
     run.note("start", f"domain={cfg.domain}")
+    run.note("backend", "canned" if cfg.smoke else cfg.backend)
     _clear(run)
     run.note("clear", str(run.out))
     if cfg.drafts_dir is not None and not (cfg.smoke or cfg.backend == "canned"):
-        run.warn("build", None, "--drafts-dir", "ignored_flag",
+        run.warn("build", None, None, "ignored_flag",
                  "--drafts-dir is only used with the canned backend.")
     try:
         inputs = envload.load_domain(cfg.domain, env_root=cfg.env_root,
@@ -263,12 +276,13 @@ def _execute(run: _Run, gate, start_count: int) -> None:
         raise _Stop(2, f"env load: {e}")
     if not inputs.has_package:
         raise _Stop(2, f"env load: no env package for {cfg.domain}")
-    chunks = splitter.split(inputs.policy_text)
     table = _load_tags_table(cfg.tags_path) if cfg.tags_path is not None else None
-    tag_b, s1_b = _make_backends(run, chunks)
-    run.note("backend", "canned" if cfg.smoke else cfg.backend)
+    tag_b, s1_b = _make_backends(run, None)
     try:
-        tags = tagger.get_tags(cfg.domain, inputs.tool_schemas, table=table, backend=tag_b)
+        if table is not None:
+            tags = tagger.TagResult(source="table", tags=table, log=[])
+        else:
+            tags = tagger.get_tags(cfg.domain, inputs.tool_schemas, table=None, backend=tag_b)
     except (backends.AnswerPending, backends.StaleAnswer):
         raise _Stop(3, "pending at tagger")
     except backends.BackendError:
@@ -291,19 +305,23 @@ def _execute(run: _Run, gate, start_count: int) -> None:
     s["stage0_fallback_lines"] = fb
     _save_o(run, o)
     run.note("stage0", f"lines={len(log0)}")
+    chunks = splitter.split(inputs.policy_text)
     run.note("split", f"chunks={len(chunks)}")
+    s1_b = _stage1_backend(run, chunks, s1_b)
     s["unknown_effect_tools"] = list(o.unknown_effect_tools())
     try:
         s1 = stage1.run_stage1(chunks, o, s1_b)
     except stage1.Stage1Pending as e:
         s["stage1_status"] = e.status
-        _save_o(run, e.partial.o)
-        _absorb_stage1(run, e.partial)
+        if e.partial is not None:
+            _save_o(run, e.partial.o)
+            _absorb_stage1(run, e.partial)
         raise _Stop(3, f"pending at {e.chunk_id}")
     except stage1.Stage1Aborted as e:
         s["stage1_status"] = e.status
-        _save_o(run, e.partial.o)
-        _absorb_stage1(run, e.partial)
+        if e.partial is not None:
+            _save_o(run, e.partial.o)
+            _absorb_stage1(run, e.partial)
         if isinstance(e.__cause__, paid_gate.PaidCallRefused):
             raise _Stop(2, "paid call refused")
         raise _Stop(2, f"aborted at {e.chunk_id}")

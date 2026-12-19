@@ -16,3 +16,20 @@
 - formula draft done (uncommitted, Opus). Builder lead-choices to check in review: `is` only with None/True/False else `bad_operand`; loop over non-list `bad_operand`; generators in min/max/sum/any/all run fully; recursion/memory error → `internal`; helper missing from `env.helpers` → `type_error`; code items read `extra['expr']`.
 - AR-G2-2 updated: both B41b rows `not_bool` (T54). Sent to formula case reviewer.
 - build case review done: 5 added, ~45 sharpened. Slices A 28, B 33, C1 27, C2 28. XG: BLD-22, 58, 59, 120, 121, 124. AR-G2-B1..B4 filed by reviewer (non-blocking; B2/B3 pinned to reviewer reading).
+- helpers case review done: 152 cases, 3 slices (1..43, 44..95, 96..153). Lead accepted `skeleton-green` exemption for HELPERS-1..7 and 140 (constants the skeleton already defines). HELPERS-42 accepts `import` or `top_level` (both block).
+- 2026-12-19 disk hit 100% (6 full worktrees x 1.4G; 1.2G is tracked `predicate_correctness/output/`). Lead set both G2 worktrees to sparse checkout without `predicate_correctness/output/` and `handbook/`. Freed about 5G. Helpers slice-2 writer died on it; respawned. Lesson for next time: make phase worktrees sparse from the start.
+- helpers tests: check_shape 88 (81 NIE fail, 7 skeleton-green), set 97 (96 NIE fail, 1 skeleton-green). build fakes `tests/v5/g2_build_fakes.py` written.
+- stage2 case review done: 216 cases (STG2-1..217, 99 removed), slices 1=53, 2a=50, 2b=45, 3=68; XG only STG2-217. `## Fakes` spec added. Reviewer filed 10 non-blocking ARs (cases avoid asserting them). Reviewer ran 125k tokens / 7.4 min: over the 100k budget; next time split stage2 review in two.
+- build C1 tests: 33, all NIE. Shared `g2_build_fakes.make_o` builds real `O(...)` → TypeError on skeleton; C1 writer patched it locally. Lead: fix in shared file after all build slices land, then drop local patches (no workarounds).
+- helpers builder: 338/338 pass, committed f99d60f. Opus code review 1 running.
+- build tests: A 30 (+1 XG), B 37 (+2 XG), C1 33, C2 36 (+3 XG); all NIE on skeleton. Shared `make_o` bug fixed once by a cleanup agent; local workarounds removed.
+- formula case review done: 423 rows, 4 slices (check ~93, eval_access ~132, eval_math 111, cond_spec ~86). `## Fakes` spec added. AR-G2-F1 filed (positional `events('x')` follows `tool=` rule). Tests rely on: `FUNCTIONS` a plain dict read at call time; `content_problems` calls `helpers.check_helper` via module attribute, uses `Scope.from_o`, skips `broken: true`. Reviewer ran 126k tokens / 7.4 min (over budget).
+- build builder: 136/136 non-XG pass. `--tags` builds `TagResult(source="table", tags=<raw dict>)` itself (BLD-36); stage2 stub `kind` None (BLD-124 XG).
+## 2026-12-19 11:30 UTC: STOPPED, usage limit hit (resets 13:30 UTC)
+Done: helpers green (f99d60f, review not done). build green (this commit, review not done). Tests committed: helpers, build, stage2 slices 1 (rules) and 2b (stubs) in tests branch.
+Left, in order:
+1. stage2 tests: slice 2a `test_stage2_facts.py` is PARTIAL (untracked in tests worktree; writer died). Slice 3 `test_stage2_files.py` not written. Re-run both writers.
+2. formula tests: 5 writers died (check, eval_access_a 116-180, eval_access_b 181-238+409-415+417, eval_math 239-349, cond_spec). Any partial files are untracked in the tests worktree. Re-run.
+3. Merge tests branch into group; stage2 builder and formula builder (Opus) to green.
+4. Code reviews: helpers, build, stage2 (Opus medium); formula (Fable high). Opus helpers review died mid-write: check log.md for a partial section.
+5. Rule the stage2 reviewer's 10 ARs and AR-G2-B1..B4, AR-G2-F1. Merge to v5-extract. Write next_time_g2.md.
