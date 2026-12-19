@@ -38,3 +38,5 @@
 - 2026-12-19 D-ontology-1 ruled by Fable: test wrong (B53 reference correct). ONT-190 input changed.
 - 2026-12-19 ontology 364/364 after ONT-190 fix. FLAKE seen: for about a minute every ontology test file stopped at session start with conftest 'forbidden_read open _llmcache', then passed on rerun with no change. Likely caused by a concurrent process (the stage0 builder was running pytest in W). Cause not found. For Session C: look at the conftest _llmcache tripwire for false hits.
 - 2026-12-19 ontology review r1: FIX, 2 must (non-text kind raises TypeError in from_dict/validate_dict; content_check not wrapped so validate can raise), 4 should. AR-ontology-3 (B8 round trip on invalid O), AR-ontology-4 (subtype_test name) filed.
+- 2026-12-19 stage0 built 8423b33: 160/160. Field order for multi-record tables: depth-first over the union of keys (contract silent).
+- 2026-12-19 ontology fix r1 c2644f6; review r2 ACCEPT (1 small should: a key from another kind set on an Item is dropped by to_dict with no error. This happened before the fix too. Lead skips for now and lists it in the handoff).
