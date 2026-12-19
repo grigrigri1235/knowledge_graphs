@@ -1,0 +1,38 @@
+# Next time G2 (Stage 2 + formula): start here (2026-12-19, lead handoff at ~150k context)
+
+Read first: `v5_architechture/rule_building/rebuild/briefs/phase2_common.md`, then `RB/p2/g2/brief.md` (paths, seam rules), then the tail of `RB/p2/g2/log.md`. RB = `v5_architechture/rule_building/rebuild/`.
+Cost rules from the planning session (user OK, 2026-12-19): hand off at 120k lead context; subagent reports at most 100 words, details in `RB/p2/g2/` files; one module or file slice per agent, agent context under 80k; Sonnet low for builders/writers unless hard; Opus low on diffs under 200 lines; Fable high only for formula; launch in batches and wait for the batch.
+
+## State (branch `v5-p2-g2` at the commit with this file; tests branch `v5-p2-g2-tests`)
+- Worktrees: `/home/azureuser/wt/v5-p2-g2` (group), `/home/azureuser/wt/v5-p2-g2-tests` (tests, skeleton code). Both are sparse (no `predicate_correctness/output/`, `handbook/`) because the disk filled.
+- Tests: `cd predicate_correctness && ~/.venvs/v5/bin/python -m pytest tests/v5 -q $(ls tests/v5/test_*xgroup*.py | sed 's/^/--ignore=/')` gives 1495 pass, 1 skip, 0 fail. The 7 XG tests (`test_*_xgroup*.py`) need G1/G3 code; they run in Session C.
+| module | tests | code review | open |
+|---|---|---|---|
+| helpers | 355/355 | review 1 FIX (4) → fixed; review 2 was running → `RB/p2/g2/review_helpers_2.md` | accept if review 2 says ACCEPT |
+| build | 139/139 | review 1 FIX (7) → fixed; review 2 was running → `RB/p2/g2/review_build_2.md` | same |
+| stage2 | 233/233 | review 1 (Opus) was running → `RB/p2/g2/review_stage2_1.md` | fix round if FIX |
+| formula | 752/752 | review 1 (Fable) FIX, 5 items → `RB/p2/g2/review_formula_1.md` | item 5 ruled no-change (log.md); items 1-4 need tests, then Opus builder |
+- Rulings: `RB/p2/g2/ar_rulings.md` (17 items, 0 for the user), `RB/p2/g2/disputes.md` (all ruled TEST-WRONG and applied), `RB/p2/g2/amendment_requests.md` (AR-G2-H1 lead reading; 7 CONTRACT-FIX items for Session C).
+
+## When this session stopped, 3 agents were still running (their output lands in files)
+1. formula review-1 test writer: appends FORMULA-425+ to `RB/cases/formula.md` and writes `predicate_correctness/tests/v5/test_formula_review1.py` in the TESTS worktree (uncommitted). Check it exists and fails only with NotImplementedError there; else rerun the writer (prompt: the 4 behaviors in `review_formula_1.md` items 1-4, but the writer must not read that review; restate the behaviors).
+2. helpers+build re-review (Opus): writes `review_helpers_2.md`, `review_build_2.md`.
+3. stage2 review 1 (Opus): writes `review_stage2_1.md`.
+
+## Steps left
+1. Commit the formula review-1 tests in the tests worktree (named paths), merge `v5-p2-g2-tests` into `v5-p2-g2`.
+2. Opus medium builder fixes formula items 1-4 until `tests/v5/test_formula_*.py` pass. Fable high re-review of the formula diff.
+3. If stage2 review 1 says FIX: blind test writer for untested items first (Sonnet low), then Sonnet builder, then Opus low re-review. Same for any FIX in review 2 of helpers/build.
+4. After each builder commit: `git diff --name-only HEAD~1 | grep '^predicate_correctness/tests/'` must print nothing.
+5. Write `RB/p2/g2/trace_rows.md` (fact id → case ids) from the `## Trace` sections of the 4 case files (Sonnet low).
+6. Done check (phase2_common §6): all non-XG G2 tests pass, every review ACCEPT, no open dispute.
+7. Merge into `v5-extract` from the main checkout `/home/azureuser/code_projects`: `git merge --no-ff v5-p2-g2`. If G1/G3 merged first, resolve only in files G2 owns. Never `git add -A`. Run the full suite after the merge; XG tests may then start to pass.
+8. Update this file with the final state.
+
+## Lessons (for the next phase-2 lead and Session C)
+- Make worktrees sparse from the start: 6 full worktrees (1.4G each, 1.2G is tracked `output/`) filled the disk to 100% and killed agents.
+- A fakes writer must read the contracts of the modules it fakes, not only the case list. The build fakes drifted from the G1 contracts (`O.save`, float `rules_reaching_stub`, `--tags` bypassing the tagger). Tests passed against matching code, and only the code review caught it (D-G2-1..3).
+- Code review found real fail-open holes that 1500 blind tests missed: helper attribute store rewrote `math` for the whole process; NaN inside list operands; `events` positional plus `tool=`. Keep the review step, and add blind tests for every finding before the fix.
+- Case reviewers on 200-400 case lists ran 125k tokens. Split review by slice.
+- A submodule named `check.py` shadowed `stage2.check()`; renamed `checker.py`.
+- Session C items: XG tests (7), CONTRACT-FIX list in `ar_rulings.md`, AR-G2-1 (where `params`/`python` live on `ontology.Item`), build `--tags` passes raw dict table to `tagger.get_tags`.

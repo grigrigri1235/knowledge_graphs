@@ -37,3 +37,6 @@ None of these blocks a test: the cases avoid asserting them. Lead may rule and l
 - B5 allows `events` 0-1 positional args. B12 checks only `events(tool=X)`. The contract does not say what a positional arg means.
 - Reviewer reading (fail closed): a positional arg is the tool and follows the B12 rule. `events('nosuch')` → `events_argument`; `events('book')` runs as `tool='book'`. Cases FORMULA-407, 409.
 - Ask: state this in B12 of the shared contract.
+## AR-G2-H1 (lead reading applied, 2026-12-19): helpers B10 attribute stores
+- Review 1 found that `m = math; m.isfinite = bool` passes B10 and rewrites the real `math` module for the whole process. Aliases through subscripts, walrus and loop variables do the same. Then a NaN result passes the B26/B28 plain-value check: fail open.
+- Lead reading: every attribute store or delete in a helper (`x.a = v`, `x.a += v`, `del x.a`, on any target) is problem `module_attr_write`. Reason: B10's purpose is to stop module writes, and static code cannot track aliases. A helper refused this way is not runnable, so its facts block. Ask: confirm B10 wording "any attribute store".
