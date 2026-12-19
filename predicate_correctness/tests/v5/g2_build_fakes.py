@@ -119,14 +119,14 @@ def make_rule_set(n_rules=2, chunk_sentences=None, dispositions=None) -> dict:
 
 def make_stage1_result(o=None, status="complete", rules=None, lost_chunks=(), lost_sentences=None,
                        dropped_rules=(), dropped_helpers=(), stubs=(), added_parts=10,
-                       rules_reaching_stub=0.0, unchecked_reads=0, events=(), drafts=None, calls=1):
+                       rules_reaching_stub=(), unchecked_reads=0, events=(), drafts=None, calls=1):
     from v5.stage1 import Stage1Result
     return Stage1Result(
         status=status, o=o if o is not None else make_o(tag="o1"),
         rules=[make_rule("C1.r1", sentences=("S1",)), make_rule("C1.r2", sentences=("S2",))] if rules is None else rules,
         lost_chunks=list(lost_chunks), lost_sentences=dict(lost_sentences or {}),
         dropped_rules=list(dropped_rules), dropped_helpers=list(dropped_helpers), stubs=list(stubs),
-        added_parts=added_parts, rules_reaching_stub=rules_reaching_stub,
+        added_parts=added_parts, rules_reaching_stub=list(rules_reaching_stub),
         unchecked_reads=unchecked_reads, events=list(events), drafts=dict(drafts or {}), calls=calls)
 
 
@@ -298,8 +298,9 @@ def install_default_fakes(monkeypatch, tmp_path: Path | None = None, **overrides
         w._enter("validate", o, content_check=content_check)
         return list(w.validate_result)
 
-    def o_save(self, path):
-        Path(path).write_text(json.dumps({"domain": getattr(self, "domain", "")}))
+    def save(o, path):
+        w._enter("save", o, path)
+        Path(path).write_text(json.dumps({"domain": getattr(o, "domain", "")}))
 
     ps("v5.paid_gate.install", install, raising=False)
     ps("v5.envload.load_domain", load_domain, raising=False)
@@ -311,7 +312,7 @@ def install_default_fakes(monkeypatch, tmp_path: Path | None = None, **overrides
     ps("v5.stage2.check", check, raising=False)
     ps("v5.stage2.write", write, raising=False)
     ps("v5.ontology.validate", validate, raising=False)
-    ps("v5.ontology.O.save", o_save, raising=False)
+    ps("v5.ontology.save", save, raising=False)
     ps("v5.ontology.O.unknown_effect_tools", lambda self: list(w.unknown_effect_tools), raising=False)
     ps("v5.backends.FileBackend", make_backend_class("FileBackend"), raising=False)
     ps("v5.backends.CannedDraftBackend", make_backend_class("CannedDraftBackend"), raising=False)

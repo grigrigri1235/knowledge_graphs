@@ -92,19 +92,27 @@ def test_BLD_99_five_drops_still_exit_6_no_accept_flag(w, tmp_path):
 
 
 # ---------------------------------------------------------------- BLD-100/101
-def test_BLD_100_rules_reaching_stub_copied(w, tmp_path):
-    w.stage1 = make_stage1_result(rules_reaching_stub=25.0)
-    w.compiled = make_compiled(rule_set=make_rule_set(4))
+@pytest.mark.parametrize("ids,folded", [(["C1.r1"], None), (["C1.r1", "C9.r9"], None), (["C1.x1"], ["C1.x1"])],
+                         ids=["one", "unkept_id", "folded"])
+def test_BLD_100_rules_reaching_stub_percent_of_kept(w, tmp_path, ids, folded):
+    rs = make_rule_set(4)
+    if folded:
+        rs["rules"][1]["folded"] = folded
+    w.stage1 = make_stage1_result(rules_reaching_stub=ids)
+    w.compiled = make_compiled(rule_set=rs)
     r, out = go(tmp_path)
     assert r.summary["rules_reaching_stub"] == 25.0
+    assert isinstance(r.summary["rules_reaching_stub"], float)
     assert r.exit_code == 0
 
 
-def test_BLD_101_zero_rules(w, tmp_path):
-    w.stage1 = make_stage1_result(rules=[], rules_reaching_stub=0.0)
+@pytest.mark.parametrize("ids", [[], ["C1.r1"]], ids=["empty", "dropped_by_stage2"])
+def test_BLD_101_zero_rules(w, tmp_path, ids):
+    w.stage1 = make_stage1_result(rules=[], rules_reaching_stub=ids)
     w.compiled = make_compiled(rule_set=make_rule_set(0, dispositions=[]))
     r, out = go(tmp_path)
     assert r.summary["rules_reaching_stub"] == 0.0
+    assert isinstance(r.summary["rules_reaching_stub"], float)
     assert r.exit_code == 6
     assert "no rules" in r.summary["reasons"]
 
@@ -174,7 +182,7 @@ def test_BLD_108_stage0_fallback_lines(w, tmp_path):
 
 def test_BLD_109_report_only_keys_no_gate(w, tmp_path):
     w.unknown_effect_tools = ["x"]
-    w.stage1 = make_stage1_result(unchecked_reads=4, rules_reaching_stub=50.0)
+    w.stage1 = make_stage1_result(unchecked_reads=4, rules_reaching_stub=["C1.r1"])
     w.stage0_log = ["stage0: row_ignored: t: d"]
     w.compiled = make_compiled(rule_set=make_rule_set(1, dispositions=[
         disp("S1", "rule", ["1"]), disp("S2", "no_rule")]))

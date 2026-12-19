@@ -123,23 +123,14 @@ def test_BLD_35_failed_run_leaves_no_old_pass(monkeypatch, tmp_path):
 
 
 # ------------------------------------------------------------- tags file
-def _tags_entries(arg):
-    if isinstance(arg, dict):
-        return arg
-    for attr in ("tags", "entries", "table"):
-        if hasattr(arg, attr):
-            return getattr(arg, attr)
-    return vars(arg)
-
-
-def test_BLD_36_tags_path_skips_tagger(monkeypatch, tmp_path):
+def test_BLD_36_tags_path_passes_table_to_tagger(monkeypatch, tmp_path):
     tags = tmp_path / "tags.json"
-    tags.write_text(json.dumps({"get_x": {"effect": "read"}}))
+    tags.write_text(json.dumps({"get_x": {"tag": "read"}}))
     w = install_default_fakes(monkeypatch, tmp_path)
     res = _run(make_cfg(tmp_path, tags_path=tags))
-    assert "get_tags" not in w.calls
-    got = _tags_entries(w.args["build_o"][0][1])
-    assert "get_x" in got
+    assert w.calls.count("get_tags") == 1
+    assert w.args["get_tags"][1]["table"] == {"get_x": {"tag": "read"}}
+    assert w.args["build_o"][0][1] is w.tag_result
     assert res.exit_code == 0
 
 
