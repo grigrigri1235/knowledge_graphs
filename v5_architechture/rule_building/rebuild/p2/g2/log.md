@@ -43,3 +43,4 @@ Left, in order:
 - 2026-12-19: early merge of formula + helpers into v5-extract (39c5c34), on request of the planning session (G1 was blocked). G1 notified.
 - On hold (planning session: usage limit): stage2 review-1 fixes (tests STG2-218..230 committed), build review-2 fix (tests BLD-125..128 committed), formula LOW item.
 - 2026-12-19 resume (planning-session cuts: no new tests, no re-review): build review-2 fix in (144/144). stage2 review-1 fixes in (289/289). Builder note: `write` always appends "\n" to `policy.txt` and `load` strips one (STG2-199 vs STG2-224); a skip-question item that reads a bad item now stubs the reaching atom (fails closed, untested). Full non-XG suite 1570 pass, 1 skip. Merged into v5-extract.
+- 2026-12-19 after G3 merge (6c3303a): BLD-22/58/59 fixed test-side (env root, answer file shape), D-G2-X1..X3. BLD-121 needs fixture dir `tests/fixtures/v5_smoke/airline/` (canned airline drafts): Session C end-to-end lane.
