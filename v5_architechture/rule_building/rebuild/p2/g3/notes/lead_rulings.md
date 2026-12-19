@@ -20,3 +20,13 @@ A1 (unknown-tool call: every arg counts as type-referring) adopted provisionally
 - L-b: an unreadable word-list file counts as absent; try the next file.
 - L-c: create match ids skip the tool's `target_arg` (F6.43 "the other arguments").
 - Add to `cases/window.md` a "## Slice F" with: WN-193 `has_id("İBK7731","BK7731")` is False. WN-194 update floor: same-target call at 2, other-target same-tool call at 4 → floor 2. WN-195 update floor: earlier same-tool call whose real name is not in O → no floor. WN-196 read floor: matching write done=True at 2, matching write done=False at 4 → floor 2. WN-197 create tool with a type-referring `target_arg`: its value is not a match id. WN-198 key filter drops "John Smith" and "mia.li@shop.com" (L-a). WN-199 pending update tool with `target_arg=None`: match ids `()`, floor = last same-tool call. WN-200 unreadable first word-list file, readable second: the second is used (L-b).
+
+## state (code review 1)
+- Fixes 1-3 taken. Fix 4 (event args keyed by Arg.path only) deferred to Session C with the Arg.name gap; keep current tests.
+- Add to cases/state.md a "## Slice D" with:
+- ST-119: conv A and conv B share prefix `[c1]`. `vA = at(A, s)`, then `at(B, s')` with `[c1, c2]` replays only `c2`. `vA` still shows the DB without `c2` and is not stale. (Covers the detach path, untested today.)
+- ST-120: same as ST-119 but B extends twice. `vA` stays equal to its own check.
+- ST-121: top-level table value is `None` or a string → `db`/`db_all` raise `ReadUnknown` (after fix 3).
+- ST-122: a replayed tool mutates its `args` dict → the next `at()` still reuses the cache (key unchanged) and the conversation's `Call.args` is unchanged.
+- ST-123: `run_tool` raises on the second of two new calls → `StateError`; the next `at()` restarts from `fresh_db()` and a still-latest view of another conversation keeps its own data.
+- ST-124 (perf, optional): count deep copies or use a DB object that records `__deepcopy__` calls. Extending the same conversation step by step makes no copy of the shared DB (after fix 1).
