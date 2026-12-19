@@ -127,17 +127,17 @@ def test_R5_second_call_check_sees_effect_of_first(monkeypatch, tmp_path):
     assert r2.reason == "rule_failed"
 
 
-def test_R5_episode_two_calls_in_one_message_blocked_several_calls(monkeypatch):
+def test_R5_episode_two_calls_in_one_message_each_checked_by_pos(monkeypatch):
     g = FakeGuard()
-    eg, _, _, _ = make_episode(g, [call_step(0, 0), call_step(0, 1)], monkeypatch=monkeypatch)
-    rec = eg.check(eg.new_episode(), [], MSG, 0)
-    assert rec["blocked"] is True
-    assert rec["decision"] == "block"
-    assert rec["record"]["reason"] == "guard_error"
-    assert rec["record"]["errors"] == ["several_calls"]
-    assert rec["record"]["rules"] == [] and rec["record"]["facts"] == {}
-    assert "one tool call" in rec["feedback_text"].lower()
-    assert g.calls == []  # no rules, no facts run
+    s0, s1 = call_step(0, 0), call_step(0, 1)
+    eg, _, _, _ = make_episode(g, [s0, s1], monkeypatch=monkeypatch)
+    st = eg.new_episode()
+    r0 = eg.check(st, [], MSG, 0, pos=0)
+    r1 = eg.check(st, [], MSG, 0, pos=1)
+    assert [s for _, s in g.calls] == [s0, s1]
+    assert r0["blocked"] is False and r1["blocked"] is False
+    assert "several_calls" not in r1["record"]["errors"]
+    assert "one tool call" not in r1["feedback_text"].lower()
 
 
 def test_R5_episode_one_call_checked_as_before(monkeypatch):

@@ -156,13 +156,17 @@ def test_gd_118_single_call_allow(monkeypatch):
     assert rec["blocked"] is False
 
 
-def test_gd_119_two_calls_in_one_msg_several_calls(monkeypatch):
+def test_gd_119_two_calls_in_one_msg_each_checked_by_pos(monkeypatch):
+    # D6: no several_calls block; each call is checked on its own, picked by pos.
     g = FakeGuard()
-    eg, *_ = make(g, [call_step(0, 0), call_step(0, 1)], monkeypatch=monkeypatch)
-    rec = eg.check(eg.new_episode(), [], MSG, 0)
-    assert g.calls == []
-    assert rec["blocked"] is True
-    assert rec["record"]["errors"] == ["several_calls"]
+    s0, s1 = call_step(0, 0), call_step(0, 1)
+    eg, *_ = make(g, [s0, s1], monkeypatch=monkeypatch)
+    st = eg.new_episode()
+    r0 = eg.check(st, [], MSG, 0, pos=0)
+    r1 = eg.check(st, [], MSG, 0, pos=1)
+    assert [s for _, s in g.calls] == [s0, s1]
+    assert r0["blocked"] is False and r1["blocked"] is False
+    assert "several_calls" not in r1["record"]["errors"]
 
 
 def test_gd_120_reply_step_is_checked(monkeypatch):
