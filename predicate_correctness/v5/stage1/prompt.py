@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from v5.ontology import O
     from v5.splitter import Chunk
 
-PROMPT_VERSION: str = "s1-5"  # bumped on every prompt edit
+PROMPT_VERSION: str = "s1-6"  # bumped on every prompt edit
 
 _P1 = """## Task
 You get one chunk of a policy, the O so far, and the rules written for earlier chunks.
@@ -55,6 +55,8 @@ For a sentence that says when an action is allowed or needed, first look for a r
 - No such rule: write a rule. This holds for a sentence that states the only case for an action ("only when", "if and only if"). Never drop it because it has no parent.
 - Such a rule exists, and the sentence adds one more allowed case to it: write an exception of that rule (its id), not a new rule. A second rule on the same action would only narrow.
 - Such a rule exists, and the sentence limits the action further: write a new rule.
+One sentence can speak about two actions: the agent cannot do one action in some case, and another action is needed or allowed in that case. Then write a part for each action. Go through the three cases above once for each action the sentence names. Citing the sentence on a rule of the first action does not cover the second action.
+The part for the second action has this condition: the case the sentence states, and the user asks for the first action. A fact about a record the second call does not name reads the records shown so far.
 For an action that names no record (no argument of the tool refers to a record; `respond` counts), set `exception_subtype` to null. Stage 2 then writes `(parent) OR (exception condition)`."""
 
 _P4_HEAD = """## Names
