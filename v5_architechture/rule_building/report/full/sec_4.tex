@@ -30,7 +30,7 @@ A later chunk can reuse what an earlier one added.
 The figure shows the loop.
 
 % figure: the chunk loop (stage1.md; draft.md B35; draft_checks.md B3-B6)
-\begin{figure}[H]
+\begin{figure}[tbp]
 \begin{center}
 \begin{tikzpicture}[every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}}]
 \node[data] (ch) at (0,0) {chunk $C_i$ of the policy};
@@ -223,7 +223,7 @@ action:    update_reservation_baggages
 condition: user_confirmed_listed_action
 \end{verbatim}
 
-\par\penalty-100\begingroup\dimen0=10\baselineskip\dimen2=\pagegoal\advance\dimen2-\pagetotal\ifdim\dimen0>\dimen2 \ifdim\dimen2>0pt \vfil\fi\break\fi\endgroup
+\begin{minipage}{\linewidth}
 \textbf{Question item} \code{user\_confirmed\_listed\_action}:\par\smallskip
 
 \begin{tabularx}{\linewidth}{@{}L{2.6cm}Y@{}}
@@ -238,6 +238,7 @@ skip & none \\
 on\_unclear & block \\
 \bottomrule
 \end{tabularx}
+\end{minipage}
 \end{v5box}
 
 % block 4.4 [S], second part
@@ -375,7 +376,7 @@ Stage~2 writes each exception into its parent rule (section~5).
 
 % block 4.8 [F]
 % layout: keep the heading with its table
-\par\penalty-100\begingroup\dimen0=4\baselineskip\dimen2=\pagegoal\advance\dimen2-\pagetotal\ifdim\dimen0>\dimen2 \ifdim\dimen2>0pt \vfil\fi\break\fi\endgroup
+\par\penalty-100\begingroup\dimen0=7\baselineskip\dimen2=\pagegoal\advance\dimen2-\pagetotal\ifdim\dimen0>\dimen2 \ifdim\dimen2>0pt \vfil\fi\break\fi\endgroup
 \textbf{Helpers.}
 Code checks each helper's source before it is used.
 
@@ -417,14 +418,14 @@ It runs a new round on the result.
 Code stops when a round finds no fault.
 So the result does not depend on the order of the checks.
 
-\par\penalty-100\begingroup\dimen0=10\baselineskip\dimen2=\pagegoal\advance\dimen2-\pagetotal\ifdim\dimen0>\dimen2 \ifdim\dimen2>0pt \vfil\fi\break\fi\endgroup
+\par\penalty-100\begingroup\dimen0=16\baselineskip\dimen2=\pagegoal\advance\dimen2-\pagetotal\ifdim\dimen0>\dimen2 \ifdim\dimen2>0pt \vfil\fi\break\fi\endgroup
 \begin{xltabular}{\linewidth}{@{}L{3.0cm}Y L{4.4cm}@{}}
 \toprule
 \hd{Check} & \hd{What it reads} & \hd{Result} \\
 \midrule
 \endhead
-\multicolumn{3}{@{}l}{\emph{Fix-ups, once, before the rounds}} \\
-Derived-from list & A code item's expression. Code writes the list of O names it reads. & No failure. A model list that differs gives a warning. \\
+\multicolumn{3}{@{}l}{\emph{Fix-ups, once, before the rounds}} \\*
+Derived-from list & A code item's expression. Code writes the list of O names it reads. & No failure. A model list that differs gives a warning. \\*
 Key argument by argument name & A \code{key\_args} entry that is not an item name, such as \code{order\_id}. Code looks for it among the call arguments of the actions whose rules in this draft name the question. & Exactly one match: the entry becomes that call-argument item. Code logs a \code{key\_arg\_resolved} warning. Else the entry stays, and the question-text check stubs the item. \\
 \midrule
 \multicolumn{3}{@{}l}{\emph{Checks, in every round}} \\
