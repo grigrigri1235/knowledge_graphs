@@ -14,7 +14,7 @@ Same as `RB/session_c/handoff_part5.md` "User rules": user away, minor decisions
 - Retro fixes: `PC/scripts/block_view.py`, `rule_map.py` + tests, brief/runbook lines (18fe15d).
 - Report `RB/session_c/report_part4.{tex,pdf}` (8421f39). Sent to the user.
 - Wiki `rebuild-session-c.md` + index + `agent-environment-fixes.md`, log part 5 (6cbf92d).
-- Branch pushed to origin as `v5-extract-p5`. Not merged into `v5-extract`. The user decides.
+- Branch `v5-extract-p5` is local only. Push failed (no GitHub credentials in the job). Not merged into `v5-extract`. The user decides.
 
 ## Next (part 6), only if the user starts it
 1. R9 (Fable, minor): the last allowed prompt round for S47. Add the "one sentence, two actions" lines to `_P3`, bump to `s1-6`, tests first, then stand-in run 4 with the pass checks in R9 (9a-9c). Read R9 before planning. If run 4 fails, park M2 (options in R9, Fable pick b).
