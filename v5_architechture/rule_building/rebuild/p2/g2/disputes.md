@@ -57,3 +57,10 @@
 - Old case HELPERS-73 (`x.a = 1`, `y=[]; y.a = 1` → no `module_attr_write`) contradicts AR-G2-H1 and new HELPERS-158/160 (same bodies → `module_attr_write`).
 - helpers.py follows AR-G2-H1 (any attribute store/delete). `test_HELPERS_73_local_attr_write` (2 params) fails until the case/test is retired or flipped. Lead to decide.
 - Lead ruling on D-HELPERS-73 (2026-12-19): TEST-WRONG. HELPERS-73 predates AR-G2-H1. Under AR-G2-H1 `x.a = 1` and `y=[]; y.a = 1` give `module_attr_write`. Flip HELPERS-73 and its test to expect it.
+
+## D-FORMULA-429a (builder, formula review-1 fix pass)
+- Test `test_formula_nested_non_finite[429a]`: `args['d'] == {'a': 1}` with `d={'a': nan}`, wants `non_finite`. Case row FORMULA-429 has `args['d'] == {'a': nan}`.
+- Both use a dict display. Formula B9 refuses dict display (`refused_form`). `evaluate` runs `check_expr` first, so the result is blocked `refused` before any run. Blocks either way (fail closed).
+- Code follows B9. The deep NaN check itself is covered by 429b and `test_formula_429_dict_literal_with_nan_arg_on_right` (both pass).
+- Fix proposal: drop 429a, or assert blocked with kind `refused`. Case row FORMULA-429 first form should read `args['d'] == args['e']` (as the extra test already does).
+- Lead ruling D-FORMULA-429a (2026-12-19): TEST-WRONG. A dict display is refused by B9 at check time, so it never runs and blocks either way. Dropped 429a; 429b covers nested NaN.

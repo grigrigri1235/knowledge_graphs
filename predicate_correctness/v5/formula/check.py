@@ -13,6 +13,15 @@ def _action_name(a: object) -> str:
     return a if isinstance(a, str) else a.name
 
 
+def item_key(it: object, key: str) -> object:
+    """[AR-G2-1] a kind key of an Item: attribute first, then `extra`."""
+    v = getattr(it, key, None)
+    if v is not None:
+        return v
+    extra = getattr(it, "extra", None)
+    return extra.get(key) if isinstance(extra, dict) else None
+
+
 @dataclass(frozen=True)
 class Scope:
     types: frozenset[str]
@@ -27,11 +36,16 @@ class Scope:
         helpers: dict[str, int] = {}
         names: set[str] = set()
         for it in o.items or []:
-            if it.kind == "helper":
-                params = (it.extra or {}).get("params") or []
-                helpers[it.name] = len(params)
+            name = getattr(it, "name", None)
+            if not isinstance(name, str):
+                continue  # [B46] broken record: skipped, never raises
+            if getattr(it, "kind", None) == "helper":
+                params = item_key(it, "params")
+                if isinstance(params, list) and all(isinstance(p, str) for p in params):
+                    helpers[name] = len(params)
+                # else: left out of scope, so a call gives unknown_function (fail closed)
             else:
-                names.add(it.name)
+                names.add(name)
         for st in o.subtypes or []:
             names.add(st.name)
         actions = frozenset(_action_name(a) for a in o.actions())
@@ -275,6 +289,8 @@ class _Checker:
                 elif a0.value not in self.scope.types:
                     self.add("unknown_type", f"unknown type {a0.value!r} in {fname}")
             if fname == "events":
+                if pos and any(k.arg == "tool" for k in kws):
+                    self.add("events_argument", "events tool given both positional and as tool=")
                 tool_nodes = list(pos[:1]) + [k.value for k in kws if k.arg == "tool"]
                 for tn in tool_nodes:
                     if not (isinstance(tn, ast.Constant) and isinstance(tn.value, str)):
@@ -381,41 +397,49 @@ def content_problems(o: "O") -> list["OProblem"]:
         return not any(p.kind == "syntax" for p in probs)
 
     for it in o.items or []:
-        extra = it.extra if isinstance(getattr(it, "extra", None), dict) else {}
-        if it.kind == "code":
-            if extra.get("broken") is True:
+        name = getattr(it, "name", None)
+        kind = getattr(it, "kind", None)
+        if not isinstance(name, str):
+            out.append(OProblem(str(name), "name", "bad_record", "item name is not text"))
+            continue
+        if kind == "code":
+            if item_key(it, "broken") is True:
                 continue
-            expr = extra.get("expr")
+            expr = item_key(it, "expr")
             if not isinstance(expr, str):
                 continue
-            if not expr_checks(it.name, "expr", expr):
+            if not expr_checks(name, "expr", expr):
                 continue
             try:
                 used = set(names_used(expr, scope))
             except FormulaSyntaxError:
                 continue
-            listed = it.derived_from if isinstance(it.derived_from, list) else []
-            if used != set(listed):
-                missing = sorted(used - set(listed))
-                extra_n = sorted(set(listed) - used)
-                out.append(OProblem(it.name, "derived_from", "derived_from",
-                                    f"derived_from {sorted(set(listed))} differs from names used {sorted(used)}"
+            listed = it.derived_from if isinstance(getattr(it, "derived_from", None), list) else []
+            listed_s = {x for x in listed if isinstance(x, str)}
+            if used != listed_s or any(not isinstance(x, str) for x in listed):
+                missing = sorted(used - listed_s)
+                extra_n = sorted(listed_s - used)
+                out.append(OProblem(name, "derived_from", "derived_from",
+                                    f"derived_from {sorted(listed_s)} differs from names used {sorted(used)}"
                                     f" (missing {missing}, not used {extra_n})"))
-        elif it.kind == "non_code":
-            if extra.get("broken") is True:
+        elif kind == "non_code":
+            if item_key(it, "broken") is True:
                 continue
-            skip = extra.get("skip")
+            skip = item_key(it, "skip")
             if isinstance(skip, str):
-                expr_checks(it.name, "skip", skip)
-        elif it.kind == "helper":
-            src = extra.get("python")
-            params = extra.get("params")
-            if not isinstance(src, str) or not isinstance(params, list):
+                expr_checks(name, "skip", skip)
+        elif kind == "helper":
+            src = item_key(it, "python")
+            params = item_key(it, "params")
+            if params is None:
+                continue  # [B46] missing key: skipped (FORMULA-82)
+            if not isinstance(params, list) or not all(isinstance(p, str) for p in params):
+                out.append(OProblem(name, "params", "bad_record", "helper params is not a list of text"))
                 continue
-            if not all(isinstance(p, str) for p in params):
+            if not isinstance(src, str):
                 continue
-            for msg in check_helper(src, it.name, list(params)):
-                out.append(OProblem(it.name, "python", "helper_static", str(msg)))
+            for msg in check_helper(src, name, list(params)):
+                out.append(OProblem(name, "python", "helper_static", str(msg)))
     for st in o.subtypes or []:
         if getattr(st, "broken", False) is True:
             continue

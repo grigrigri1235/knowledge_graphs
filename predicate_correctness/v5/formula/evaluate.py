@@ -67,6 +67,25 @@ def _finite(v: object, what: str) -> None:
         raise _Block("non_finite", f"{what} is not finite")
 
 
+def _deep_finite(v: object, what: str) -> None:
+    """[T21][T39][B42] a NaN or inf anywhere inside a list, tuple or dict blocks."""
+    stack = [v]
+    seen: set[int] = set()
+    while stack:
+        x = stack.pop()
+        if isinstance(x, float):
+            _finite(x, what)
+        elif isinstance(x, (list, tuple, dict)):
+            if id(x) in seen:
+                continue
+            seen.add(id(x))
+            if isinstance(x, dict):
+                stack.extend(x.keys())
+                stack.extend(x.values())
+            else:
+                stack.extend(x)
+
+
 def _need_bool(v: object, what: str) -> bool:
     if type(v) is not bool:
         raise _Block("not_bool", f"{what} is {type(v).__name__}, not True/False")
@@ -220,11 +239,12 @@ class _Run:
 
     def cmp(self, op: ast.cmpop, a: object, b: object) -> bool:
         if isinstance(op, (ast.In, ast.NotIn)):
-            _finite(a, "compare operand")
+            _deep_finite(a, "compare operand")
+            _deep_finite(b, "compare operand")
             r = self.contains(b, a)
             return r if isinstance(op, ast.In) else not r
-        _finite(a, "compare operand")
-        _finite(b, "compare operand")
+        _deep_finite(a, "compare operand")
+        _deep_finite(b, "compare operand")
         if isinstance(op, ast.Eq):
             return self.eq(a, b)
         if isinstance(op, ast.NotEq):
@@ -374,6 +394,7 @@ class _Run:
         if fname == "date":
             return _date(a[0])
         if fname == "exists":
+            _deep_finite(a[0], "exists argument")
             return a[0] is not None
         if fname == "len":
             if not isinstance(a[0], (list, tuple, str)):
