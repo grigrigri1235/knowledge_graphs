@@ -19,6 +19,10 @@ Cost rules from the planning session (user OK, 2026-12-19): hand off at 120k lea
 2. DONE: helpers review 2 = ACCEPT (16 escape probes clean). build review 2 = FIX, 1 item (`review_build_2.md`): since 8280212 a crash in split/Stage 1, or a Stage 1 stop with no `partial`, leaves no `O.json` (B9, B12). Fix: keep the latest O on the run, save once at the end when the out dir was cleared (BLD-14 stays one save). Add a blind test first.
 3. DONE: stage2 review 1 = FIX, 10 fixes + 2 `check` additions in `review_stage2_1.md`. Main: stubs rebuilt each fixpoint round (stub vanishes with its respond rule); kind keys read only from `extra` (fail-open if G1 uses attributes, AR-G2-1); B18 only on atoms and `check` skips B54(a) type/nested-key checks. Next: blind tests for these, then Sonnet builder, then Opus re-review.
 
+## Update 2026-12-19 (final)
+- G2 DONE for phase 2: all four modules merged into v5-extract. Non-XG suite 1570 pass, 1 skip. Reviews: helpers ACCEPT; formula, stage2 and build fixed per review, no re-review (planning-session cut).
+- Left for Session C: 7 XG tests; formula LOW item (`review_formula_2.md`: non-text subtype name raises in `Scope.from_o`, fails closed); CONTRACT-FIX list in `ar_rulings.md` plus `bad_record` code missing from formula B45; `trace_rows.md` not filled (use the `## Trace` sections of `RB/cases/*.md`).
+
 ## Update 2026-12-19 (later)
 - formula + helpers merged into v5-extract at 39c5c34. G1 told.
 - On hold until the user resumes groups: stage2 fix round (tests `test_stage2_review1.py`, 56 failing), build fix (tests `test_build_review2.py`, 5 failing), formula LOW item (`review_formula_2.md`). Next: one Sonnet builder per module, then a re-review (Opus low for stage2 and build, Fable high for formula), then merge stage2 + build with named paths.
