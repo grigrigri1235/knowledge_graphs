@@ -1,6 +1,7 @@
 """Stage 1 tests, slice b: S1-46..S1-77 and S1-140..S1-157. Cases: cases/stage1.md."""
 import copy
 import json
+from pathlib import Path
 
 import pytest
 
@@ -304,7 +305,7 @@ def test_S1_66_partial_o_grown_input_unchanged():
 
 
 def test_S1_67_pending():
-    err = AnswerPending("stage1_C2")
+    err = AnswerPending("stage1_C2", Path("stage1_C2.request.json"))
     with pytest.raises(Stage1Pending) as ei:
         run([CH1, CH2], {"stage1_C1": J(D_RULE("r1", "S1")), "stage1_C2": raiser(err)})
     e = ei.value
@@ -316,7 +317,7 @@ def test_S1_67_pending():
 
 def test_S1_68_stale_is_pending():
     with pytest.raises(Stage1Pending) as ei:
-        run([CH1], {"stage1_C1": raiser(StaleAnswer("stage1_C1"))})
+        run([CH1], {"stage1_C1": raiser(StaleAnswer("stage1_C1", Path("stage1_C1.answer.json")))})
     assert ei.value.status == "pending at C1"
     assert not isinstance(ei.value, Stage1Aborted)
 
@@ -325,13 +326,13 @@ def test_S1_69_pending_not_aborted():
     assert not issubclass(Stage1Pending, Stage1Aborted)
     assert not issubclass(Stage1Aborted, Stage1Pending)
     with pytest.raises(Stage1Pending):
-        run([CH1], {"stage1_C1": raiser(AnswerPending("stage1_C1"))})
+        run([CH1], {"stage1_C1": raiser(AnswerPending("stage1_C1", Path("stage1_C1.request.json")))})
 
 
 def test_S1_70_pending_stops_loop():
     o = mk_o()
     be = FakeBackend({"stage1_C1": J(D_RULE("r1", "S1")),
-                      "stage1_C2": raiser(AnswerPending("stage1_C2")),
+                      "stage1_C2": raiser(AnswerPending("stage1_C2", Path("stage1_C2.request.json"))),
                       "stage1_C3": J(D_RULE("r1", "S4"))})
     with pytest.raises(Stage1Pending) as ei:
         run_stage1([CH1, CH2, CH3], o, be)
@@ -379,7 +380,7 @@ def test_S1_76_no_file_written(tmp_path, monkeypatch):
     with pytest.raises(Stage1Aborted):
         run([CH1], {"stage1_C1": raiser(BackendError("boom"))})
     with pytest.raises(Stage1Pending):
-        run([CH1], {"stage1_C1": raiser(AnswerPending("stage1_C1"))})
+        run([CH1], {"stage1_C1": raiser(AnswerPending("stage1_C1", Path("stage1_C1.request.json")))})
     assert list(tmp_path.iterdir()) == []
 
 
