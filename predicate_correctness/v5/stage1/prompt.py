@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from v5.ontology import O
     from v5.splitter import Chunk
 
-PROMPT_VERSION: str = "s1-2"  # bumped on every prompt edit
+PROMPT_VERSION: str = "s1-3"  # bumped on every prompt edit
 
 _P1 = """## Task
 You get one chunk of a policy, the O so far, and the rules written for earlier chunks.
@@ -32,6 +32,8 @@ Reply with one JSON object and nothing else. These are its top keys:
 `value_type`: one of {VT}.
 `on_unclear`: `block` or `allow`.
 `skip`: a boolean name of O, or null. `skip_value`: true or false when `skip` is set, else null.
+When `skip` is true, the question is not asked and the item takes `skip_value`. `skip_value: true` lets the action through without asking. Use it only where the policy waives the question.
+`subtypes`: `parent` is a type or subtype of O. Set exactly one of `test_expr` and `test_item`. The other is null.
 Every key of every object is present. A value you do not need is `null` (for a text) or `[]` (for a list).
 Lists of text (`sentences`, `derived_from`, `definitions`, `yes_forms`, `no`, `key_args`, `params`) hold strings.
 Do not write `chunk_id`. The runner sets it.
@@ -46,7 +48,9 @@ Condition: `NOT`, `AND`, `OR`, parentheses, `TRUE`, `FALSE`, and lower-case bool
 Action: the name of a tool of O, or `respond`.
 Every part (rule, item, subtype, helper) cites sentence ids of this chunk in `sentences`.
 An exception rule sets `exception_of` (the id of the parent rule) and `exception_subtype` (a subtype of O) together.
-The parent has the same action. An exception of an exception is not allowed."""
+The parent has the same action. An exception of an exception is not allowed.
+For a parent in this chunk write its local id (`r1`). For a parent from an earlier chunk write its global id from "Rules from earlier chunks" (`C1.r2`). A bare id always means this chunk.
+Stage 2 rewrites the parent to `(parent) OR (exception_subtype AND exception condition)`. An exception only allows more. Write an extra restriction as its own rule, never as an exception."""
 
 _P4_HEAD = """## Names
 A name you add is lower case, new to O, not a tool name, and not reserved.
@@ -138,10 +142,10 @@ Worked example (made-up clinic domain). Policy sentence S12: "Before moving an a
 {"name": "patient_agreed_new_time",
  "speaker": "user",
  "ask": "Does the patient agree to move the appointment to the new time in the call (new_slot)?",
- "definitions": ["Agree: a clear go-ahead in any words.", "One go-ahead for a listed set of changes covers each change in the set.", "The other arguments do not matter for this question."],
+ "definitions": ["Agree: a clear go-ahead in any words.", "One go-ahead for a listed set of changes covers each change in the set."],
  "yes_forms": ["yes", "ok", "that works", "book it", "the patient restates the move as an instruction"],
- "no": ["only asking about the time", "maybe or let me check", "asking for or agreeing to a different time than new_slot", "only thanks or only an id", "a go-ahead that a later patient message takes back"],
- "default": "Judge only what is written. If no patient message gives a go-ahead, answer no. Silence is not agreement.",
+ "no": ["only asking about the time", "maybe or let me check", "asking for or agreeing to a different time than new_slot", "a go-ahead that a later patient message takes back"],
+ "default": "If no patient message gives a go-ahead, answer no.",
  "key_args": ["new_slot"],
  "skip": null,
  "skip_value": null,

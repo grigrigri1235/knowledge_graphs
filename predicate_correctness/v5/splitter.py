@@ -76,8 +76,8 @@ def _units(lines: list[str]) -> list[str]:
                     item = True
                 elif prev == "item" and prev_text.endswith(_TERMINAL):
                     item = True
-                elif prev == "plain":
-                    item = False
+                elif prev == "plain" and prev_text.endswith(":"):
+                    item = True
             else:
                 item = True
         if item:
