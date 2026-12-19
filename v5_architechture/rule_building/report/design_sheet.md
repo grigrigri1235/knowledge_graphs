@@ -2,12 +2,15 @@
 
 For writers of `report_short.tex` and `report_full.tex`, and later for test writers who read the full report.
 The full report is the spec of the decided design (decisions.md, session-3 lines 518-519). So where code and design differ, the design wins and the fact is tagged.
-Code state: commit 179957e. Code paths are under `predicate_correctness/tracker/extract/` unless they start with another folder.
+Code state: most lines date from commit 179957e. At that commit, code paths are under `predicate_correctness/tracker/extract/` unless they start with another folder.
+The code is now the package `predicate_correctness/v5/` at commit 69e288d. Lines checked in the 2026-12-19 audit pass say so in their tag and give `PC/v5/` paths.
+Note: tags not touched in the 2026-12-19 audit pass date from 179957e and were not rechecked. A full recheck (U2) is deferred.
 
 ## How to read the tags
 - `[built]`: true in the code at 179957e (read in the code, or no P12 row touches it).
 - `[decided, not built: X]`: decided by the user or a council, not in the code at 179957e. X names the decision line, the P12 row and the fix ticket.
 - `[prompt only]`: the model is asked to do it in a prompt. No code stops a mistake. Each says whether the line is in the prompt at 179957e.
+- `[built, 69e288d]`: checked in the 2026-12-19 audit pass against the code at 69e288d. The source names the contract row, the code line or the commit.
 - One fact per line. Lines without a tag are notes for the writer, not facts.
 
 Source short names (all under `v5_architechture/rule_building/` unless a full path is given):
@@ -28,8 +31,8 @@ Known errors in PL that this sheet corrects: the window rule leaves out CW3 part
 | guard | Code that checks each agent step before it runs and can block it. | 1.1 |
 | agent step, action | One tool call (read or write) or one reply to the user (`respond`). Each is an action the guard checks. | 1.1 |
 | fail closed | When something is broken or unsure, the step is blocked (or the build stops, or the run fails), never let through. | 1.3 |
-| fail open | A fault that lets a step through that a rule meant to block. No outline block defines it; 1.3 should, beside "fail closed". | none (gap) |
-| stage | One step of the pipeline: Stage 0, tagger, splitter, Stage 1, Stage 2, guard (Stage 3). | 2.1 |
+| fail open | A fault that lets through a step that a rule meant to block. | 10.1 (glossary) |
+| stage | One step of the pipeline. There are six: the tagger, Stage 0, the splitter, Stage 1, Stage 2 and the guard (Stage 3). | 2.1 |
 | O, the object map | One JSON file of types, fields, tools, arguments and items, built by code from the DB and the tool schemas, then grown by Stage 1. | 3.1 |
 | item | One named thing in O that a rule can use, such as a DB field or a call argument. | 3.1 |
 | type | A kind of DB record in O, such as user or reservation. | 3.1 |
@@ -40,7 +43,7 @@ Known errors in PL that this sheet corrects: the window rule leaves out CW3 part
 | effect | What a tool does to stored data: read, update, create, or unknown. | 3.5 |
 | target argument, target type | For an update: the argument that holds the changed row's id, and that row's type. | 3.6 |
 | unknown effect | A write tool whose tag failed code's checks. It gets no target and the unknown-effect window. | 3.6 |
-| splitter | Code that cuts the policy into chunks of numbered sentences. | 4.1 |
+| splitter | Code that cuts the policy into chunks and numbers every sentence. It keeps numbered list items. | 4.1 |
 | chunk | One part of the policy the model sees at a time. | 4.1 |
 | sentence id | The number code gives each policy sentence (S22). Rules cite these. | 4.1 |
 | draft | What the model writes for one chunk: rules, new items, subtypes, helpers. | 4.2 |
@@ -48,30 +51,30 @@ Known errors in PL that this sheet corrects: the window rule leaves out CW3 part
 | code item | A new item defined by one expression over O, checked by code. | 4.2 |
 | question item | A new item that is a yes/no question about the conversation, answered by an LLM at run time. | 4.2 |
 | helper | A small pure Python function the model writes, called from a code item. | 4.2 |
-| skip, skip value | An optional code test on a question item. When it is true, the item takes the skip value without asking. No outline block defines it; 7.5 uses it ("bad skips"). | none (gap) |
+| skip, skip value | An optional code test on a question item. When the test is true, the item takes the skip value without asking. | 10.1 (glossary) |
 | formula language | The small whitelisted expression language of code items. Not Python. | 4.4 |
-| exception rule | A looser rule for a subtype that names its parent rule. | 4.7 |
+| exception rule | A looser rule that names its parent rule. It names a subtype too, unless its action is record-free (no argument refers to a type; `respond` counts). | 4.7 |
 | fact | The compiled form of an item, as the guard evaluates it. | 5.1 |
 | rule table | Code's table of each fact's blocking value, rules and sentences. | 5.1 |
 | readable id, integer id | `C3.r5` (chunk and local rule id), and the digit id `"17"` the guard files use. | 5.3 |
 | window | The slice of the conversation a question item is answered on, picked by code by matching ids. | 6.3 |
 | floor | The point in the conversation before which the window never reaches: the last successful earlier call of the same tool on the same row. | 6.4 |
-| fallback window | The window used when no id is mentioned: the last agent message and the last 2 user turns. | 6.4 |
+| fallback window | The window used when no id matches. Its base is the last agent message and the last 2 user turns. Two cases widen it (6.4). | 6.4 |
 | key arguments | The 0 to 2 call arguments a question shows the judge, out of the whole call. | 6.6 |
-| quote check | A "yes" counts only with a word-for-word quote from the right speaker inside the window. | 6.6 |
+| quote check | A "yes" counts only with a word-for-word quote. The quote must sit inside one message of the right speaker in the window. | 6.6 |
 | merged retry | At most one second question call, on a wider window or with shorter wording. | 6.6 |
 | live DB | The guard reads the database at the moment of the check. | 6.7 |
 | blocking value | The value of a fact that makes the guard stop the step. | 7.1 |
 | stub | A placeholder item that replaces a broken one and always takes the blocking value. | 7.1 |
 | dropped rule | A rule that failed code's checks and was removed. Its action is then not checked by it. | 7.2 (short), 7.3 (full) |
-| lost chunk | A chunk whose draft has a fault tied to no single part. The whole chunk is dropped and its sentences are listed. No outline block defines it; 7.3 has the row. 7.2 (short) has no row for it. | none (gap) |
+| lost chunk | A chunk whose draft has a fault tied to no single part. The whole chunk is dropped and its sentences are listed. The build exits 6. | 10.1 (glossary) |
 | bad skip | A skip whose expression fails code's check. | 7.5 (used, not defined) |
 | allow polarity, allow map | For each question, the answer that makes its fact differ from the blocking value, stored by code. | 7.5 |
-| stub rate | Stubbed items over items and subtypes the drafts added, in percent. | 7.6 |
+| stub rate | Stubbed items over the items and subtypes the drafts added, in percent. Above 10%, the build exits 5. | 7.6 |
 | uncited sentence | A policy sentence that no kept rule cites. A person must sort it. | 7.6 |
-| stand-in | A Claude Sonnet 5.5 subagent that wrote the model's answers into files. | 8.1 |
-| fake backend | Code that answers run-time questions with set answers, no model. | 8.1 |
-| proof gate | A check that fails if any v4 result row changes. | 8.2 |
+| stand-in | A Claude subagent that wrote a model's answers into files. Sonnet stood in for the build model. Haiku answered the run-time questions. | 8.1 |
+| fake backend | Code that gives set answers in place of a model. The tests use it. | 8.4 |
+| paid gate | Code that refuses network use, paid API clients and reads of v4 per-domain files. Every test run installs it first. | 8.4 |
 
 ## 0. Front
 
@@ -79,11 +82,12 @@ Known errors in PL that this sheet corrects: the window rule leaves out CW3 part
 - No real model has run the pipeline. The project builds the code only ("we won't run actual runs. we just build the code"). Source: DEC:510. [built]
 - The real run is out of scope for this work, not off for good. Source: `report/notes.md`. [built]
 - Caution for the status line: one real gpt-5-nano judge call did happen once, from a reviewer's snippet through the vendor `TGR._step`, outside the v5 pipeline (938 in, 1828 out tokens). Source: DEC:513. [built]
+- Status: v5 is built from the spec and tested at commit 69e288d. 4782 tests pass, 4 are skipped, 0 fail. Stand-ins answered in four airline runs, and runs 3 and 4 went end to end. Paid calls: 0. A paid run needs a new explicit OK from the user. Source: `RB/session_c/final_report.tex`:23-36 (F8). [built, 69e288d]
 
 0.2
 - Code builds O from the DB and tool schemas before any model call. Source: PL §1, `stage0.py`. [built]
 - The model writes rules only in O's terms; every name a rule uses must exist in O or be added in the same draft. Source: `draft.py` docstring, PROMPT line 28. [built]
-- "Anything broken blocks" is not exact. What code finds broken at build time becomes a stub or a drop, and a drop fails the run. Source: CD, CR Q13a. [decided, not built: CR Q13a exit 6]
+- "Anything broken blocks" is not exact. What code finds broken at build time becomes a stub or a drop, and a drop fails the build (exit 6). Source: CD, CR Q13a, `contracts/build.md` B13, `PC/v5/build.py`:250-263. [built, 69e288d]
 - Some faults the model can write still let a step through with no code stop (seven rows). Source: CV list 3. [prompt only]
 
 ## 1. The problem
@@ -123,6 +127,7 @@ Known errors in PL that this sheet corrects: the window rule leaves out CW3 part
 - O is one JSON file, `schema_version` 1, with types, subtypes, tools and items. Source: `specs/O_format.md` "Top level". [built]
 - Item names are lower case: a letter, then letters, digits and `_`. Unused items stay in O. Source: PL §3, PROMPT "Names you add". [built]
 - Policy constants (such as 5 passengers or 24 hours) stay literals in expressions; they are not O items. Source: `wiki/method-o-type-tree.md`. [built]
+- A time window uses the built-in function `hours_since(x)`. It gives the hours from a stored time to `today`, negative when the time is after `today`. The limit stays a literal: `hours_since(x) <= 24`. Source: `contracts/formula.md` B5, T58a, T58b; ruling R1 part 4; commit fac7e42. [built, 69e288d]
 
 3.2 (the example slice; facts from run 2c)
 - Tool `update_reservation_baggages` has arguments `reservation_id`, `total_baggages`, `nonfree_baggages`, `payment_id`. Source: EX §5. [built]
@@ -153,7 +158,8 @@ Known errors in PL that this sheet corrects: the window rule leaves out CW3 part
 - `create` is accepted when `target_type` is a type in O. Source: `stage0.py` line 28, 392-400. [built]
 - Anything else (unclear, no tag, a failed check, a plain `write` tag, a bool) is unknown: effect, target_type and target_arg stay empty. Source: `stage0.py` lines 28-29, DEC H1. [built]
 - Each unknown is logged per tool and counted ("effect unknown: N of M write tools"). Source: `stage0.py` line 503. [built]
-- A backend or network error (AnswerPending, StaleAnswer, API error) is not caught. It aborts the build. Source: `tagger.py` docstring. [built]
+- A pending tagger answer (`AnswerPending`, `StaleAnswer`) stops the build with exit 3 and prints `PENDING at tagger`. Pending is not a failure: the build waits for the answer. Source: `contracts/build.md` B8, `PC/v5/build.py`:305. [built, 69e288d]
+- Any other backend or network error at the tagger stops the build with exit 2, reason `aborted at tagger`. It never counts as a drop. Source: `contracts/build.md` B9, `PC/v5/build.py`:307. [built, 69e288d]
 - Through the `tags=` path, only the exact `read` counts (today `as_write` strips and lower-cases, so " READ " is read, and a model "write" is not logged). Source: P12-81. [decided, not built: P12-81, ticket W1-H]
 - The tagger answer is checked against SCHEMA: extra keys and missing required keys are refused (today extra keys are ignored and missing ones accepted). Source: P12-82. [decided, not built: P12-82, ticket W1-H]
 - Two tagger rows for one tool that differ in target give unclear (today the first row wins). Source: P12-12. [decided, not built: P12-12, ticket W1-H]
@@ -173,7 +179,7 @@ Known errors in PL that this sheet corrects: the window rule leaves out CW3 part
 - A heading-like line has at most 10 words (`_MAX_HEADING_WORDS = 10`); the full test for "heading-like" is not checked here. Source: `splitter.py` line 17. [built]
 - Sentences are numbered S1, S2 ... across the whole policy. Each bullet or list item is its own unit, then split at sentence ends, except after abbreviations, initials and inside decimals. Source: `splitter.py` docstring. [built]
 - Heading lines become chunk titles, not sentences. Nothing is cut out. Source: `splitter.py` docstring. [built]
-- A list item split across lines must keep its number ("at most\n50" loses "50" today). Source: P12-27. [decided, not built: P12-27, ticket W1-L]
+- A line that starts `1.` or `1)` is a new list item only after a blank line, a heading, a numbered item, a `-`/`*`/`+` item that ends in `.`, `?`, `!` or `:`, or a plain line that ends in `:`. Otherwise it continues the line before. So a split "at most\n50" keeps its 50. Source: P12-27, `contracts/splitter.md` B5 (AR-splitter-1, SC-O5-6), `PC/v5/splitter.py`:72-80, commit 4aaba14. [built, 69e288d]
 - "The answer is no. Cancel only with consent." must become two sentences (today one). Source: P12-47. [decided, not built: P12-47, ticket W1-L]
 - The model sees one chunk, O so far, and the rules of earlier chunks. Source: PROMPT user part. [built]
 - O grows chunk by chunk: each draft is applied before the next chunk. Source: `stage1.py` docstring. [built]
@@ -183,6 +189,7 @@ Known errors in PL that this sheet corrects: the window rule leaves out CW3 part
 4.2
 - A draft has six keys: `no_rule_reason`, `rules`, `code_items`, `question_items`, `subtypes`, `helper_items`. Source: `draft.py` TOP_KEYS. [built]
 - A rule has `id` (local), `action` (any O tool: read, write or respond), `condition`, `sentences`, and optional `description`, `exception_of`, `exception_subtype`. The global id is `<chunk_id>.<local id>`. Source: `draft.py` RULE_REQ/RULE_OPT. [built]
+- `exception_of` and `exception_subtype` are both set or both null, with one case: on a record-free action, `exception_subtype` is null while `exception_of` is set. A record-free action is a tool of O with no argument that refers to a type; `respond` counts. Source: `ar_rulings_part4.md` R2, R7a; `contracts/draft.md` B21; commit e4d725e. [built, 69e288d]
 - A condition uses NOT, AND, OR, parentheses, TRUE, FALSE over boolean O names. IMPLIES, ALWAYS, EVENTUALLY, NEXT, UNTIL are refused. Source: `draft.py` COND_OPS, COND_NOT_ALLOWED. [built]
 - A code item has `name`, `expr`, `value_type`, `derived_from`, `sentences`, optional `about`. Items used in a condition must be boolean. Source: `draft.py` CODE_REQ, PROMPT line 122. [built]
 - A question item has `name`, `speaker` (user, agent or either), `ask`, `yes_forms`, `no`, `default`, `second`, `sentences`, and optional `definitions`, `key_args`, `skip`, `skip_value`, `on_unclear`, `about`. Source: `draft.py` QUESTION_REQ/OPT. [built]
@@ -206,7 +213,9 @@ Known errors in PL that this sheet corrects: the window rule leaves out CW3 part
 
 4.5 (allowed and rejected forms; exact lists from the generated PROMPT section, lines 50-117)
 - Values: `args` (the pending call's arguments), `today` (the policy's current time, or None), O names as bare values, literals. Source: PROMPT. [built]
-- Functions with argument counts: `db` 2; `db_all` 1; `shown` 2; `shown_all` 1; `events` 0-1 plus keywords `tool`, `ok`; `date` 1; `len` 1; `sum` 1; `any` 1; `all` 1; `min` 1-2; `max` 1-2; `abs` 1; `round` 1-2; `exists` 1. O helpers take exactly their number of arguments. Source: PROMPT. [built]
+- Functions with argument counts: `db` 2; `db_all` 1; `shown` 2; `shown_all` 1; `events` 0-1 plus keywords `tool`, `ok`; `date` 1; `hours_since` 1; `len` 1; `sum` 1; `any` 1; `all` 1; `min` 1-2; `max` 1-2; `abs` 1; `round` 1-2; `exists` 1. O helpers take exactly their number of arguments. Source: `contracts/formula.md` B5; `PC/v5/formula/check.py`:81-96; commit fac7e42 (hours_since). [built, 69e288d]
+- `date()` does not read the stored form with a `T` (it gives None). `hours_since` reads `YYYY-MM-DD`, `YYYY-MM-DD HH:MM:SS` and `YYYY-MM-DDTHH:MM:SS`. A bad value, or `today` None, gives the blocking value. Source: `contracts/formula.md` T58a, T58b; `PC/v5/formula/check.py`:86-87. [built, 69e288d]
+- A bare O name inside an expression reads that item's value. Read this way, a code item's value may be a number or a text, not only True or False. A name in a rule's condition is different: its value must be True or False. Source: commit 77c128e; `contracts/fact_eval.md` B30. [built, 69e288d]
 - Comparisons `==` `!=` `<` `<=` `>` `>=` `in` `not in` `is` `is not`. Logic `and` `or` `not`. Arithmetic `+ - * / % // **` and unary minus, on numbers. Source: PROMPT. [built]
 - Allowed forms: comparisons, calls of the listed functions, text, number, True, False, None, `x[key]`, `x[index]`, `x[-1]`, list display, tuple display, list comprehension, a generator inside a call, a name, `x.get(key)`, `x.get(key, default)`. Source: PROMPT. [built]
 - Refused operators: `@` `&` `|` `^` `<<` `>>` `~` `+x`. Source: PROMPT, `language_spec.py` REFUSED_OPERATORS. [built]
@@ -232,8 +241,9 @@ Known errors in PL that this sheet corrects: the window rule leaves out CW3 part
 - Reason: the model must be told exactly what the checker accepts. Source: CF box item 2. [built]
 
 4.7
-- An exception rule names its parent (`exception_of`: a local id earlier in the draft or a global id of earlier rules) and its subtype (`exception_subtype`). Source: PROMPT line 30. [built]
-- Stage 2 rewrites the parent to `parent_cond OR (exception_subtype AND exception_cond)`. The exception condition may be TRUE. Source: `draft.py` docstring, `stage2_rules.apply_exceptions`. [built]
+- An exception rule names its parent (`exception_of`: a local id earlier in the draft or a global id of earlier rules) and its subtype (`exception_subtype`). The subtype is null only on a record-free action (4.2). Reason: such an action names no record, so a subtype could never match one. Source: PROMPT line 30; `ar_rulings_part4.md` R2, R7a; `contracts/draft.md` B21; commit e4d725e. [built, 69e288d]
+- With a subtype, Stage 2 rewrites the parent to `(parent_cond) OR (exception_subtype AND (exception_cond))`. The exception condition may be TRUE. Source: `contracts/stage2.md` B10. [built, 69e288d]
+- With a null subtype, Stage 2 rewrites the parent to `(parent_cond) OR (exception_cond)`. A null subtype on an action that is not record-free fails the check: the exception is dropped and the parent stays in force. Two exceptions on one parent nest left to right. Source: `contracts/stage2.md` B9, B10; commit e4d725e. [built, 69e288d]
 - An exception that cites a sentence id that does not exist (S99) is an error (today the citation is silently lost). Source: P12-46. [decided, not built: P12-46, ticket W1-L]
 - A rule with no link stays a plain rule and blocks. A broken exception is dropped and the parent stays in force. Source: CD, PL §3. [built]
 - The blocking-value check must see an exception subtype's test item (today a bad skip there can be cleared and the exception can turn on). Source: P12-19. [decided, not built: P12-19, ticket W1-E item 1]
@@ -278,8 +288,9 @@ Known errors in PL that this sheet corrects: the window rule leaves out CW3 part
 
 4.10
 - One pass, no fix loop: a failed part is never sent back to the model. No second model call. Source: `stage1.py` docstring, CD. [built]
-- A backend error aborts the run (status "aborted at ..."); it is not a drop. Source: `stage1.py` docstring, DEC:237. [built]
-- An empty or whitespace-only stand-in answer counts as not written yet (today the chunk is dropped and the run can exit 0 with 0 rules). Source: P12-2. [decided, not built: P12-2, ticket W1-G]
+- A backend error in Stage 1 stops the build with exit 2 (status `aborted at <chunk>`). It is not a drop. Source: DEC:237; `contracts/build.md` B9; `PC/v5/build.py`:338-344. [built, 69e288d]
+- A pending Stage 1 answer stops the build with exit 3 (status `pending at <chunk>`). It is not an abort. Source: `contracts/build.md` B8; `PC/v5/build.py`:332-337. [built, 69e288d]
+- An empty or whitespace-only file answer counts as not written yet. So the build is pending (exit 3). Source: P12-2; `PC/v5/backends.py`:122; `contracts/build.md` B8. [built, 69e288d]
 - A real backend answer that is empty, a refusal, or a status other than "completed" raises a backend error. Source: P12-2 real half. [decided, not built: P12-2, ticket W2-C item 2]
 - A rerun into a finished folder clears the old O.json, rules.json and summary.json first. An abort writes "aborted" and re-raises. Source: P12-35, P12-61. [decided, not built: P12-35/P12-61, ticket W2-C item 1]
 - Reason: [TODO: reason?] `wiki/dec-no-fix-loop.md` records only the user's decision ("No fix loop", decisions.md "Flow"), with no reason.
@@ -295,7 +306,9 @@ Known errors in PL that this sheet corrects: the window rule leaves out CW3 part
 - Each question entry stores `allow: {fact: value}`: the answer that makes the fact differ from its blocking value. A site with conflicting or unknown polarity gets no entry. Source: DEC 2-B5 (line 282). [built]
 - A respond rule whose fact Stage 2 stubs is dropped and listed with reason "respond rule names a Stage 2 stub", so the drop gate fires. Source: CP Q2(c), RV W2-D item 3. [decided, not built: CP Q2(c), ticket W2-D item 3]
 - Both runners pass `warnings=`; Stage 2 stubs join `summary["stubs"]` and the stub rate. Source: P12-75. [decided, not built: P12-75, ticket W2-D item 2]
-- A code part with one ask site gets a question id. It lands together with the P12-6 fix and W1-K item 3. Until then a skip part with source "question" stays refused. Source: P12-32, CV §4 item 1. [decided, not built: P12-32, ticket W1-J item 1]
+- A code item or subtype can reach one question item `q`. Its part then has the source `question`. It still runs its own expression. Inside it, the name `q` reads the answer: yes is True, no is False. Source: P12-32; `contracts/stage2.md` B19, B31; `contracts/fact_eval.md` B19a; commit 3b82584. [built, 69e288d]
+- An unclear answer blocks such a fact, even when `q` lets an unclear answer through. Reason: only the facts of `q` itself carry that permission. Source: `contracts/fact_eval.md` B19a; commit 3b82584. [built, 69e288d]
+- A part that reaches two or more question items, or two parts that each reach one, make the fact a stub with reason `reaches several questions`. Source: `contracts/stage2.md` B19 (AR-C2-R2); `PC/v5/stage2/__init__.py`:100; commit a3d7f59. [built, 69e288d]
 - Each fact's `missing` text says the part takes the blocking side (today it says false). Source: P12-85. [decided, not built: P12-85, ticket W1-J]
 - Stage 2 does not stub "no allows" question sites, and the guard adds no belt on an empty window. Both were removed by the user's prompt-only rule. Source: DEC:517, CV §5 item 1.
 
