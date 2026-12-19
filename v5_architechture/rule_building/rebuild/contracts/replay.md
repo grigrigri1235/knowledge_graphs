@@ -38,7 +38,7 @@ def load_saved(path: str, *, select: Select | None = None) -> list[SavedConv]: .
 def replay(convs: list[SavedConv], guard: "Guard", *, out_dir: str,
            expect: dict | None = None) -> ReplayResult: ...              # run every check, write files
 def check_expectations(rows: list[dict], expect: dict) -> list[str]: ...  # [] = all met
-def bind_live(inputs: "DomainInputs", env: object) -> "StateSource": ...  # online seam: live-DB state source
+def bind_live(inputs: "DomainInputs", o: "Ontology", env: object) -> "StateSource": ...  # [S48]  # online seam: live-DB state source
 def main(argv: list[str] | None = None) -> int: ...                      # CLI, returns exit code
 ```
 
@@ -87,7 +87,7 @@ CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--b
 | B20 | A pending check is logged with decision `pending`, counted in `decisions["pending"]`, and its keys go to `pending_keys` and `pending.json`. The loop goes on: later steps are still checked, so one round collects every missing answer. (U7) |
 | B21 | After the answers are filled in, the same command run again gives no `pending`. Same inputs and same answers give the same `checks.jsonl`, byte for byte. (U7) |
 | B22 | A `StaleAnswer` (answer file does not match the question now asked) counts as pending and is listed in `pending_keys` with the suffix `:stale`. (U7) |
-| B23 | `--backend fake` uses `FakeBackend(policy)`; `--policy` is `yes`, `no` or `unclear`, default `yes`. It never gives `pending`. (G8.1) |
+| B23 | `--backend fake` uses `FakeBackend({}, default=<callable built from --policy>)` [S3]; `--policy` is `yes`, `no` or `unclear`, default `yes`. It never gives `pending`. (G8.1) |
 
 ### Exit codes
 
@@ -110,8 +110,8 @@ CLI: `python -m v5.replay --compiled DIR --data PATH --out DIR [--domain D] [--b
 
 | # | Rule |
 |---|---|
-| B31 | `bind_live(inputs, env)` returns `state.source_for(inputs, live_env=env)`. It does nothing else. The online runner (not built here) uses it so the guard reads the environment's own DB. (F6.93) |
-| B32 | Replay's own `main` never calls `bind_live`; it uses the rebuilt or empty DB (`state.source_for(inputs)`). The live path is covered by a test with a fake env object only. It is not tested against a real env. (F6.94, F6.100) |
+| B31 | `bind_live(inputs, o, env)` returns `state.source_for(inputs, o, live_env=env)`. [S48] It does nothing else. The online runner (not built here) uses it so the guard reads the environment's own DB. (F6.93) |
+| B32 | Replay's own `main` never calls `bind_live`; it uses the rebuilt or empty DB (`state.source_for(inputs, o)`) [S48]. The live path is covered by a test with a fake env object only. It is not tested against a real env. (F6.94, F6.100) |
 | B33 | In `main`: `inputs = envload.load_domain(domain)`. A missing env package gives the empty DB; any other `EnvLoadError` ends the run with exit 2. (F6.95–F6.98, X.4) |
 
 ### Stand-in run
@@ -187,16 +187,16 @@ Written, all in `--out` (sorted keys, indent 2, trailing newline for JSON files;
 | canned library-domain data and expectations for the end-to-end lane | the e2e lane |
 | the new test suite plan, mutation pruning | test lane |
 
-## Seam requests
+## Seam requests: settled by S3, S48, S50, S51, S7
 
-| To | Request |
+| To | Settled |
 |---|---|
-| `paid_gate` | `install()` is idempotent and returns the one `Gate`. |
-| `backends` | `FileBackend(dir)` and `FakeBackend(policy="yes")` constructors; `AnswerPending` and `StaleAnswer` carry the answer key in `.key`. |
-| `state` | A `StateError` base class for replay and load faults; `source_for(inputs)` with no `live_env` gives the rebuilt or empty source. |
-| `conversation` | `parse(messages)` raises a named error (`ConversationError`) on bad input. |
-| `envload` | `load_domain(domain)` signals "no package" in a way `replay` can read (the empty-DB case is handled in `state`; replay only needs `EnvLoadError` for the rest). |
-| `guard` | `CheckRecord.to_json()` has the key order given in the guard contract. |
+| `paid_gate` | `install()` idempotent, returns the one `Gate`. [S51] |
+| `backends` | `FakeBackend({}, default=<callable built from --policy>)`. `FileBackend(dir)` as before. `AnswerPending` and `StaleAnswer` carry `.key`. [S3] |
+| `state` | `StateError` is the one fault class [S50]. `source_for(inputs, o)` gives the rebuilt or empty source [S48]. |
+| `envload` | Read `inputs.has_package`; False means no package, empty DB. [S7, S50] |
+| `conversation` | `parse(messages)` raises `ConversationError` on bad input (not changed by any S). |
+| `guard` | `CheckRecord.to_json()` key order as in the guard contract (not changed by any S). |
 
 ## Context only
 

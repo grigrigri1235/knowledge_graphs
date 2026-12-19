@@ -22,7 +22,7 @@ class CheckRecord:
     reason: str | None           # "no_rule" | "unknown_tool" | "rule_failed" | "guard_error" | "pending" | None
     rules: list[str]             # selected rule ids, integer order
     failing_rules: list[str]
-    facts: dict[str, dict]       # atom -> {"value": bool, "source": str}
+    facts: dict[str, dict]       # atom -> {"value": bool, "how": str}   [S40]
     questions: list[dict]        # copied from fact_eval, one per question asked
     db: str | None               # "live" | "rebuilt" | "empty_db" (state label)
     allows: list[dict]           # every on_unclear=allow taken
@@ -102,14 +102,14 @@ Owned by `questions` and `fact_eval`. The guard sees only the final bool. The ta
 | `unclear`, `on_unclear = allow`, no `allow[fact]` | the blocking value | F6.78 |
 | empty window (no call made) | treated as `no`: blocks only when yes allows | F6.90 |
 | bad answer, backend error other than pending | the blocking value; one row in `errors` `[pending U7]` | F6.80, G6.9 |
-| `AnswerPending` / `StaleAnswer` | no value; key goes to `pending` `[pending U7]` | G6.9 |
+| `AnswerPending` / `StaleAnswer` | no value (`how="pending"`); keys go to `pending` from `FactResult.pending` [S39] `[pending U7]` | G6.9 |
 | no backend | the blocking value | F6.16 |
 
 ### Behavior lines
 
 | # | Rule |
 |---|---|
-| B5 | The pending step is `conv.steps[i]`. The check sees only the conversation before step `i` and the pending step itself. (F1.4) |
+| B5 | `i` is the position in `conv.steps`. The pending step is `conv.steps[i]`. State, window, `talk_before` and `executed_before` get `conv.steps[i].index` (the message index), not `i`. A reply step has `kind == "reply"`, `name == "respond"`, text in `args["text"]`. [S47, S45] The check sees only the conversation before step `i` and the pending step itself. (F1.4) |
 | B6 | Every agent step is checked: reads, writes and replies. (F6.2, F1.3) |
 | B7 | A rule is `A IMPLIES (C)`. The guard evaluates `C` of each selected rule. (F6.3) |
 | B8 | A step is blocked when any selected rule's condition is false. A false rule blocks even when other rules hold. (F1.5, F6.10) `[pending U1]` |
@@ -133,7 +133,7 @@ Owned by `questions` and `fact_eval`. The guard sees only the final bool. The ta
 | # | Rule |
 |---|---|
 | B23 | `new_episode()` returns a fresh state dict `{"messages": [], "records": []}`. Two episodes never share state. (inv a 5.4) |
-| B24 | `check(state, executed, msg, index)` builds a `Conversation` from `executed` plus the pending message `msg`, finds the pending step, and calls `Guard.check`. It returns `rec` with the keys `blocked` (bool), `feedback_text` (the B10 message, else `""`), `decision`, and `record` (the `CheckRecord.to_json()`). One step per call; an assistant message with content and no tool calls is a `respond` step. (G6.32, inv a 5.4) |
+| B24 | `check(state, executed, msg, index)` builds the message list (`executed` + `msg`), calls `conversation.parse` (no new constructor), finds the pending step, and calls `Guard.check`. It returns `rec` with the keys `blocked` (bool), `feedback_text` (the B10 message, else `""`), `decision`, and `record` (the `CheckRecord.to_json()`). One step per call; an assistant message with content and no tool calls is a reply step (`kind == "reply"`). [S47] (G6.32, inv a 5.4) |
 | B25 | A `pending` decision in the episode seam is returned as `blocked = True` with `feedback_text` saying the answer is pending. Online runs use a live backend, so this is a fail-closed fallback only. (F1.9) `[pending U7]` |
 | B26 | `commit(state, rec)` appends the executed message to `state["messages"]` when `rec["blocked"]` is false, and appends `rec["record"]` to `state["records"]`. A blocked call never enters the executed history. (G6.16) |
 | B27 | `cap_override` (`cap` consecutive blocks, then run) is the episode loop's rule. The guard blocks as usual and does not read the cap. (inv a 5.4) |
@@ -145,6 +145,8 @@ Owned by `questions` and `fact_eval`. The guard sees only the final bool. The ta
 |---|---|
 | B29 | No TGR subclass, no `mln` epsilon, no block memory, no transfer escape, no LLM judge, no feedback LLM. A step is decided by rules and facts only. (F9.8, U1) `[pending U1]` |
 | B30 | The engine that "checks a rule against a step" is `Guard.check`. It evaluates a step against the circuit of rules for its action and blocks when a rule's condition does not hold. (F9.8) |
+| B31 | The guard builds `window.Pending(action, args, reply_text)` for the step (`action` = O action name, `respond` for a reply) and puts it in `EvalContext`. `EvalContext.windows` is lazy: the guard passes a callable that memoizes `window.windows(conv, step.index, pending, o)`, so it runs at most once per check, on the first question. [S41, S43] |
+| B32 | Pending is decided from `FactResult.pending` (tuple of answer keys). The guard catches no `AnswerPending`/`StaleAnswer`; `fact_eval.evaluate` never raises them. Map: `facts[atom]={"value","how"}`, `questions` from `.question`, `allows` from `.allowed_unclear`, `errors` from `.fault`, `pending` from `.pending`. `value` is None only when `how == "pending"`. [S39, S40] |
 
 ## Files
 
@@ -171,10 +173,10 @@ Written: none. The guard returns records. `replay` writes `checks.jsonl`. (G6.28
 ```json
 {"step": 11, "tool": "update_reservation_baggages", "action": "update_reservation_baggages",
  "decision": "block", "reason": "rule_failed", "rules": ["5", "9"], "failing_rules": ["5"],
- "facts": {"free_bags_match": {"value": false, "source": "code"},
-           "user_confirmed": {"value": true, "source": "question"}},
+ "facts": {"free_bags_match": {"value": false, "how": "code"},
+           "user_confirmed": {"value": true, "how": "question"}},
  "questions": [{"id": "K2", "fact": "user_confirmed", "branch": "ask", "calls": 1,
-                "answer": "yes", "quote": "yes, go ahead", "window": "generic_v5"}],
+                "answer": "yes", "quote": "yes, go ahead", "window": "mention"}],
  "db": "rebuilt", "allows": [], "errors": [], "pending": [],
  "message": "BLOCKED by policy guardrail: rule 5 (S22, S23, S24)."}
 ```
@@ -206,17 +208,18 @@ The guard has no exit codes. `replay` and `build` own them.
 | writing `checks.jsonl`, exit 3, error rows | `replay` |
 | text the agent finally sees, cap override | the online runner (not built) |
 
-## Seam requests
+## Seam requests: settled by S12, S35, S40, S41, S43, S45, S47, S49, S50, S51
 
-| To | Request |
+| To | Settled |
 |---|---|
-| `fact_eval` | Publish `FactResult` fields: `value: bool \| None`, `source: str`, `questions: list[dict]`, `allows: list[dict]`, `errors: list[str]`, `pending: list[str]`. `evaluate` must not raise on `AnswerPending`/`StaleAnswer`; it returns `value=None` and the keys in `pending`, and keeps evaluating the other names (so one round collects every missing answer). |
-| `fact_eval` | Publish the `ctx` type: `FactContext(step, db: DbView, windows_fn, backend, cache)`. The guard builds it. Name the `windows` call it needs. |
-| `conversation` | `Conversation.steps[i]` exposes `kind` (`call` or `respond`), `name` (real), `args` (dict), `text`, `index`. `Conversation` can be built from `(executed, msg)` for B24. |
-| `state` | Name one error class for a failed replay or env load (`StateError`), so `replay` can catch it per conversation. `DbView.label` is `live`, `rebuilt` or `empty_db`. |
-| `ontology` | `o.tool_by_real(name) -> Tool \| None` returns `None` for an unknown name, and the O name is on the result. |
-| `stage2` | `Compiled` exposes `rule_set`, `facts`, `questions`, `rule_table`, `o`, `policy_text`. |
-| `formula` | `parse_condition(text) -> tree`, `atoms(tree) -> list[str]` in left-to-right order, `eval_condition(tree, {atom: bool}) -> bool`. |
+| `fact_eval` | `FactResult` fields and the pending flow: S39, S40. Context type `EvalContext(db, pending, windows, backend, set_answers, cache)` with lazy `windows`: S41. |
+| `conversation` | Step names `Call.name/args/done/output/index`, `Talk.index`; the guard's `i` is a step position: S45, S47. |
+| `state` | `StateError`: S50. `DbView` and `label`: S49. |
+| `ontology` | `tool_by_real(name) -> Tool \| None`: S12. |
+| `stage2` | `Compiled` fields: S35. |
+| `window` | `Pending(action, args, reply_text)`: S43. |
+| `paid_gate` | `install()` and `Gate`: S51. |
+| `formula` | `parse_condition`, `atoms`, `eval_condition` with bool or callable values: S19, S20 (settled in the formula contract). |
 
 ## Context only
 

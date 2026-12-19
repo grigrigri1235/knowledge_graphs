@@ -9,14 +9,21 @@ The module also owns the Stage 1 prompt. Files under `predicate_correctness/v5/`
 # stage1/__init__.py
 @dataclass(frozen=True)
 class Stage1Result:
-    status: str                  # "complete" | "incomplete"
+    status: str                  # build B33 strings: "complete" | "incomplete" | "aborted at <chunk>" | "pending at <chunk>" [S34]
     o: O                         # final O (input O is never changed)
-    rules: list[dict]            # global-id rule dicts, in apply order (exception rules still in the list)
-    lost_chunks: list[str]       # chunk ids, chunk order
-    lost_sentences: list[str]    # "S<n>" of the lost chunks, policy order
-    events: list[dict]           # warnings, fix-ups, drops, stubs: {stage, chunk, part, kind, detail}
+    rules: list[Rule]            # kept rules (draft.Rule, field `chunk`), global ids, apply order, exception rules included [S27, S34]
+    lost_chunks: list[str]       # chunk ids, chunk order [S34]
+    lost_sentences: dict[str, list[str]]  # chunk id -> S ids, chunk order [S34]
+    dropped_rules: list[dict]    # {id, action, sentences, reason, problems}, all chunks incl. lost ones (build B23) [S34]
+    dropped_helpers: list[dict]  # {chunk, name, reason} [S34]
+    stubs: list[dict]            # {chunk, kind, name, reason} [S34]
+    added_parts: int             # items + subtypes the drafts added (stub-rate denominator) [S34]
+    rules_reaching_stub: list[str]  # [S34]
+    unchecked_reads: int         # [S34]
+    events: list[dict]           # warnings.jsonl lines {stage, chunk, part, kind, detail} [S34]
     drafts: dict[str, dict]      # chunk id -> draft as applied (after checks), for the log
     calls: int                   # backend calls made
+    # An interrupt's .partial carries status "aborted at <chunk>" / "pending at <chunk>" [S34]
 
 class Stage1Interrupted(Exception):   # base: .status, .chunk_id, .partial (Stage1Result so far)
 class Stage1Aborted(Stage1Interrupted):   # status "aborted at <chunk>"; __cause__ = the backend error
@@ -28,8 +35,8 @@ def run_stage1(chunks: list[Chunk], o: O, backend: Backend) -> Stage1Result:
 # stage1/prompt.py
 PROMPT_VERSION: str                       # bumped on every prompt edit (one batch per edit, F7.66)
 def system_prompt(o: O) -> str:           # static blocks + generated language section + reserved names
-def user_prompt(o: O, chunk: Chunk, rules: list[dict]) -> str:   # chunk, O so far, earlier rules
-def build_request(o: O, chunk: Chunk, rules: list[dict]) -> dict:
+def user_prompt(o: O, chunk: Chunk, rules: list[Rule]) -> str:   # chunk, O so far, earlier rules  # [S27]
+def build_request(o: O, chunk: Chunk, rules: list[Rule]) -> dict:
     """{"system": str, "user": str, "schema": dict} handed to Backend.complete."""
 ```
 
@@ -43,20 +50,21 @@ Backend key for chunk `C2`: `stage1_C2`.
 | B1 | `run_stage1` visits `chunks` in the given order. Each chunk sees the O and rule list as grown by all earlier chunks. (F4.12, F4.13, F2.13) |
 | B2 | A chunk with no sentences gets no model call. It is not lost. It adds nothing. (G4.1) |
 | B3 | Every other chunk gets exactly one `backend.complete("stage1_<chunk id>", build_request(o, chunk, rules))` call. No retry. A part that fails a check is never sent back. No fix loop. (F4.156, F2.13) |
-| B4 | Per chunk, in this order: build request → `complete` → `json.loads` → `draft.from_dict` → `draft.strip_runner_keys` + set `chunk_id` → `draft_checks.check_and_fix(draft, o, rules, chunk)` → `draft.apply_draft(draft, o, rules, chunk_id)`. The applied `o` and `rules` feed the next chunk. (F4.13, F2.14) |
+| B4 | Per chunk, in this order: build request → `complete` → `json.loads` (not JSON, or not an object → lost chunk) → `draft_checks.check_and_fix(raw, o, rules, chunk)` → `Outcome`. `Outcome.lost` set → lost chunk; else `Outcome.applied` holds the new `o` and `rules`, which feed the next chunk. Stage 1 calls no other `draft` function except `draft.schema()` for the request. Inside `check_and_fix` (not stage1): `strip_runner_keys`, `from_dict`, `normalize_draft`, check rounds, `apply_draft`. [S29] (F4.13, F2.14) |
 | B5 | A "no rule" draft (`rules` empty, non-empty `no_rule_reason`) may still add items, subtypes and helpers. It is applied like any other draft. It is never a lost chunk. (F7.29, F2.14) |
 | B6 | `chunk_id` is set by `run_stage1`. A `chunk_id` the model wrote is ignored. (F4.13) |
+| B6a | Stage 1 turns events into dicts: `Outcome.warnings` and `Outcome.applied.warnings` through `.to_dict(chunk)`; drops are read from `DropRecord.part.kind`. [S28, S38] |
 | B7 | The input `o` and `rules` are not changed. `Stage1Result.o` is the O after the last chunk. (F4.13) |
 | B8 | Stage 1 never repairs model-written content with a code default. It does not fill a missing field, change a name, or add an item. The only code that touches the draft is `draft` and `draft_checks`. A hole that comes from what the model wrote is closed in the prompt (section "Prompt"). (F7.56, F0.8) |
 
 ### Lost chunks and status
 | # | Rule |
 |---|---|
-| B9 | A chunk is lost when its answer is not JSON, is not a JSON object, or `draft.from_dict` raises `DraftError`. `DraftError` is raised for: a part list that is not a list, an unknown top-level key, and `rules` empty with an empty or missing `no_rule_reason`. [pending U10] (F7.27, F7.29) |
-| B10 | A lost chunk is dropped whole: no checks, no apply, O and rules unchanged. Its id goes to `lost_chunks`. Its sentence ids go to `lost_sentences`. One `events` entry `kind: "lost_chunk"` is added. The loop goes on to the next chunk. (F7.27) |
+| B9 | A chunk is lost when its answer is not JSON, is not a JSON object, or `Outcome.lost` is set (`draft.from_dict` raised `DraftFormatError`). The fault set is whatever `from_dict` raises `DraftFormatError` for; `draft` owns it and stage1 does not list the cases. [pending U10] [S32] (F7.27, F7.29) |
+| B10 | A lost chunk is dropped whole: no checks, no apply, O and rules unchanged. Its id goes to `lost_chunks`. Its sentence ids go to `lost_sentences[chunk id]`. [S34] One `events` entry `kind: "lost_chunk"` is added. The loop goes on to the next chunk. (F7.27) |
 | B11 | `rules` with a non-empty `no_rule_reason` is not a lost-chunk fault. `draft` logs it as a warning. [pending U10] (F7.29) |
-| B12 | `status` is `"complete"` with no lost chunk, `"incomplete"` with at least one. (F4.157, G4.5, G7.12) |
-| B13 | A fault tied to one part (a bad rule, item, helper, subtype) is not a lost chunk. `check_and_fix` stubs or drops it. Its events are copied into `Stage1Result.events` with `stage: "stage1"`. (F7.27, F4.156) |
+| B12 | `status` is `"complete"` with no lost chunk, `"incomplete"` with at least one. The strings match build B33; an interrupt sets `"aborted at <chunk>"` or `"pending at <chunk>"` on `.partial`. [S34] (F4.157, G4.5, G7.12) |
+| B13 | A fault tied to one part (a bad rule, item, helper, subtype) is not a lost chunk. `check_and_fix` stubs or drops it. Its events are copied into `Stage1Result.events` with `stage: "stage1"` (via `to_dict`, B6a). [S38] (F7.27, F4.156) |
 | B14 | `lost_sentences` does not contain sentences of chunks that were called and applied, even when all their rules were dropped. Rule drops are counted by `draft_checks`, not here. (F7.27) |
 
 ### Backend errors
@@ -67,12 +75,12 @@ Backend key for chunk `C2`: `stage1_C2`.
 | B17 | An answer that is `""` or only whitespace is treated as a backend error: `Stage1Aborted`. The file backend raises `AnswerPending` for a blank file before it returns, so this branch catches only real or fake backends. (F4.159, F4.160) |
 | B18 | A reply the real backend cannot call "completed" (refusal, cut off, empty) is raised as `BackendError` by the backend adapter. Stage 1 does not look inside the transport. (F4.160) |
 | B19 | `Stage1Interrupted` is what lets `build` write the summary (`aborted` / `pending`) and re-raise or exit. `run_stage1` itself writes no file. (F4.161) |
-| B20 | Any other exception (a bug, `DraftError` from `apply_draft`, an error inside `check_and_fix`) propagates unchanged. It is not a lost chunk and not an abort. |
+| B20 | Any other exception (a bug, `DraftCheckError` mapped from `DraftError` in `apply_draft`, an error inside `check_and_fix`) propagates unchanged. It is not a lost chunk and not an abort. [S30] |
 
 ### Request
 | # | Rule |
 |---|---|
-| B21 | `build_request` returns `{"system", "user", "schema"}`. `schema` is the draft structured-output schema (`draft.json_schema()`). |
+| B21 | `build_request` returns `{"system", "user", "schema"}`. `schema` is the draft structured-output schema (`draft.schema()`). [S33] |
 | B22 | The request is a pure function of `(o, chunk, rules, PROMPT_VERSION)`. Same inputs give the same bytes. Dict key order is O file order, never sorted. So a saved answer goes stale only when an input or the prompt changes. (F7.66) |
 | B23 | `PROMPT_VERSION` appears in the system prompt on its first line. Every edit to prompt text changes it. All edits for one release go in one batch. (F7.66) |
 | B24 | The prompt has no example draft and no few-shot draft. It has one made-up question item (one object, not inside a `rules` list) as its only example. (F4.14) |
@@ -101,7 +109,7 @@ The spec gives no layout (G4.4). This is the layout. The wording is the builder'
 | P9 Helpers | system | F4.124, F4.125, F4.126, F7.61 | Add a helper only when the language lacks the function. Usually `helper_items` is `[]`. Do not change a helper's arguments. Every path of a helper used as a test returns True or False. Do not catch errors in a helper: a raised error already blocks, and a caught error hides the fault. | `helper`, `do not change`, `True or False`, `do not catch` |
 | P10 Questions | system | F4.14, F7.54, F7.55, F7.57 | The question lessons (from `lessons/question_style.md`, section 2, copied in as a static text constant) and one made-up question item as the only example. Word every question so "yes" allows the action. Never write `NOT <question item>` in a rule. Never write `not q` inside a code item. A `skip` may not name a question item, directly or through a code item. `second` is required, different from `ask`, and shorter than the rendered question. | `"yes" allows`, `NOT`, `not q`, `skip`, `second` |
 | P11 Hole summary | system | F0.8, F7.57, F7.59–F7.63 | One short list of the seven model-written faults code cannot catch, each with its rule above: NOT on a question item; (tagger hole, not Stage 1); `.get` with a wrong key; wrong name in `events()`; helper that catches its error; `<` on texts or `sum` over bools; `date(x) == today`. | `NOT on a question`, `wrong key`, `events()` |
-| U1 Chunk | user | F4.12 | Heading `## Chunk <id>: <title>` then one line per sentence `S<n> <text>`, global ids, in order. Rendered by `splitter.numbered([chunk])`. | `S<first id>` |
+| U1 Chunk | user | F4.12 | Heading, then one line per sentence `[S<n>] <text>`, global ids, in order. Rendered by `splitter.numbered([chunk])` as is: a `# <title>` line, then `[S<n>] <text>` lines. [S26] | `[S<first id>]` |
 | U2 O so far | user | F4.12, G4.4 | `## O so far` then `json.dumps(o.to_dict(), indent=1, ensure_ascii=False)` in O file order. | `"items"` |
 | U3 Earlier rules | user | F4.12, G4.4 | `## Rules from earlier chunks` then `json.dumps(rules, indent=1, ensure_ascii=False)`. Each rule: `id` (global, `C2.r1`), `action`, `condition`, `sentences`, `description`, `exception_of` (global or null), `exception_subtype`. Exception rules stay in the list. `[]` for the first chunk. | `[]` or `"id"` |
 | U4 Close | user | F4.12 | `Write the draft for chunk <id> now. Reply with the JSON object only.` | `chunk <id>` |
@@ -131,7 +139,7 @@ Event entry (G7.6), example:
 
 Request example (shortened):
 ```json
-{"system": "PROMPT_VERSION: s1-1\n\n## Task\n...", "user": "## Chunk C2: Renewals\nS5 A loan may be renewed at most twice.\n\n## O so far\n{...}\n\n## Rules from earlier chunks\n[]\n\nWrite the draft for chunk C2 now. Reply with the JSON object only.", "schema": {"type": "object"}}
+{"system": "PROMPT_VERSION: s1-1\n\n## Task\n...", "user": "# Renewals\n[S5] A loan may be renewed at most twice.\n\n## O so far\n{...}\n\n## Rules from earlier chunks\n[]\n\nWrite the draft for chunk C2 now. Reply with the JSON object only.", "schema": {"type": "object"}}
 ```
 
 ## Errors and exit codes
@@ -159,16 +167,9 @@ Request example (shortened):
 | Exception rewrite, rule ids, compile | `stage2` |
 | Tagger prompt and F7.58 | `tagger` |
 
-## Seam requests
+## Seam requests: settled by S1, S2, S26, S28, S29, S32, S33, S38
 
-| To | Request |
-|---|---|
-| `splitter` | `Chunk` has `.id` (`"C2"`), `.title`, `.sentences` (each with `.id` `"S5"` and `.text`). `numbered([chunk])` renders only that chunk, one `S<n> <text>` line per sentence. |
-| `draft` | `from_dict` raises `DraftError` for exactly the U10 faults (B9) and for nothing else; field-level faults go to `validate_draft`. `json_schema() -> dict` for the structured-output schema. `Applied` has `.o`, `.rules`, `.events`. |
-| `draft_checks` | `Outcome` has `.draft` (after stubs and drops), `.events` (list of `{stage, chunk, part, kind, detail}`), `.dropped_rules`, `.dropped_helpers`, `.stubs`. `build` needs the drop and stub lists for the gates; `Stage1Result.events` carries them. |
-| `backends` | `Backend.complete` accepts a dict request with keys `system`, `user`, `schema`. A blank file answer raises `AnswerPending`; the real adapter raises `BackendError` on empty, refused or not-completed replies. |
-| `ontology` | `O.to_dict()` keeps file order. `names.RESERVED` is iterable. |
-| `build` | Catch `Stage1Interrupted`, write the summary from `.partial`, then exit 2 or 3 (or re-raise `__cause__` for abort). |
+Nothing open. `Chunk.id` = `"C" + str(index + 1)` and `Chunk.sentence_ids` are derived by `splitter` [S26]. `Backend.complete` takes a dict `{system, user, schema}` [S1]; a blank answer raises `AnswerPending` [S2]. `build` catches `Stage1Interrupted`, writes the summary from `.partial`, then exits 2 or 3. [S34]
 
 ## Doubts
 - The question lessons file (`lessons/question_style.md`) is not in `RB/`. The builder must find it (it exists in a worktree copy) and place it under `v5/stage1/` as a constant; otherwise P10 cannot be written. Not checked.

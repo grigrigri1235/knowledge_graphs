@@ -10,6 +10,11 @@ It has no dependencies. Files under `predicate_correctness/v5/`: `ontology/__ini
 class OntologyFormatError(Exception):
     problems: list[str]                         # shape problems, one line each
 
+@dataclass(frozen=True)
+class OProblem:                                 # [S11] one meaning problem
+    record: str | None; field: str | None; code: str; text: str
+    # str(p) == "<record>.<field>: <text>"
+
 class O:                                        # one parsed O file (plain dataclasses, no I/O)
     schema_version: int; domain: str; about: str | None
     types: list[Type]; subtypes: list[Subtype]; tools: list[Tool]; items: list[Item]
@@ -22,14 +27,15 @@ class O:                                        # one parsed O file (plain datac
     def edges(self) -> list[tuple[str, str, str]]       # (edge kind, from, to)
     def value_type(self, name: str) -> str | None       # None for a helper or unknown name
     def actions(self) -> list[Tool]                     # every tool, read and write, plus respond
-    def to_dict(self) -> dict                           # fixed key order, nulls kept for kind keys
+    def unknown_effect_tools(self) -> list[str]         # [S13] real names (`original`, else `name`) of write tools with effect null, in `tools` order
+    def to_dict(self) -> dict                           # fixed key order, nulls kept for kind keys; from_dict accepts any key order [S14]
 
 def from_dict(d: dict) -> O                     # strict shape; raises OntologyFormatError
 def load(path: str | Path) -> O                 # read JSON, then from_dict
 def save(o: O, path: str | Path) -> None        # stable text: indent 2, trailing newline
-def validate(o: O, *, content_check: Callable[[O], list[str]] | None = None) -> list[str]
-def validate_dict(d: dict, *, content_check=None) -> list[str]   # shape + meaning on parsed JSON; never raises
-def wording_warnings(o: O) -> list[str]         # `second` equal to or not shorter than `question`
+def validate(o: O, *, content_check: Callable[[O], list[OProblem]] | None = None) -> list[OProblem]   # [S11]
+def validate_dict(d: dict, *, content_check=None) -> list[OProblem]   # shape + meaning on parsed JSON; never raises [S11]
+def wording_warnings(o: O) -> list[OProblem]    # `second` equal to or not shorter than `question`; field="second" [S11]
 
 # v5/ontology/names.py
 RESERVED: frozenset[str]
@@ -56,8 +62,8 @@ B6. `OntologyFormatError.problems` lists every shape problem found, not only the
 B7. `save` writes keys in the fixed order of the Files tables, `indent=2`, no key sorting, one trailing newline. Saving the same O twice gives identical bytes. (F3.10)
 B8. `load(save(o))` equals `o` for any O that `from_dict` accepts. `save` of a loaded file written by `save` is byte-identical. (F3.10)
 B9. `save` does not call `validate`; it saves a broken-record or invalid-content O too. A write to a missing parent directory raises `OSError`, not `OntologyFormatError`. (F3.10)
-B10. `validate` returns `[]` when fine, else one string per problem. It never raises, even on an O built by hand with wrong types. (F3.10)
-B11. `validate_dict(d)` = `from_dict` then `validate`; a shape error comes back as its problems list, not an exception. (F3.10)
+B10. `validate` returns `[]` when fine, else one `OProblem` per problem. [S11] It never raises, even on an O built by hand with wrong types. (F3.10)
+B11. `validate_dict(d)` = `from_dict` then `validate`; a shape error comes back as `OProblem`s (record and field None, `code` `shape`, `text` the shape line), not an exception. [S11] (F3.10)
 B12. Unused items are never a problem; they stay in O and in the file. (F3.5, F2.9)
 
 **Names**
@@ -94,14 +100,17 @@ B35. `original` on a type holds the source name when it differs from `name`; it 
 B36. Tool `kind` is `read`, `write` or `respond`. `writes` is true exactly when `kind` is `write`; otherwise → problem. (F3.28)
 B37. On load, a tool with no `kind` gets `write` if `writes` is true, else `read`. `save` always writes `kind`. (F3.28)
 B38. At most one tool has kind `respond`; its args are exactly `[text: string]`. (F1.2, F3.28)
-B39. `original` on a tool holds the real name the agent calls when it differs from `name`. `tool_by_real(real)` finds a tool whose `original` equals `real`, else whose `name` equals `real` when it has no `original`. A miss returns None. (F3.30)
+B39. `original` on a tool holds the real name the agent calls when it differs from `name`. [S12] The returned `Tool` carries `name`, `kind`, `effect`, `target_type`, `target_arg`, `args` (each with `path`, `refers_to`, `owner`). `tool_by_real(real)` finds a tool whose `original` equals `real`, else whose `name` equals `real` when it has no `original`. A miss returns None. (F3.30)
+B67. `unknown_effect_tools()` returns the real names (`original`, else `name`) of write tools whose `effect` is null, in `tools` order. [S13]
+B68. `from_dict` accepts keys in any order; `to_dict` and `save` always write the fixed order. `draft.merge` grows O through `to_dict` then `from_dict`; there is no `O.with_added`. [S14]
+B69. Naming rules live in `names` only; `stage0` calls `names.safe_name`, `names.singular`, `names.type_name`, `names.item_name`, and `names.tool_names` once with the whole list. [S15]
 B40. `tool(name)` matches `name` only, never `original`. (F3.30)
 B41. Arg keys are `path`, `value_type`, optional `enum`, optional `refers_to`, optional `owner` (bool, default false). (F3.40)
 B42. Arg paths in one tool are valid and unique; `refers_to` names a type; `owner` is true only when `refers_to` is set; at most one arg per tool has `owner` true. A violation → problem. (F3.46)
 B43. A read tool and `respond` carry no `effect`, `target_type`, `target_arg`, `target_source`; on `save` those keys are left out. A read tool keeps its args, with `refers_to` where it has one. (F3.29)
-B44. A write tool has `effect` in `create`, `update`; cancel and delete count as `update`. `target_type` is a type. (F3.61)
-B45. `effect: update`: `target_arg` is an arg whose `refers_to` equals `target_type`; `target_source` is `foreign_key` or `tagged`. A null `target_source` on an update → problem. (F3.62)
-B46. `effect: create`: `target_arg` and `target_source` are null. A non-null → problem. (F3.61, F3.62)
+B44. A write tool has `effect` in `create`, `update`; cancel and delete count as `update`. `target_type` is a type. Exception [S9]: the unknown-effect form, where `effect`, `target_type`, `target_arg`, `target_source` are all null, is valid; partly null is a problem. This is a deliberate deviation from `specs/O_format.md` :59/:182 (amendment A1). [S9] (F3.61)
+B45. `effect: update`: `target_arg` is an arg whose `refers_to` equals `target_type`; `target_source` is `foreign_key` or `tagged`. A null `target_source` on an update → problem (outside the all-null form, B44). [S9] (F3.62)
+B46. `effect: create`: `target_arg` and `target_source` are null. A non-null → problem. In the all-null form the four fields are null together; any one null with another set → problem. [S9] (F3.61, F3.62)
 B47. `actions()` returns every tool of every kind, in `tools` order. (F1.2)
 
 **Subtypes, items, references**
@@ -112,14 +121,14 @@ B50. Every added record (added item, helper, subtype with provenance `added`) ha
 B51. `derived_from` names exist, no self name, no repeats. A helper has no `derived_from`; no `derived_from` names a helper. Layer-0 items have no `sentences` and no `derived_from`. (F3.97)
 B52. Item `provenance` is fixed by kind: `db_field`, `call_arg`, `target_id`, `log_event` are `layer0`; `code`, `non_code`, `helper` are `added`. A mismatch → problem. (F3.7, F3.1)
 B53. Kind references hold: `db_field.type` is a type and `path` one of its fields; `call_arg.tool` is any action and `path` one of its args; `target_id.tool` is a write tool with `effect: update`; `log_event.tool` is a tool and `arg` null or one of its args; `ok` is true, false or null. (F3.1)
-B54. `non_code` items: `question` and `second` non-empty, `quote_from` in `user agent either`, `key_args` has at most 2 distinct names, each a `call_arg` or `target_id` item, all of one action, `on_unclear` in `block allow` (a missing one reads as `block`). `skip` set iff `skip_value` is a bool. (F3.1)
+B54. `non_code` items: `question` and `second` non-empty, `quote_from` in `user agent either`, `key_args` has at most 2 distinct names, each a `call_arg` or `target_id` item, all of one action, `on_unclear` in `block allow` (a missing one reads as `block`). `skip` set → `skip_value` is a bool. `skip` null with `skip_value` a bool is valid and means "cleared skip" (the value stays on the item); there is no `cleared_skip_value` key. `skip` null and `skip_value` null is valid. `skip` set with `skip_value` null → problem. [S10] This deviates from `specs/O_format.md` (amendment A2). (F3.1, F4.151)
 B55. `code` items: `value_type` valid. (F3.1)
 B56. `derived_from` of a `code` item equals exactly the O names its `expr` uses; helpers called and `key_args` are not listed. This is computed with `content_check`; with no `content_check`, `validate` does not run it. (F3.97)
-B57. `validate(o, content_check=f)` appends the problems of `f(o)` to its own, after the structure problems, skipping every broken record. Expression syntax, helper calls, helper static check, and the `derived_from` = names-used test are `f`'s job. (F3.97, F7.11)
+B57. `validate(o, content_check=f)` appends the `OProblem`s of `f(o)` to its own, after the structure problems, skipping every broken record. Expression syntax, helper calls, helper static check, and the `derived_from` = names-used test are `f`'s job. (F3.97, F7.11)
 B58. A reference cycle over `subtype_of`, `derived_from` and subtype-test references → problem naming the cycle. (F3.95)
 B59. `edges()` returns `(edge kind, from, to)` for `subtype_of`, `derived_from` and subtype-test references, in file order. (F3.95)
 B60. `value_type(name)` is the field type for a `db_field`, the arg type for `call_arg` and `target_id`, `boolean` for `log_event`, `non_code` and subtypes, the item's own `value_type` for `code`, and None for a helper or an unknown name. A name in an item's `derived_from` is not looked up here. (F3.1)
-B61. `wording_warnings(o)` returns one line per `non_code` item whose `second` equals `question` (case and spacing ignored) or is not shorter. These are warnings only; `validate` does not list them. (F3.1)
+B61. `wording_warnings(o)` returns one `OProblem` (`field="second"`) per `non_code` item whose `second` equals `question` (case and spacing ignored) or is not shorter. These are warnings only; `validate` does not list them. [S11] (F3.1)
 
 **Broken records**
 
@@ -145,7 +154,7 @@ One file: `<run>/O.json` (written by `build`/`stage0`, read by every later modul
 
 **Type**: `name`, `id_field`, `fields` (list of `{path, value_type, enum?}`), `foreign_keys` ({field path: type name}), `nested_in` (optional `{type, path}`), `about` (optional), `original` (optional).
 
-**Tool**: `name`, `writes`, `kind`, `original?`, `args` (list of `{path, value_type, enum?, refers_to?, owner}`), then for write tools only `effect`, `target_type`, `target_arg`, `target_source`, then `about?`. `save` writes `owner` on every arg.
+**Tool**: `name`, `writes`, `kind`, `original?`, `args` (list of `{path, value_type, enum?, refers_to?, owner}`), then for write tools only `effect`, `target_type`, `target_arg`, `target_source`, then `about?`. A write tool may carry all four as null (unknown effect). [S9] `save` writes `owner` on every arg.
 
 **Subtype**: `name`, `parent`, `test` (`{"expr": text}` or `{"item": name}`), `provenance` (`layer0`/`added`), `sentences`, `about?`, `broken`, `broken_reason`.
 
@@ -160,6 +169,8 @@ One file: `<run>/O.json` (written by `build`/`stage0`, read by every later modul
 | `code` | `expr`, `value_type`, `broken`, `broken_reason` |
 | `non_code` | `question`, `second`, `quote_from`, `key_args`, `skip`, `skip_value`, `on_unclear`, `broken`, `broken_reason` |
 | `helper` | `params`, `docstring`, `python` |
+
+`skip` null with `skip_value` a bool is valid (cleared skip). [S10]
 
 Layer-0 item names (made by `stage0` through `names.item_name`): `db_field` `{type}__{path}`, `call_arg` `{tool}__{path}`, `target_id` `{tool}__target`, `log_event` `{tool}__ok_call` or `{tool}__{arg}_ok_call`. (F3.90)
 
@@ -184,7 +195,7 @@ No other file is read or written. `ontology` never reads `data/`, tag files or p
 |---|---|---|
 | `OntologyFormatError` | `from_dict`, `load` | wrong shape, unknown or missing key, bad JSON; carries `.problems` |
 | `OSError` | `load`, `save` | file missing or not writable (not wrapped) |
-| none | `validate`, `validate_dict`, `wording_warnings` | never raise; return a list |
+| none | `validate`, `validate_dict`, `wording_warnings` | never raise; return `list[OProblem]` |
 
 `ontology` has no exit codes; `build` maps `OntologyFormatError` and a non-empty `validate` result to its own exit codes.
 
@@ -200,9 +211,9 @@ No other file is read or written. `ontology` never reads `data/`, tag files or p
 | Reading tool schemas, reading tag files | `envload`, `tagger` |
 | Writing `O.json` into the run folder and clearing old files | `build` |
 
-## Seam requests
+## Seam requests: settled by S9–S15, S22
 
-- `formula`/`helpers`: one function `content_problems(o) -> list[str]` that `build`, `draft_checks` and `stage2` pass as `content_check`. It covers B56 and the expression, `skip`, helper and subtype-test checks, and it skips broken records itself. `ontology` cannot import `formula` (map: no dependencies).
-- `stage0`: call `names.tool_names` once for all tools, never one by one (B20, 22 need the whole list).
+- `content_problems(o) -> list[OProblem]` lives in `formula` (S22). `build`, `draft_checks` and `stage2` pass it as `content_check`. It covers B56 and the expression, `skip`, helper and subtype-test checks, and skips broken records itself. `ontology` cannot import `formula`. [S11, S22]
+- `stage0` uses `names.*` only and calls `names.tool_names` once for all tools. [S15]
 
 covers: F3.1, F3.2, F3.5, F3.7, F3.8, F3.9, F3.10, F3.20, F3.21, F3.22, F3.23, F3.26, F3.28, F3.29, F3.30, F3.32, F3.33, F3.34, F3.35, F3.36, F3.40, F3.46, F3.61, F3.62, F3.90, F3.91, F3.95, F3.96, F3.97, F7.10, F7.11, F1.2, F2.9

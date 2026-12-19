@@ -35,6 +35,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 class BuildArgError(ValueError): ...
 ```
 
+Fields used from `envload.DomainInputs`: `tool_schemas`, `has_package`. [S7]
 Calls used from other modules (seams, not changed here): `paid_gate.install`, `envload.load_domain`, `tagger.get_tags`, `stage0.build_o`, `ontology.O.save`, `splitter.split`, `stage1.run_stage1`, `stage2.compile/check/write`, `backends.FileBackend/CannedDraftBackend/RealBackend`.
 
 ## CLI
@@ -97,7 +98,7 @@ When several gates fire, the highest code wins: 6 over 5 over 1 (F7.77). Codes 2
 | B23 | `dropped_rules` has one entry per drop: `{id, action, sentences, reason, problems}`. The build prints one `DROPPED RULE <id> <action>: <reason>` line per entry. (F7.82) |
 | B24 | `rules_reaching_stub` = rules with at least one stubbed part / all kept rules × 100 (0 when no rules). It is a report only. (F7.83) |
 | B25 | `uncited_sentences`: per chunk, the sentence ids no kept rule cites. A sentence cited only by an exception rule counts as cited. Sentences of lost chunks are left out (they are in `lost_sentences`). A rule that was never written raises no drop; its sentences show up here only if no other kept rule cites them. Warn only; never fails the build. (F7.84, F7.85, F7.49) |
-| B26 | `unknown_effect_tools`: real names of write tools whose effect is unknown. `unchecked_reads`: integer count of reads the field check could not type, summed from Stage 1 and Stage 2. Report only. (F7.86, F7.87, C7.3) |
+| B26 | `unknown_effect_tools`: real names of write tools whose effect is unknown, from `O.unknown_effect_tools()` [S13]. `unchecked_reads`: integer count of reads the field check could not type, taken from `Stage1Result.unchecked_reads` only; stage2 runs no field check [S35]. Report only. (F7.86, F7.87, C7.3) |
 | B27 | `stage0_fallback_lines`: count of `stage0.log` lines whose event is in `stage0.FALLBACK_EVENTS` (ignored table rows, unclear tools). The Stage 0 log itself stays in the run folder. (F3.78, F3.79) |
 | B28 | No report key alone fails the build. Only the gates in B13, B17, B20 do. (F7.88) |
 | B29 | Stage 2 stubs join `summary["stubs"]` and the stub-rate numerator. Each stub with an unbindable name is also a line in `problems`. A stub never blocks the build by itself. (F5.37, C5.2, G5.8) |
@@ -108,6 +109,9 @@ When several gates fire, the highest code wins: 6 over 5 over 1 (F7.77). Codes 2
 | B34 | The build never reads v4 data, never imports `tau_bench`, and never runs the guard or an agent. (F8.5 context, G8.3) |
 | B35 | A test must cover the exit at exactly the limit (rate = limit → 0) and just above it (→ 5). (F7.80) |
 | B36 | A person reads the report lines and the summary. The build does not accept a per-rule "accept list" and has no count limit for drops; one drop fails it. (F7.81, G7.9) |
+| B37 | Wherever build calls `ontology.validate`, it passes `content_check=formula.content_problems`. [S22] |
+| B38 | `--backend canned`: build reads `drafts_dir` into the `CannedDraftBackend` mapping: `<chunk id>.json` → key `stage1_<chunk id>`, `tags.json` → key `tag_<domain>`. [S4] |
+| B39 | `stage0_fallback_lines` is counted with `stage0.FALLBACK_EVENTS`; the refusal count printed at `end` is `Gate.count()`. [S52, S51] |
 
 ## Files
 
@@ -117,7 +121,7 @@ Run folder `<out>/`:
 |---|---|---|
 | `O.json` | build (via `O.save`) | the ontology from Stage 0, as grown by Stage 1 |
 | `stage0.log` | build | lines `stage0: <event>: <tool>: <detail>` from `stage0.build_o` |
-| `tagger/` | backends (file) | `<key>.request.json`, `<key>.answer.json` |
+| `tagger/` | backends (file) | `<key>.request.json`, `<key>.answer.json`. Build also writes `request.json` (the S1 dict) and `answer.txt` from `TagResult` [S53] |
 | `stage1/` | backends (file) | same, one pair per chunk and per second call |
 | `compiled/` | `stage2.write` | rule files; format owned by `stage2`; the guard reads this folder |
 | `build.log` | build | see B4 |
@@ -148,7 +152,7 @@ Example: `{"stage": "stage1", "chunk": "c3", "part": "rule 4", "kind": "fixup", 
 | `rules` | int | kept rules |
 | `dropped_rules` | list[obj] | `{id: str, action: str, sentences: list[str], reason: str, problems: list[str]}` |
 | `dropped_helpers` | list[obj] | `{name: str, chunk: str, reason: str}` |
-| `lost_sentences` | obj | `{chunk_id: [sentence ids]}` for lost chunks |
+| `lost_sentences` | obj | `{chunk_id: [sentence ids]}` for lost chunks; copied from `Stage1Result.lost_sentences` [S34] |
 | `stubs` | list[obj] | `{stage: 1 or 2, chunk: str or null, part: str, reason: str}` |
 | `stub_rate` | float | percent, exact |
 | `max_stub_rate` | float | the limit used |
@@ -181,7 +185,7 @@ Example (clean airline run, abridged):
 {"exit_code": 0, "failed": false, "pending": false, "reasons": [],
  "stage1_status": "complete", "rules": 41, "dropped_rules": [], "dropped_helpers": [],
  "lost_sentences": {}, "stubs": [], "stub_rate": 0.0, "max_stub_rate": 10.0,
- "rules_reaching_stub": 0.0, "uncited_sentences": {"c7": ["S60"]},
+ "rules_reaching_stub": 0.0, "uncited_sentences": {"C7": ["S60"]},
  "unknown_effect_tools": [], "unchecked_reads": 0, "stage0_fallback_lines": 2, "problems": []}
 ```
 
@@ -214,16 +218,19 @@ stdout lines: `DROPPED RULE …`, `STUB RATE …`, `PENDING at …`, then last l
 | the guard, replay, run-time questions | `guard`, `replay`, `questions` |
 | any paid-run approval path | none (U9: not built) |
 
-## Seam requests
+## Seam requests: settled by S4, S13, S34, S35, S51, S52, S53
 
-| to | request |
+Nothing open from the decisions; one conflict is listed in the editor reply (stubs shape).
+
+| to | settled request |
 |---|---|
-| `stage1` | `Stage1Result` exposes: `status` (B33 strings), `lost_chunks: list[LostChunk(id, sentence_ids)]`, `dropped_rules: list[obj]` (keys of B23, for all chunks incl. lost ones), `dropped_helpers`, `stubs`, `added_parts: int` (denominator part), `kept_rules` (each with `sentences`, incl. exception rules), `unchecked_reads: int`, `warnings: list[dict]` (warnings.jsonl keys). |
-| `stage2` | `Compiled` exposes: `rule_count`, `stubs`, `stub_parts_total`, `rules_with_stub`, `unchecked_reads`, `warnings`; `check(c) -> list[str]` problems; `compile(..., warnings=)` per F5.37. |
-| `stage0` | export `FALLBACK_EVENTS: frozenset[str]`; `build_o` returns log lines in the format of G3.19. |
-| `ontology` | `O.unknown_effect_tools() -> list[str]` (real names). |
-| `backends` | `CannedDraftBackend(drafts_dir)` also serves the tagger key from `tags.json`; `FileBackend(dir)` is built per stage folder; all three adapters raise only the listed errors. |
-| `paid_gate` | `install()` returns a `Gate` with `.refused()` count that build can print; calling it twice in one process is allowed. |
+| `stage1` | `Stage1Result` fields build reads: `status` (B33 strings), `rules`, `events`, `lost_sentences` (dict), `dropped_rules`, `dropped_helpers`, `stubs`, `added_parts`, `rules_reaching_stub`, `unchecked_reads`. No `LostChunk`. [S34] |
+| `stage2` | `Compiled` keeps its own fields (`o, policy_text, rule_set, facts, questions, rule_table, drops, stubs, warnings`). Build derives rule and stub counts from `rule_set` and `stubs` (`counts_in_rate`); `check(c) -> list[str]` problems. [S35] |
+| `stage0` | export `FALLBACK_EVENTS: frozenset[str]`; build counts fallback lines with it. [S52] |
+| `ontology` | `O.unknown_effect_tools() -> list[str]` (real names), granted. [S13] |
+| `backends` | build reads `drafts_dir` into the `CannedDraftBackend` mapping (B38). `FileBackend(dir)` is built per stage folder. [S4] |
+| `paid_gate` | `install()` is idempotent per process and returns the one `Gate`; build prints `Gate.count()`. [S51] |
+| `tagger` | `TagResult.request: dict | None`; build writes it to `tagger/request.json` with `answer.txt`. [S53] |
 
 ## Context
 

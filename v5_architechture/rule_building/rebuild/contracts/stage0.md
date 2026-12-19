@@ -8,17 +8,16 @@ Pure code, no model call. Turns the DB tables, the tool schemas and the tags int
 def build_o(inputs: "DomainInputs", tags: "TagResult") -> tuple["O", list[str]]: ...
     """Make O and the Stage 0 log lines (tagger lines first). Deterministic. Raises Stage0Error on bad inputs."""
 
-def safe_name(raw: str) -> str: ...
-    """camelCase -> camel_case, other chars -> '_', lower case, 'n_' before a leading digit or '_'."""
+FALLBACK_EVENTS: frozenset[str]
+    """Log events that count as fallbacks: tagger's row_ignored, tool_unclear, answer_unusable, plus effect_unknown (stage0's own). build counts stage0_fallback_lines with it. [S52]"""
 
-def singular(name: str) -> str: ...
-    """The singular rule of B9."""
+# safe_name and singular are not here: naming rules live in ontology.names only. [S15]
 
 class Stage0Error(ValueError):
     problems: list[str]
 ```
 
-`inputs` fields used (from `envload.DomainInputs`): `domain: str`; `tables: dict[str, dict[str, Any]]` (top-level data file stem → `{record key: record}`, file order); `tool_schemas: list[dict]` (shape of `tagger.md`, schema order). `tags` is `tagger.TagResult`. The returned `O` is `ontology.O`; `build_o` builds a dict and calls `O.from_dict`.
+`inputs` fields used (from `envload.DomainInputs`): `domain: str`; `tables: dict[str, dict[str, Any]]` (top-level data file stem → `{record key: record}`, `tables` key order = stems sorted by name, envload B8) [S6]; `tool_schemas: list[dict]` (shape of `tagger.md`, schema order). `tags` is `tagger.TagResult`. The returned `O` is `ontology.O`; `build_o` builds a dict and calls `O.from_dict`.
 
 ## Behavior
 
@@ -28,12 +27,12 @@ Order and purity
 - B3. The result passes `O.validate` (`[]`). If not, `Stage0Error` with those problems (internal bug). (F3.10, F3.46)
 - B4. O top level: `schema_version` 1, `domain` = `inputs.domain`, `about` None, `types`, `subtypes` = `[]`, `tools`, `items`. No other keys. (F3.1, F3.2, F3.3, G3.17)
 - B5. Stage 0 makes no subtype, no `derived_from` entries (`[]` on every item), no `code`/`non_code`/`helper` item, and no item for a policy constant (5 passengers, 24 hours stay literals). Unused items stay. (F3.3, F3.5, F3.6, F2.10, F3.7)
-- B6. Lists are in this order: types = top-level stems in file order, then nested types (parent order, then field order); tools = schema order, `respond` last; fields and args = first-seen source order; items = per tool in tool order [`target_id`, plain `log_event`, per-arg `log_event`s], then per tool in tool order its `call_arg`s, then `db_field`s by type in type order. (G3.7, F3.92)
+- B6. Lists are in this order: types = top-level stems in `tables` key order [S6], then nested types (parent order, then field order); tools = schema order, `respond` last; fields and args = first-seen source order; items = per tool in tool order [`target_id`, plain `log_event`, per-arg `log_event`s], then per tool in tool order its `call_arg`s, then `db_field`s by type in type order. (G3.7, F3.92)
 
-Names
-- B7. `safe_name`: insert `_` between a lower-case letter or digit and a following capital; every character outside `[A-Za-z0-9_]` → `_`; lower-case; if the result does not start with a letter, put `n_` in front. `getUserDetails` → `get_user_details`; `2fa` → `n_2fa`; `_x` → `n__x`. (F3.32, G3.11) [lead: a leading `_` also gets `n_`, so the name stays `^[a-z][a-z0-9_]*$`, C3.1]
+Names (all naming rules are in `ontology.names`; stage0 has no `safe_name` or `singular` of its own, and calls `names.safe_name`, `names.singular`, `names.type_name`, `names.item_name`, and `names.tool_names` once with the whole list) [S15]
+- B7. `safe_name` (owned by `names.safe_name` [S15]): insert `_` between a lower-case letter or digit and a following capital; every character outside `[A-Za-z0-9_]` → `_`; lower-case; if the result does not start with a letter, put `n_` in front. `getUserDetails` → `get_user_details`; `2fa` → `n_2fa`; `_x` → `n__x`. (F3.32, G3.11) [lead: a leading `_` also gets `n_`, so the name stays `^[a-z][a-z0-9_]*$`, C3.1]
 - B8. Reserved words: `args today db db_all shown shown_all events date len sum any all item get self this`, Python keywords, `and or not` (lower-case of `AND OR NOT`). (F3.23)
-- B9. `singular` on the whole name: ends `ies` → `y`; ends `sses` → `ss`; ends `xes`, `ches` or `shes` → drop `es`; ends `ss`, `us` or `is` → unchanged; ends `s` → drop it; else unchanged. `reservations` → `reservation`, `payment_methods` → `payment_method`, `address` → `address`. (F3.13, F3.22, G3.2)
+- B9. `singular` (owned by `names.singular` [S15]) on the whole name: ends `ies` → `y`; ends `sses` → `ss`; ends `xes`, `ches` or `shes` → drop `es`; ends `ss`, `us` or `is` → unchanged; ends `s` → drop it; else unchanged. `reservations` → `reservation`, `payment_methods` → `payment_method`, `address` → `address`. (F3.13, F3.22, G3.2)
 - B10. Tool name: reserve every real tool name first. Then per tool in schema order: `safe_name(real)`; if it is reserved (B8) or equals `respond` → add `_tool`; if the result is already given to an earlier tool, or equals the real name of another tool → `_2`, then `_3`. The earlier tool in schema order keeps the plain name. `original` = real name, set only when the final name differs. (F3.26, F3.32, F3.33, F3.34, F3.35, G3.8, G3.18)
 - B11. Type name: `safe_name(stem or map key)`, then `singular`. A reserved name gets `<parent type name>_` in front if the type is nested, else `t_`. A name already given to an earlier type, subtype or item gets `_2`, then `_3`. `original` = the stem or key when it differs from the name. (F3.13, F3.21, F3.22, F3.23, G3.10, C3.8) [lead: reserved → prefix; taken → numeric suffix; the spec text mixes the two]
 - B12. Item name parts use `safe_name` per path part. `.` becomes `__`; `[]` is dropped. `passengers[].first_name` of `reservation` → `reservation__passengers__first_name`. Path parts that stay real keys in `path` fields. (F3.36, F3.90, G3.11)
@@ -41,7 +40,7 @@ Names
 - B14. Item names are lower case `^[a-z][a-z0-9_]*$` and never reserved words. (F3.8, C3.1)
 
 Types and fields
-- B15. Each top-level table gives one type, `tables` key order. A table that is not `{key: record}` with every record an object → `Stage0Error`. (F3.12, G3.1)
+- B15. Each top-level table gives one type, `tables` key order [S6]. A table that is not `{key: record}` with every record an object → `Stage0Error`. (F3.12, G3.1)
 - B16. Field paths join nested keys with `.`. A list element is `[]` after the list's path. Object containers and lists are fields too (`value_type` `object`/`list`), then their children. List of objects → `p`, then `p[].k`. List of scalars → `p`, then `p[]`. Inner lists below the first list level give `p[]` of type `list` and no children. (F3.15, F3.20)
 - B17. A map (object) whose key set, over all records at that path, has more than 20 distinct keys (`MAP_KEYS = 20`), or any key not matching `^[A-Za-z_][A-Za-z0-9_]*$`, uses `[]` for its keys: `dates[].status`. Else its keys are dotted fields. (F3.16, G3.3)
 - B18. `value_type` of a field from its non-null values over all records: all bool → `boolean`; all int → `integer`; int and float mix → `number`; all str → `string`; all dict → `object`; all list → `list`; anything else, or only nulls → `any`. `enum` is never set on DB fields. (F3.20, G3.5)
@@ -140,12 +139,12 @@ Bad tags never raise; they give unknown effect. Backend errors are the tagger's,
 - Real-name → action mapping at check time (`respond` step `content` vs `text`): `guard`.
 - Subtypes, derived_from, helpers, code items: `stage1`.
 
-## Seam requests
+## Seam requests: settled by S6, S7, S9, S14, S15, S52
 
-- `ontology`: `validate` must accept a write tool with `effect`, `target_type`, `target_arg`, `target_source` all null (unknown effect, F3.58). Today OF:59,182 requires `effect` in {create, update}. Update: `target_arg` is an arg that refers to `target_type`; that applies only when `effect == "update"`.
-- `ontology`: top-level `about` may be null.
-- `ontology`: `O.from_dict` accepts the dict `build_o` makes (key order free).
-- `envload`: `DomainInputs` carries `domain`, `tables` (file stem → `{key: record}`, file order) and `tool_schemas` (list in schema order).
+- `ontology`: unknown-effect write tool (all four fields null) is valid: granted by S9. [S9]
+- `ontology`: top-level `about` may be null: already in ontology B4. [S9]
+- `ontology`: `O.from_dict` accepts the dict `build_o` makes (key order free): granted by S14. [S14]
+- `envload`: `DomainInputs` carries `domain`, `tables` (stem → `{key: record}`, sorted stems) and `tool_schemas`: granted by S7 (rename `tools` → `tool_schemas`). [S7][S6]
 - `build`: pass `TagResult` straight in; write `stage0.log` from the returned lines.
 
 covers: F3.3, F3.4, F3.6, F3.11, F3.12, F3.13, F3.14, F3.15, F3.16, F3.17, F3.18, F3.19, F3.24, F3.25, F3.27, F3.37, F3.38, F3.39, F3.41, F3.42, F3.43, F3.44, F3.45, F3.55, F3.56, F3.57, F3.58, F3.59, F3.60, F3.77, F3.84, F3.85, F3.86, F3.87, F3.88, F3.89, F3.92, F3.93, F3.94, F7.48, F0.3, F2.6, F2.7, F2.8, F2.10, F2.45, F9.1. Not in a B line by id: F3.27 is context for the guard (B23 only fixes the `text` name). F3.38 and F3.39 are in B25. F3.94 is the example of B43.

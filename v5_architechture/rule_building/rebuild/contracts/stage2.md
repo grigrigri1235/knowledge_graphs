@@ -50,7 +50,7 @@ class Bind:
     field: str | None  # foreign-key field path of the target type (via "fk"), else None
 ```
 
-Input shapes assumed from other modules (see Seam requests): `Rule` (from `draft.apply_draft`): `id` (global `<chunk_id>.<local>`), `chunk_id`, `action` (O action name), `condition`, `sentences`, `description`, `exception_of` (global id or None), `exception_subtype`. `Chunk`: `id`, `sentences` (each `.id` `"S<n>"`, `.text`).
+Input shapes (settled by S27): `Rule` is `draft.Rule`, passed as objects, not dicts [S27]; from `draft.apply_draft`: `id` (global `<chunk_id>.<local>`), `chunk` [S27], `action` (O action name), `condition`, `sentences`, `description`, `exception_of` (global id or None), `exception_subtype`. `Chunk`: `id`, `sentences` (each `.id` `"S<n>"`, `.text`).
 
 ## Behavior
 
@@ -85,10 +85,10 @@ Order of work in `compile`: (1) sentence-id check, (2) exception checks and fold
 - B22. `policy` of a fact = the item's own `sentences` (unique, numeric order). For a layer-0 item, the sentences of the kept rules that use it. For a twin, the same as its base. (F5.21, F5.22, G5.5)
 - B23. `rules` of a fact = ids of kept rules whose logic atoms include it. Code fills `blocking_value`, `rules`, `policy`, `missing`; nothing is read from a model. (F5.21, F5.22, F2.20)
 - B24. `missing` = `"A missing or failed part takes the blocking value (<true|false>)."` with the fact's blocking value. (F5.28)
-- B25. Wording faults (`second` equal to or not shorter than `question`) come from `ontology.wording_warnings(o)` and are appended to `Compiled.warnings` (and to the `warnings=` list when given), kind `wording`. The question stays. (F5.29)
+- B25. Wording faults (`second` equal to or not shorter than `question`) come from `ontology.wording_warnings(o)`, a `list[OProblem]` (`field="second"`); the warning `detail` names the item from `OProblem.record` [S11]. They are appended to `Compiled.warnings` (and to the `warnings=` list when given), kind `wording`. The question stays. (F5.29)
 
 ### Blocking values, polarity, twins, allow
-- B26. Per rule, per atom, polarity from `formula.polarity` on the folded condition: `positive` (only under even NOT), `negative`, or `both`. Blocking value is the value that makes the rule false: positive → `false`, negative → `true`, both → `[false, true]`. (F5.23, G5.7, F5.25)
+- B26. Per rule, per atom, polarity from `formula.polarity(tree)` on the folded condition (tree from `formula.parse_condition`). It returns `"pos"|"neg"|"both"`; Stage 2 maps these to the file words `positive|negative|both` [S20]. `positive` (only under even NOT), `negative`, or `both`. Blocking value is the value that makes the rule false: positive → `false`, negative → `true`, both → `[false, true]`. (F5.23, G5.7, F5.25)
 - B27. Per fact name across all kept rules: if every use needs the same single blocking value, the fact has that `blocking_value`. If uses disagree, the base fact `x` gets `false` and every rule that needs `true` reads the twin `x__bv_true` (blocking `true`). (F5.21, F5.26, G5.7)
 - B28. A twin is a full copy of the base fact (same parts, same `policy`, `item`, `kind`) with its own `blocking_value`, `if_nonexistent`, `missing` and `rules`. It is its own entry in `facts` and `predicates`. (G5.7, G5.17)
 - B29. An atom with polarity `both` inside one rule gets `blocking_value: false`, no twin, and a warning `both_polarity` (the fault value cannot be fail closed for such a rule). It gets no `allow` entry. (G5.7, F5.39)
@@ -123,6 +123,7 @@ Order of work in `compile`: (1) sentence-id check, (2) exception checks and fold
 - B52. `write` writes even when `check(c)` is not empty. The build decides the exit code (exit 1). (G5.10)
 - B53. `load` reads `O.json` first, then the other files. A missing file, bad JSON, or a wrong top-level shape raises `CompiledFormatError`. `load` does not run `check`. (G6.14)
 - B54. `check(c)` returns one string per problem, nothing else, never raises. It replaces the old v4 validators. It tests: (a) exact key sets and types of every file as in Files; (b) every logic atom is a key of `facts` and of `predicates`, and `predicates` = `facts` keys; (c) `logic` is `<action> IMPLIES (<cond>)` with the action in `action_names` and the condition parses with `formula.parse_condition`; (d) rule ids `"1".."n"` unique, `rule_ids` and `circuits` match `rules`; (e) every fact's `rules` = rules of the rule table whose `facts` contain it, `blocking_value` equals the table's, `policy` non-empty and all ids in `sentences`; (f) a fact never needs two blocking values in the table (twins are split); (g) every rule sentence, disposition sentence and `policy` id exists in `sentences`, and every sentence has one disposition; (h) `combine` uses only declared part ids, every declared part is used, every part `source` is in `sources`; (i) every part `question` exists in `questions`, and every question entry's `facts` exist and its `allow` keys are among them; (j) no fact name equals an action name or lower-case violation; (k) every `text_sha256` matches; (l) entry `skip` text equals the fact's skip part. (G2.10, F5.2, C2.2)
+- B55. Wherever `compile` or `check` calls `ontology.validate`, it passes `formula.content_problems` as `content_check`. [S22]
 
 ## Files
 
@@ -175,7 +176,7 @@ Top: `schema_version` (int 1), `domain` (text), `facts` (object name → Fact). 
 | `missing` | text | see B24 |
 | `stub` | null or `{reason: text, by: "stage1"\|"stage2"}` | |
 
-Part keys, all required: `source` (text), `expr` (text or null), `question` (`K<n>` or null), `if_nonexistent` (bool), `about` (text or null; stub reason on a stub part).
+Part keys, all required: `source` (text), `expr` (text or null), `question` (`K<n>` or null), `if_nonexistent` (bool), `about` (text or null; stub reason on a stub part), `log_event` (`{tool, arg, ok}` or null) [S42]. An event part has `expr: null`; `log_event.tool` is the O action name, never the real name [S42]. This shape is the single owner shape: `fact_eval` points here [S42]. Examples below omit `log_event: null` for brevity; real parts carry it.
 
 ```json
 {"schema_version":1,"domain":"library","facts":{
@@ -258,13 +259,9 @@ Rule row keys, all required: `id` (text), `rule_id` (text), `action` (text), `fa
 | Run-time prompt, answer schema, window | `questions`, `window` |
 | Sentence splitting and numbering | `splitter` |
 
-## Seam requests
+## Seam requests: settled by S11, S20, S21, S27, S35, S36
 
-- `formula`: `parse_condition(text)`, `atoms(cond) -> list[str]`, `polarity(cond) -> {atom: set of +1/-1}` (+1 = even NOT). Add `rewrite_events_tools(expr: str, rename: Mapping[str, str]) -> str` (rewrites only constant `tool=` arguments of `events(...)`, B20) and `names_used(expr, scope)` usable on a skip/test text without O errors. [ref v4_formats]
-- `ontology`: `wording_warnings(o) -> list[dict]` (B25), `O.save`, lookups `o.item(name)`, `o.tool(name)`, `o.kind(name)`, `o.subtype(name)`, and the record fields `broken`, `broken_reason`, `original`, `about`, `sentences`, `provenance`.
-- `draft`: the applied rule record shape of the Interface (`id, chunk_id, action, condition, sentences, description, exception_of, exception_subtype`), global ids, input order = chunk order then draft order.
-- `splitter`: `Chunk.id`, `Chunk.sentences[].id/.text`, `numbered(chunks)`.
-- `build`: treat `Drop` as rule drop (exit 6); copy Stage 2 `Stub`s with an `unbound name` reason into summary `problems`; write `warnings.jsonl` from `Compiled.warnings`.
-- `fact_eval`/`guard`: use `stage2.bind_sources` for binding; do not redo it. The guard must read the skip part `b` as "skip taken" and short-circuit before asking (B17). `allow` values are bools of the fact, not answer words.
+Nothing open. Settled points: `wording_warnings` returns `list[OProblem]` (S11); `formula.atoms(tree)`, `polarity(tree)`, `names_used`, `rewrite_events_tools` exist (S20, S21); `Rule.chunk` (S27); `Compiled` fields and `bind_sources`/`Bind` public, `fact_eval` binds at run time (S35, S36).
+Note for `build` (not a request): a `Drop` is a rule drop (exit 6); Stage 2 stubs with an `unbound name` reason go to summary `problems`; `warnings.jsonl` comes from `Compiled.warnings`.
 
 covers: F4.105, F4.106, F4.107, F4.151, F4.153, F5.1, F5.2, F5.3, F5.4, F5.5, F5.6, F5.7, F5.8 (example: context only, shape shown in Files), F5.9, F5.10, F5.11, F5.12, F5.13, F5.14, F5.15, F5.16, F5.17, F5.18, F5.19, F5.20, F5.21, F5.22, F5.23, F5.24 (example: context only, covered by B15/B22/B23/B27 and the facts example), F5.25, F5.26, F5.27, F5.28, F5.29, F5.30, F5.31, F5.32, F5.33, F5.34, F5.35, F5.36, F5.38, F5.39, F5.40, F5.41, F7.12, F7.13, F7.14, F7.17, F7.53, F2.16 (context only: statement that Stage 2 is code), F2.20, F9.7

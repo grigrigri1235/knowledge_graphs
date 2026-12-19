@@ -71,6 +71,7 @@ def is_done(output: object) -> bool: ...
 | B16 | `parse([])` gives an empty `Conversation`. | lead |
 | B17 | `parse` does not change the input list or its dicts. Two `parse` calls on equal input give equal results. | lead |
 | B18 | The run's `executed` list in saved episodes is a copy of the messages of the executed part. `parse` takes the `messages` list (or `executed`) the caller hands it; it never reads other episode keys. | tau data |
+| B19 | An assistant message with both text and `tool_calls`: its text is agent `Talk` (B10), each call is a `Step(kind="call")` (B5), and it makes no `Step(kind="reply")`. Likely right, because tau v1 treats a message with tool calls as a tool action. `[S46]` |
 
 ## Files
 
@@ -101,8 +102,10 @@ Seen in 9 sampled files: roles `system`/`user`/`assistant`/`tool`; 1 call per me
 | Loading saved episode files, `select` | `replay` |
 | Text normalization | `window`, `questions` |
 
-## Seam requests
+## Seam requests: settled by S45, S46, S47
 
-none. Note for `state`/`window`: `Step.index` of the pending step is the `i` they pass; online history excludes the pending message, so `i = len(messages)`.
+- Consumers (`window`, `state`, `guard`) use these names: `Call.name` (real name), `Call.args`, `Call.done` (= success), `Call.output`, `Call.index` (message index). `Talk.index` shares that index space. `Step.index` is also the message index. `executed_before(i)` holds every call with an output, failed ones too (`done` False); a blocked call has no output and is absent. `window` builds `Msg(speaker=talk.role, text=talk.text, pos=talk.index)` itself. `[S45]`
+- `Guard.check(conv, i)` takes `i` = position in `conv.steps`; the guard passes `conv.steps[i].index` (message index) to `talk_before`, `executed_before`, `state` and `window`. Reply steps have `kind == "reply"`, `name == "respond"`, text in `args["text"]`. `EpisodeGuard.check` builds the message list and calls `parse`; no new constructor. `[S47]`
+- Note for `state`/`window`: `Step.index` of the pending step is the `i` they pass; online history excludes the pending message, so `i = len(messages)`.
 
 covers: F6.33

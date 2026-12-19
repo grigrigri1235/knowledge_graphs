@@ -7,7 +7,7 @@ File: `predicate_correctness/v5/questions.py`. Stdlib only. Never calls a paid A
 
 ```python
 Answer = Literal["yes", "no", "unclear"]
-Outcome = Literal["yes", "no", "unclear_allow", "unclear_block", "error", "pending"]  # "pending" is never returned: AnswerPending/StaleAnswer propagate
+QOutcome = Literal["yes", "no", "unclear_allow", "unclear_block", "error", "pending"]  # "pending" is never returned: AnswerPending/StaleAnswer propagate [S38]
 
 @dataclass(frozen=True)
 class CallLog:                     # one backend call (or cache hit)
@@ -21,13 +21,12 @@ class CallLog:                     # one backend call (or cache hit)
 @dataclass(frozen=True)
 class QResult:
     qid: str                       # "K1"..
-    outcome: Outcome
+    outcome: QOutcome              # [S38]
     answer: Answer | None          # final answer before on_unclear; None on error
     branch: Literal["set_answer", "empty_window", "yes_first", "no_first", "retry", "second", "error"]
     calls: tuple[CallLog, ...]     # 0, 1 or 2 items
     quote: str | None              # quote of the deciding yes, else None
-    window_kind: str               # Windows.kind, e.g. "generic_v5"
-    allow_value: bool | None       # set only when outcome == "unclear_allow"
+    window_kind: str               # Windows.kind: "mention" | "fallback" | "empty" [S44]
     detail: str                    # "" or the reason text for error / unclear_block
 
 def ask(entry: Mapping, pending: Pending, windows: Windows, backend: Backend | None,
@@ -49,8 +48,8 @@ def quote_ok(quote: str, speaker: str, window: Window, pending: Pending) -> bool
 SYSTEM_PROMPT: str                 # text in "Files"
 ```
 
-`Pending` (guard builds): `.action: str` (O action name), `.args: Mapping[str, Any]` (O arg names), `.reply_text: str | None` (set only for `respond`).
-`Window` / `Windows` (window module): see Seam requests.
+`Pending` is imported from `window` (guard builds it): `.action: str` (O action name, `respond` for a reply), `.args: Mapping[str, Any]` (O arg names), `.reply_text: str | None` (set only for `respond`). [S43]
+`Windows` (`.first`, `.retry`, `.kind`, `.floor`, `.match_ids`), `Window` (`.msgs`, `.start`) and `Msg` (`.speaker`, `.text`, `.pos`) are imported from `window`. Questions uses `.first`, `.retry`, `.kind`, `.msgs`, `.speaker`. [S44]
 `entry` is one `questions.json` entry (stage2 owns the file). Fields read: see Files.
 
 ## Behavior
@@ -76,26 +75,26 @@ B8. After T4/T5, call 2 `yes` (quote ok) → `yes`, `no` → `no`, any unresolve
 B9. Call 2 is sent as is even when `second` equals `question`. An empty `second` cannot reach run time (Stage 1 stubs that item); if one does, raise `QuestionEntryError` at the call. (G6.33, U10)
 B10. Answer `unclear` is turned into an outcome by `on_unclear` (rows below). `yes` → outcome `yes`, `no` → outcome `no`, no `on_unclear` involved. (F6.75)
 
-| on_unclear | `allow` has a bool for `entry["fact"]` | outcome | Logged |
+| on_unclear | `allow` has a bool for every name in `entry["facts"]` [S37] | outcome | Logged |
 |---|---|---|---|
 | `"block"` | any | `unclear_block` | |
-| `"allow"` | yes | `unclear_allow`, `allow_value` = that bool | `branch` + `outcome` appear in `checks.jsonl`; the guard logs every such allow |
+| `"allow"` | yes | `unclear_allow`; `questions` does not read the bool, `fact_eval` takes each fact's value from `entry["allow"][fact]` [S37] | `branch` + `outcome` appear in `checks.jsonl`; the guard logs every such allow |
 | `"allow"` | no entry (conflicting or unknown polarity) | `unclear_block` | detail `no allow entry` |
 | missing, other string, non-string | any | treated as `"block"` | detail `bad on_unclear` |
 
 B11. `on_unclear` rows above apply to answer `unclear` from call table rows T4/T5 only. (F6.76, F6.77, F6.78, F6.79, F7.39, F7.40)
 B12. No allow entry means no allow, so `unclear` blocks even when `on_unclear` is `allow`. This holds on the `on_unclear` path only, never on the empty window. (F6.78, F7.41)
-B13. Allow polarity: `allow_value` is the entry's stored value for its fact, which is the value opposite to the fact's blocking value. `questions` never computes polarity. Any error while reading `allow` (not a mapping, value not a bool) → `unclear_block`. (F6.80, F7.40, F7.42)
+B13. Allow polarity: `questions` does not read `allow` values and never computes polarity. It only checks the entry has an `allow` mapping with a bool for each name in `facts`; a malformed `allow` → `unclear_block`. [S37] (F6.80, F7.40, F7.42)
 B14. Empty window: `windows.first` holds no message → no backend call, answer `no`, outcome `no`, branch `empty_window`, `calls == ()`. `on_unclear` does not apply. If a retry window exists it is ignored. (F6.88, F6.89)
 B15. The empty-window `no` blocks only when "yes" allows. When "no" allows the step goes through. This is a documented limit, and `questions` must not add a belt. (F6.90, F7.43)
-B16. A pending reply does not count toward "window holds no message". Only `Window.messages` count. (F6.88, G6.26)
+B16. A pending reply does not count toward "window holds no message". Only `Window.msgs` count. [S44] (F6.88, G6.26)
 B17. Set answers: `set_answer` is `yes` or `no` → no backend call, no quote check, no cache use. Result answer = `set_answer`, outcome = same, branch `set_answer`, `quote=None`. It beats the empty-window rule (checked first). Any other `set_answer` value → `QuestionEntryError`. (F6.91)
 B18. A set answer is never inverted by `questions`. A `NOT` around the question in the rule is applied by the formula to the fact value, not to the set answer, so a saved block still blocks. [pending: top doubt, see report] (F6.92)
 B19. Quote check applies to every `yes` from a backend call (both calls) and to nothing else. A `no` or `unclear` carries no quote check. (F6.7, F6.82)
-B20. `quote_ok` passes when the normalized quote is non-empty and is a substring of the normalized text of ONE message whose role matches `entry["quote_from"]`, taken from the window that call read. A quote that spans two messages fails. [pending U5] (F6.82)
+B20. `quote_ok` passes when the normalized quote is non-empty and is a substring of the normalized text of ONE message whose speaker matches `entry["quote_from"]` [S44], taken from the window that call read. A quote that spans two messages fails. [pending U5] (F6.82)
 B21. Normalization (both quote and message): lower case; runs of whitespace → one space; strip ends; curly quotes `‘ ’ “ ”` → `' "`; remove `*` and backtick; nothing else. `_`, `#`, `-` stay. [pending U5] (F6.82)
-B22. Speaker values: `user` matches role `user`; `agent` matches role `agent`; `either` matches both. Any other `quote_from` value → every quote fails, so a `yes` is unresolved. No widening to `either`. (F6.83, F6.84)
-B23. For a `respond` step the pending reply text counts as one more agent message for the quote check, both for `agent` and `either`. It is not in `Window.messages`. (F6.85)
+B22. Speaker values: `user` matches speaker `user`; `agent` matches speaker `agent`; `either` matches both. Any other `quote_from` value → every quote fails, so a `yes` is unresolved. No widening to `either`. (F6.83, F6.84)
+B23. For a `respond` step the pending reply text counts as one more agent message for the quote check, both for `agent` and `either`. It is not in `Window.msgs`. [S44] (F6.85)
 B24. A quote that is only a speaker label fails. After normalization and stripping a trailing `:`, the quote equals `user` or `agent`. (F6.86)
 B25. A `yes` with an empty quote string fails the quote check (unresolved). (F6.7, G6.8)
 B26. Quote check uses the window that call read: call 1 → `first`; call 2 → `retry` (T3/T4) or `first` (T5). (F6.82)
@@ -113,7 +112,7 @@ B37. Any other `BackendError` (or any `Exception` from `backend.complete`) → o
 B38. A backend error in call 2 after a valid call 1 still gives `error` (not the call 1 answer). (F6.80)
 B39. Questions in one check run one after another; `ask` keeps no state between calls except `cache`. (G6.27)
 B40. A condition about the conversation goes to the LLM as a yes/no question; the step is then allowed or blocked by the rule. `questions` only supplies the yes/no/unclear outcome. (F2.23)
-B41. `QResult.window_kind` = `windows.kind`; for an empty-window or set-answer result it is still copied. (F6.15, G6.28)
+B41. `QResult.window_kind` = `windows.kind`; [S44] for an empty-window or set-answer result it is still copied. (F6.15, G6.28)
 
 ## Files
 
@@ -122,21 +121,21 @@ B41. `QResult.window_kind` = `windows.kind`; for an empty-window or set-answer r
 | key | type | use |
 |---|---|---|
 | `id` | str `"K1"..` | `QResult.qid` |
-| `fact` | str | key into `allow` |
+| `facts` | list[str], twins included, sorted | names of the facts this question answers [S37] |
 | `question` | str | wording 1 text (rendered by `draft.render_question`) |
 | `second` | str | wording 2 text |
 | `quote_from` | `"user"\|"agent"\|"either"` | speaker for the quote check |
 | `key_args` | list[str], len 0–2 | names shown in the action line |
 | `on_unclear` | `"block"\|"allow"` | see B10 table |
-| `allow` | `{fact: bool}` | allow value for `unclear_allow` |
+| `allow` | `{fact: bool}` | not read by `questions`; `fact_eval` uses it on `unclear_allow` [S37] |
 | `skip`, `skip_value`, `item`, `text_sha256` | | not used here (`fact_eval` uses skip) |
 
 Example entry:
 ```json
-{"id": "K2", "item": "user_confirmed_change", "fact": "user_confirmed_change", "question": "Did the user say yes to this change? ...", "second": "Did the user agree?", "quote_from": "user", "key_args": [], "on_unclear": "block", "skip": null, "skip_value": null, "allow": {"user_confirmed_change": true}, "text_sha256": "…"}
+{"id": "K2", "item": "user_confirmed_change", "facts": ["user_confirmed_change"], "question": "Did the user say yes to this change? ...", "second": "Did the user agree?", "quote_from": "user", "key_args": [], "on_unclear": "block", "skip": null, "skip_value": null, "allow": {"user_confirmed_change": true}, "text_sha256": "…"}
 ```
 
-**Backend request** (assumption, see seam requests): `{"system": SYSTEM_PROMPT, "user": <text>}`; reply is a raw string.
+**Backend request** [S1]: dict `{"system": SYSTEM_PROMPT, "user": <text>}`; reply is a raw string.
 
 **User text layout** (exact, lines joined by `\n`):
 ```
@@ -184,13 +183,8 @@ No other exception leaves `ask`. No exit codes here; `replay` owns exit 3.
 | Backends, file answers, pending rounds | `backends`, `replay` |
 | Whether a rule blocks | `guard` |
 
-## Seam requests
-
-| To | Need |
-|---|---|
-| `window` | `Windows` has `.first: Window`, `.retry: Window \| None`, `.kind: str`. `Window` has `.messages: Sequence[Msg]`, `Msg` has `.role` in `{"user","agent"}` and `.text: str`. |
-| `backends` | `request` for `complete` is `dict` with keys `system`, `user`; the key is a sha256 hex string; the return value is raw text. `AnswerPending`, `StaleAnswer`, `BackendError` are importable. |
-| `guard` | Builds `Pending(action, args, reply_text)`. |
+## Seam requests: settled by S1, S43, S44
+None open.
 
 ## covers
 covers: F6.6, F6.7, F6.61, F6.62, F6.63, F6.64, F6.66, F6.67, F6.68, F6.69, F6.70, F6.71, F6.72, F6.73, F6.74, F6.75, F6.76, F6.77, F6.78, F6.79, F6.80, F6.82, F6.83, F6.84, F6.85, F6.86, F6.88, F6.89, F6.90, F6.91, F6.92, F7.38, F7.39, F7.40, F7.41, F7.42, F7.43, F2.23. F6.68 is the T3–T5 `second`/wider-window use (B5–B7).

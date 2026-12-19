@@ -13,11 +13,11 @@ Tag `[lead]` marks a line the spec is silent on. I chose the fail-closed reading
 @dataclass(frozen=True)
 class Scope:                      # what a name may mean
     types: frozenset[str]         # O type names (first arg of db/db_all/shown/shown_all)
-    names: frozenset[str]         # O item names usable as bare values
+    names: frozenset[str]         # O item names and subtype names usable as bare values [S23]
     helpers: Mapping[str, int]    # O helper name -> exact parameter count
     actions: frozenset[str]       # O action names (events(tool=...))
     @classmethod
-    def from_o(cls, o: "O") -> "Scope": ...      # build from the ontology
+    def from_o(cls, o: "O") -> "Scope": ...      # [S23] from o.types, non-helper items, o.subtypes, helper items (param counts), o.actions()
 
 @dataclass(frozen=True)
 class Problem:
@@ -32,9 +32,14 @@ VALUES: tuple[str, ...] = ("args", "today")
 def check_expr(expr: str, scope: Scope) -> list[Problem]: ...
     """Return every problem; an empty list means the expression is in the language."""
 def names_used(expr: str, scope: Scope) -> list[str]: ...
-    """Sorted distinct O item names the expression reads as bare values."""
+    """Sorted distinct O names the expression reads as bare values. Names outside `scope` are ignored. Raises FormulaSyntaxError on text that does not parse. [S16][S20]"""
+def rewrite_events_tools(expr: str, rename: Mapping[str, str]) -> str: ...
+    """[S21] Rewrite only constant `tool=` arguments of `events(...)` using `rename`. Raises FormulaSyntaxError on text that does not parse. Used by stage2."""
+def content_problems(o: "O") -> list["OProblem"]: ...
+    """[S22] The `content_check` passed to `ontology.validate` by build, draft, draft_checks, stage2. Checks: see B45-B46. Skips broken records. Calls `helpers.check_helper`."""
+class FormulaSyntaxError(ValueError): ...        # [S16] one parse error class
 def parse_expr(expr: str) -> "ast.Expression": ...
-    """Parse only (mode 'eval'); raises FormulaSyntaxError. For field checks in draft_checks."""
+    """Parse only (mode 'eval'); raises FormulaSyntaxError [S16]. For field checks in draft_checks."""
 
 # evaluate.py
 class ReadUnknown(Exception): ...                # a Reader raises this: "I cannot answer"
@@ -55,21 +60,21 @@ class Env:
     reader: Reader
 
 @dataclass(frozen=True)
-class Outcome:
+class EvalResult:                                # [S18] renamed from Outcome (Outcome belongs to draft_checks)
     value: bool | None                           # the bool when not blocked, else None
     blocked: bool
     kind: str | None                             # one blocking kind from B-table 2, else None
     detail: str
 
-def evaluate(expr: str, env: Env) -> Outcome: ...
-    """Check, then run. Never raises. Any fault gives blocked=True."""
+def evaluate(expr: str, env: Env) -> EvalResult: ...
+    """Check, then run. Never raises. Any fault gives blocked=True. No FormulaFault exists; fact_eval turns blocked=True into its own Fault(kind, ...). [S17]"""
 
 # condition.py
 Cond = Atom | Const | Not | And | Or            # frozen dataclasses
-def parse_condition(text: str) -> Cond: ...
-def atoms(tree: Cond) -> list[str]: ...         # distinct, first-appearance order
-def eval_condition(tree: Cond, values: Mapping[str, bool]) -> bool: ...
-def polarity(tree: Cond) -> dict[str, str]: ... # atom -> "pos" | "neg" | "both"
+def parse_condition(text: str) -> Cond: ...     # raises FormulaSyntaxError [S16]
+def atoms(tree: Cond) -> list[str]: ...         # distinct, first-appearance order, takes a tree [S20]
+def eval_condition(tree: Cond, values: Mapping[str, "bool | Callable[[], bool]"]) -> bool: ...  # [S19]
+def polarity(tree: Cond) -> dict[str, Literal["pos","neg","both"]]: ... # an atom not in the tree is not a key [S20]
 def blocking_direction(pol: str) -> bool | None: ...   # "pos"->False, "neg"->True, "both"->None
 
 # language_spec.py
@@ -99,7 +104,7 @@ def language_section() -> str: ...              # the prompt text, generated fro
 - B16. Build and run agree: every expression `check_expr` accepts is run by `evaluate` without kind `unsupported`. This includes a generator inside `min`/`max`/`sum`/`any`/`all`. (F4.93, G4.3)
 
 ### B. Evaluation: general rules
-- B17. `evaluate` returns `Outcome(value=<bool>, blocked=False)` only when the final value is exactly True or False. Every other final value (None, 0, 1, text, list, a huge int) → blocked, kind `not_bool`. (F4.85, F4.90, F4.92)
+- B17. `evaluate` returns `EvalResult(value=<bool>, blocked=False)` only when the final value is exactly True or False. Every other final value (None, 0, 1, text, list, a huge int) → blocked, kind `not_bool`. (F4.85, F4.90, F4.92)
 - B18. `evaluate` never raises. Any exception from the run (including `OverflowError`, `RecursionError`, `MemoryError`, a helper error) → blocked. An unexpected exception → blocked, kind `internal`. (F4.92, F4.121)
 - B19. `evaluate` runs the checker first. A refused expression → blocked, kind `refused`, nothing is run. (F4.65)
 - B20. One blocking fault anywhere in the parts that are run blocks the whole expression. There are no partial values. [lead]
@@ -194,10 +199,10 @@ A bool is never a number for arithmetic and for `min` `max` `abs` `round`. It do
 ### F. Rule conditions
 - B26. Condition grammar: `NOT`, `AND`, `OR` (upper case only), parentheses, `TRUE`, `FALSE`, atom names. Atoms match `^[a-z][a-z0-9_]*$`. (F4.27, C4.9)
 - B27. Precedence: `OR` < `AND` < `NOT`. `NOT` may repeat (`NOT NOT a`). `a OR b AND c` parses as `a OR (b AND c)`. Chains `a AND b AND c` and `a OR b OR c` are allowed and give one `And`/`Or` with all operands. (F4.27)
-- B28. `IMPLIES`, `ALWAYS`, `EVENTUALLY`, `NEXT`, `UNTIL` → `ConditionError(kind="refused_operator")`. (F4.28)
-- B29. Other faults → `ConditionError`: empty text (`empty`); unbalanced parentheses (`parens`); a missing or doubled operand (`syntax`); a lower-case `and`/`or`/`not`/`true`/`false` or any other upper-case word, or an atom not matching B26 (`bad_token`); text left after a complete condition (`syntax`). `[lead]` for the kind names. (F4.27)
+- B28. `IMPLIES`, `ALWAYS`, `EVENTUALLY`, `NEXT`, `UNTIL` → `FormulaSyntaxError(kind="refused_operator")`. [S16] (F4.28)
+- B29. Other faults → `FormulaSyntaxError` [S16]: empty text (`empty`); unbalanced parentheses (`parens`); a missing or doubled operand (`syntax`); a lower-case `and`/`or`/`not`/`true`/`false` or any other upper-case word, or an atom not matching B26 (`bad_token`); text left after a complete condition (`syntax`). `[lead]` for the kind names. (F4.27)
 - B30. `atoms(tree)` returns distinct atom names in first-appearance order. `TRUE` and `FALSE` add none. (F4.27)
-- B31. `eval_condition(tree, values)`: every atom must be a key of `values` with a bool value. A missing atom or a non-bool value → `ConditionError(kind="unbound_atom")`. The caller supplies blocking values for faulted facts. `[lead]` (v4 returned None for unknown; v5 is strict)
+- B31. `eval_condition(tree, values)`: `values` maps each atom to a bool or a zero-argument callable returning a bool. Evaluation goes left to right with short-circuit. A callable is called at most once and only when its atom is needed. A value (or callable result) that is not a bool → `TypeError`. A missing atom that is needed → `KeyError`. [lead] Stage 2 passes plain bools; fact_eval and guard may pass callables. The caller supplies blocking values for faulted facts. [S19]
 - B32. `polarity(tree)`: an atom's polarity is `pos` if every occurrence sits under an even number of `NOT`, `neg` if every occurrence sits under an odd number, `both` if it has both. An atom that occurs several times keeps one entry. `[lead]` (F5.39 context; G5.7)
 - B33. `blocking_direction`: `pos` → False; `neg` → True; `both` → None (caller makes a `__bv_true` twin). The blocking value is the value that moves the whole condition toward false. (G5.7)
 - B34. `TRUE`/`FALSE`-only conditions parse. `polarity` of them is `{}`. (G5.18)
@@ -222,6 +227,12 @@ A bool is never a number for arithmetic and for `min` `max` `abs` `round`. It do
 - B43. Open holes 6 and 7 (F7.36, F7.37) are closed by B42 alone. Code does not repair them: T8, T24, T46 keep their stated results. (F7.62, F7.63)
 - B44. The section lists the O helper calling rule and the `events` keyword rule, and the `db` type-constant rule. (F4.69, F4.70, G4.12, G4.13)
 
+### H. Seam additions (step 1b merge)
+- B45. `content_problems(o)` returns `OProblem`s for the `derived_from` checks of ontology B56: names used in an item's expression (via `names_used`), the expression itself (via `check_expr`), `skip`, the subtype test, and helper static checks (via `helpers.check_helper`). [S22]
+- B46. `content_problems` skips a record that is broken (missing or malformed fields) and does not raise. The broken record is reported by ontology's own checks. [S22]
+- B47. `rewrite_events_tools(expr, rename)` changes only the text constant given to `tool=` in `events(...)` calls, when the constant is a key of `rename`. All other text stays as it was. Text that does not parse → `FormulaSyntaxError`. [S21]
+- B48. `names_used` on an expression that does not parse raises `FormulaSyntaxError`. On an expression that parses but is refused, it returns the names it finds. [S16] [lead]
+
 ## Files
 No file is read or written. Data crossing the module edge:
 - Input text `expr`: the `expr` value of a code item in O (`O.json`, key `expr` of the item's `test`), or a draft `test_expr`. One string.
@@ -233,13 +244,13 @@ Example condition (F4.61): `(under_renewal_limit) OR (staff_member AND (TRUE))`.
 ## Errors and exit codes
 | class | raised by | when |
 |---|---|---|
-| `FormulaSyntaxError(ValueError)` | `parse_expr` only | the text does not parse |
-| `ConditionError(ValueError)` | `parse_condition`, `eval_condition` | B28, B29, B31; has `.kind` and `.detail` |
+| `FormulaSyntaxError(ValueError)` | `parse_expr`, `parse_condition`, `names_used`, `rewrite_events_tools` | the text does not parse; for conditions B28, B29 (has `.kind` and `.detail`) [S16] |
+| `TypeError` | `eval_condition` | a value is not a bool (B31) [S19] |
 | `ReadUnknown(Exception)` | a `Reader` | the reader cannot answer; `evaluate` turns it into a blocking outcome |
 
-`check_expr`, `names_used` (on a refused expression it returns `[]`), `evaluate`, `polarity`, `atoms` do not raise on bad input. `check_expr` returns problems, `evaluate` returns `blocked`. Exit codes: none, this is a library.
+`check_expr` (reports a parse failure as a `Problem`, never raises) [S16], `evaluate`, `polarity`, `atoms` do not raise on bad input. `check_expr` returns problems, `evaluate` returns `blocked`. Exit codes: none, this is a library.
 
-Blocking kinds (the full set of `Outcome.kind`): `none_compare`, `none_in`, `bad_operand`, `zero_division`, `overflow`, `non_finite`, `complex_result`, `not_bool`, `missing_record`, `missing_field`, `bad_index`, `bad_argument`, `empty_sequence`, `helper_none_arg`, `helper_error`, `non_plain_result`, `unbound_name`, `read_unknown`, `refused`, `unsupported`, `internal`.
+Blocking kinds (the full set of `EvalResult.kind`): `none_compare`, `none_in`, `bad_operand`, `zero_division`, `overflow`, `non_finite`, `complex_result`, `not_bool`, `missing_record`, `missing_field`, `bad_index`, `bad_argument`, `empty_sequence`, `helper_none_arg`, `helper_error`, `non_plain_result`, `unbound_name`, `read_unknown`, `refused`, `unsupported`, `internal`.
 Check kinds (`Problem.kind`): `syntax`, `unknown_name`, `helper_as_value`, `arg_count`, `unknown_function`, `refused_operator`, `refused_form`, `type_not_constant`, `unknown_type`, `events_argument`.
 
 ## Not in scope
@@ -252,10 +263,10 @@ Check kinds (`Problem.kind`): `syntax`, `unknown_name`, `helper_as_value`, `arg_
 - Writing the Stage 1 prompt around the language section: `stage1`.
 - What a question item asks: `questions`. Questions have no expression.
 
-## Seam requests
-- `ontology`/`stage0`: `Scope.from_o` needs `o` to list types, item names (not helpers), helper names with parameter counts, and action names. If `O` offers these under other names, tell me the names. Otherwise I will build them from `o.tool`, `o.item`, `o.kind`.
-- `guard`/`fact_eval`: supply a `Reader` that raises `ReadUnknown` on the empty DB `[pending X.4]`. `events` returns list of dicts; the dict keys are `state`'s business and formula does not read them.
-- `helpers`: `HelperSet.call(name, args)` must raise on every error. `Env.helpers` wraps it as `lambda *a: hs.call(name, list(a))`.
-- `stage2`: `eval_condition` is strict (B31); use `blocking_direction` for the twin decision.
+## Seam requests: settled by S20, S23, S24, S25
+- Settled: `Scope.from_o` source (S23); `ReadUnknown` is the one read error and `state` raises it (S24); the names and shapes of `atoms`, `polarity`, `names_used`, `check_expr` (S20).
+- Still true, no decision needed: `helpers`: `HelperSet.call(name, args)` must raise on every error. `Env.helpers` wraps it as `lambda *a: hs.call(name, list(a))`.
+- Still true: `stage2` uses `blocking_direction` for the twin decision; `guard`/`fact_eval` supply a `Reader` that raises `ReadUnknown` on the empty DB `[pending X.4]`.
+- S25 text was not in my edit list; I did not apply anything for it.
 
 covers: F4.27, F4.28, F4.64, F4.67, F4.68, F4.69, F4.70, F4.71, F4.72, F4.73, F4.74, F4.75, F4.76, F4.77, F4.78, F4.79, F4.80, F4.81, F4.82, F4.83, F4.84, F4.85, F4.86, F4.87, F4.88, F4.89, F4.90, F4.91, F4.92, F4.93, F4.94, F4.95, F4.96, F4.97, F4.98, F4.99, F4.100, F7.34, F7.35, F7.36, F7.37, F1.6 (context only: the three things a test reads are the three Reader/`args` sources here; the choice of source belongs to `stage2`), F9.5, F9.9, F9.11 (context only: "more v4-file edits" is a ticket list, not a rule; its content is F4.90–F4.94, all covered)

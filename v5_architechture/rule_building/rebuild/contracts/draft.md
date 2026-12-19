@@ -16,7 +16,8 @@ class Draft:                       # lenient, normalized view of one draft; part
 
 @dataclass(frozen=True)
 class Rule:                        # one entry of the global rule list
-    id: str; chunk: str; action: str; condition: str; sentences: list[str]
+    id: str; chunk: str; action: str;  # field is `chunk`, not `chunk_id`; stage1, draft_checks, stage2 pass Rule objects, not dicts [S27]
+    # condition: str; sentences: list[str]
     description: str | None; exception_of: str | None; exception_subtype: str | None
     def to_dict(self) -> dict: ...
     @classmethod
@@ -25,6 +26,7 @@ class Rule:                        # one entry of the global rule list
 @dataclass(frozen=True)
 class DraftProblem:                # part is "top", "rule:r1", "code_item:x", "question_item:x", "subtype:x", "helper_item:x",
     part: str; kind: str; detail: str   # or "<list>[<i>]" when the part has no usable id/name
+    structural: bool                    # [S30] True for a structure fault (name, parent, sentence id), False for a content fault
 
 @dataclass(frozen=True)
 class DraftWarning:
@@ -32,7 +34,7 @@ class DraftWarning:
     def to_dict(self) -> dict: """{"stage": "stage1", "chunk", "part", "kind", "detail"} (a warnings.jsonl line)."""
 
 @dataclass(frozen=True)
-class Applied:
+class Applied:                     # [S28] no `.events`; stage1 turns warnings into event dicts with DraftWarning.to_dict()
     o: "O"; rules: list[Rule]; warnings: list[DraftWarning]
 
 class DraftError(Exception): problems: list[DraftProblem]
@@ -44,9 +46,11 @@ def from_dict(obj: Any) -> Draft: """Lenient read; raises DraftFormatError on a 
 def normalize_draft(draft: Draft, o: "O", rules: list[Rule] | None, chunk_id: str | None = None) -> tuple[Draft, list[DraftWarning]]:
     """The logged fix-ups of B38-B45. Never raises."""
 def validate_draft(obj: Any, o: "O", chunk: "Chunk | None", rules: list[Rule] | None) -> list[DraftProblem]:
-    """Field problems of a raw draft; [] when fine; never raises; rules=None skips cross-chunk checks."""
+    """Field problems of a raw draft: draft-format rules 1-6 and 8 only [S30]; [] when fine; never raises; rules=None skips cross-chunk checks."""
+def merge(draft: Draft, o: "O", rules: list[Rule], chunk_id: str) -> Applied:
+    """[S30] No checks. Grown copy of O and the rule list; writes the O stub record for a part with broken/broken_reason. Builds the grown O through o.to_dict() then ontology.from_dict [S14]."""
 def apply_draft(draft: Draft, o: "O", rules: list[Rule], chunk_id: str) -> Applied:
-    """Normalize, re-check, then return a grown copy of O and the rule list; inputs are left unchanged."""
+    """[S30] Normalize, merge, then ontology.validate(content_check=formula.content_problems); a new problem -> DraftError. Inputs are left unchanged."""
 def render_question(item: Mapping) -> str: """The question text of a question item (B31)."""
 ```
 
@@ -64,9 +68,10 @@ Shape and reading.
 | B4 | `chunk_id` is set by the runner, not by the model, and is absent from `schema()`. `from_dict` keeps it when present. `apply_draft` needs it | F4.19 |
 | B5 | `schema()` marks every key of every part and of the top level (except `chunk_id`, which is absent) as required. An optional value is `null` or `[]` | F4.20 |
 | B6 | `strip_runner_keys(d)` returns a copy with `broken` and `broken_reason` removed from every part dict, in every part list. A top-level value that is not a list is passed through untouched, with no error. It does not change `d` | F4.53, F4.55 |
-| B7 | `from_dict` ignores `broken`/`broken_reason` keys in parts (the model cannot set them). Only code sets them, on a `Draft` part, after the check rounds | F4.53 |
+| B7 | `from_dict` keeps `broken`/`broken_reason` keys on parts when present; only `strip_runner_keys` removes them. The model cannot set them: the caller strips them first (call order, S29). Code sets them on a `Draft` part in the check rounds, and rounds re-read their own fixed draft `[S31]` | F4.53, S31 |
 | B8 | A part list that is not a list: nothing is removed from it, and the whole draft is dropped (B3). The fault is tied to no single part | F4.54 |
 | B9 | `validate_draft` never raises. On wrong-typed JSON (a field of the wrong JSON type, or a shape fault of B3) it returns only the shape problems (kind `shape`) and runs no other check | F4.52 |
+| B9a | `validate_draft` runs draft-format rules 1-6 and 8 only. Rule 7 (merge check) and rule 9 (action match) belong to `draft_checks`. Each `DraftProblem` carries `structural: bool` `[S30]` | S30 |
 
 Top level and sentences.
 
@@ -121,7 +126,7 @@ Fix-ups and apply.
 |---|---|---|
 | B35 | `normalize_draft` runs in this order: B38, B39, B40, B41, B42, B43. It returns a new `Draft` and the warnings. It never raises. It does nothing to a part that is already fine | C7.5, F7.3-F7.7 |
 | B36 | A fix-up is a warning (`DraftWarning`), not a problem, and does not fail the build | C7.5 |
-| B37 | `apply_draft` order: (1) `chunk_id` missing or empty → `DraftError`; (2) `normalize_draft`; (3) `validate_draft` on `draft.to_dict()` with `chunk=None` and the given `rules`; (4) merge into a copy of O and run `ontology.validate` on it; (5) build the result. Any problem in (3) or (4) that the draft adds → `DraftError` carrying all of them. Broken parts (B46) skip the content checks of B27-B33 and B18-B19 | F4.51 |
+| B37 | `apply_draft` order: (1) `chunk_id` missing or empty → `DraftError`; (2) `normalize_draft`; (3) `validate_draft` on `draft.to_dict()` with `chunk=None` and the given `rules`; (4) `merge` into a copy of O, then `ontology.validate(content_check=formula.content_problems)` on it, diffed by `OProblem` against base O; (5) build the result. Any problem in (3) or (4) that the draft adds → `DraftError` carrying all of them. Broken parts (B46) skip the content checks of B27-B33 and B18-B19 `[S22, S30]` | F4.51, S22, S30 |
 | B38 | A name of an added item, subtype or helper that is already in O: log `name_in_o`; the draft's copy is dropped; O's copy stays; rules and expressions that use the name use O's copy | F7.6 |
 | B39 | A name given twice in one draft, over the order code items, question items, helper items, subtypes: log `name_duplicate`; the first copy is kept | F7.7 |
 | B40 | A question `speaker` that is not `user`/`agent`/`either`: log `bad_speaker`; it becomes `user` | F7.3, F6.87 |
@@ -138,6 +143,8 @@ Fix-ups and apply.
 | B51 | `apply_draft` returns new objects. `o`, `rules`, and `draft` are unchanged after the call, also when it raises | F4.51 |
 | B52 | The library example gives, after `apply_draft` with `chunk_id` C2: rules `C2.r1`..`C2.r6`; `C2.r5` has `exception_of == "C2.r1"` and `exception_subtype == "staff_member"`; O gains 4 code items, 1 non_code item, 1 subtype and 1 helper | F4.61 |
 | B53 | Reusing an earlier item (`fines_within_limit`, `hours_between`) needs no new item: a rule whose condition names it passes B19 | F4.62 (owned by `draft_checks`; shown only to name the reuse case) |
+| B54 | `merge(draft, o, rules, chunk_id) -> Applied` does steps B44-B50 with no check of any kind. It honors `broken`/`broken_reason` on parts (B46). The grown O is built through `o.to_dict()` then `ontology.from_dict` (no `O.with_added`); `from_dict` accepts any key order `[S14, S30]` | S14, S30 |
+| B55 | No runner key `cleared_skip_value` exists. A cleared skip is an item with `skip: null` and `skip_value` not null; `merge` writes both as given `[S10]` | S10 |
 
 ## Files
 
@@ -181,7 +188,8 @@ Warning kinds written here: `name_in_o`, `name_duplicate`, `bad_speaker`, `bad_o
 | class | raised by | when |
 |---|---|---|
 | `DraftFormatError(DraftError)` | `from_dict` | B3 |
-| `DraftError` | `apply_draft` | missing `chunk_id`, any problem of B37; `.problems` lists them |
+| `DraftError` | `apply_draft` | missing `chunk_id`, any problem of B37; `.problems` lists them. `draft_checks` maps it to `DraftCheckError` `[S30]` |
+| none | `merge` | never raises on a draft that `from_dict` accepted `[S30]` |
 | none | `validate_draft`, `normalize_draft`, `strip_runner_keys`, `render_question`, `schema` | never raise (B9, B35) |
 
 No exit codes. Meaning for callers: a `DraftFormatError`, or a problem on part `top` with kind `no_rule_reason`, loses the whole chunk (F7.27, stage 1 decides); every other problem is tied to one part (`draft_checks` stubs or drops it).
@@ -198,14 +206,14 @@ No exit codes. Meaning for callers: a `DraftFormatError`, or a problem on part `
 | the Stage 1 prompt, the chunk loop, lost-chunk status, writing `warnings.jsonl` | `stage1`, `build` |
 | O load, save, validation | `ontology` |
 
-## Seam requests
+## Seam requests: settled by S11, S14, S16, S20, S23, S27, S29, S30
 
-| to | request |
+| to | status |
 |---|---|
-| `draft_checks` / `stage1` | call order per chunk: `strip_runner_keys` → `from_dict` → `normalize_draft` → `validate_draft` → check rounds (set `broken`/`broken_reason` on `Draft` parts, drop rules) → `apply_draft` |
-| `formula` | `parse_condition` raises one error class (say `ConditionError`) with a message; `atoms(text) -> list[str]`; `names_used(expr, scope)` raises one error class when the expression does not parse; say how `scope` is built from an O (one call, e.g. `Scope.from_o(o)`) |
-| `splitter` | `Chunk` exposes `id` and `sentence_ids` (set of `S<n>`) |
-| `ontology` | `o.tool(name)` gives kind read/write/respond; `o.kind(name)` gives `call_arg`/`target_id`/…; `o.value_type(name)` for items and subtypes; `o.with_added(items, subtypes) -> O` returns a copy; `ontology.validate(o)` returns problems so `draft` can keep "only new problems" |
-| `stage2` | consumes `Rule` from here, not a dict |
+| `draft_checks` / `stage1` | settled by S29: stage1 parses JSON, then calls `draft_checks.check_and_fix(raw, o, rules, chunk)`. Inside: `strip_runner_keys` → `from_dict` (`DraftFormatError` → lost chunk) → `normalize_draft` → rounds (each calls `validate_draft`; merge check through `draft.merge` + `ontology.validate`) → `apply_draft`. Owner: `draft_checks` |
+| `formula` | settled by S16 (`FormulaSyntaxError`), S20 (`atoms(tree)`, `names_used(expr, scope) -> list[str]`, `check_expr -> list[Problem]`), S23 (`Scope.from_o(o)`) |
+| `splitter` | `Chunk` exposes `id` and `sentence_ids` (S26, in splitter) |
+| `ontology` | settled by S11 (`validate` returns `list[OProblem]`), S14 (no `with_added`; use `to_dict` then `from_dict`); `o.tool`, `o.kind`, `o.value_type` as in ontology |
+| `stage2` | consumes `Rule` from here, not a dict (S27) |
 
 covers: F4.15, F4.17, F4.18, F4.19, F4.20, F4.21, F4.22, F4.23, F4.24, F4.25, F4.26, F4.29, F4.30, F4.31, F4.32, F4.33, F4.34, F4.35, F4.36, F4.37, F4.38, F4.39, F4.40, F4.41, F4.42, F4.43, F4.44, F4.45, F4.46, F4.47, F4.48, F4.49, F4.50, F4.51, F4.52, F4.53, F4.54, F4.55, F4.61, F4.102, F4.103, F4.104, F7.1, F7.2, F7.3, F7.4, F7.5, F7.6, F7.7, F6.87, F2.12, F2.15; context only: F4.56, F4.57, F4.58, F4.59, F4.60 (concrete airline example rules and items: data for tests of `formula` and `draft_checks`, no new draft rule).

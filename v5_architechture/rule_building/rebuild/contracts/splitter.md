@@ -17,6 +17,11 @@ class Chunk:
     title: str         # heading text without `#`; "" for a chunk with no heading
     sentences: tuple[Sentence, ...]
 
+    @property
+    def id(self) -> str: ...                    # "C" + str(index + 1), e.g. "C7"  [S26]
+    @property
+    def sentence_ids(self) -> tuple[str, ...]: ...   # ids of `sentences`, policy order  [S26]
+
 def split(policy_text: str) -> list[Chunk]: ...
 def numbered(chunks: list[Chunk]) -> str: ...
 ```
@@ -86,8 +91,9 @@ No exit codes. Input that cannot be split gives `[]`, not an error.
 | Checking cited sentence ids exist (F4.46, F4.106) | `draft_checks`, `stage2` |
 | Prompt text around the chunk | `stage1` |
 
-## Seam requests
+## Seam requests: settled by S26
 
-none. Doubts: B2 (heading-like test) and B19 (line format) are lead choices; `stage1` and `stage2` must parse ids as `S<digits>`.
+- `Chunk.id` and `Chunk.sentence_ids` are derived properties. `numbered(chunks)` format stays as in B19; `stage1` uses it as is. `[S26]`
+- Open, none from the seam judge. Doubts: B2 (heading-like test) and B19 (line format) are lead choices; `stage1` and `stage2` must parse ids as `S<digits>`.
 
 covers: F4.1, F4.2, F4.3, F4.4, F4.5, F4.6, F4.7, F4.8, F4.9, F4.10, F4.11, F2.11

@@ -5,7 +5,7 @@ Gets one tag per domain tool: from a caller table, else from one LLM call, else 
 ## Interface
 
 ```python
-Backend = "v5.backends.Backend"          # .complete(key: str, request: str) -> str
+Backend = "v5.backends.Backend"          # .complete(key: str, request: Mapping) -> str  [S1]
 
 @dataclass(frozen=True)
 class Tag:
@@ -20,7 +20,7 @@ class TagResult:
     tags: dict[str, Tag]   # key = REAL tool name. Complete (every schema tool) for "table" and "tagger"; empty for "none"
     log: list[str]         # plain-text lines, format below
     fallback_count: int    # number of log lines whose event is row_ignored, tool_unclear or answer_unusable
-    request: str | None    # the prompt sent (tagger path only), for the run folder
+    request: dict | None   # the request dict sent: {"system": TAGGER_SYSTEM, "user": <tool list JSON text>} (tagger path only), for the run folder [S1][S53]
     answer: str | None     # raw model answer (tagger path only), for the run folder
 
 TAGGER_SYSTEM: str         # fixed system text of the prompt (Behavior B12-B14 fix required sentences)
@@ -29,8 +29,8 @@ def get_tags(domain: str, tool_schemas: list[dict], *, table: dict | None = None
              backend: Backend | None = None) -> TagResult: ...
     """Table if given, else one backend call with key 'tag_<domain>', else no tags."""
 
-def tagger_request(tool_schemas: list[dict]) -> str: ...
-    """Build the full prompt text (system part + tool list); deterministic."""
+def tagger_request(tool_schemas: list[dict]) -> dict: ...
+    """Build the request dict {"system": TAGGER_SYSTEM, "user": <tool list JSON text>}; deterministic. [S1]"""
 
 def parse_answer(answer: str, tool_names: list[str]) -> tuple[dict[str, Tag], list[str]]: ...
     """Strict parse of one tagger answer into complete tags and log lines. Never raises on bad content."""
@@ -44,7 +44,7 @@ class TaggerError(ValueError): ...   # malformed tool_schemas only
 
 Source choice
 - B1. `table` not None → `source="table"`, `backend` is never called, no `request`/`answer`. (F3.47, F3.66)
-- B2. `table` None and `backend` not None → `source="tagger"`: exactly one `backend.complete("tag_<domain>", request)` call, with `request = tagger_request(tool_schemas)`. (F3.47, F3.63, F2.4, F9.3)
+- B2. `table` None and `backend` not None → `source="tagger"`: exactly one `backend.complete("tag_<domain>", request)` call, with `request = tagger_request(tool_schemas)`, a dict `{system, user}`. [S1] (F3.47, F3.63, F2.4, F9.3)
 - B3. Both None → `source="none"`, `tags == {}`, log says every tool is a write with unknown effect. Code never infers an effect from schema or tool-name words. (F3.50, F3.52, F3.47)
 - B4. The first log line is `stage0: tags_source: -: <table|tagger|none>`. For `none` the detail is `none (no tag table, no tagger): every tool is a write with unknown effect`. (F3.50, F3.76; G3.19)
 - B5. The tagger makes one call per domain, not per tool. (F2.4, F3.63)
@@ -101,7 +101,7 @@ Format (G3.19): `stage0: <event>: <tool>: <detail>`. `<tool>` is the real tool n
 | file | who | content |
 |---|---|---|
 | tag table (`--tags FILE`) | `build` reads, passes a `dict` | `{"<real tool name>": "read"}` or `{"<real tool name>": {"tag": "update", "target_arg": "reservation_id", "target_type": "reservation"}}` |
-| `<run>/tagger/request.txt`, `answer.txt` | `build` writes from `TagResult.request` / `.answer` | raw text |
+| `<run>/tagger/request.json`, `answer.txt` | `build` writes from `TagResult.request` / `.answer` | request dict as JSON; answer raw text [S53] |
 | FileBackend files | `backends` | not this module |
 
 Answer example (tagger path):
@@ -129,9 +129,9 @@ Bad answer content never raises; it makes tools unclear.
 - Reading `--tags FILE`, writing the run folder, counting into `summary.json`: `build`.
 - Real-model call: `backends` (refused at $0, `paid_gate`).
 
-## Seam requests
+## Seam requests: settled by S1, S53
 
-- `backends`: `Backend.complete(key: str, request: str) -> str` takes the request as one text string (system part, blank line, tool JSON).
-- `build`: write `TagResult.request` / `.answer` to `<run>/tagger/`; read `fallback_count` into the summary.
+- `backends`: settled by S1. `request` is a dict `{system, user}`; the backends row is deleted. [S1]
+- `build`: write `TagResult.request` to `<run>/tagger/request.json` and `TagResult.answer` to `<run>/tagger/answer.txt`; read `fallback_count` into the summary. [S53]
 
 covers: F3.47, F3.48, F3.49, F3.50, F3.51, F3.52, F3.53, F3.54, F3.63, F3.64, F3.65, F3.66, F3.67, F3.68, F3.69, F3.70, F3.71, F3.72, F3.73, F3.74, F3.75, F3.76, F3.80, F3.81, F3.82, F3.83, F2.4, F9.3, F7.58. Context only: F2.5 (which real model answers is a backend/run choice; B30 notes it).

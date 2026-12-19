@@ -35,6 +35,7 @@ class CheckWarning:       # one line for warnings.jsonl (B46)
     kind: str             # derived_from_replaced | unchecked_read | skip_cleared | part_stubbed | part_dropped
     part: str             # part name or global rule id
     detail: str
+    def to_dict(self, chunk: str) -> dict: """{"stage": "stage1", "chunk", "part", "kind", "detail"} [S38]"""
 
 @dataclass
 class Outcome:
@@ -49,8 +50,8 @@ class Outcome:
     rounds: int
     lost: str | None                 # chunk-level fault text, else None (B2)
 
-def check_and_fix(draft: dict, o: O, rules: list[Rule], chunk: Chunk) -> Outcome:
-    """Run check rounds to a fixpoint; stub or drop failed parts; never mutate inputs."""
+def check_and_fix(raw: dict, o: O, rules: list[Rule], chunk: Chunk) -> Outcome:
+    """[S29] `raw` is the parsed model JSON object. Runs draft.strip_runner_keys, draft.from_dict (DraftFormatError -> Outcome.lost), draft.normalize_draft, then the check rounds to a fixpoint; stub or drop failed parts; never mutate inputs. `rules` are Rule objects (S27)."""
 
 class DraftCheckError(Exception):
     """Internal error: round cap hit, or the fixed draft failed to apply."""
@@ -84,11 +85,11 @@ Words used below: a **part** is a rule, code item, question item, subtype or hel
 | # | Rule | From |
 |---|---|---|
 | B1 | `check_and_fix` works on a deep copy. `draft`, `o` and `rules` are untouched. | F4.130 |
-| B2 | A field-rule problem that belongs to no part (not a part list, unknown top key, empty `rules` with empty `no_rule_reason`, missing `chunk_id`) → `Outcome.lost` set to its text, `applied` None, nothing else run. The caller (`stage1`) marks the chunk lost. Which faults count here is decided by `draft`. `[pending U10]` | F7.27, G4.7, U10 |
+| B2 | [S29] `DraftFormatError` from `draft.from_dict` → `Outcome.lost` set to its text. A field-rule problem that belongs to no part (not a part list, unknown top key, empty `rules` with empty `no_rule_reason`, missing `chunk_id`) → `Outcome.lost` set to its text, `applied` None, nothing else run. The caller (`stage1`) marks the chunk lost. Which faults count here is decided by `draft`. `[pending U10]` | F7.27, G4.7, U10 |
 | B3 | One round = phase A then phase B. Phase A runs on the round-start state: (1) field rules (`draft.validate_draft`, rules 1–6 and 8 of the draft format), (2) O merge check, (3) field check, (4) skips, (5) the placeholder and `key_args` tests. All its faults are collected, then applied: stubs first, then drops of items, subtypes and helpers. Phase B runs on the state after phase A: rule faults, args per rule, binding, respond-names-stub. Its faults are applied as rule drops. | F4.130, F4.146 |
 | B4 | Rounds repeat until one round changes nothing (no new stub, drop or cleared skip). The result does not depend on the order of the checks inside a phase. | F4.130, F4.146 |
 | B5 | Cap = (number of parts in the draft) + 1 rounds. Hitting it raises `DraftCheckError`. A part changes state at most once (live → stub, live → dropped, skip → cleared), so a correct run stops before the cap. `[ref G4.6]` | G4.6, G7.10 |
-| B6 | After the fixpoint, `applied = draft.apply_draft(outcome.draft, o, rules, chunk_id)`. A `DraftError` here raises `DraftCheckError` (a fixpoint draft must apply). | F4.130 |
+| B6 | After the fixpoint, `applied = draft.apply_draft(outcome.draft, o, rules, chunk_id)`. A `DraftError` here raises `DraftCheckError` (a fixpoint draft must apply) `[S30]`. | F4.130 |
 | B7 | The checks see the earlier chunks through `o` and `rules`. A later chunk may reuse an earlier item or helper with no new item. Reuse of a question whose `key_args` belong to another action than the rule's action drops the rule (B37), not the item. | F4.62 |
 
 ### Fates
@@ -116,9 +117,9 @@ Words used below: a **part** is a rule, code item, question item, subtype or hel
 
 | # | Rule | From |
 |---|---|---|
-| B24 | The formula checker `formula.check_expr(expr, scope)` runs on every code expression, every skip and every subtype `test_expr` of the draft. A refused expression is never evaluated. The item becomes a stub `expression refused`. A refused skip goes to B40. | F4.65, F4.66 |
-| B25 | The draft is merged (unchecked) into a copy of O. `ontology.validate` runs on base O and on the merged O. Only problems the merge adds count. Each added problem is attributed to a record added by the draft and handled by that record's fate. Covers expressions, skip names, subtype parents, test items, `derived_from` names, reserved names. | F4.131, F7.9 |
-| B26 | Before check 1, a code item's `derived_from` is set to `names_used(expr)` and a question item's to `names_used(skip)`. Reads of `args`, helper names and `key_args` are not listed. The model's list is replaced. When it differs as a set, a `derived_from_replaced` warning is written. This is a no-op if `draft` already did the same fix-up. | F4.152, C4.1 |
+| B24 | [S20] The formula checker `formula.check_expr(expr, scope) -> list[Problem]` (never raises) runs on every code expression, every skip and every subtype `test_expr` of the draft. A refused expression is never evaluated. The item becomes a stub `expression refused`. A refused skip goes to B40. | F4.65, F4.66 |
+| B25 | [S11, S22, S30] The draft is merged with `draft.merge` (unchecked) into a copy of O. `ontology.validate(content_check=formula.content_problems)` runs on base O and on the merged O. Only `OProblem`s the merge adds count (diff by `OProblem`; `.record`, `.field`, `.code` tell a skip problem from an expression problem). Each added problem is attributed to a record added by the draft and handled by that record's fate. Covers expressions, skip names, subtype parents, test items, `derived_from` names, reserved names. | F4.131, F7.9 |
+| B26 | Before check 1, a code item's `derived_from` is set to `names_used(expr, scope)` and a question item's to `names_used(skip, scope)` (sorted `list[str]`, O names only) `[S20]`. Reads of `args`, helper names and `key_args` are not listed. The model's list is replaced. When it differs as a set, a `derived_from_replaced` warning is written. This is a no-op if `draft` already did the same fix-up. | F4.152, C4.1 |
 | B27 | Cycles are searched on the merged graph. Edges: `names_used` of every non-stub code expression, skip and subtype test expression, plus stored `derived_from`, `subtype_of` parents and test items. A cycle through draft parts stubs every draft part on the cycle (`cycle`). Two items whose expressions name each other form a cycle. | F4.132 |
 | B28 | A question item whose rendered question or `second` holds a `{placeholder}` is a stub `placeholder in question`. The pattern is `\{[A-Za-z_][A-Za-z0-9_.\[\]]*\}`. | F7.9 |
 | B29 | A question item with bad `key_args` is a stub `bad key_args`. It is never defaulted to `[]`. Bad = more than 2, repeats, a name not a `call_arg`/`target_id` item, a name not in O, or items of more than one action. | F7.8, F6.65 |
@@ -148,8 +149,8 @@ Words used below: a **part** is a rule, code item, question item, subtype or hel
 |---|---|---|
 | B39 | A skip is bad when it names something not in O, uses a function outside the language, does not parse, or fails the field check. A bad skip never loosens a rule. | F4.148, F7.51 |
 | B40 | For a bad skip, find the item's blocking value. If `skip_value` equals it, or the blocking value is not known → the whole item becomes a stub `bad skip`. Otherwise the skip is cleared: `skip` null, `derived_from` recomputed, the question is asked every check, a `skip_cleared` warning is written. | F4.149, F7.52 |
-| B41 | The kept value goes in the runner key `cleared_skip_value` (bool) on the part. `stage2` reads it after it has blocking values over all rules. (O_format forbids `skip_value` with no `skip`, so it cannot stay in `skip_value`.) `[pending seam request 1]` | F4.151 (context, owned by stage2), F7.53 |
-| B42 | The blocking value of an item is computed from the rules alive at the round start: the earlier rules of `rules` plus this draft's rules, after the exception rewrite `(parent) OR (subtype AND (exc))`. An item that is an atom is `False` when it only appears positive, `True` when it only appears negated. Mixed use, no use, or any use outside condition atoms (inside another item's expression, skip, key_args) → not known. An exception subtype's test item counts: it takes the polarity of the subtype atom. | F4.108, F4.149, F4.150 |
+| B41 | [S10] The kept value stays in `skip_value`; `skip` becomes null. An item with `skip: null` and `skip_value` not null is valid and means "cleared skip". There is no runner key `cleared_skip_value`. `stage2` reads `skip_value` after it has blocking values over all rules. | F4.151 (context, owned by stage2), F7.53, S10 |
+| B42 | [S20] Polarity comes from `formula.polarity(tree)` (`dict` atom → `pos`/`neg`/`both`; an atom not in the tree is not a key). The blocking value of an item is computed from the rules alive at the round start: the earlier rules of `rules` plus this draft's rules, after the exception rewrite `(parent) OR (subtype AND (exc))`. An item that is an atom is `False` when it only appears positive, `True` when it only appears negated. Mixed use, no use, or any use outside condition atoms (inside another item's expression, skip, key_args) → not known. An exception subtype's test item counts: it takes the polarity of the subtype atom. | F4.108, F4.149, F4.150 |
 
 ### Holes that stay
 
@@ -170,13 +171,12 @@ Words used below: a **part** is a rule, code item, question item, subtype or hel
 
 No file is read or written. Everything is in memory. Two shapes cross the seam.
 
-**Runner keys on a draft part** (added by this module; `draft.strip_runner_keys` removes them from any model-facing copy; `draft.apply_draft` copies them to the O record):
+**Runner keys on a draft part** (added by this module; `draft.strip_runner_keys` removes them from any model-facing copy; `draft.merge` copies them to the O record [S30]). `cleared_skip_value` is gone: a cleared skip keeps its value in `skip_value` [S10]:
 
 | key | on | type | meaning |
 |---|---|---|---|
 | `broken` | code_items, question_items, subtypes | bool | stub flag |
 | `broken_reason` | same | text | `<code>: <detail>`, non-empty when `broken` |
-| `cleared_skip_value` | question_items | bool or absent | old `skip_value` of a cleared skip |
 
 ```json
 {"name": "fare_check", "expr": "db('booking', 'B1')['fare_x'] > 3", "value_type": "boolean",
@@ -194,10 +194,10 @@ No file is read or written. Everything is in memory. Two shapes cross the seam.
 
 | class | raised when | exit |
 |---|---|---|
-| `DraftCheckError` | round cap reached (B5); the fixed draft fails `apply_draft` (B6) | 1 (`build`) |
+| `DraftCheckError` | round cap reached (B5); the fixed draft fails `apply_draft` (`DraftError` mapped here) (B6) `[S30]` | 1 (`build`) |
 | none for draft faults | every part fault becomes a stub, a drop or a warning; a chunk-level fault is `Outcome.lost` | `build` decides: rule drops → 6, lost chunk → 6, stub rate → 5 |
 
-`check_and_fix` never raises on a bad draft. A wrong-typed draft is the `draft` module's `DraftFormatError`, raised before this module is called.
+`check_and_fix` never raises on a bad draft. A wrong-typed draft raises `DraftFormatError` inside `check_and_fix` (from `draft.from_dict`); it becomes `Outcome.lost` `[S29]`.
 
 ## Not in scope
 
@@ -208,20 +208,20 @@ No file is read or written. Everything is in memory. Two shapes cross the seam.
 | Helper static check | `helpers` |
 | O validation rules and naming rules | `ontology` |
 | Calling the model, one call per chunk, never sending a failed part back, lost-chunk handling, status | `stage1` |
-| Blocking values over ALL rules, stubbing items whose final blocking value equals a cleared `cleared_skip_value`, Stage 2 stubs, `respond rule names a Stage 2 stub` | `stage2` |
+| Blocking values over ALL rules, stubbing items whose final blocking value equals a cleared skip's `skip_value` [S10], Stage 2 stubs, `respond rule names a Stage 2 stub` | `stage2` |
 | Stub rate, drop gates, exit codes 5 and 6, `summary.json`, `warnings.jsonl` writing | `build` |
 | Rewriting `events()` tool names to real names | `stage2` |
 | Prompt lines about field names, `args` elements, `events()` | `stage1` (prompt) |
 
-## Seam requests
+## Seam requests: settled by S10, S11, S20, S27, S28, S30
 
-1. **ontology / stage2**: allow an optional `cleared_skip_value` (bool or null) on `non_code` items, or tell `draft_checks` where else the kept value goes (B41). `stage2` must read it.
-2. **draft**: `validate_draft` returns structured problems `Problem(part: PartRef | None, code: str, text: str, structural: bool)` with `part=None` for chunk-level faults. It must not run rule 7 (merge) or rule 9 (binding); this module owns them (B25, B37).
-3. **draft**: a pure `merge(draft, o, rules, chunk_id) -> Applied` that merges with no validation and honors the runner keys `broken`, `broken_reason`, `cleared_skip_value`. `apply_draft` must also honor them and must produce the O stub record (`broken`, `broken_reason`, no content checks).
-4. **draft**: name the fields of `Applied` (`o`, `rules`) and the type `Rule`.
-5. **ontology**: `validate` problems carry `record` (name), `field` (`expr`, `skip`, `test`, `key_args`, `derived_from`, `question`, …) and `code`, so a skip problem can be told from an expression problem (B25, B33).
-6. **formula**: `check_expr(expr, scope) -> list[str]` (empty = ok, never raises); `names_used(expr, scope) -> set[str]` (O names only); `polarity(parsed_condition, atom) -> "pos" | "neg" | "both" | None`.
-7. **helpers**: `check_helper(src, name, params) -> list[str]` (empty = ok).
+| to | status |
+|---|---|
+| ontology / stage2 | settled by S10: kept value stays in `skip_value`, `skip: null`; no `cleared_skip_value` |
+| draft | settled by S30: `DraftProblem(part, kind, detail, structural: bool)` from `validate_draft` (rules 1-6, 8 only; this module owns rule 7 merge and rule 9 action match, B25, B37); `draft.merge(draft, o, rules, chunk_id) -> Applied` with no checks, honoring `broken`/`broken_reason`; `Applied(o, rules, warnings: list[DraftWarning])` (S28); `Rule` with field `chunk` (S27) |
+| ontology | settled by S11: `validate(..., content_check=...)` returns `list[OProblem(record, field, code, text)]` |
+| formula | settled by S20: `check_expr(expr, scope) -> list[Problem]`; `names_used(expr, scope) -> list[str]` (sorted, distinct, O names only); `polarity(tree) -> dict[str, "pos"|"neg"|"both"]`; `atoms(tree)`; `content_problems(o)` (S22) |
+| helpers | `check_helper(src, name, params) -> list[str]` (as is) |
 
 ## covers
 
