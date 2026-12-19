@@ -208,11 +208,14 @@ class HelperError(TypeError):
 
 
 _HELPER_NS_NAME = "<v5 helper>"
+_RUNTIME_STDLIB = frozenset({"datetime", "math", "time", "_strptime", "locale", "_locale", "calendar"})
 
 
 def _import_hook(name, globals=None, locals=None, fromlist=(), level=0):
     if globals is not None and globals.get("__name__") != _HELPER_NS_NAME:
-        return __import__(name, globals, locals, fromlist, level)  # after load: only stdlib C code can import (source imports are refused statically)
+        if name in _RUNTIME_STDLIB:  # after load: only stdlib C code reaches here
+            return __import__(name, globals, locals, fromlist, level)
+        raise ImportError(f"import of {name!r} not allowed")
     if level or name not in ALLOWED_MODULES:
         raise ImportError(f"import of {name!r} not allowed")
     return __import__(name, None, None, fromlist, 0)
