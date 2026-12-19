@@ -100,6 +100,9 @@ def load_saved(path: str, *, select: Select | None = None,
         arm = f.parent.name
         dom_dir = f.parent.parent
         set_dir = dom_dir.parent
+        if domain is None and Path(path).is_dir() and f.parent == Path(path):
+            raise ReplayError(f"{f}: root is an arm folder; pass the set root "
+                              f"(<set>/<domain>/<arm>/episodes.jsonl) or a domain")
         if domain is None and not (arm and dom_dir.name and set_dir.name):
             raise ReplayError(f"{f}: path has no <set>/<domain>/<arm> folders; pass a domain")
         dom = domain if domain is not None else dom_dir.name
@@ -329,6 +332,7 @@ def main(argv: list[str] | None = None) -> int:
         convs = load_saved(args.data, select=select, domain=args.domain)
         expect = _load_expect(args.expect) if args.expect else None
         o = ontology.load(os.path.join(args.compiled, "O.json"))
+        build_dir = os.path.dirname(os.path.abspath(args.compiled))
         for c in convs:
             if c.domain != o.domain:
                 raise ReplayError(f"conversation {c.id} domain {c.domain!r} differs "
@@ -339,8 +343,10 @@ def main(argv: list[str] | None = None) -> int:
             backend = backends.FakeBackend({}, default=_fake_default(args.policy))
         else:
             ans = args.answers if args.answers else os.path.join(args.out, "answers")
+            if os.path.exists(ans) and not os.path.isdir(ans):
+                raise ReplayError(f"--answers is not a directory: {ans}")
             backend = backends.FileBackend(Path(ans))
-        g = guard_mod.Guard.load(args.compiled, backend=backend, state_source=source)
+        g = guard_mod.Guard.load(build_dir, backend=backend, state_source=source)
         set_answers: dict = {}
         if args.backend == "fake" and args.policy in ("allow", "block"):
             try:
