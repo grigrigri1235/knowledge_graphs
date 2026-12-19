@@ -1,0 +1,21 @@
+\dochead{5. Stage 2: compile}
+
+% block 5.1 [S]
+Stage 2 is code only.
+It turns the drafts into the files the guard reads.
+Each rule becomes \code{action IMPLIES (condition)}.
+Each name in the condition is one \emph{fact}: the compiled form of an item, as the guard evaluates it.
+Code works out each fact's blocking value and the rules that use it.
+Each fact also lists the sentence ids its rules cite.
+The model wrote those ids in its draft.
+Code copies them.
+
+% block 5.2 [S]
+In the example, the baggage rule compiles to this form:
+
+\smallskip
+\hspace*{1.5em}\code{update\_reservation\_baggages IMPLIES (baggage\_update\_count\_correct)}
+
+\smallskip
+\noindent Its one fact has blocking value false.
+So a call with the wrong count of paid bags is blocked.

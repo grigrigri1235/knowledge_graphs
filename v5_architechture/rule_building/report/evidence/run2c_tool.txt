@@ -1,0 +1,26 @@
+/home/azureuser/venvs/tau-bench/lib/python3.12/site-packages/pydantic/_internal/_config.py:345: UserWarning: Valid config keys have changed in V2:
+* 'fields' has been removed
+  warnings.warn(message, UserWarning)
+conversation                                         acts  chk blk asks v5ev  yes unres  errors
+ours.p10_luna_train|airline/12/0                        8    8   0    0    0    0     0  -
+ours.p10_luna_train|airline/22/0                       11   11   0    0    0    0     0  -
+ours.p10_luna_train|airline/1/0                        14   14   0    3    3    3     0  -
+ours.p10_luna_train|airline/14/0                       12   12   0    2    2    2     0  -
+ours.p10_luna_train|airline/15/0                       15   15   0    4    4    4     0  -
+ours.p10_luna_train|airline/5/0                        15   15   1    6    6    6     0  -
+ours.p10_luna_train|airline/7/0                        17   17   1    2    4    2     0  -
+stage_a.luna.tgr_frozen|retail/4/0                      6    6   2    5    6    4     0  -
+stage_a.luna.tgr_frozen|retail/0/0                      7    7   2    6    7    5     0  -
+stage_a.luna.tgr_frozen|retail/8/0                     13   13   2   11   12   10     0  -
+stage_a.luna.tgr_frozen|retail/16/0                     8    8   2    6    7    5     0  -
+stage_a.luna.tgr_frozen|retail/12/0                    20   20   5   16   20   15     0  -
+stage_a.luna.tgr_frozen|retail/28/0                    11   11   2   10   11    9     0  -
+stage_a.luna.tgr_frozen|retail/36/0                    16   16   3   14   16   13     0  -
+fake backend: ['tracker.questions.questions.FakeBackend'] fake calls: 85 | network events: 0 | judge calls: {}
+v5 ask branches: {'yes': 78, 'empty_window': 13, 'no': 7} | quote_ok calls: 78
+state source: ['rebuilt'] | workarounds: none
+PASS  arm loads the files
+PASS  every action checked
+PASS  a rule fires
+PASS  a question asked (window rule)
+PASS  zero paid calls

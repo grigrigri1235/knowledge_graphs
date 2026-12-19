@@ -1,0 +1,54 @@
+# Fixes to [S] blocks after review_full_r1 (for the short builder)
+
+Each line is `block id: old -> new`. "(not in short)" means the old sentence was not found word for word in `short/` when this list was made; the short text likely words it another way, so apply the idea. "(full-only tail)" means the sentence sits in the full-only part of an [S] block.
+
+## Shared figures (already changed, nothing to copy)
+- `fig/oslice.tex` (block 3.2): the reservation rows `total_baggages` and `nonfree_baggages` are gone (covered by "other fields"). The tool row `payment_id` is grey, with "not read by this rule". The figure now matches the text: three arguments, three reservation fields, one user field.
+- `fig/window.tex` is full-only: legend cut to "id: a message that names the pending call's id (step 3)", a line explains the pale boxes, "padded one back" became "from one message before the ... mention".
+
+## Block changes
+
+- 1.1: (new sentence after "...how many checked bags fly free.") -> A \emph{domain} is one such policy with its database and tools, such as an airline's.
+- 1.1: A \emph{guard} is code that checks each agent step before it runs and can block it. -> A \emph{guard} is code that checks each agent step before it runs. It can block the step.
+- 2.1: The pipeline runs in six \emph{stages}. A stage is one step of the pipeline: the tagger, Stage 0, the splitter, Stage 1, Stage 2 and the guard. The guard is also called Stage 3. -> The pipeline runs in six \emph{stages}: the tagger, Stage 0, the splitter, Stage 1, Stage 2 and the guard. Four of them carry a number. The guard is Stage 3. (not in short)
+- 2.2: v4's validators check them. -> The file validators carried over from v4 check them. One build, from the tagger to the rule files, is a \emph{run}. The run also writes a \emph{log}, with one line per event worth noting. The \emph{run summary} is one more file, with the run's counts, lists and result. (not in short; the short uses "run summary" once, in 7.2)
+- 2.2: It reads stored data from the database as it is at the moment of the check. -> It reads the \emph{live database}: the database as it is at the moment of the check. (not in short; this is now the one definition of the live database)
+- 2.3: (new last sentence) -> Each LLM call goes through a \emph{backend}: the connection that sends the call and returns the model's answer.
+- 2.4: No real model wrote it. -> (deleted) (not in short)
+- 3.2: One fact in the slice does not come from structure: this call changes the reservation named in \code{reservation\_id}. An LLM call supplies that fact, and code checks it (described below). -> One link in the slice does not come from structure: this call changes the reservation named in \code{reservation\_id}. The tagger supplies that link. Code then checks it (see The tagger, below). (not in short)
+- 3.3: The test is either one expression or one yes/no question about the conversation (section~4). -> (deleted; 4.2 says it) (not in short)
+- 3.5: (new, after the definition of effect) -> An unclear tag gives an \emph{unknown effect}. So does an update or create tag that fails code's checks.
+- 4.1 (full-only tail): It carries the question-writing lessons learned with v4, with one made-up question as a worked example. -> It carries rules for writing a good question, with one made-up question as an example.
+- 4.2: The prompt asks the model to add a question only when code cannot know the fact from O. -> ... cannot know the answer from O. ("fact" is kept for its section-5 sense)
+- 4.2: Its reason: a question costs a model call at every check, and it can be wrong. -> Its reason: a question costs a model call at every check. It can also be wrong.
+- 4.2: When it is true, the item takes a set value, its \emph{skip value}, and no question is asked. -> When it is true, the item takes a set value, its \emph{skip value}. No question is asked then. (not in short)
+- 4.2: The prompt asks the model to use a skip only for a fact that code can decide. -> ... only for a case that code can decide. (not in short)
+- 4.2: A subtype entry in a draft names its parent and exactly one test. The test is a code expression or a question item. -> A subtype's test is a code expression or a question item. (not in short)
+- 4.2 (full-only tail, table): (see Exceptions below) -> (see Exceptions, below). derived_from: code computes it (see Checks below). -> derived_from: code replaces it with its own list (section~3).
+- 4.2 (full-only tail): Every rule and every added part cites at least one sentence id, and only ids of this chunk. -> Every rule and every added part cites at least one sentence id. Each id must be from this chunk.
+- 4.2 (full-only tail): It is new to O, it is not a tool name, and it is used once in the draft. -> It must be new to O and not a tool name. The draft adds it only once.
+- 4.3: Its body is one table of free bags per passenger, and it returns the cell for the tier and the cabin. -> Its body is one table of free bags per passenger. It returns the cell for the tier and the cabin. (not in short)
+- 4.10 (full-only tail): So the run stops as pending, as it does for a missing answer. -> So the run stops with status ``pending at'' the chunk, as it does for a missing answer.
+- 5.2: layout only. The box is now unbreakable: `{\tcbset{v5base/.append style={unbreakable}}% \begin{v5box} ... \end{v5box}}`.
+- 6.1: Code items read the \emph{live DB}: the database as it is at the moment of the check. They also read the pending call's arguments and the messages so far. -> Code items read the live database, the pending call's arguments and the messages so far. A question item is answered by an LLM at each check. The LLM gets the question, the pending action and a slice of the conversation. It answers yes or no. The \emph{window} is that slice. Code picks it by matching ids, not the LLM. (MOVED here from the start of 6.3, so the terms exist before the run-time figure)
+- 6.2: (new opening, before the figure) -> In the worked example, the bag-update call raises two checks. Rule C3.r5 is code only. Question K2 is the compiled form of the question item of rule C1.r6 (section~4). It asks: did the user confirm the listed changes? (the last two sentences MOVED up from the end of 6.2; the figure now comes after them. In the full version the figure is a float `\begin{figure}[b]`.)
+- 6.2: The figure shows the worked example at the bag-update call. The saved conversation, shortened, is on the left. The guard is on the right. -> (deleted) (not in short)
+- 6.2: ... 3 checked bags, a new passenger and an upgrade to economy. -> ... 3 checked bags, a change of passenger and an upgrade to economy. (matches the figure: "change the passenger to me")
+- 6.2: Rule C3.r5 needs no LLM. Code reads the database at the moment of the bag-update call. The right lane of the figure shows the arithmetic. -> (deleted; "Rule C3.r5 is code only" is now in the opening)
+- 6.2: The call says 0 paid bags. The rule expects 1. So the fact is false. The guard blocks the call. -> The call says 0 paid bags. The rule gives 1, so the guard blocks the call.
+- 6.3: A question item is answered at run time by an LLM. ... Code picks it by matching ids, not the LLM. -> (moved to 6.1, see above)
+- 6.3: Code searches the recent messages for the ids the pending call works on, such as a reservation number. -> To build a window, code searches the recent messages for the ids the pending call works on, such as a reservation number.
+- 7.1 box: \textbf{Three kinds of statement.} Each rule in this section is one of them. -> \textbf{Four kinds of statement.} Each item in the four lists below is one of them. New second bullet: \item \textbf{Code lets it pass.} By design, code does not force the blocking value. The box is now unbreakable (same wrapper as 5.2).
+- 7.1: \item At build time, ... A fault tied to no single part loses the whole chunk. The table below gives each case. -> ... A fault tied to no single part loses the whole chunk (table below).
+- 7.1: \item A backend or network error stops the build or the Stage~1 run. It never counts as a drop. -> ... the Stage~1 run (sections 3 and 4). It never counts as a drop.
+- 7.1: \item On the empty database, a read that needs a record takes the blocking value. A load error other than a missing environment package stops the run (section~6). -> \item On the empty database (section~6), a read that needs a record takes the blocking value. (the load-error sentence now lives only in 6.7; the short has no 6.7, so the short may keep its old wording)
+- 7.1: \item An empty window gets no call and answers ``no'' (section~6). This blocks only when ``yes'' allows. -> \item An empty window answers ``no'' (section~6). This blocks only when ``yes'' allows.
+- 7.1 (full-only bullets; do not copy): each group sits between `% full-only below (was block 7.5 [F]; cut for the short version)` and `% end full-only`. Everything outside those markers, including the seven-holes table, stays in the short. block 7.5's three safeguards now sit as bullets in "What code checks" (bad skip, unknown-effect target row, missing stored allow value) and in "What code lets pass" (unknown-effect floor). Block 7.5 keeps only its marker comment.
+- 8.1: Claude Sonnet 5.5 stood in for the extraction model, gpt-5.3-codex. It wrote the model's answers into files. The pipeline read those files in place of model calls. This is the \emph{stand-in}. A \emph{fake backend} answered the run-time questions. It is code that gives set answers, with no model behind it. The worked example comes from one stand-in run on the airline policy. -> Claude Sonnet 5.5 played the extraction model, gpt-5.3-codex, by writing its answers into files. A \emph{fake backend}, code with set answers, answered the run-time questions. (the term "stand-in" is no longer used anywhere)
+- 9.1: The table sets the two designs side by side, part by part. -> (deleted; the section starts with the table) (not in short)
+- 9.1 table: DB reads -> Database reads
+- 9.2: Two parts stay from v4. The rule form \code{action IMPLIES condition} is unchanged. -> The rule form \code{action IMPLIES condition} is v4's. (not in short)
+- 9.2: But v5 widens its expression engine. The expression engine gains arithmetic (...) and the functions min, max, abs, round and exists. A final value that is not True or False takes the blocking value. A missing record passed to a helper blocks. The decided checks of section 4 change the same engine, ... The proof gate of section 8 fails if any of these changes alters a v4 result. -> But v5 changes its expression engine: it adds arithmetic, a few functions and the check-time rules of section~4. A proof gate (section~8) fails if any change alters a v4 result. (not in short)
+
+## Outside any block
+- `report_full.tex`: the "Sections:" line now uses the exact heading names. `\bottomfraction` set to 0.8 so the run-time figure can sit at a page bottom.

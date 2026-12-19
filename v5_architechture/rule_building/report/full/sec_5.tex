@@ -1,0 +1,82 @@
+\dochead{5. Stage 2: compile}
+
+% block 5.1 [S]
+Stage 2 turns the drafts into four files for the guard: the rules, the facts, the questions and the rule table.
+
+Each rule becomes \code{action IMPLIES (condition)}.
+A \emph{fact} is the compiled form of an item, as the guard evaluates it.
+Each name in the condition is one fact.
+A code item's fact holds its expression.
+A question item becomes a fact plus an entry in the question file.
+A fact's value comes from its \emph{fact parts}.
+Its \code{combine} field says how.
+When the row a fact reads is missing, the fact takes its \emph{missing-row value}.
+
+Each fact also lists its blocking value, its rules and the sentence ids those rules cite.
+The \emph{rule table} holds the same three for every fact.
+Code fills the blocking value, the rules and the missing-row value.
+The model wrote the sentence ids in its draft.
+Code copies them.
+Code works out the blocking values from the compiled rules.
+It sets each missing-row value to the blocking value.
+
+% block 5.2 [S]
+\begin{figure}[H]
+{\tcbset{v5base/.append style={unbreakable}}%
+\begin{v5box}
+\textbf{The baggage rule as the guard reads it}, as compiled in the test.
+
+\textbf{The rule}, in the rule file:\\
+\code{update\_reservation\_baggages IMPLIES}\\
+\code{\ \ (baggage\_update\_count\_correct)}
+
+\textbf{Fact} \code{baggage\_update\_count\_correct}, in the fact file:
+
+\begin{tabularx}{\linewidth}{@{}L{4.6cm}Y L{2.0cm}@{}}
+\toprule
+\hd{Field} & \hd{Value} & \hd{Written by} \\
+\midrule
+fact part a & Read from the database. Its expression is the code item's expression from section 4. & model \\
+combine & a: the fact is the value of fact part a. & code \\
+blocking value & false & code \\
+missing-row value & false & code \\
+sentences & the ids of the three baggage sentences & model, copied by code \\
+rules & the guard's number for this rule & code \\
+\bottomrule
+\end{tabularx}
+
+\textbf{Rule table:} the fact blocks when it is false.
+\end{v5box}}
+\end{figure}
+
+% block 5.3 [F]
+\textbf{Rule ids.}
+The guard files give each rule an \emph{integer id}, from ``1'' to ``n'', written as a digit string.
+Reason: the guard sorts rule ids as integers and joins them as text.
+Each rule also keeps its \emph{readable id}: the chunk id, then the model's local id.
+A map at the top of the rule file links each integer id to its readable id.
+
+\textbf{Stubs.}
+A stub compiles to a fact with one fact part.
+That part always gives the blocking value.
+A fact whose expression reaches a stub, at any depth, compiles as a stub whole.
+
+\textbf{Exceptions.}
+Stage~2 rewrites the condition of each exception's parent rule to this:\par\nopagebreak[4]\smallskip
+\code{(parent condition) OR (subtype AND (exception condition))}
+
+The exception rule is then not a rule of its own.
+A rule with no \code{exception\_of} link stays a plain rule.
+The exception condition can be \code{TRUE}, when the subtype alone is the exception.
+% example: draft format spec, Example 1 (rules r1 and r5)
+For example, take a made-up library domain.
+A parent with condition \code{under\_renewal\_limit} and a staff exception with condition \code{TRUE} become this:
+
+\code{(under\_renewal\_limit) OR (staff\_member AND (TRUE))}
+
+In this form, an exception waives the parent's whole condition for its subtype.
+So the prompt asks the model for one policy constraint per rule.
+Then an exception waives only the constraint it names.
+
+Stage~2 checks the sentence ids of every rule, exceptions included, before it rewrites the parents.
+So an exception that cites a sentence that does not exist, such as S99, is an error.

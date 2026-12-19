@@ -1,0 +1,186 @@
+\dochead{6. Stage 3: the guard at run time}
+
+% block 6.1 [S]
+At each check, the guard looks up the rules whose action is the pending step's action.
+
+Code items read the live database, the pending call's arguments and the messages so far.
+For a question item, an LLM gets the question, the pending action and a \emph{window}: a slice of the conversation.
+It answers yes, no or unclear.
+A yes must carry a quote from the conversation.
+Code picks the window by matching ids, not the LLM.
+
+% block 6.2 [S]
+In the worked example, the bag-update call raises two checks.
+The baggage rule is code only.
+The confirmation rule needs an LLM call for its question item, the \emph{confirmation question}.
+The figure shows the conversation and both checks.
+
+The baggage rule blocks the call.
+The block rests on the cabin stored in the database.
+Earlier, the agent made a call to change the cabin to economy.
+The stored cabin still shows basic economy.
+If the change had taken effect, a gold member in economy would have 3 free bags.
+Then 0 paid bags would be right.
+
+\begin{figure}[H]
+\input{fig/runtime}
+\end{figure}
+
+% block 6.3 [S]
+The confirmation question needs a window.
+To find the window, code searches the recent messages for the \emph{match ids}: the ids the pending call works on, such as a reservation number.
+
+% block 6.4 [F]
+The \emph{floor} is the point in the conversation that the window never reaches back past.
+It is a successful earlier call, picked by step~1 below.
+Reason: a yes said before the floor lies outside the window.
+So one yes never approves two calls.
+% not-in-sheet: the mechanism "an earlier approval counts again" (review row P12-21)
+A call of a read tool never sets the floor.
+So if the tagger took a write for a read, an earlier yes could count again.
+That is why code counts every doubt about a tag as a write (section~3).
+
+% block 6.5 [F]
+% layout: keep the heading with its table
+\par\penalty-100\begingroup\dimen0=12\baselineskip\dimen2=\pagegoal\advance\dimen2-\pagetotal\ifdim\dimen0>\dimen2 \ifdim\dimen2>0pt \vfil\fi\break\fi\endgroup
+\textbf{The window rule, step by step.}
+Code runs these six steps for each question at each check.
+The floor and the match ids depend on the kind of the pending action.
+
+\begin{xltabular}{\linewidth}{@{}L{2.9cm}Y Y@{}}
+\toprule
+\hd{Pending action} & \hd{Floor: the last successful earlier call that \ldots} & \hd{Match ids} \\
+\midrule
+\endhead
+Update & is of the same tool, with the pending target id in its own target argument. & The target id. \\
+Create & is of the same tool, with any arguments. & The values of the other arguments that refer to a type. The owner argument (section~3) is left out. \\
+Write with unknown effect & is of the same tool, with any arguments. & The value of every non-list argument that refers to a type, the owner argument included. \\
+Read & is a write of any tool, with one of the match ids in an argument that refers to a type. & The value of every argument that refers to a type. \\
+Reply & is as for a read. & The known ids found in the reply text. An id is known when an earlier executed call passed it in an argument that refers to a type. \\
+\bottomrule
+\end{xltabular}
+
+\begin{enumerate}
+\item \textbf{Floor.}
+Code finds the floor by the table.
+A failed call never sets the floor.
+A call counts as done unless its output text starts with ``Error'' or ``Unknown action''.
+An output that is not text counts as done.
+An update with no usable target value takes the same-tool floor, as a create does.
+A past call of the same tool with no target value counts as a match.
+When no call fits, there is no floor.
+For a read or a reply, code finds the match ids first, because the floor needs them.
+
+\item \textbf{Last 8 messages.}
+Code takes the last 8 user and agent messages after the floor.
+Tool calls and tool outputs are removed.
+With no floor, it takes the last 8 messages of the whole conversation.
+
+\item \textbf{Match ids.}
+Code takes the match ids from the pending call, by the table.
+A match id is ignored when one of three tests holds.
+It is shorter than 4 characters.
+Or it has letters only (no digit, ``\_'' or ``-'') and is not all upper case.
+Or it is in the system's word list, when the machine has one.
+So ``refund'' and ``Premium'' count as words.
+But ``ABCDEF'', ``BK7731'' and ``mia\_li\_3468'' count as ids.
+With no word list, the first two tests alone decide.
+A message \emph{mentions} a match id when it holds the id as a whole token, case ignored.
+Whole token means no letter, digit or ``\_'' right before or after the id.
+Punctuation such as ``\#'' or ``-'' next to it is fine.
+Code matches no other values.
+It never matches loosely.
+
+\item \textbf{Start.}
+Code finds the latest mention in these 8 messages.
+A user message that mentions a match id counts by itself.
+An agent message counts only when a user message comes after it.
+So agent messages after the last user message never set a start.
+The window starts one user or agent message before the latest mention.
+It runs from there to the last message before the pending step.
+That one extra message never comes from before the floor.
+
+\item \textbf{Retry window.}
+Code also makes a second window from the earliest mention, with one extra message before it in the same way.
+It exists only when it differs from the first window.
+The question rules below say when it is used.
+
+\item \textbf{Fallback.}
+With no mention, code uses the \emph{fallback window}: the last agent message and the last 2 user turns.
+There is no retry window then.
+\end{enumerate}
+
+The figure below shows the window rule in three cases.
+Panel 3 is the example.
+
+\begin{figure}[H]
+\input{fig/window}
+\end{figure}
+
+% block 6.6 [F]
+\textbf{Key arguments.}
+The question shows only the action's name and the item's key arguments (section~4).
+Reason: a question that shows the whole call can make the LLM read a detail of it as a change.
+For a reply, the question shows the reply text.
+It does not list earlier writes on the same row.
+The confirmation question names no key arguments.
+So it shows only the action's name.
+
+\textbf{Merged retry.}
+A question gets at most 2 LLM calls per check.
+Call 1 uses the item's question, its \code{ask} field (section~4), on the first window.
+Call 2 is the \emph{merged retry}.
+It uses a wider window, the item's shorter second wording (its \code{second} field), or both.
+Reason: one call alone blocks too often on unclear answers.
+An answer is \emph{unresolved} when it is unclear, fails the quote check (below), or is not a valid answer.
+
+\begin{xltabular}{\linewidth}{@{}L{2.5cm}L{1.9cm}L{4.0cm}Y@{}}
+\toprule
+\hd{Call 1 gives} & \hd{Retry window} & \hd{Call 2} & \hd{Answer} \\
+\midrule
+\endhead
+yes, quote passes & exists or none & none & yes \\
+no & none & none & no \\
+no & exists & \code{ask}, retry window & yes if call 2 gives a yes whose quote passes. Otherwise no, a failed quote included. \\
+unresolved & exists & \code{second}, retry window & call 2's yes or no. Unresolved goes to \code{on\_unclear}. \\
+unresolved & none & \code{second}, first window & as the row above \\
+\bottomrule
+\end{xltabular}
+
+With \code{on\_unclear} set to block, the fact takes the blocking value.
+With allow, the fact takes its stored allow value: the value that differs from its blocking value.
+The guard logs every such allow.
+Section 7 covers a fact with no stored allow value.
+
+\textbf{Quote check.}
+The quote of a yes must appear word for word inside one message of the item's speaker (section~4), in the window that call read.
+A quote from the wrong speaker fails.
+If a speaker value other than user, agent or either reaches the guard, every quote fails.
+For a reply step, the pending reply counts as an agent message.
+A quote that is only a speaker label, such as ``user'', fails.
+
+\textbf{Empty window.}
+When the window holds no message, code makes no call.
+The answer is ``no''.
+The guard logs the check as an empty window.
+\code{on\_unclear} does not apply.
+
+\textbf{Set answers.}
+When code gives set answers in place of the model at run time (section~8), those answers carry no quote.
+So the quote check does not apply to them.
+A NOT around the question does not flip a set answer.
+So a saved block still blocks.
+
+% block 6.7 [F]
+\textbf{Where the live database comes from.}
+Online, the guard reads the environment's own database.
+The environment is the program that holds the domain's database and runs its tools.
+
+Offline, the guard checks a saved conversation.
+Code recreates the database by replaying the saved conversation's tool calls with the environment's own tool code.
+
+A domain with no environment package gets an empty database.
+``No package'' means the domain's environment folder does not exist.
+The guard then holds only the objects shown in the messages.
+Any other load error stops the guard with an error.
+A missing file inside an existing environment package is such an error.

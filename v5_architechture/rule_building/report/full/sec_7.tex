@@ -1,0 +1,199 @@
+\Needspace{20\baselineskip}
+\dochead{7. When something fails}
+
+% block 7.1 [S]
+v5 fails closed where code can see the fault.
+Some faults sit in what the model writes.
+Code cannot see all of those.
+
+{\tcbset{v5base/.append style={unbreakable}}%
+\begin{v5box}
+\textbf{Four kinds of statement.} Each point in the four lists below is one of them.
+\begin{itemize}
+\item \textbf{Code checks.} The fault takes the blocking value, stops the build, or fails the build at its end.
+\item \textbf{Code lets it pass.} By design, code does not force the blocking value.
+\item \textbf{The prompt asks.} The prompt asks the model to write in a certain way. No code stops a mistake.
+\item \textbf{Stays open.} The model can write a fault that lets a step through. No code stops it.
+\end{itemize}
+\end{v5box}}
+
+\textbf{What code checks.}
+\begin{itemize}
+\item In the build, a broken draft part becomes a stub or is dropped. A fault tied to no single part loses the whole chunk (table below).
+\item A backend or network error stops the build (sections 3 and 4). It never counts as a drop.
+\item At run time, a fault in an expression or a helper gives the blocking value. Examples: a missing record, a missing field read with \code{x[\textquotesingle k\textquotesingle]}, arithmetic on \code{None}, division by zero, a helper that raises. Section~4 lists every case.
+\item A question fact blocks when no backend is set up to answer questions. A missing \code{on\_unclear} setting counts as block. So does a bad one (table below).
+\item On the empty database (section~6), a read that needs a record takes the blocking value.
+\item Gates at the end of the build fail it on too many stubs, a dropped rule or a lost sentence (the last two are defined below). The end of this section gives the gates.
+% full-only below (was block 7.5 [F]; cut for the short version)
+\item A skip that fails its check never loosens a rule (section~4).
+\item For a write tool with unknown effect, code does not know which row the call changes. So every fact that needs to know this takes the blocking value.
+\item A question can have no stored allow value (section~6). Its uses may disagree on which answer allows. Or the allowing answer may not be known. Then an unclear answer blocks, even with \code{on\_unclear} set to allow. Any error on this path gives the blocking value.
+% end full-only
+\end{itemize}
+
+\textbf{What code lets pass, by design.}
+\begin{itemize}
+\item An empty window answers ``no'' (section~6). This blocks only when ``yes'' allows.
+\item \code{.get} on an absent key gives a plain \code{None}. So \code{x.get(\textquotesingle m\textquotesingle) != \textquotesingle gold\textquotesingle} is True when \code{m} is absent.
+\item A wording fault or a field fault in a draft. Code warns or sets a fixed default (table below).
+% full-only below (was block 7.5 [F]; cut for the short version)
+\item A write with unknown effect takes its floor from the last call of the same tool, with any arguments (section~6). That call is never earlier than the one an update would use. So when ``yes'' allows, the guard over-blocks. When ``no'' allows, a later floor can cut a refusal out of the window. The step then goes through.
+% end full-only
+\end{itemize}
+
+\textbf{What the prompt asks.}
+For a fault that comes only from what the model writes, code adds no default or override.
+The prompt asks the model to avoid the fault instead.
+The aim is that what the model writes by default blocks.
+Two prompt lines belong here.
+The others sit in sections 3 to 5, next to what they cover.
+The table below gives the prompt line for each fault that stays open.
+\begin{itemize}
+\item The prompt asks the model to word every question so that ``yes'' allows. It asks for no NOT on a question item in a rule. It also asks for no \code{not q} inside a code item, where \code{q} is a question item. The confirmation question of the example is worded this way: a ``yes'' lets the bag update through.
+\item The prompt asks that a skip never name a question item, directly or through a code item.
+\end{itemize}
+
+\textbf{What stays open.}
+Seven faults in LLM output still get past every code check.
+A prompt line lowers the chance of each one.
+It does not rule it out.
+Six come from Stage~1 drafts.
+Row~2 comes from the tagger.
+
+% CV list 3. Build checks for rows 3 and 4 are held for the user; not part of this design.
+% not-in-sheet: row 2 'then' cell is derived from the window rule (sheet 6.4-6.5, steps 1 and 3: an update's floor and key follow its target argument).
+\begin{xltabular}{\linewidth}{@{}L{0.4cm}L{4.6cm}Y L{4.1cm}@{}}
+\toprule
+ & \hd{When the model writes} & \hd{Then} & \hd{The prompt asks} \\
+\midrule
+\endhead
+1 & NOT on a question item in a rule, or \code{not q} in a code item & An empty window, a refusal before the floor, or an unquoted ``no'' lets the step through. & As above. \\
+2 & A tag whose target argument is wrong, with a target type that fits that wrong argument & Code accepts the update. The floor and the match ids then follow the wrong argument. & See section~3 (the target type). \\
+3 & An argument element read with \code{.get} and a wrong key & The item is always False. & Read argument elements with \code{x[\textquotesingle k\textquotesingle]}. \\
+4 & A wrong tool name inside \code{events()} & The list is always empty. & Use O's log-event item. A raw name must be an O action name. \\
+5 & A helper that catches its own error and returns a default & The guard never sees the error. The default decides. & Do not catch errors in a helper. A raised error already blocks. \\
+6 & \code{<} on two texts, or \code{sum} over bools & \code{<} compares letters. A bool counts as 1 or 0. Nothing raises. The first needs a domain that stores numbers as text. & The prompt's language section states both facts. \\
+7 & \code{date(x) == today} & Always False. \code{date()} gives midnight. \code{today} has a clock time. & The prompt's language section states this fact. \\
+\bottomrule
+\end{xltabular}
+
+% block 7.2 [S]
+% Short version only. The full version replaces this block with 7.3, so it is switched off here.
+% CHECK: compare each row with the code once the drop gate (exit 6) is built.
+\iffalse
+A \emph{dropped rule} is a rule that failed code's checks and was removed.
+It no longer checks its action.
+A \emph{lost chunk} is a chunk whose draft has a fault tied to no single part.
+Its whole draft is dropped.
+Its sentences are listed.
+
+\begin{tabularx}{\linewidth}{@{}L{4.4cm}Y@{}}
+\toprule
+\hd{Failure} & \hd{What happens} \\
+\midrule
+Broken item & It becomes a stub. \\
+Rule that reads a stub & Kept, so it blocks. A rule on the reply action is dropped and listed instead. \\
+Unknown tool effect & Code does not know which row the call changes. So every fact that needs to know this takes the blocking value. Its floor is the last successful call of the same tool, with any arguments (section~6). \\
+Fault at run time, such as a missing record & Blocking value. An empty window answers ``no''. \\
+Broken rule & Dropped and listed. The build fails. \\
+Fault tied to no single part & The chunk is lost. Its sentences are listed. The build fails. \\
+\bottomrule
+\end{tabularx}
+\fi
+
+% block 7.3 [F]
+\textbf{What happens to a failed draft part.}
+A \emph{dropped rule} is a rule that failed code's checks and was removed.
+It no longer checks its action.
+A \emph{lost chunk} is a chunk whose draft has a fault tied to no single part.
+Its whole draft is dropped.
+Its sentences are listed as \emph{lost sentences}.
+``Listed'' means the drop appears in the build summary.
+The \emph{stub rate} is the number of stubbed items over the number of items and subtypes the drafts added, in percent.
+The last column says whether the part fails the build, through a gate at its end (Gates and reports, below).
+
+% CHECK: compare the last column with the code once the drop gate (exit 6) is built.
+\begin{xltabular}{\linewidth}{@{}L{4.3cm}Y L{3.0cm}@{}}
+\toprule
+\hd{Failed part} & \hd{What happens} & \hd{Fails the build?} \\
+\midrule
+\endhead
+Wording fault: the second wording is not shorter than the first, or not different & Warning. The part is kept. & No. \\
+Field fault: a bad speaker or \code{on\_unclear} value & Logged. The speaker becomes user. \code{on\_unclear} becomes block. & No. \\
+Field fault: a name already in O & Logged. The draft's copy is dropped. & No. \\
+Field fault: a name given twice in the draft & Logged. The first copy is kept. & No. \\
+Bad key arguments & The item becomes a stub. Reason: an empty default would reuse one answer for every call. That fails open. & Counts toward the stub rate. \\
+Broken item or subtype: it fails the formula checker or the field check, or its question text holds a \code{\{placeholder\}} & It becomes a stub. & Counts toward the stub rate. \\
+Rule that reads a stub & Kept. It blocks its action. & No. \\
+Rule on the reply action that reads a stub, found in Stage~1 or Stage~2 & Dropped and listed, because a stub would block every reply. A Stage~2 drop has the reason ``respond rule names a Stage 2 stub''. & Yes, under its own reason. \\
+Broken rule & Dropped and listed. & Yes. \\
+Broken helper & Dropped and listed. Items that call it become stubs. & Not a rule drop. Its callers count toward the stub rate. \\
+Fault tied to no single part, such as an answer that is not JSON & The chunk is lost. Its sentences are listed. The Stage~1 status is ``incomplete''. & Yes. \\
+\bottomrule
+\end{xltabular}
+
+Four cases are not in the table.
+\begin{itemize}
+\item A dropped exception rule leaves its parent rule in force.
+\item A part with no usable name (not lower case, or a tool's name) is dropped with no stub.
+\item A stub can still fail in a later round (section~4). It then stays a stub. The rules that read it stay too.
+\item An empty answer is never a lost chunk (section~4).
+\end{itemize}
+
+For the example: if the helper that gives free bags per passenger were dropped, the baggage code item would become a stub.
+The baggage rule would stay.
+So every bag-update call would block.
+
+% block 7.4 [S]
+% CHECK: compare with the code once the drop gate (exit 6) is built.
+\textbf{What a person has to read.}
+A person has to look at each dropped rule and each lost chunk.
+
+A rule the model never wrote raises no drop.
+Code cannot see it.
+Its sentences show up as uncited only when no other kept rule cites them (Gates and reports, below).
+Otherwise nothing shows it.
+
+% block 7.5 [F]
+% Moved: its three safeguards (bad skip, unknown-effect window, missing allow value) are the full-only bullets in the lists of 7.1.
+
+% block 7.6 [F]
+% CHECK: compare with the code once the drop gate (exit 6) is built.
+\textbf{Gates and reports.}
+The gates run when the build reaches its end.
+A gate fails the build.
+A failed build still writes all its files.
+It exits with the code below.
+A build that stops early, such as on a backend error, never reaches the gates.
+
+\noindent\begin{tabularx}{\linewidth}{@{}L{1.0cm}Y@{}}
+\toprule
+\hd{Exit} & \hd{The build ends this way when} \\
+\midrule
+0 & No gate below fires. \\
+1 & The validators carried over from v4 report a problem in the compiled files. \\
+5 & The stub rate is above the limit. The build prints \code{STUB RATE x\% above limit y\%}. \\
+6 & A rule is dropped, a sentence is lost, the Stage~1 status is not ``complete'', or the build has 0 rules. \\
+\bottomrule
+\end{tabularx}
+
+\begin{itemize}
+\item Stage~2 stubs count toward the stub rate. Its limit is 10\% unless the build is given another one.
+% not-in-sheet: 'is refused' from review ticket W1-N item 3 (sheet: a NaN limit must not turn the gate off)
+\item The gate compares the exact rate, not a rounded one. A rate exactly at the limit passes. A limit that is not a number is refused, so it never turns the gate off.
+\item The drop gate reads the list of dropped rules and the count of rule drops. So a rule dropped inside a chunk that is later lost still fails the build.
+\item When several gates fire, the higher code wins: 6 over 5, 5 over 1.
+\item The build summary's \code{failed} is true for exit 1, 5 and 6. The build summary lists \code{exit\_code} and every reason.
+\item A build first deletes the old O, rule list, compiled files and build summary. So a build that fails never leaves an old pass behind.
+\end{itemize}
+
+Five more reports go into the build summary.
+A report by itself never fails the build.
+\begin{itemize}
+\item \textbf{Dropped rules} (\code{dropped\_rules}): each with its id, action, sentences, reason and problems. The build prints one \code{DROPPED RULE} line per drop.
+\item \textbf{Rules that reach a stub}: their share of all rules.
+\item \textbf{Uncited sentences}: an \emph{uncited sentence} is a policy sentence that no kept rule cites. The report lists their ids per chunk. A sentence cited only by an exception rule counts as cited. Code cannot tell a sentence that only describes from a missed rule. So a person sorts them.
+\item \textbf{Unknown-effect tools}: the write tools whose effect is unknown.
+\item \textbf{Unchecked reads}: the number of reads the field check could not type (section~4).
+\end{itemize}

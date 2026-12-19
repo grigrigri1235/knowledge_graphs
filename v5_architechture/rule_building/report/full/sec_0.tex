@@ -1,0 +1,11 @@
+% block 0.1 [S]
+\doctitle{v5: building an agent guard's rules from the policy, with no hand work per domain}{18 December 2026. Full version. Status: this report describes the decided design. Some of the decided design is not yet in the code at commit \code{179957e}. The pipeline is built for gpt-5.3-codex. That model has not run it yet.}
+
+% block 0.2 [S]
+\begin{v5box}
+\textbf{Point.} v5 turns a written policy into rules that a guard checks before each step of an LLM agent, with no hand work per domain.
+The model writes those rules only in the terms of a map that code built first from the database and the tool schemas.
+When code finds a broken test inside a rule, it blocks the steps that need that test.
+When the fault is larger, such as a broken rule, the guard uses none of the rules.
+Seven faults in LLM output still get past every code check (section 7).
+\end{v5box}

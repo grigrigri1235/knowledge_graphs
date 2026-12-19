@@ -1,0 +1,25 @@
+\dochead{8. What has run}
+
+% block 8.1 [S]
+In the test on the airline policy, Claude Sonnet 5.5 stood in for gpt-5.3-codex.
+It wrote the answers of the tagger and Stage~1 into files.
+A \emph{fake backend}, code with set answers, answered the run-time questions.
+
+% block 8.2 [F]
+Four kinds of check test the code.
+None of them measures rule quality.
+
+% not-in-sheet: no-v4-data row, 'even one that the code catches' and the three live checks (decisions.md build log 2-B6)
+% not-in-sheet: smoke row, which drops count (scripts/v5_smoke.py docstring and its drop filter: every drop record except 'no rule here'; stubs are drop records)
+\begin{xltabular}{\linewidth}{@{}L{2.5cm}>{\hsize=1.2\hsize}Y>{\hsize=0.8\hsize}Y@{}}
+\toprule
+\hd{Check} & \hd{What it runs} & \hd{It fails when} \\
+\midrule
+\endhead
+Unit tests & Each piece of code on small fixed inputs: the splitter, the tagger, Stage~0, the draft checks, the helper checks, Stage~1, Stage~2, the window rule, the question flow, the formula language, the guard, and the prompt's language section against the formula checker's tables. & A piece of code gives a result other than the one the test expects. \\
+Proof gates & v4's checks on saved conversations, against a stored baseline. They run after each change to a v4 file. & Any v4 result row differs from the baseline. \\
+No-v4-data test & A made-up library domain, from Stage~0 to the guard, online and offline. A check makes every read of a v4 per-domain file or hand-made table raise an error. & Any such read happens, even one that the code catches. It also fails unless a plain read is allowed, a bad write is blocked, and the question goes through the window rule. \\
+Smoke test & Ready-made drafts for the airline and retail policies, through Stage~0, Stage~1 and Stage~2, then the validators carried over from v4. No model call and no guard. & Any validator problem, or any drop or stub. It exits with code~1. A chunk with no ready-made draft gets a ``no rule here'' draft. That is not a drop. \\
+\bottomrule
+\end{xltabular}
+

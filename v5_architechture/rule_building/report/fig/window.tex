@@ -1,0 +1,63 @@
+% fig/window.tex (block 6.4, full version only): the window rule on a message timeline.
+% Strips 1 and 2 are schematic. Strip 3 is the example call (the confirmation question, check 11): no floor; window rebuilt from the rule.
+% Fragment: needs tikz with positioning, arrows.meta, calc.
+\begin{center}
+\begin{tikzpicture}[
+  every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  wmsg/.style={draw=black!55,fill=black!6,minimum width=1.15cm,minimum height=0.75cm,inner sep=1pt},
+  wold/.style={draw=black!25,fill=white,text=black!40,minimum width=1.15cm,minimum height=0.75cm,inner sep=1pt},
+  wcall/.style={draw=black!85,thick,fill=white,align=center,minimum width=1.3cm,minimum height=0.75cm,inner sep=2pt},
+  wpend/.style={draw=black!85,very thick,fill=black!12,align=center,minimum width=1.5cm,minimum height=0.75cm,inner xsep=5pt,inner ysep=2pt},
+  wid/.style={fill=v5amber!25,draw=v5amber,rounded corners=2pt,inner sep=1.5pt,anchor=south},
+  wtitle/.style={anchor=south west,font=\bfseries,color=black!70,inner sep=0pt},
+  wlab/.style={inner sep=1pt,align=left},
+  wwin/.style={v5amber,very thick},
+  wret/.style={v5amber,thick,dashed},
+]
+% ---------- strip 1: schematic, an update call with a floor ----------
+\node[wtitle] at (-0.6,1.95) {1. Schematic: a pending update call on one id};
+\node[wold] (p1) at (0,0) {agent};
+\node[wlab,anchor=south,color=black!45,align=center] at ($(p1.north)+(0,0.05)$) {never\\ read};
+\node[wcall] (f) at (1.4,0) {earlier\\ call};
+\draw[black!85,very thick] (2.2,-0.6)--(2.2,0.6);
+\node[wlab,anchor=north east,text width=2.6cm,align=right] at (2.1,-0.6) {\textbf{floor}: the last successful call of the same tool on the same id};
+\node[wold] (o1) at (2.95,0) {user};
+\node[wlab,anchor=south,color=black!45,align=center] at ($(o1.north)+(0.2,0.05)$) {not\\ searched};
+\foreach \r/\m [count=\i] in {agent/0,user/0,agent/1,user/0,agent/0,user/0,agent/1,user/0}{
+  \node[wmsg] (a\i) at ({4.25+(\i-1)*1.3},0) {\r};
+  \ifnum\m=1 \node[wid] at (a\i.north) {id}; \fi
+}
+\node[wpend] at (14.75,0) {pending\\ call};
+\draw[black!70,thick] ($(a1.north west)+(0,0.55)$)--++(0,0.2)-|($(a8.north east)+(0,0.55)$);
+\node[wlab,anchor=south] at ($(a1.north west)!0.5!(a8.north east)+(0,0.8)$) {the last 8 user and agent messages after the floor (tool calls left out)};
+\draw[wwin] ($(a6.south west)+(0,-0.15)$)--++(0,-0.25)-|($(a8.south east)+(0,-0.15)$);
+\node[wlab,anchor=north east,color=v5amber,text width=7.0cm,align=right] at ($(a8.south east)+(0,-0.5)$) {\textbf{window}: from one message before the latest mention, up to now};
+% ---------- strip 2: schematic, no mention ----------
+\node[wtitle] at (-0.6,-4.10) {2. Schematic: no message names the id};
+\node[wcall] (g) at (1.4,-5.05) {earlier\\ call};
+\draw[black!85,very thick] (2.2,-5.65)--(2.2,-4.45);
+\node[wlab,anchor=east] at (0.65,-5.05) {floor};
+\foreach \r [count=\i] in {agent,user,agent,user,agent,user,agent,user}{
+  \node[wmsg] (b\i) at ({4.25+(\i-1)*1.3},-5.05) {\r};
+}
+\node[wpend] at (14.75,-5.05) {pending\\ call};
+\draw[wwin] ($(b6.south west)+(0,-0.15)$)--++(0,-0.25)-|($(b8.south east)+(0,-0.15)$);
+\node[wlab,anchor=north east,color=v5amber,text width=9.2cm,align=right] at ($(b8.south east)+(0,-0.5)$) {\textbf{fallback window}: the last agent message and the last 2~user turns. There is no retry window.};
+% ---------- strip 3: the example call ----------
+\node[wtitle] at (-0.6,-7.85) {3. The example: the confirmation question at the bag-update call on FQ8APE};
+\foreach \r/\m [count=\i] in {user/0,agent/0,user/0,agent/1,user/0,agent/1,user/0}{
+  \node[wmsg] (c\i) at ({13.35-(7-\i)*1.3},-9.00) {\r};
+  \ifnum\m=1 \node[wid,font=\ttfamily\fontsize{11.5}{13}\selectfont] at (c\i.north) {FQ8APE}; \fi
+}
+\node[wpend] at (14.75,-9.00) {pending\\ call};
+\node[wlab,anchor=east,text width=4.0cm,align=right] at ($(c1.west)+(-0.25,0)$) {no earlier bag update on FQ8APE, so no floor};
+\draw[wwin] ($(c5.south west)+(0,-0.15)$)--++(0,-0.25)-|($(c7.south east)+(0,-0.15)$);
+\node[wlab,anchor=north east,color=v5amber] at ($(c7.south east)+(0,-0.5)$) {\textbf{window}, found by the window rule};
+\draw[wret] ($(c3.south west)+(0,-1.25)$)--++(0,-0.25)-|($(c7.south east)+(0,-1.25)$);
+\node[wlab,anchor=north east,color=v5amber] at ($(c7.south east)+(0,-1.6)$) {\textbf{retry window}, for call~2: from one message before the earliest mention};
+% ---------- key ----------
+\node[wlab,anchor=north west,text width=15.3cm] at (-0.6,-12.0) {%
+  \tikz[baseline=-0.6ex]\node[wid,anchor=center]{id}; a message that names the pending call's id (step~3).\\
+  Pale boxes: messages the rule does not read. One is before the floor. The other is older than the last 8 messages, so it is not searched.};
+\end{tikzpicture}
+\end{center}

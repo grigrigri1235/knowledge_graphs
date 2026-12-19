@@ -1,0 +1,128 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{../style/v5doc}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\tikzset{
+  wv/.style={draw=v5blue,rounded corners=3pt,fill=v5blue!12,align=center,minimum height=12mm,text width=3.3cm},
+  wq/.style={draw=v5amber,rounded corners=3pt,fill=v5amber!18,align=center,minimum height=12mm,text width=3.3cm},
+  arr/.style={-{Stealth[length=2.5mm]},thick,color=black!75},
+}
+\begin{document}
+\doctitle{P12 code-fix plan: for your approval}{Session 3, 2026-12-18. Based on the merged review of the P12 code.}
+
+\begin{v5box}
+\textbf{Point.} 15 reviewers read the P12 code and gave 109 findings. They merge into 92 distinct ones.
+
+31 are \emph{fail-open}: a failure that lets an agent step through that should be blocked. None of the 31 happens with the saved stand-in answers. Only 2 findings happen today, both on airline or retail, and neither is fail-open.
+
+The plan is 29 tickets in 4 waves. Nothing runs until you approve.
+\end{v5box}
+
+\dochead{1. Findings by type}
+\begin{tabularx}{\linewidth}{@{}L{2.6cm}C{1.5cm}C{2.2cm}C{3.2cm}C{2.6cm}C{2.2cm}@{}}
+\toprule
+\hd{Type} & \hd{Total} & \hd{Happens today} & \hd{Possible with a new model answer} & \hd{Needs a new domain} & \hd{Not a live path} \\
+\midrule
+Fail-open & 31 & 0 & 22 & 9 & 0 \\
+Bug & 25 & 2 & 10 & 13 & 0 \\
+Weak test & 21 & 0 & 0 & 0 & 21 \\
+Mismatch & 15 & 0 & 6 & 4 & 5 \\
+\midrule
+\textbf{All} & \textbf{92} & \textbf{2} & \textbf{38} & \textbf{26} & \textbf{26} \\
+\bottomrule
+\end{tabularx}
+
+A bug is code that does the wrong thing. A weak test is a test that would still pass with the bug in place. A mismatch is a doc or prompt that says something the code does not do. ``Not a live path'' means the row is about tests or text, so it has no run-time reach.
+
+\begin{center}
+\begin{tikzpicture}
+\newcommand{\sbar}[5]{%
+ \fill[v5blue] (0,#1) rectangle (#2*0.2,#1+0.5);
+ \fill[v5amber!70] (#2*0.2,#1) rectangle (#2*0.2+#3*0.2,#1+0.5);
+ \fill[black!30] (#2*0.2+#3*0.2,#1) rectangle (#2*0.2+#3*0.2+#4*0.2,#1+0.5);
+ \node[anchor=east] at (-0.1,#1+0.25) {#5};}
+\sbar{0}{0}{22}{9}{Fail-open}
+\sbar{-0.8}{2}{10}{13}{Bug}
+\sbar{-1.6}{0}{6}{4}{Mismatch}
+\fill[v5blue] (0,-2.6) rectangle (0.4,-2.3); \node[anchor=west] at (0.5,-2.45) {happens today};
+\fill[v5amber!70] (4,-2.6) rectangle (4.4,-2.3); \node[anchor=west] at (4.5,-2.45) {new model answer};
+\fill[black!30] (9.5,-2.6) rectangle (9.9,-2.3); \node[anchor=west] at (10,-2.45) {needs a new domain};
+\end{tikzpicture}
+\end{center}
+
+\dochead{2. The 10 most serious findings}
+\begin{tabularx}{\linewidth}{@{}L{1.6cm}Y@{}}
+\toprule
+\hd{P12 id} & \hd{What goes wrong, with an example} \\
+\midrule
+P12-1 & A rule written as ``send credit unless the user refused'' lets the step through on ``no''. An empty window, a refusal outside the window, or an unquoted ``no'' all say ``no''. \\
+P12-2 & An empty or refused model answer drops the whole policy section. The run ends with 0 rules and exit code 0. The guard then blocks nothing. \\
+P12-3 & A rule that reads the reply text finds nothing, because the guard stores it under another name. A ``never say secret'' rule allows every reply. \\
+P12-4 & A question item cites a sentence from another section. The cleanup drops the whole rule that needs the member's agreement. \\
+P12-5 & One section clears a bad skip. A later section reuses that item as ``NOT q'', where the skip should block. The judge says ``no'' and the step goes through. \\
+P12-6 & A skip that is itself a question, used with NOT, flips its blocking value. An unclear answer then allows the step. \\
+P12-7 & A check that forgets one level, such as a flight's date record, passes with no skip. The item is then true for every flight. \\
+P12-8 & A misspelt field, such as \code{membrship}, is only logged. The item is true for every user. \\
+P12-10 & A misspelt tool name in the refund history gives an empty list. A second refund goes through. \\
+P12-15 & ``No'' on the first call, then ``unclear'' on the retry, on a question that allows when unclear. The step goes through. \\
+\bottomrule
+\end{tabularx}
+
+\dochead{3. The four waves}
+\begin{center}
+\begin{tikzpicture}
+\node[wv] (w0) at (0,0) {\textbf{Wave 0}\\paid-call gate\\1 ticket, alone};
+\node[wv] (w1) at (4.3,0) {\textbf{Wave 1}\\no answer needed\\15 tickets};
+\node[wq] (w2) at (8.6,0) {\textbf{Wave 2}\\11 tickets\\7 wait for your answers};
+\node[wv] (w3) at (12.9,0) {\textbf{Wave 3}\\2 tickets};
+\draw[arr] (w0)--(w1);
+\draw[arr] (w1)--(w2);
+\draw[arr] (w2)--(w3);
+\end{tikzpicture}
+\end{center}
+Blue needs nothing from you. Orange has tickets marked $\ast$ in the table, which wait for the design questions. Wave 0 runs alone so the later agents work behind a real gate on paid model calls.
+
+The design questions went to the Fable, Sonnet and Opus council (\code{council\_p12/}). The dropped-rule gate was decided in \code{council\_report/agreed.md}.
+
+\dochead{4. The 29 tickets}
+\begin{tabularx}{\linewidth}{@{}L{1.5cm}YL{3.3cm}C{1.1cm}@{}}
+\toprule
+\hd{Ticket} & \hd{What it fixes} & \hd{Findings} & \hd{Wave} \\
+\midrule
+W0-A & Blocks every paid model call unless a run was approved & none & 0 \\
+\midrule
+W1-A & Guard uses the real tool name and the reply text & 3, 20, 42, 54 & 1 \\
+W1-C & Closes holes in the helper sandbox & 29--31, 60 & 1 \\
+W1-D & Numbers: NaN, huge values, \code{min} over a generator & 18, 40, 41, 79 & 1 \\
+W1-E & Draft: blocking values and bad skips & 6, 19, 35 & 1 \\
+W1-F & Cleanup keeps a broken item as a stub, not a dropped rule & 4, 56, 80 & 1 \\
+W1-G & An empty stand-in answer means ``not written yet'' & 2 & 1 \\
+W1-H & Tagger: conflicting rows and odd answers give ``unclear'' & 12, 13, 63, 81, 82 & 1 \\
+W1-I & Stage 0: tool names, nullable types, update targets & 21, 22, 24, 39, 64 & 1 \\
+W1-J & Question parts in facts, plus small faults & 32, 50, 66, 67, 85 & 1 \\
+W1-K & Run-time quote checks on the user's ``yes'' & 25, 33, 34, 53, 70 & 1 \\
+W1-L & Splitter and rule sentences keep every number & 27, 46, 47, 68, 86 & 1 \\
+W1-M & A broken data package is an error, not ``no package'' & 71, 89 & 1 \\
+W1-N & Stand-in run: no stale files, honest counts & 35, 36, 38, 48, 72 & 1 \\
+W1-O & Field check catches forgotten levels and typos & 7, 8, 55, 57 & 1 \\
+W1-P & Evaluator: None from a helper blocks & 17, 26, 41, 58, 59, 79 & 1 \\
+\midrule
+W2-A$^\ast$ & Window floors for updates with no target & 22, 23, 65 & 2 \\
+W2-B$^\ast$ & Questions where ``no'' allows, and the retry & 1, 15 & 2 \\
+W2-C & Stage 1 run cleanup and backend errors & 2, 28, 35, 51, 61, 62 & 2 \\
+W2-D$^\ast$ & Dropped-rule gate in both drivers & 2, 37, 72, 75 & 2 \\
+W2-E$^\ast$ & Helpers: no \code{try}, no NaN, line count & 16, 18, 52 & 2 \\
+W2-F & Argument keys, tool names in \code{events()}, cycles & 9, 10, 45, 56, 92 & 2 \\
+W2-G$^\ast$ & Tagger prompt wording & 11, 83 & 2 \\
+W2-H$^\ast$ & Tie each stand-in answer to its exact request & 14 & 2 \\
+W2-I & Stable names for Stage 0 items & 44 & 2 \\
+W2-J$^\ast$ & Stage 1 language section: wrong claims, new lines & 8, 10, 73, 74, 76--78, 91 & 2 \\
+W2-K & Fix one test that blocks through the wrong path & 69 & 2 \\
+\midrule
+W3-A & Cleared skips checked against all rules; \code{events()} names & 5, 10 & 3 \\
+W3-B & Stand-in run keeps its Stage 0 log and skip count & 55, 90 & 3 \\
+\bottomrule
+\end{tabularx}
+
+$\ast$ waits for a design answer. Findings are the numbers after P12-.
+\end{document}

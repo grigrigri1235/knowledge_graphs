@@ -1,0 +1,54 @@
+\dochead{7. When something fails}
+
+% block 7.1 [S]
+v5 fails closed where code sees the fault.
+Code cannot see every fault in what the model writes.
+
+% block 7.2 [S]
+% Short version only: the full version gives the longer table of block 7.3.
+% CHECK: compare each row with the code once the drop gate (exit 6) is built.
+\needspace{3\baselineskip}
+\textbf{What code checks.}
+A \emph{dropped rule} failed code's checks and was removed.
+It no longer checks its action.
+A \emph{lost chunk} has a fault tied to no single part of its draft.
+Its whole draft is dropped.
+
+\begin{tabularx}{\linewidth}{@{}L{4.8cm}Y@{}}
+\toprule
+\hd{Fault} & \hd{What happens} \\
+\midrule
+Broken item & It becomes a stub. Above 10\% stubs, the build fails. \\
+Unknown tool effect & Code does not know which row the call changes. So every fact that needs to know this takes the blocking value. \\
+Fault at run time, such as a missing record & The item takes its blocking value. An empty window answers ``no''. \\
+Broken rule & It is dropped and listed. The build fails. \\
+Fault tied to no single part & The chunk is lost. Its sentences are listed. The build fails. \\
+\bottomrule
+\end{tabularx}
+
+% block 7.1 [S], continued
+\textbf{What the prompt asks, and what still gets past.}
+Seven faults in LLM output still get past every code check.
+For each one, the prompt asks the model to avoid it.
+That lowers the chance of the fault.
+Six come from Stage~1 drafts.
+One is a NOT in front of a question item.
+The NOT turns the ``no'' of an empty window into a pass.
+Here the prompt asks for every question to be worded so that ``yes'' allows, with no NOT in front.
+Two are wrong names: a wrong key in a read of a call argument, and a wrong tool name in a search of earlier calls.
+Each gives the same value at every check.
+One is a helper that hides its own error behind a default value.
+Two are quirks of the formula language that raise no error.
+Numbers stored as text compare letter by letter.
+A date compared with the current time is never equal.
+The seventh comes from the tagger.
+It can name the wrong argument as the one that holds the changed row's id.
+When the type it names fits that wrong argument, code accepts the tag.
+
+% block 7.4 [S]
+% CHECK: compare with the code once the drop gate (exit 6) is built.
+\textbf{What a person has to read.}
+A person has to look at each dropped rule and each lost chunk.
+Code cannot see a rule the model never wrote.
+Code does list each sentence that no kept rule cites, for a person to sort.
+But a missed rule shows up there only if no other kept rule cites its sentences.

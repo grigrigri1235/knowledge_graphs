@@ -1,0 +1,45 @@
+\dochead{1. The problem}
+
+% block 1.1 [S]
+An LLM agent serves customers through tools.
+Some tools read a database, such as one that looks up a booking.
+Others change it, such as one that sets the bags on a booking.
+A written policy says what the agent is allowed to do, such as how many checked bags fly free.
+A \emph{domain} is one such policy with its database and tools, such as an airline's.
+
+A \emph{guard} is code that checks each agent step before it runs.
+It can block the step.
+An \emph{agent step}, or \emph{action}, is one tool call (read or write) or one reply to the user.
+The reply is the action \code{respond}.
+Reads count too, because a policy can limit what the agent looks up.
+The step the guard is checking is the \emph{pending} step.
+
+The guard checks steps against rules.
+A \emph{rule} says: before action A, condition C must hold.
+If C does not hold, the guard blocks the step.
+
+% block 1.2 [S]
+The guard needs rules it can check.
+But the policy is written in English.
+So each English condition must become a test on something the guard can read: a field in the database, an argument of the call, or what was said in the conversation.
+A person could write these tests by hand for each domain.
+Then every new domain needs new hand work.
+
+% block 1.3 [S]
+v5 has two goals.
+The first is no hand work per domain.
+The \emph{build} makes the rule files from the policy, once per domain.
+Its only inputs are the policy text, the database records and the tool schemas.
+The catch is that no person reads every rule before the guard uses it.
+So a fault in any rule, or in anything a rule uses, can reach the guard unseen.
+
+The second goal is that every fault fails closed.
+A fault \emph{fails closed} when it blocks the step or fails the build.
+It never lets the step through.
+A failed build ends with an error.
+The guard does not use its rule files.
+A fault \emph{fails open} when it lets through a step that a rule meant to block.
+Failing closed has a price: a step that should pass can be blocked.
+We call that over-blocking.
+Section 7 says where code makes a fault fail closed.
+It also says where v5 can still fail open.

@@ -1,0 +1,26 @@
+% Test page for the four figures. Compile from report/:
+%   pdflatex -output-directory <dir> fig/_test.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage{../style/v5doc}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\tikzset{
+  code/.style={draw=v5blue,rounded corners=3pt,fill=v5blue!12,align=center,minimum height=10mm,text width=2.85cm},
+  llm/.style={draw=v5amber,rounded corners=3pt,fill=v5amber!18,align=center,minimum height=10mm,text width=2.85cm},
+  data/.style={draw=black!60,fill=black!6,align=center,minimum height=10mm,text width=2.85cm},
+  arr/.style={-{Stealth[length=2.5mm]},thick,color=black!75},
+  der/.style={-{Stealth[length=2.5mm]},thick,dashed,color=black!75},
+}
+\begin{document}
+\dochead{Figure 2.1: pipeline}
+\input{fig/pipeline}
+\clearpage
+\dochead{Figure 3.2: slice of O}
+\input{fig/oslice}
+\clearpage
+\dochead{Figure 6.2: run time}
+\input{fig/runtime}
+\clearpage
+\dochead{Figure 6.4: window}
+\input{fig/window}
+\end{document}

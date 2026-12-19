@@ -1,0 +1,35 @@
+% fig/oslice.tex (block 3.2): the slice of O the worked example needs. Fragment: needs tikz with positioning, arrows.meta, calc.
+\begin{center}
+\begin{tikzpicture}[
+  ohead/.style={draw=black!55,fill=black!12,align=left,anchor=north west,inner sep=4pt,minimum height=1.8cm},
+  orow/.style={draw=black!55,fill=black!3,align=left,anchor=north,inner sep=4pt,minimum height=0.75cm},
+  every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  oarr/.style={-{Stealth[length=2.4mm]},thick,color=black!75},
+]
+% tool, built from its schema; the update mark comes from the tagger
+\node[ohead,text width=4.5cm] (th) at (0,0) {\textbf{Tool}\\ \code{update\_reservation\_}\\\code{baggages}};
+\node[orow,text width=4.5cm] (t1) at (th.south) {\code{reservation\_id}\\ \color{v5amber}the reservation it updates};
+\node[orow,text width=4.5cm] (t2) at (t1.south) {\code{total\_baggages}};
+\node[orow,text width=4.5cm] (t3) at (t2.south) {\code{nonfree\_baggages}};
+\node[orow,text width=4.5cm] (t4) at (t3.south) {\color{black!70}\code{payment\_id}\\ not read by this rule};
+% reservation type, from the database records
+\node[ohead,text width=4.6cm] (rh) at (6.4,0) {\textbf{Type}\\ \code{reservation}};
+\node[orow,text width=4.6cm] (r1) at (rh.south) {\code{reservation\_id}\\ \color{black!70}its id};
+\node[orow,text width=4.6cm] (r2) at (r1.south) {\code{user\_id}};
+\node[orow,text width=4.6cm] (r3) at (r2.south) {\code{cabin}\\ \color{black!70}\code{basic\_economy}, \code{economy} or \code{business}};
+\node[orow,text width=4.6cm] (r4) at (r3.south) {\code{passengers}\\ \color{black!70}a list};
+\node[orow,text width=4.6cm] (r7) at (r4.south) {\color{black!70}other fields};
+% user type, from the database records
+\node[ohead,text width=3.3cm] (uh) at (12.6,0) {\textbf{Type}\\ \code{user}};
+\node[orow,text width=3.3cm] (u1) at (uh.south) {\code{user\_id}\\ \color{black!70}its id};
+\node[orow,text width=3.3cm] (u2) at (u1.south) {\code{membership}\\ \color{black!70}\code{regular}, \code{silver} or \code{gold}};
+\node[orow,text width=3.3cm] (u3) at (u2.south) {\color{black!70}other fields};
+% links
+\draw[oarr] (t1.east)--node[above]{id of}(r1.west);
+\draw[oarr] (r2.east)--node[above,sloped]{id of}(u1.west);
+% key
+\node[anchor=north west,align=left,text width=16cm] at ($(r7.south west)+(-6.4,-0.35)$)
+  {Grey: built by Stage 0 (code) from the database records and tool schemas.\\
+   \textcolor{v5amber}{Orange: set by the tagger (LLM call), then checked by code.}};
+\end{tikzpicture}
+\end{center}

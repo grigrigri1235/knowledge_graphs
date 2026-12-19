@@ -1,0 +1,58 @@
+% fig/pipeline.tex (block 2.1): the v5 pipeline. Fragment: needs tikz with positioning, arrows.meta, calc.
+\begin{center}
+\begin{tikzpicture}[
+  every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  pbox/.style={rounded corners=3pt,align=center,text width=3.2cm,minimum height=1.75cm,inner sep=2.5pt},
+  pcode/.style={pbox,draw=v5blue,fill=v5blue!12},
+  pllm/.style={pbox,draw=v5amber,fill=v5amber!18},
+  pdata/.style={pbox,draw=black!55,fill=black!6,rounded corners=0pt},
+  parr/.style={-{Stealth[length=2.4mm]},thick,color=black!75},
+  pboth/.style={{Stealth[length=2.4mm]}-{Stealth[length=2.4mm]},thick,color=black!75},
+  pband/.style={draw=black!30,fill=black!2,rounded corners=4pt},
+  plab/.style={anchor=north west,font=\bfseries,color=black!70,inner sep=0pt},
+]
+% bands first, so they sit behind the boxes
+\draw[pband] (-1.85,2.0) rectangle (14.6,-5.95);
+\draw[pband] (-1.85,-6.3) rectangle (14.6,-11.65);
+\node[plab] at (-1.65,1.8) {Build: once per domain};
+\node[plab] at (-1.65,-6.5) {Run time: at every agent step};
+% legend
+\node[pcode,text width=1.5cm,minimum height=0.6cm] (lc) at (9.35,1.5) {code};
+\node[pllm,text width=1.5cm,minimum height=0.6cm] (ll) at (11.35,1.5) {LLM call};
+\node[pdata,text width=1.5cm,minimum height=0.6cm] (ld) at (13.35,1.5) {data};
+% build time, row 1: tools and database to the object map
+\node[pdata] (sch) at (0,0) {Tool schemas};
+\node[pdata] (db) at (0,-2.1) {Database records};
+\node[pllm] (tag) at (4.25,0) {\textbf{Tagger}\\ read, update, create or unclear, per tool};
+\node[pcode,minimum height=3.85cm] (s0) at (8.5,-1.05) {\textbf{Stage 0}\\ builds O from the records, the schemas and the tags};
+\node[pdata] (O) at (12.75,-1.05) {\textbf{Object map O}\\ types, fields, tools, arguments};
+% build time, row 2: policy to rule files
+\node[pdata] (pol) at (0,-4.5) {Policy text};
+\node[pcode] (sp) at (4.25,-4.5) {\textbf{Splitter}\\ chunks of numbered sentences};
+\node[pllm] (s1) at (8.5,-4.5) {\textbf{Stage 1}\\ per chunk: writes rules in terms of O};
+\node[pcode] (s2) at (12.75,-4.5) {\textbf{Stage 2}\\ compiles the drafts};
+% run time
+\node[pdata] (step) at (4.25,-7.9) {\textbf{Agent step}\\ a tool call or a reply};
+\node[pcode] (guard) at (8.5,-7.9) {\textbf{Guard}\\ checks the step against the rules};
+\node[pdata] (files) at (12.75,-7.9) {\textbf{Rule files}\\ rules and questions};
+\node[pdata] (out) at (4.25,-10.5) {\textbf{Allow or block}\\ the step};
+\node[pllm] (qa) at (8.5,-10.5) {\textbf{Questions}\\ yes or no, read from part of the conversation};
+\node[pdata] (live) at (12.75,-10.5) {\textbf{Live database}\\ read at run time};
+% arrows
+\draw[parr] (sch)--(tag);
+\draw[parr] (tag)--node[above]{tags}(tag-|s0.west);
+\draw[parr] (db)--(db-|s0.west);
+\draw[parr] (sch.north) |- (7.4,1.27) -- (7.4,0 |- s0.north);
+\draw[parr] (s0.east|-O)--(O);
+\draw[pboth] (O.south west)--node[right,xshift=3pt]{reads O, adds items}(s1.north east);
+\draw[parr] (pol)--(sp);
+\draw[parr] (sp)--(s1);
+\draw[parr] (s1)--(s2);
+\draw[parr] (s2)--(files);
+\draw[parr] (step)--(guard);
+\draw[parr] (files)--(guard);
+\draw[parr] (guard.south west)--(out.north east);
+\draw[pboth] (guard)--(qa);
+\draw[parr] (live.north west)--(guard.south east);
+\end{tikzpicture}
+\end{center}

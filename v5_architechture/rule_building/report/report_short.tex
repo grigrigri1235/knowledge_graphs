@@ -1,0 +1,34 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{../style/v5doc}
+\usepackage{upquote}
+\usepackage{needspace}
+\usepackage{xltabular}
+\setlength{\LTpre}{0.5em}
+\setlength{\LTpost}{0.5em}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\bottomfraction}{0.8}
+\tcbuselibrary{breakable}
+\tcbset{v5base/.append style={breakable}}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\tikzset{
+  code/.style={draw=v5blue,rounded corners=3pt,fill=v5blue!12,align=center,minimum height=10mm,text width=2.85cm},
+  llm/.style={draw=v5amber,rounded corners=3pt,fill=v5amber!18,align=center,minimum height=10mm,text width=2.85cm},
+  data/.style={draw=black!60,fill=black!6,align=center,minimum height=10mm,text width=2.85cm},
+  arr/.style={-{Stealth[length=2.5mm]},thick,color=black!75},
+  der/.style={-{Stealth[length=2.5mm]},thick,dashed,color=black!75},
+}
+\begin{document}
+\input{short/sec_0}
+\input{short/sec_1}
+\input{short/sec_2}
+\input{short/sec_3}
+\input{short/sec_4}
+\input{short/sec_5}
+\input{short/sec_6}
+\input{short/sec_7}
+\input{short/sec_8}
+\input{short/sec_9}
+\end{document}

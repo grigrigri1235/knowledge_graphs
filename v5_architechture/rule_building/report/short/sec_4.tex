@@ -1,0 +1,75 @@
+\dochead{4. Stage 1: the model writes rules}
+
+% block 4.1 [S]
+The splitter cuts the policy at headings, else at heading-like lines, else at paragraphs.
+Each sentence gets a \emph{sentence id}: S1, S2 and so on, counted across the whole policy.
+For each chunk, the model sees the chunk, O so far, and the rules made from earlier chunks.
+Code adds each answer to O before the next chunk.
+
+% block 4.2 [S]
+The model's answer for one chunk is a \emph{draft}.
+A draft holds four kinds of parts: rules, new items, subtypes and helpers.
+Each part cites the sentence ids that caused it.
+In a rule, the action is any tool in O or the reply to the user.
+The condition joins true/false names from O with AND, OR and NOT.
+It holds no comparison and no number.
+So every test on data lives in an item.
+
+New items come in two kinds.
+A \emph{code item} is one expression over O, such as a call argument compared with a database field.
+Code computes its value at each check.
+A \emph{question item} is a yes/no question about the conversation.
+An LLM answers it at run time.
+The prompt asks the model to add a question item only when code cannot know the answer from O.
+Its reason: a question costs a model call at every check.
+The answer can also be wrong.
+
+% block 3.3 [S], moved here from section 3 (subtypes are made in Stage 1)
+A \emph{subtype} is a type narrowed by one test, such as gold member under user.
+Rules on the parent reach the subtype.
+% block 4.2 [S], continued
+A \emph{helper} is a small Python function the model writes. A code item calls it for what an expression cannot say.
+
+% block 4.4 [S], first part (moved before the example box)
+A code item's expression is written in the \emph{formula language}.
+It is a small fixed language, not Python.
+Reason: code can check every expression before anything runs.
+The language has comparisons, \code{and}, \code{or}, \code{not}, arithmetic, and a few functions that read database records and earlier tool calls.
+\code{db(type, id)} reads one record of that type.
+\code{args} holds the pending call's arguments.
+
+% block 4.3 [S]
+\begin{v5box}
+\textbf{Example, as run: the draft parts behind the baggage rule and the confirmation rule.}
+Line breaks are added.
+
+\smallskip
+\textbf{The baggage rule}, from the baggage chunk, cites the three baggage sentences.\newline
+Action \code{update\_reservation\_baggages}, condition \code{baggage\_update\_count\_correct}.
+That code item is true when the call's count of paid bags equals the total minus the free allowance:
+{\fontsize{11.5}{13.5}\selectfont
+\begin{verbatim}
+args['nonfree_baggages'] == max(0,
+  args['total_baggages']
+  - len(db('reservation', args['reservation_id'])['passengers'])
+  * free_bags_per_passenger(
+      db('user', db('reservation', args['reservation_id'])['user_id'])
+        ['membership'],
+      db('reservation', args['reservation_id'])['cabin']))
+\end{verbatim}
+}
+The helper \code{free\_bags\_per\_passenger} holds one table of free bags per tier and cabin.
+
+\smallskip
+\textbf{The confirmation rule}, from S3, is on the same action.
+Its condition is a question item on whether the user said yes to the action the agent just listed.
+\end{v5box}
+
+% block 4.4 [S], second part, and block 4.10 [S]
+An expression that fails code's check is never run.
+The \emph{blocking value} of an item is the value that makes the guard stop the step.
+A refused item becomes a \emph{stub}: a placeholder item that always takes the blocking value.
+So a rule that reads a stub blocks its action.
+Stage 1 asks the model only once per chunk.
+So a part that fails a check is never sent back.
+Section 7 says what happens to it.

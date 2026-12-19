@@ -12,3 +12,6 @@ Category: User preferences. Related: [how we work](how-we-work.md), [stage 1 sub
 - The split of who decides, from the user (`decisions.md`, session 2): code matters (review findings, fixes) the coordinator decides; pipeline matters the user decides. Examples of pipeline calls the user made: tag design (GATE A), bad-skip handling, the number cap, the None-compare revert.
 - The real gpt-5.3-codex run was not part of session 2 and still needs a separate OK. The Sonnet stand-in is labelled "stand-in" and costs no API money ([stand-in driver](sub-standin-driver.md)).
 - The weekly wiki lint cron was dropped; one lint at session end ([how we work](how-we-work.md)).
+
+## Session 3 additions (2026-12-18)
+- On 2026-12-18 (session 3) the user said: "we won't run actual runs. we just build the code." So the paid gpt-5.3-codex run is out of this work (`rule_building/decisions.md`, "User decisions 2026-12-18 (session 3)"). Supersedes the session-2 line above that the paid run "still needs a separate OK" as an open next step. Not asked yet: off for good, or only out of scope here.

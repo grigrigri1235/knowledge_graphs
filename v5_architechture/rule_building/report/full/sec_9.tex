@@ -1,0 +1,22 @@
+\dochead{9. Against v4}
+
+% block 9.1 [S]
+\begin{tabularx}{\linewidth}{@{}L{3.4cm}Y Y@{}}
+\toprule
+\hd{Topic} & \hd{v4} & \hd{v5} \\
+\midrule
+Rule terms & The model writes rules. It invents the terms they use. & Code builds O first. The model writes rules in O's terms. It adds only what O lacks. \\
+Per-domain data & Files made by hand. & None. \\
+Read or change & A hand-made tool table. & The tagger labels each tool. Code checks the label. \\
+Question windows & Written by hand for each question. & One rule for every question. Code picks the window by matching ids. \\
+Expressions & No arithmetic. & Arithmetic, a few functions, and helpers the model writes. \\
+Database reads & A private copy, updated by replaying the agent's calls. & The live database. \\
+\bottomrule
+\end{tabularx}
+
+% block 9.2 [S]
+The rule form \code{action IMPLIES condition} is v4's.
+The code that checks a rule against a step is v4's too.
+The formula language is v4's, with the additions in the table and the run-time rules of section~4.
+The proof gates of section~8 fail if these changes alter any v4 result.
+This section compares designs, not results.
