@@ -19,6 +19,7 @@ A review file missing or without a verdict line means that agent died: rerun it 
 ## Next steps
 1. Finish the reviews above.
 2. Fix batch, one module per agent pair: Sonnet blind test writer from the review file (BLOCKER and SHOULD), then builder (Opus for paid_gate, guard, formula; Sonnet otherwise). Lead grep after each builder commit: no `tests/` paths. Blockers so far: F4-1 replay/guard dir, F4-2 + O4-1 `respond` (lead ruling pending: likely keep B39, narrow B16 exemption to the generic respond tool), F5-1 paid_gate tripwire, O5-1 Stage 1 prompt (fix in prompt only), O7-1..4 draft_checks raises on model faults, E2E-016, F1-1 = F2-2 reserved helper names (min max abs round exists; fix in `ontology/names.py` RESERVED), F2-1 NaN/inf into a helper not blocked.
+2b. O10-1/O10-2 need an AR ruling first (stage2 B19 vs fact_eval B21 conflict). Rule, amend, then test + fix.
 3. Lead decisions logged: O4-3 add unique real-name check (fail closed); F3-1 catch RecursionError as FormulaSyntaxError; F6-1 downgraded to SHOULD.
 4. Find the test that makes a network call (conftest refused socket=1).
 5. Stand-in run (plan step 3), only after paid_gate fixes land. Then report (plan step 4). Wiki page `v5_architechture/wiki/rebuild-session-c.md` + index line.
