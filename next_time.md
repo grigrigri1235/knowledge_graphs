@@ -63,6 +63,15 @@ Runs only after G1, G2 and G3 have all merged into `v5-extract`.
 - `codebase-design` as review criteria only.
 - `handoff` at the end of each session.
 
+## Revised cuts (user, 2026-12-19, after the usage spike)
+Reviews found real bugs that green tests missed, so one review per module stays. Everything else is cut:
+- No new case lists or tests in phase 2. Session C writes end-to-end cases only.
+- One builder agent per module. One code review per module (Opus low or medium; Fable only for formula, guard, paid_gate). No re-review after fixes: tests plus a grep of the fixed lines decide.
+- Disputes: one Opus arbiter, batched.
+- Leads take few turns, launch agents in batches, and read only short reports.
+- Session C: the Fable spec-gap review covers only formula, guard and paid_gate. The other modules get one Opus pass against the spec, sliced by stage.
+- Run at most two groups at a time. Watch the 5-hour usage window.
+
 ## Lessons from session A
 - Small slices work: merge agents about 62k tokens / 2 min; editors 40-70k / under 90 s.
 - Parallel editors drift on shared seams (step index `i` vs `Step`, yes/no vs block/allow). After any interface change, grep every contract and file for the old form.
