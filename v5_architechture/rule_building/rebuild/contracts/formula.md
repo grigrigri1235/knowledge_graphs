@@ -5,6 +5,7 @@ Files under `predicate_correctness/v5/formula/`: `check.py`, `evaluate.py`, `con
 
 Tag `[lead]` marks a line the spec is silent on. I chose the fail-closed reading. The lead should confirm those lines.
 "Blocked" means: the expression has no usable value, and the caller (`fact_eval`) must use the fact's blocking value. `evaluate` never raises.
+Public call rule (added 2026-12-19, part 4 retro): `evaluate` returns a bool or blocks. Any final non-bool value (number, string, date) blocks as `not_bool`. To test a number-valued function, compare it: `f(x) > 22.9`.
 
 ## Interface
 

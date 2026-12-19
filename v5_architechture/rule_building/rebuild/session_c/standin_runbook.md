@@ -15,6 +15,7 @@ No agent imports or runs `vendor/`, `third_party/`, `v5-old`. Do not set any API
 
 ## 2. Build (gpt-5.3-codex stand-in: Sonnet agents)
 Run dir: `OUT=output/v5_rebuild_standin/airline_build` (build clears only its own files: O.json, stage0.log, build.log, warnings.jsonl, summary.json; `tagger/` and `stage1/` answers stay). `compiled/` is deleted on every build (`build.py:120-122`). It holds outputs, not answers.
+Fresh run dir: start from a dir that does not exist. The build creates it and writes the first request (exit 3). Then copy in any reused answers (check `request_hash` matches). A dir with files but no `build.log` is refused with exit 2 (`build.py` `_clear`).
 ```
 PY=~/.venvs/v5/bin/python
 export TAU_BENCH_DIR=/home/azureuser/opt/tau-bench-59a200c/tau_bench/envs   # required (envload B4); unset -> exit 2

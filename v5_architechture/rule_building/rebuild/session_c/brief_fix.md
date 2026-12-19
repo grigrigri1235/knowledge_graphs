@@ -14,6 +14,7 @@ Report at most 100 words. Stay under 100k tokens.
 - Run: `cd /home/azureuser/code_projects/predicate_correctness && ~/.venvs/v5/bin/python -m pytest tests/v5/<file> -q`. Only `~/.venvs/v5` has pytest. Never stub it.
 - Read `~/.claude/skills/tdd/SKILL.md` first.
 - Read: the review files of your row, the module contract `RB/contracts/<module>.md`, rulings in `RB/session_c/ar_rulings_*.md` that name your module. Never read code bodies under `predicate_correctness/v5/`. Signatures you need are in the contract.
+- Open each contract you are pointed at. For every public function a test calls, quote its contract row (id + return rule) in the test docstring. A ruling table gives expected values, not call shapes; the contract decides the call shape.
 - One test per BLOCKER and SHOULD, named `test_<findingid>_<short>` (e.g. `test_O7_1_...`). Use the review's blind test case. Test through the public interface.
 - Each test must fail on the current code for a behavior reason, not an import error. If one passes now, keep it and say so in the report.
 - If the review case looks wrong against the contract, follow the contract and say so in the report.
