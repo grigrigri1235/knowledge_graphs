@@ -31,6 +31,14 @@ Suggested first message:
 /chief-of-staff Finish Session A of v5_architechture/rule_building/rebuild_plan.md from next_time.md: merge council files into fixes.md, apply fixes, user batch PDF, then freeze + skeleton. One reviewer per slice, small slices, subagents under 100k tokens and well under 10 minutes, lead context under 200k. End with the handoff steps.
 ```
 
+## Speed changes (user, 2026-12-19, from the planning session)
+- No more design rounds on the contracts. Apply the council fixes and the 1e answers, then freeze. No second council.
+- Keep the test case design round in phase 2 (Sonnet drafts the case list, Opus reviews it).
+- Phase 2 runs as 3 parallel sessions, each in its own git worktree, each owning one lane group: (1) Stage 0 + Stage 1, (2) Stage 2 + formula, (3) guard + runtime + paid gate. The lead of Session A writes the three first messages into this file at freeze time.
+- Expected wall time: finishing Session A about 1 h, phase 2 about 2-3 h, phase 3 about 1-2 h.
+- Skills: `disable-model-invocation` was removed from every skill (2026-12-19), so leads and agents can load `chief-of-staff`, `improve-codebase-architecture` etc. themselves. Briefs may also point agents to `~/.claude/skills/<name>/SKILL.md`.
+- User batch rule from now on: only questions whose answer changes what the guard blocks or allows, the cost, or the run shape go to the user. Anything a numbered fact already settles, or with no behavior effect, goes in the "lead decided" list.
+
 ## Lessons from session A
 - Subagent slices were too big. 9 agents passed 100k tokens. Keep each reader to about 600 contract lines plus its facts.
 - The 6-agent council cost about 850k tokens.
