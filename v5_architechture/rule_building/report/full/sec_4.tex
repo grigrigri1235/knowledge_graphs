@@ -15,6 +15,7 @@ The three baggage sentences, S22 to S24, fall in chunk C3.
 One test for a heading-like line: it has at most 10 words.
 Heading lines become chunk titles, not sentences.
 Each bullet or list entry is its own unit.
+A numbered entry such as \code{2.} counts as a list entry. Its number is kept.
 Code then splits each unit at sentence ends.
 It does not split after an abbreviation or an initial, or inside a decimal number.
 Nothing is cut out of the policy.
@@ -51,12 +52,15 @@ The figure shows the loop.
 \end{center}
 \end{figure}
 
+Code checks each draft. A part that fails a check is stubbed or dropped.
+A \emph{stub} is a placeholder item that always takes the \emph{blocking value}: the value that makes the guard stop the step.
+
 % block 4.2 [S]
 The model's answer for one chunk is a \emph{draft}.
 A draft holds four kinds of parts: rules, new items, subtypes and helpers.
 Each part cites the sentence ids of this chunk that caused it.
 
-In a rule, the action is any tool in O, a read or a write, or the reply to the user.
+In a rule, the action is any tool in O, a read or a write, or the reply to the user, the action \code{respond}.
 The condition joins true/false names from O with AND, OR and NOT.
 It holds no comparison and no number.
 So every test on data lives in an item.
@@ -78,9 +82,7 @@ No question is asked then.
 % prompt s1-6 P2 and P10 (skip lines); code: draft_checks.md B24, B33, B39; stage2.md B18
 The prompt asks for a skip that is one boolean name of O.
 Code accepts more: any expression that passes the formula checker and the field check.
-The prompt also asks that a skip never reach a question item, directly or through a code item.
-Code checks this one.
-Stage~2 makes such an item a stub (section~5).
+The table at the end of this section lists what the prompt asks and what code checks.
 The prompt asks for a skip value of true only where the policy waives the question.
 
 A subtype's test is a code expression or a question item.
@@ -150,12 +152,11 @@ A part's \code{sentences} list must not be empty.
 A name the draft adds follows the naming rule of section~3.
 It must be new to O and not a tool name.
 The draft adds it only once.
-Code marks a part as broken when a check fails.
-The model cannot do this.
-If a part arrives with such a mark, code removes the mark before any check.
-When a part list is not a list at all, code removes nothing from it.
-That fault is tied to no single part.
-So the whole draft is dropped (section~7).
+Only code marks a part as broken.
+If the model's draft already carries such a mark, code removes it before any check.
+A part list that is not a list has no parts to check one by one.
+So the fault is tied to no single part.
+The whole draft is dropped, and the chunk becomes a \emph{lost chunk} (section~7).
 
 % block 4.4 [S], first part (moved before the example box)
 A code item's expression is written in the \emph{formula language}.
@@ -222,6 +223,7 @@ action:    update_reservation_baggages
 condition: user_confirmed_listed_action
 \end{verbatim}
 
+\par\penalty-100\begingroup\dimen0=10\baselineskip\dimen2=\pagegoal\advance\dimen2-\pagetotal\ifdim\dimen0>\dimen2 \ifdim\dimen2>0pt \vfil\fi\break\fi\endgroup
 \textbf{Question item} \code{user\_confirmed\_listed\_action}:\par\smallskip
 
 \begin{tabularx}{\linewidth}{@{}L{2.6cm}Y@{}}
@@ -241,11 +243,8 @@ on\_unclear & block \\
 % block 4.4 [S], second part
 The \emph{formula checker} is the code that tests an expression against the language.
 It runs on every expression in every draft.
-The \emph{blocking value} of an item is the value that makes the guard stop the step.
-A \emph{stub} is a placeholder item that always takes the blocking value.
 An expression the formula checker refuses is never run.
 Its item becomes a stub.
-So a rule that reads a stub blocks its action.
 
 % block 4.5 [F]
 % layout: keep the heading with its table (inline needspace, 6 lines)
@@ -284,6 +283,7 @@ Dict \code{\{\}}. Set. Set and dict comprehensions. \code{lambda}. \code{:=}. f-
 \bottomrule
 \end{xltabular}
 
+\par\penalty-100\begingroup\dimen0=6\baselineskip\dimen2=\pagegoal\advance\dimen2-\pagetotal\ifdim\dimen0>\dimen2 \ifdim\dimen2>0pt \vfil\fi\break\fi\endgroup
 \begin{xltabular}{\linewidth}{@{}L{2.6cm}L{2.6cm}Y@{}}
 \toprule
 \hd{Function} & \hd{Arguments} & \hd{Gives} \\
@@ -375,7 +375,7 @@ Stage~2 writes each exception into its parent rule (section~5).
 
 % block 4.8 [F]
 % layout: keep the heading with its table
-\par\penalty-100\begingroup\dimen0=8\baselineskip\dimen2=\pagegoal\advance\dimen2-\pagetotal\ifdim\dimen0>\dimen2 \ifdim\dimen2>0pt \vfil\fi\break\fi\endgroup
+\par\penalty-100\begingroup\dimen0=4\baselineskip\dimen2=\pagegoal\advance\dimen2-\pagetotal\ifdim\dimen0>\dimen2 \ifdim\dimen2>0pt \vfil\fi\break\fi\endgroup
 \textbf{Helpers.}
 Code checks each helper's source before it is used.
 
@@ -417,9 +417,10 @@ It runs a new round on the result.
 Code stops when a round finds no fault.
 So the result does not depend on the order of the checks.
 
+\par\penalty-100\begingroup\dimen0=10\baselineskip\dimen2=\pagegoal\advance\dimen2-\pagetotal\ifdim\dimen0>\dimen2 \ifdim\dimen2>0pt \vfil\fi\break\fi\endgroup
 \begin{xltabular}{\linewidth}{@{}L{3.0cm}Y L{4.4cm}@{}}
 \toprule
-\hd{Check} & \hd{What it reads} & \hd{On failure} \\
+\hd{Check} & \hd{What it reads} & \hd{Result} \\
 \midrule
 \endhead
 \multicolumn{3}{@{}l}{\emph{Fix-ups, once, before the rounds}} \\
@@ -489,11 +490,12 @@ When the two are equal, or the blocking value is not known, the whole item becom
 Reason: clearing such a skip would loosen the rule.
 Otherwise code clears the skip.
 The question is then asked at every check.
-The blocking value here counts every use of the item, also as the test of an exception subtype.
+To find the blocking value, code looks at every use of the item.
+A use as the test of an exception subtype counts too.
 A cleared skip value stays on the item.
-Stage~2 later knows the blocking values over all rules.
-Any item whose final blocking value equals that kept value then becomes a stub.
-So a rule in a later chunk cannot make a cleared skip fail open.
+Stage~2 sees all rules of all chunks.
+It makes a stub of any item whose final blocking value equals that kept skip value.
+So a rule from a later chunk cannot make a cleared skip fail open.
 
 \textbf{Derived-from lists.}
 Code writes each list from the expression (section~3).
