@@ -1,0 +1,156 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs,tabularx,xcolor,tcolorbox,tikz,array,pgfplots}
+\pgfplotsset{compat=1.16}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\tcbuselibrary{skins}
+\newtcolorbox{infobox}[1]{colback=blue!4,colframe=blue!50!black,title=#1,fonttitle=\bfseries}
+\newtcolorbox{ask}[1]{colback=orange!6,colframe=orange!70!black,title=#1,fonttitle=\bfseries}
+\newtcolorbox{warnbox}[1]{colback=red!4,colframe=red!50!black,title=#1,fonttitle=\bfseries}
+\newcommand{\T}{\textcolor{green!45!black}{\textbf{true}}}
+\newcommand{\F}{\textcolor{red!70!black}{\textbf{false}}}
+\newcommand{\U}{\textcolor{orange!80!black}{\textbf{unclear}}}
+\newcommand{\A}{\textcolor{blue!60!black}{allow}}
+\newcommand{\Y}{\textcolor{green!45!black}{\textbf{yes}}}
+\newcommand{\N}{\textcolor{red!70!black}{\textbf{no}}}
+\sloppy\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
+
+\title{\vspace{-1.5cm}v5 rebuild, phase 3: final report}
+\date{2026-12-19 \quad Branch \texttt{v5-extract-p5}}
+\begin{document}\maketitle
+
+\section*{1. Summary}
+\begin{infobox}{Goal and the three done conditions}
+\textbf{Goal.} Rebuild v5 from the spec, not from the old code. Cost so far: \textbf{\$0}. Every run used stand-in answers and the paid gate counted 0 refused calls.
+
+{\small\begin{tabularx}{\linewidth}{@{}l X l@{}}\toprule
+\# & condition and evidence & status\\\midrule
+1 & Blind test suite passes at \$0. 4782 passed, 4 skipped, 0 failed (27 s). & \Y{} met\\
+2 & Spec-gap review finds 0 blocker gaps. 17 blockers found, 17 fixed. No second review checked the fixes (user cost rule). & \textbf{\textcolor{orange!80!black}{met by count only}}\\
+3 & One airline stand-in run end to end. Runs 3 and 4: build exit 0, replay 0 errors. & \Y{} met\\\bottomrule
+\end{tabularx}}
+\end{infobox}
+
+Rule building is not perfect. Section 6 lists the limits. The main one is a sentence that names two actions (S47). One shoulds item (O6-2) is open. A paid run needs a new explicit OK from you.
+
+\section*{2. What was built}
+Package \texttt{predicate\_correctness/v5/}. 21 modules, stdlib only, 11{,}541 lines.
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm, every node/.style={font=\small},
+ box/.style={draw,rounded corners,fill=blue!6,minimum width=19mm,minimum height=11mm,align=center},
+ ar/.style={-{Stealth},thick}]
+\node[box](s0){Stage 0\\DB, tools};
+\node[box,right=of s0](s1){Stage 1\\LLM drafts\\rules};
+\node[box,right=of s1](s2){Stage 2\\compile\\\texttt{compiled/}};
+\node[box,right=of s2,fill=orange!10](g){Guard\\allow / block};
+\node[box,right=of g,fill=green!8](r){Replay\\saved chats};
+\foreach \a/\b in {s0/s1,s1/s2,s2/g,g/r}{\draw[ar](\a)--(\b);}
+\node[draw,dashed,fit=(s0)(s1)(s2),inner sep=3mm,label={[font=\scriptsize]above:build (\texttt{python -m v5.build})}]{};
+\end{tikzpicture}\\[-1mm]
+{\small Figure 1. Pipeline. Stage 0 builds the ontology O. Stage 1 drafts rules per policy chunk. Stage 2 compiles them. The guard checks each call.}
+\end{center}
+
+\begin{center}{\small\begin{tabular}{@{}l r p{8.2cm}@{}}\toprule
+module group & lines & purpose\\\midrule
+paid\_gate & 1026 & \$0 guard: blocks sockets, API clients, v4-data reads\\
+ontology (+names) & 990 & the O model, load/save/validate\\
+stage0, tagger, backends, envload & 1021 & O from DB and tools; one LLM seam\\
+splitter, stage1 (+prompt) & 551 & chunks with sentence ids; per-chunk rule drafting\\
+formula (5 files) & 1448 & checker, evaluator, condition grammar\\
+helpers, draft, draft\_checks & 2058 & helper code, rule drafts, stub/drop to fixpoint\\
+stage2 (7 files) & 1088 & compiles rules, facts, questions\\
+build & 500 & driver, run folder, gates, exit codes\\
+conversation, state, window, questions & 1116 & run-time context and question flow\\
+fact\_eval, guard, replay & 1742 & fact evaluation, allow/block, offline replay\\\bottomrule
+\end{tabular}}\end{center}
+Group sums are my adds of the per-file line counts in the build notes.
+
+\section*{3. Tests}
+\begin{tabularx}{\linewidth}{@{}l X@{}}\toprule
+suite & \texttt{tests/v5}, 143 entries (a few are not test files)\\
+result & 4782 passed, 4 skipped, 0 failed, 0 errors. ``no new failures''.\\
+cost & \$0. Gate line: ``refused paid/network calls: 0''.\\\bottomrule
+\end{tabularx}
+
+\section*{4. Spec-gap review}
+One review per module, by your cost rule. No second review checked any fix. ``Fixed'' means the fix batch covers the finding, a test was written first, and the builder commit passed. Per-finding proof is a named test for 12 module groups. For the rest, status rests on the batch scope and the commit message. RV4-2 and RV4-3 commits are inferred, not confirmed.
+
+\begin{center}{\small\begin{tabular}{@{}l r r r r@{}}\toprule
+class & found & fixed & ruled not a bug & open\\\midrule
+blockers & 17 & 17 & 0 & 0\\
+shoulds & 61 & 58 & 2 (O8-4, O11-2) & 1 (O6-2)\\\bottomrule
+\end{tabular}}\end{center}
+
+Notes. F6-1 was a blocker and the lead downgraded it to should. It is counted as a should. NITs were skipped by rule. The O11b review was clean.
+
+\begin{infobox}{Defects found outside the reviews}
+E2E seam (unbound call-arg names, \texttt{f5dea36}). E2E-015 order dependence (\texttt{bc56db8}). R6 fail-open on a code question part (\texttt{3b82584}). 19\#7 integer helper blocked every book call (\texttt{77c128e}). All fixed. They are not in the totals above.
+\end{infobox}
+
+\section*{5. Stand-in runs}
+Setup: airline, rows 0--14, 15 chats. Sonnet plays the rule builder, Haiku answers run-time questions. Stand-ins answer once. Replay is offline over unguarded transcripts, so recovery after a block is not measured. I do not pick a best run.
+
+{\small\begin{tabularx}{\linewidth}{@{}l l r r X l@{}}\toprule
+run & prompt & rules & stubs & replay: checks / allow / block / err & blocks T / F / U\\\midrule
+part 3 & s1-3 & 25 & 0 & 168 / 153 / 15 / 0 & 8 / 6 / 1 (+rule 5 gaps)\\
+1 (aborted) & s1-4 & 0 & 0 & none. Build exit 3, pending at C3 & none\\
+2 & s1-5 & 24 & 5 (21.7\%) & none. Build exit 5, stub rate above 10\% & none\\
+3 & s1-5 & 22 & 0 & 168 / 156 / 12 / 0 & 9 / 2 / 1\\
+4 & s1-6 & 25 & 0 & 168 / 157 / 11 / 0 & 8 / 2 / 1\\
+4 after fix & s1-6 & 25 & 0 & 168 / 158 / 10 / 0 & 8 / 1 / 1\\\bottomrule
+\end{tabularx}}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar stacked, bar width=16pt, width=13cm, height=6cm,
+  symbolic x coords={part 3,run 3,run 4,4 after fix}, xtick=data, ymin=0, ymax=17,
+  ylabel={blocks}, enlarge x limits=0.2, axis lines*=left, ymajorgrids, grid style={gray!25},
+  legend style={at={(0.5,1.02)},anchor=south,legend columns=3,font=\small}]
+\addplot[fill=green!45!black] coordinates {(part 3,8) (run 3,9) (run 4,8) (4 after fix,8)};
+\addplot[fill=red!60] coordinates {(part 3,6) (run 3,2) (run 4,2) (4 after fix,1)};
+\addplot[fill=orange!70] coordinates {(part 3,1) (run 3,1) (run 4,1) (4 after fix,1)};
+\legend{true block,false block,unclear}
+\end{axis}
+\end{tikzpicture}\\[-1mm]
+{\small Figure 2. Blocks by verdict (168 checks each). The rest of each run is allow: 153, 156, 157, 158.}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, bar width=14pt, width=13cm, height=5cm,
+  symbolic x coords={part 3,run 3,run 4,4 after fix}, xtick=data, ymin=0, ymax=15,
+  ylabel={wrong allows}, enlarge x limits=0.2, axis lines*=left, ymajorgrids, grid style={gray!25},
+  nodes near coords]
+\addplot[fill=blue!50] coordinates {(part 3,1) (run 3,0) (run 4,1) (4 after fix,1)};
+\end{axis}
+\end{tikzpicture}\\[-1mm]
+{\small Figure 3. Wrong allows (policy forbids, guard allows). Part 3: 21\#2 transfer, likely a Haiku error. Run 3: none reported. Runs 4: 29\#5 transfer.}
+\end{center}
+
+\textbf{The fix.} 19\#7 s26 (book\_reservation) was a false block from a formula bug. The integer helper \texttt{free\_baggage\_allowance} was refused as not a bool (\texttt{77c128e}). The runtime was fixed and replay re-run (\texttt{a0705d1}). 1 check changed, block to allow. No new build.
+
+\textbf{Run 3 and run 4 differ in rule sets.} Run 3 had 22 rules, run 4 had 25. Part 6 ruled this as sampling variance, not as a fix effect. Run 3 caveat: ``paid'' means nothing here. All answers came from stand-ins.
+
+\section*{6. Known limits}
+\begin{warnbox}{Rule building is still not perfect}
+\textbf{Two-action sentences (S47).} S47 says cancel is not allowed, and a transfer is needed if a segment was flown. It is not reliably split into one rule per action. Run 3 (s1-5): 2 false transfer blocks (26\#4, 26\#13). Run 4 (s1-6): the S47 branch fires, but its fact reads \emph{any} shown record. So 29\#5 got a wrong allow. \textbf{Your decision M2 = a:} leave it. Prompt s1-6 stays. No code change.
+\end{warnbox}
+
+\begin{infobox}{Other limits}
+\textbf{Run-to-run variance (R10).} One Stage 1 answer per chunk moves about 3 rules of 25 between runs. A paid build is also one shot per chunk, so this is a risk.\\
+\textbf{4\#8 s18 false block (open).} The confirm question shows no call args. Ruling: note only. Build and Haiku variance on an old gap.\\
+\textbf{M1 deferred.} Tool output stays out of the judge window. Your reason: a needed tool result is a fact, so it is already known. Facts read records directly.
+\end{infobox}
+
+Not known or not checked. The ``23 uncited sentences'' line in the part 6 report. Whether the test conftest (\texttt{69e288d}, sets \texttt{TAU\_BENCH\_DIR}) hides env bugs. Part 3 rule gaps (cancel confirm, S43, compensation, S33/S34): status in run 4 is not known.
+
+\section*{7. Open items and next steps}
+{\small\begin{tabularx}{\linewidth}{@{}l X@{}}\toprule
+item & what is needed\\\midrule
+O6-2 & Broken subtype skips \texttt{parent\_unknown}. No fix found. The log says it is caught later. Not known.\\
+R7 / R10 & No build warning or gate on lost rule coverage against a baseline. It needs a design. A gate would be a design change. Your call.\\
+Paid run & Needs a new explicit OK from you. Nothing paid has run.\\
+Merge & In the main checkout on \texttt{v5-extract}: \texttt{git merge --ff-only v5-extract-p5}, then push. The branch is not on origin. Run outputs under \texttt{output/v5\_rebuild\_standin*} are untracked and exist only in this worktree.\\\bottomrule
+\end{tabularx}}
+\end{document}
