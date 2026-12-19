@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -77,6 +78,12 @@ def run_stage1(chunks: "list[Chunk]", o: "O", backend: "Backend") -> Stage1Resul
         return exc
 
     def lose(chunk: "Chunk", detail: str) -> None:
+        m = re.fullmatch(r"'([^']*)' must be a list", detail)
+        if m:
+            detail = f"part list is not a list: {m.group(1)}"
+        m = re.fullmatch(r"unknown top key '([^']*)'", detail)
+        if m:
+            detail = f"unknown top key: {m.group(1)}"
         st["lost_chunks"].append(chunk.id)
         st["lost_sentences"][chunk.id] = list(chunk.sentence_ids)
         st["events"].append({"stage": "stage1", "chunk": chunk.id, "part": None,
