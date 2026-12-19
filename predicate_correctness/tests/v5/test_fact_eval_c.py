@@ -254,7 +254,7 @@ class Harness:
         self.ask_log.append(entry)
         return QResult("K1", "yes", None, "yes_first", (), None, "w", "")
 
-    def _evaluate(self, expr, env):
+    def _evaluate(self, expr, env, **_kw):
         self.eval_log.append((expr, env))
         if self.raising_eval is not None:
             raise self.raising_eval

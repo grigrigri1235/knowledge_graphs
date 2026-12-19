@@ -502,7 +502,7 @@ def _is_helper_error(e: BaseException) -> bool:
     return isinstance(e, HelperError)
 
 
-def evaluate(expr: str, env: Env) -> EvalResult:
+def evaluate(expr: str, env: Env, *, allow_value: bool = False) -> EvalResult:
     """Check, then run. Never raises. Any fault gives blocked=True. No FormulaFault exists; fact_eval turns blocked=True into its own Fault(kind, ...). [S17]"""
     try:
         problems = check_expr(expr, env.scope)
@@ -511,6 +511,8 @@ def evaluate(expr: str, env: Env) -> EvalResult:
             return EvalResult(None, True, "refused", text)
         tree = parse_expr(expr)
         v = _Run(env).ev(tree.body, {})
+        if allow_value and v is not None and type(v) in (int, float, str):
+            return EvalResult(v, False, None, "")
         if type(v) is not bool:
             return EvalResult(None, True, "not_bool", f"final value is {type(v).__name__}, not True/False")
         return EvalResult(v, False, None, "")

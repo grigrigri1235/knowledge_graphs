@@ -277,7 +277,7 @@ class _Names(Mapping):
                 raise _fault("internal", part, f"cycle at {name}")
             self._st.name_stack.add(name)
             try:
-                res = formula.evaluate(expr, self._env_box[0])
+                res = formula.evaluate(expr, self._env_box[0], allow_value=True)
             finally:
                 self._st.name_stack.discard(name)
             if self._run.refused is not None:
